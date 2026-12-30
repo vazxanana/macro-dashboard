@@ -226,8 +226,11 @@
      drawing with parts. `asks` holds what must be answered first, each with `fix(answer)`. */
   function parse(text,options={}){
     if(typeof text!=='string'||!text.trim()||text.length>700)return null;
-    const q=normal(text),min=options.min??2;
+    const prices=[],positions=new Map(),min=options.min??2;
+    const q=normal(priceClauses(text,prices));
     const T=beside(corrected(lex(q))),used=new Set(),items=[],asks=[],notes=[];
+    let priceIndex=0;
+    if(prices.length)for(const x of T)if(x.s==='saturnprice'){x.t='price';x.price=prices[priceIndex++];}
     let merged=0;const spec={market:null,frame:null,panel:null,dayOf:null,items};
     const solid=(i,d,skip=['stop'])=>{let j=i+d;while(T[j]&&skip.includes(T[j].t)&&T[j].t!=='cut')j+=d;return j;};
     const has=(t)=>T.some(x=>x.t===t);
@@ -338,7 +341,7 @@
     const mas=[];for(const g of maGroups)for(const n of g.ns)if(!mas.some(x=>x.type===g.type&&x.n===n.n))mas.push({kind:'ma',type:g.type,n:n.n,at:g.i});
     const negated=i=>{let j=i-1,room=5;while(j>=0&&room-->0){if(T[j].t==='neg')return true;if(!['stop','mod','num','frame'].includes(T[j].t))return false;if(T[j].t==='stop'&&/^(?:only|just|add|draw|show|mark)$/.test(T[j].s))return false;j--;}return false;};
     const put=(it,i)=>{if(negated(i)){if(items.some(x=>title(x)===title(it))){asks.push({kind:'part',part:title(it),text:'You asked for the '+title(it)+' and also not. Shall I draw the rest, with the '+title(it)+' in?'});return;}notes.push('Left out, as you asked: '+title(it)+'.');return;}
-      const same=items.find(x=>title(x)===title(it)&&x.kind===it.kind);if(!same)items.push(it);
+      const same=items.find(x=>title(x)===title(it)&&x.kind===it.kind);if(!same){items.push(it);positions.set(it,i);}
       if(it.kind==='zone'&&!asks.some(a=>a.part==='zones')&&T.some((x,j)=>x.t==='zone'&&x.side==='any'&&negated(j)))asks.push({kind:'part',part:'zones',text:'You said no zones and also named the '+title(it)+'. Shall I draw it?'});};
     // --- highs and lows: each belongs to the nearest period or session
     const periods=[];
@@ -452,6 +455,10 @@
         else {const b=T[i-1]?.t==='stop'&&/^(?:period|periods|length|bar|day)$/.test(T[i-1].s)?i-2:i-1;if(T[b]?.t==='num'&&!used.has(b)){it.n=T[b].n;used.add(b);}}}
       put(it,i);});
     T.forEach((x,i)=>{if(x.t==='confluence'){used.add(i);put({kind:'confluence'},i);}});
+    if(prices.length||/\bthen\b/.test(q)){
+      T.forEach((x,i)=>{if(x.t==='price'){used.add(i);put({kind:'price',price:x.price},i);}});
+      items.sort((a,b)=>positions.get(a)-positions.get(b));
+    }
     // --- what is left over
     const kinds=new Set(items.map(x=>x.kind==='ma'?spec.market||spec.frame?title(x):'ma':title(x)));
     const parts=kinds.size+merged;
@@ -502,6 +509,10 @@
       case 'sr':return f+(it.side==='both'?'support and resistance':it.side);
       case 'trend':return f+(it.side?it.side+'-':'')+'trend line'+(it.count>1?'s':'');
       case 'fib':return f+'Fibonacci of the last swing';
+      case 'price':{
+        const {kind,a,b,text}=it.price;
+        return kind==='box'?'box from '+a+' to '+b:kind==='note'?'note “'+text+'” at '+a:kind==='ray'?'ray at '+a:b==null?'line at '+a:'lines at '+a+' and '+b;
+      }
       case 'range':return 'box around the last '+it.n+' candles';
       case 'ma':return it.type.toUpperCase()+' '+it.n;
       case 'ind':return NAME[it.type]+(it.n?' '+it.n:'');
@@ -619,6 +630,11 @@
     const {market,sec,ref,fmt,dayOf}=o,last=B.at(-1),r={lines:[],shapes:[],inds:[],levels:[]};
     const ray=(t,p,text,col,dash)=>{r.shapes.push({type:'hr',t1:t,p1:p,...(col?{col}:{}),...(dash?{ls:'dash'}:{}),w:2},{type:'x',t1:t,p1:p,text,...(col?{col}:{})});r.levels.push({name:text,price:p});};
     if(!last)return {blocked:'no closed candles are loaded'};
+    if(it.kind==='price'){
+      const p=priceShapes(it.price,B,fmt,market);
+      if(p.error)return {blocked:p.error};
+      return {...r,shapes:p.add,lines:[p.what+'. These are your prices.'+p.warning]};
+    }
     if(it.kind==='mtf')return root.AureumSaturnMtf?.solve(it,B,o)||{blocked:'the reading is not loaded on this page'};
     if(it.kind==='day'||it.kind==='week'){
       const now=dayKey(ref,dayOf),K=new Map();
@@ -874,7 +890,7 @@
     draft.work=w;draft.print=print(w);draft.at=env.now();draft.can=w.parts.some(p=>!p.blocked);s.draft=draft;s.asking=null;s.near=true;s.at=env.now();
     return say(true,describe(w,draft));
   }
-  const objects=w=>w.parts.filter(p=>!p.blocked).map(p=>({title:title(p.it),kind:p.it.kind,frame:p.it.frame||w.want.frame,shapes:p.shapes||[],inds:p.inds||[],code:p.code||null,marks:p.marks||null,key:JSON.stringify([title(p.it),(p.shapes||[]).map(s=>[s.type,s.t1,s.p1,s.type==='r'&&(p.it.kind==='zone'||p.it.kind==='mtf')?0:s.t2,s.p2,s.price,s.text]),p.inds,p.code?.code])}));
+  const objects=w=>w.parts.filter(p=>!p.blocked).map(p=>({title:title(p.it),kind:p.it.kind,signal:p.it.kind==='signal'?p.it:null,frame:p.it.frame||w.want.frame,shapes:p.shapes||[],inds:p.inds||[],code:p.code||null,marks:p.marks||null,key:JSON.stringify([title(p.it),(p.shapes||[]).map(s=>[s.type,s.t1,s.p1,s.type==='r'&&(p.it.kind==='zone'||p.it.kind==='mtf')?0:s.t2,s.p2,s.price,s.text]),p.inds,p.code?.code])}));
   function steps(from,to,w){
     const keep=new Set(to.map(x=>x.key)),have=new Set(from.map(x=>x.key)),L=[];
     if(w?.switchPanel)L.push({do:'panel',n:w.switchPanel,name:'go to panel '+w.switchPanel});
@@ -891,15 +907,38 @@
     const own=(x.inds||[]).filter(i=>i.own);if(own.length)await env.desk({do:'unind',list:own.map(({t,n})=>({t,n}))});
     return kept;
   }
-  async function drawOne(env,k,x){
-    const out={...clone(x),stored:[],inds:clone(x.inds)};
+  async function drawOne(env,k,x,job){
+    const out={...clone(x),stored:[],inds:x.inds.map(i=>({...i,own:false}))};
+    delete out.script;
+    const addShapes=async add=>{
+      const r=await env.desk({do:'shapes',k,add,drop:[]});
+      if(!Array.isArray(r?.added))throw Error('Missing drawing confirmation');
+      out.stored.push(...r.added);
+      if(r.added.length!==add.length)throw Object.assign(Error('only '+r.added.length+' of '+add.length+' drawings appeared'),{plain:true});
+    };
     try{
-      if(x.shapes.length){const r=await env.desk({do:'shapes',k,add:x.shapes,drop:[]});out.stored=r.added;if(r.added.length!==x.shapes.length)throw Object.assign(Error('only '+r.added.length+' of '+x.shapes.length+' drawings appeared'),{plain:true});}
-      for(const i of out.inds){const text=String(await env.desk({do:'ind',list:[{t:i.t,...(i.n?{n:i.n}:{})}]}));if(/left out|out of its range/.test(text))throw Object.assign(Error(text),{plain:true});i.own=!/already on/.test(text);}
-      if(x.code){if(env.deskCan?.('script'))out.script=await env.desk({do:'script',name:x.code.name,code:x.code.code});
-        else{const M=(x.marks||[]).slice(-30).map(m=>({type:m.dir==='up'?'arrowup':'arrowdown',t1:m.time,p1:m.price,col:m.dir==='up'?'up':'dn'}));if(M.length){const r=await env.desk({do:'shapes',k,add:M,drop:[]});out.stored=r.added;}}}
+      if(x.shapes.length)await addShapes(x.shapes);
+      for(const i of out.inds){
+        const text=await env.desk({do:'ind',list:[{t:i.t,...(i.n?{n:i.n}:{})}]});
+        if(typeof text!=='string'||!text.trim())throw Error('Missing indicator confirmation');
+        if(/left out|out of its range/i.test(text))throw Object.assign(Error(text),{plain:true});
+        i.own=!/already on/i.test(text);
+      }
+      if(x.code){if(env.deskCan?.('script')){
+          const script=await env.desk({do:'script',name:x.code.name,code:x.code.code});
+          if(!script?.id)throw Error('Missing signal confirmation');
+          out.script=script;
+        }
+        else{const M=(x.marks||[]).slice(-30).map(m=>({type:m.dir==='up'?'arrowup':'arrowdown',t1:m.time,p1:m.price,col:m.dir==='up'?'up':'dn'}));if(M.length)await addShapes(M);}}
       return out;
-    }catch(e){try{await takeOff(env,k,out);}catch{}throw e;}
+    }catch(e){
+      try{
+        if(job&&onChart(env,job.want,job.panel))job.pending=out;
+        else await takeOff(env,k,out);
+      }
+      catch{if(job)job.pending=out;}
+      throw e;
+    }
   }
   /* Runs the steps one at a time and looks at the page before and after each. What is done stays; what is left waits for “continue”. */
   async function go(env,job){
@@ -909,15 +948,33 @@
         const x=job.steps[job.i];
         if(s.running!==job)return say(false,'Stopped: another plan took over.');
         try{
-          if(x.do==='panel')await env.desk({do:'panel',n:x.n});
-          else if(x.do==='chart'){await env.desk({do:'charts',list:[{k:x.k,tf:x.tf}]});const bad=onChart(env,job.want,job.panel);if(bad)throw Object.assign(Error(bad),{plain:true});}
+          if(x.do==='panel'){
+            await env.desk({do:'panel',n:x.n});
+            if(env.chartState()?.activeChart!==x.n)throw Object.assign(Error('Panel '+x.n+' was not selected.'),{plain:true});
+          }
+          else if(x.do==='chart'){
+            if(job.panel&&env.chartState()?.activeChart!==job.panel)throw Object.assign(Error('Select panel '+job.panel+' first.'),{plain:true});
+            await env.desk({do:'charts',list:[{k:x.k,tf:x.tf}]});const bad=onChart(env,job.want,job.panel);if(bad)throw Object.assign(Error(bad),{plain:true});}
           else{const bad=onChart(env,job.want,job.panel);if(bad)throw Object.assign(Error(bad),{plain:true});
             if(x.do==='drop'){job.kept.push(...await takeOff(env,job.want.market,x.x));job.have=job.have.filter(y=>y!==x.x);}
-            else job.have.push(await drawOne(env,job.want.market,x.x));}
+            else{
+              if(job.pending){
+                job.kept.push(...await takeOff(env,job.want.market,job.pending));
+                job.pending=null;
+                const changed=onChart(env,job.want,job.panel);
+                if(changed)throw Object.assign(Error(changed),{plain:true});
+              }
+              const {signal,...item}=x.x;
+              const applied=await drawOne(env,job.want.market,item,job);
+              job.have.push(applied);
+              // Only new, confirmed draws can teach a pair. Restored and retained
+              // drawings, blocked readings and empty marker fallbacks do not count.
+              if(signal&&(applied.script||applied.stored.length))job.signals.push(signal);
+            }}
           job.said.push(x.name);job.i++;
         }catch(e){
-          s.paused=job;s.near=true;const left=job.steps.slice(job.i+1);
-          return say(false,(job.i?'Done so far: '+job.said.join(', ')+'.\n':'')+'I stopped at “'+x.name+'”: '+plainError(e)+(left.length?'\nStill waiting: '+left.map(y=>y.name).join(', ')+'.':'')+'\nSay “continue” to try it again, “skip that step”, or “undo”.');
+          s.paused=job;s.near=true;s.at=env.now();const left=job.steps.slice(job.i+1);
+          return say(false,(job.i?'Done so far: '+job.said.join(', ')+'.\n':'')+'I stopped at “'+x.name+'”: '+plainError(e)+(left.length?'\nStill waiting: '+left.map(y=>y.name).join(', ')+'.':'')+(job.pending?'\nCleanup is incomplete. Say “continue” to retry cleanup first or “undo”.':x.do==='draw'?'\nSay “continue” to try it again, “skip that step”, or “undo”.':'\nSay “continue” to retry or “undo”.'));
         }
       }
       s.paused=null;return null;
@@ -934,8 +991,14 @@
     if(near)L.push(near.d===0?'Price is inside the '+near.name+' now.':near.d<0.05*w.atr?'Price is at the '+near.name+' now.':'Nearest to price: '+near.name+' at '+w.fmt(near.low!=null?(w.last>near.high?near.high:near.low):near.price)+', '+(near.d/w.atr).toFixed(1)+' average candles away.');
     if(!w?.replay)try{const E=await env.events?.(),t=env.now(),e=(E||[]).filter(x=>/^(?:USD|ALL)\|/.test(x?.key||'')).map(x=>({n:x.key.split('|')[1],at:Date.parse(x.at)})).filter(x=>x.at>t&&x.at-t<2*HOUR).sort((a,b)=>a.at-b.at)[0];if(e)L.push('Heads-up: '+e.n+' in '+Math.round((e.at-t)/6e4)+' minutes.');}catch{}
     L.push('Say “undo only your last change” to take it back.');
-    const sig=job.spec.items.find(x=>x.kind==='signal');
-    if(sig)store(env,p=>{if(p.learn===false)return;const day=new Date(env.now()).toISOString().slice(0,10),H=Array.isArray(p.pairs)?p.pairs:[];if(!H.some(h=>h.day===day&&h.a===sig.a&&h.b===sig.b&&h.type===sig.type))H.push({a:sig.a,b:sig.b,type:sig.type,day});p.pairs=H.slice(-30);});
+    if(job.signals.length)store(env,p=>{
+      if(p.learn===false)return;
+      const day=new Date(env.now()).toISOString().slice(0,10),H=Array.isArray(p.pairs)?p.pairs:[];
+      for(const {type,a,b} of job.signals){
+        if(!H.some(h=>h.day===day&&h.a===a&&h.b===b&&h.type===type))H.push({a,b,type,day});
+      }
+      p.pairs=H.slice(-30);
+    });
     return say(true,L.join('\n'));
   }
   // a pair the reader approved on two different days is a habit; one day is chance
@@ -949,14 +1012,30 @@
     if(print(w)!==d.print){const old=new Map(d.work.parts.map(p=>[title(p.it),print({parts:[p]})])),diff=w.parts.filter(p=>old.get(title(p.it))!==print({parts:[p]})).map(p=>title(p.it));d.work=w;d.print=print(w);d.can=w.parts.some(p=>!p.blocked);return say(false,'New candles changed '+diff.join(', ')+', so I did not draw yet.\n'+describe(w,d));}
     const base=d.base&&current(s)===d.base&&d.base.want.market===w.want.market?d.base:null,have=base?base.have.slice():[];
     const objs=objects(w).map(o=>have.find(h=>h.edited&&h.title===o.title)||o).concat(have.filter(h=>h.kind==='mine'||h.kind==='alert'));
-    const job={steps:steps(have,objs,w),i:0,said:[],kept:[],have,want:w.want,panel:w.panel,spec:d.spec,work:w,linked:!!base,from:w.same?null:w.now0};
+    const job={steps:steps(have,objs,w),signals:[],i:0,said:[],kept:[],have,want:w.want,panel:w.panel,spec:d.spec,work:w,linked:!!base,from:w.same?null:w.now0};
     s.draft=null;return await go(env,job)||finish(env,job);
   }
   async function undo(env,all){
     const s=state(env);recall(env);
-    if(s.paused){const j=s.paused;s.paused=null;const bad=onChart(env,j.want,j.panel);if(bad){s.paused=j;return say(false,bad+' Go back to it and say “undo” again.');}
-      const before=j.linked?current(s)?.have||[]:[],kept=[];for(const x of j.have.filter(x=>!before.includes(x)))kept.push(...await takeOff(env,j.want.market,x));
-      for(const x of before.filter(x=>!j.have.includes(x))){const again=await drawOne(env,j.want.market,await refill(env,x));const c=current(s);c.have[c.have.indexOf(x)]=again;}
+    if(s.paused){
+      const j=s.paused,before=j.linked?current(s)?.have||[]:[];
+      const check=()=>onChart(env,j.want,j.panel);
+      // Record each successful reversal immediately so another undo can resume.
+      j.undoing=true;
+      try{
+        if(j.pending){const bad=check();if(bad)return say(false,bad+' Return there and say “undo”.');
+          j.kept.push(...await takeOff(env,j.want.market,j.pending));j.pending=null;}
+        for(const x of j.have.filter(x=>!before.includes(x))){
+          const bad=check();if(bad)return say(false,bad+' Return there and say “undo”.');
+          j.kept.push(...await takeOff(env,j.want.market,x));j.have.splice(j.have.indexOf(x),1);
+        }
+        for(const x of before.filter(x=>!j.have.includes(x))){
+          const bad=check();if(bad)return say(false,bad+' Return there and say “undo”.');
+          const again=await drawOne(env,j.want.market,await refill(env,x),j);
+          before[before.indexOf(x)]=again;j.have.push(again);
+        }
+      }catch(e){return say(false,'Undo stopped. '+plainError(e)+' Say “undo” again to finish.');}
+      s.paused=null;const kept=j.kept;
       keep(env);return say(true,'Took back the unfinished plan.'+(kept.length?' Left in place: '+kept.join(', ')+'.':'')+' Your own drawings are untouched.');}
     const c=current(s);if(!c)return null;
     const st=env.chartState?.();if(!st||st.market!==c.want.market)return say(false,'My last change is on '+where(c.want)+'. Open that market and say it again.');
@@ -1015,6 +1094,7 @@
   const covers=L=>L.reduce((n,x)=>n+(Array.isArray(x.list)?Math.max(1,x.list.length):1),0);
   function yields(raw,r,others){
     const low=raw.toLowerCase();const kinds=new Set(r.spec.items.map(x=>x.kind==='signal'||x.kind==='ma'?'ma':x.kind==='ind'?x.type:x.kind)).size;
+    if(r.spec.items.some(x=>x.kind==='price')&&r.asks.length)return false;
     if(/\bfrom (?:the )?(?:swing )?(?:low|high) to\b/.test(low))return true;
     if(kinds<3&&FOREIGN.test(low)&&!(r.spec.look||r.spec.items.some(x=>x.kind==='range'))||kinds<2&&r.ok&&RULE.test(low)&&!VERB.test(low))return true;
     // three different things with nothing unread is a plan, whoever else knows a word of it; zones, lines and crossings have no older list
@@ -1035,7 +1115,7 @@
         if(d.type==='x'&&last){last.stored.push(raw);last.shapes.push(d);last.name=d.text;continue;}
         last={item,stored:[raw],shapes:[d],name:d.type==='x'?'note “'+d.text+'”':d.type==='hr'||d.type==='h'?'your line':d.type==='t'?(d.p2>d.p1?'rising':'falling')+' trend line':d.type==='f'?'Fibonacci':d.type==='r'?'box':KIND_NAME[d.type]||'drawing'};out.push(last);}}
     out.forEach((x,i)=>{x.n=i+1;const d=x.shapes[0];x.type=d.type;x.col=d.col;
-      x.group=x.item.kind==='zone'?'zone':x.item.kind==='sr'?'sr':x.item.kind==='trend'?'trend':x.item.kind==='fib'?'fib':x.item.kind==='range'?'box':x.item.kind==='confluence'?'overlap':x.item.kind==='mine'?(d.type==='r'?'box':'mine'):'hl';
+      x.group=x.item.kind==='zone'?'zone':x.item.kind==='sr'?'sr':x.item.kind==='trend'?'trend':x.item.kind==='fib'?'fib':x.item.kind==='range'?'box':x.item.kind==='confluence'?'overlap':['mine','price'].includes(x.item.kind)?(d.type==='r'?'box':'mine'):'hl';
       x.low=d.type==='r'?Math.min(d.p1,d.p2):d.type==='b'?d.price-d.hw:null;x.high=d.type==='r'?Math.max(d.p1,d.p2):d.type==='b'?d.price+d.hw:null;
       x.price=d.type==='hr'||d.type==='x'?d.p1:d.type==='h'||d.type==='b'?d.price:d.type==='t'||d.type==='f'?d.p2:(d.p1+d.p2)/2;});
     return out;}
@@ -1053,7 +1133,7 @@
   /* Why a piece stands where it does, counted again on the closed candles now. {ok:false} = the candles no longer give it. */
   async function evidence(S,x){
     const f=S.fmt,B=await S.bars(x.item.frame||S.tf),d=x.shapes[0],at=t=>B.findIndex(b=>b.time===t),eq=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-9;
-    if(x.item.kind==='mine')return {ok:null,text:'a price you gave me, not a reading of the candles'};
+    if(['mine','price'].includes(x.item.kind))return {ok:null,text:'a price you gave me, not a reading of the candles'};
     if(!B.length)return {ok:null,text:'the candles could not be read'};
     const A=trueRange(B),a=A.at(-1),last=B.at(-1);
     if(x.group==='zone'){const i=at(d.t1),up=/demand/.test(x.name);if(i<0||i>B.length-2)return {ok:null,text:'its first candle ('+stamp(d.t1)+') is older than the candles loaded'};
@@ -1230,31 +1310,52 @@
     const tool=!!m[4]||!!m[3];if(!tool&&!(/^(?:draw|add|i want to draw)$/.test(m[1])&&BARE.has(hit[0])))return null;
     return {tool:hit[0],name:hit[2]};
   }
-  const N1='\\$?(\\d[\\d,]*(?:\\.\\d+)?)';
+  const N1='\\$?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)';
+  // Read a complete price clause before speech normalization splits decimals,
+  // thousands separators or the "and" inside a pair. Keep its place in the plan.
+  function priceClauses(text,prices){
+    if(!/\b(?:lines?|ray|rectangle|box|zone|area|note|label|text)\b/i.test(text)||/saturnprice/i.test(text))return text;
+    const clause=/(^|[,;]\s*|\b(?:and|then|plus|also|with)\s+)((?:(?:please|can you|could you) )?(?:(?:draw|add|put|mark|plot|place|shade)(?: me)? )?(?:(?:a|an|the) )?(?:(?:two|2) )?(?:horizontal )?(?:lines?|ray|rectangle|box|zone|area|note|label|text) .{1,110}?)(?=\s*(?:[,;](?!\d)|(?:and(?!\s+(?:at )?\$?\d)|then|plus|also|with|on)\b|[.!?]*$))/gi;
+    return text.trim().replace(/\s+/g,' ').replace(clause,(whole,sep,body)=>{
+      const q=body.toLowerCase();
+      const r=priceAsk(q)||priceAsk('draw '+q);
+      if(!r)return whole;
+      prices.push(r);
+      return sep+'draw saturnprice';
+    });
+  }
   function priceAsk(q){
     const s=q.replace(/^(?:(?:ok|okay|please|hey|saturn|now|can you|could you)[, ]+)+/,'').replace(/(?: please| thanks)?[.!?]*$/,''),num=v=>+v.replace(/,/g,'');let m;
+    // A later price belongs to another step, not the text of the first note.
+    if(/ at \$?[\d,.]+(?:[,;]|\s+(?:and|then|plus|also|with)\b).* at \$?\d/.test(s)&&/\b(?:note|label|text)\b/.test(s))return null;
     const V='(?:draw|add|put|mark|plot|place|shade)(?: me)?(?: a| an| the)? ';
     if((m=new RegExp('^'+V+'(?:rectangle|box|zone|area) (?:from|between) '+N1+' (?:to|and|-) '+N1+'$').exec(s)))return {kind:'box',a:num(m[1]),b:num(m[2])};
     if((m=new RegExp('^'+V+'(?:horizontal )?ray (?:at|from) '+N1+'$').exec(s)))return {kind:'ray',a:num(m[1])};
     if((m=new RegExp('^'+V+'(?:note|text|label)(?: (?:saying|that says|reading))? (.{1,60}?) at '+N1+'$').exec(s)))return {kind:'note',text:m[1].replace(/^["“']|["”']$/g,''),a:num(m[2])};
     if((m=new RegExp('^'+V+'(?:two |2 )?(?:horizontal )?lines? at '+N1+' (?:and|&) (?:at )?'+N1+'$').exec(s)))return {kind:'lines',a:num(m[1]),b:num(m[2])};
+    if((m=new RegExp('^'+V+'(?:horizontal )?line at '+N1+'$').exec(s)))return {kind:'lines',a:num(m[1])};
     return null;
+  }
+  function priceShapes(r,B,f,market){
+      const last=B.at(-1),from=B[Math.max(0,B.length-60)].time,hi=Math.max(...B.map(b=>b.high)),lo=Math.min(...B.map(b=>b.low)),P=[r.a,r.b].filter(x=>x!=null);
+      if(P.some(p=>!(p>0)||p>last.close*3||p<last.close/3))return {error:'That price is far from '+market.toUpperCase()+' now ('+f(last.close)+'). Check the number.'};
+      let add,what;
+      if(r.kind==='box'){if(r.a===r.b)return {error:'A box needs two different prices.'};add=[{type:'r',t1:from,p1:Math.max(r.a,r.b),t2:last.time,p2:Math.min(r.a,r.b)}];what='a box from '+f(Math.min(r.a,r.b))+' to '+f(Math.max(r.a,r.b))+' over the last '+Math.min(60,B.length)+' candles';}
+      else if(r.kind==='ray'){add=[{type:'hr',t1:from,p1:r.a}];what='a ray at '+f(r.a);}
+      else if(r.kind==='note'){add=[{type:'x',t1:last.time,p1:r.a,text:r.text}];what='the note “'+r.text+'” at '+f(r.a);}
+      else {add=P.map(p=>({type:'h',price:p}));what=(P.length===1?'a line at ':'lines at ')+P.map(f).join(' and ');}
+      const out=P.filter(p=>p>hi||p<lo);
+      return {add,what,warning:(out.length?' '+out.map(f).join(' and ')+' is outside every candle loaded.':'')};
   }
   function priceDraft(env,s,r){
     return async()=>{
       const st=env.chartState?.(),cx=st&&st.ready!==false&&env.drawingChart(st);if(!cx)return say(false,'The chart is still loading. Try again in a moment.');
       const chart=(cx.bars?.()||[]).map(b=>({...b,time:b.time-(cx.TZ||0)})),sec=FRAME_SEC[st.frame]||cx.sec?.()||0,ref=cx.replay?.()&&chart.length?chart.at(-1).time+sec:Math.floor(env.now()/1000),B=chart.filter(b=>b.time+sec<=ref);
       if(!B.length)return say(false,'No closed candle is loaded yet. Nothing was drawn.');
-      const f=formatter(cx,B),last=B.at(-1),from=B[Math.max(0,B.length-60)].time,hi=Math.max(...B.map(b=>b.high)),lo=Math.min(...B.map(b=>b.low)),P=[r.a,r.b].filter(x=>x!=null);
-      if(P.some(p=>!(p>0)||p>last.close*3||p<last.close/3))return say(false,'That price is far from '+st.market.toUpperCase()+' now ('+f(last.close)+'). Check the number.');
-      let add,what;
-      if(r.kind==='box'){if(r.a===r.b)return say(false,'A box needs two different prices.');add=[{type:'r',t1:from,p1:Math.max(r.a,r.b),t2:last.time,p2:Math.min(r.a,r.b)}];what='a box from '+f(Math.min(r.a,r.b))+' to '+f(Math.max(r.a,r.b))+' over the last '+Math.min(60,B.length)+' candles';}
-      else if(r.kind==='ray'){add=[{type:'hr',t1:from,p1:r.a}];what='a ray at '+f(r.a);}
-      else if(r.kind==='note'){add=[{type:'x',t1:last.time,p1:r.a,text:r.text}];what='the note “'+r.text+'” at '+f(r.a);}
-      else {add=P.map(p=>({type:'h',price:p}));what='lines at '+P.map(f).join(' and ');}
-      const out=P.filter(p=>p>hi||p<lo);
+      const {error,add,what,warning}=priceShapes(r,B,formatter(cx,B),st.market);
+      if(error)return say(false,error);
       s.draft={mine:{want:{market:st.market,frame:st.frame},add,what},spec:{items:[]},at:env.now()};s.near=true;s.at=env.now();
-      return say(true,'Ready: '+what+' on '+where({market:st.market,frame:st.frame})+'. Nothing is drawn yet. These are your prices, not a reading of the candles.'+(out.length?' '+out.map(f).join(' and ')+' is outside every candle loaded.':'')+'\nSay “approve”, or “cancel”.');
+      return say(true,'Ready: '+what+' on '+where({market:st.market,frame:st.frame})+'. Nothing is drawn yet. These are your prices, not a reading of the candles.'+warning+'\nSay “approve”, or “cancel”.');
     };
   }
   async function drawMine(env,d){
@@ -1274,11 +1375,46 @@
     if(/^(?:forget all learning|forget habits)[.!?]*$/.test(q)){store(env,p=>{delete p.pairs;});return null;}
     if(/^(?:pause|stop) learning[.!?]*$/.test(q)){store(env,p=>{p.learn=false;});return null;}
     if(/^(?:resume|start) learning[.!?]*$/.test(q)){store(env,p=>{delete p.learn;});return null;}
-    const run=f=>({run:async()=>{try{return await f();}catch(e){return say(false,'That did not work: '+plainError(e)+' Nothing more was changed.');}}});
+    const paused=s.paused,index=paused?.i,undoing=paused?.undoing;
+    const run=f=>({run:async()=>{
+      if(s.busy||s.paused!==paused||paused?.i!==index||paused?.undoing!==undoing)return say(false,'That step is running or has changed. Check the plan.');
+      s.busy=true;
+      try{return await f();}catch(e){return say(false,'That did not work: '+plainError(e)+' Nothing more was changed.');}
+      finally{s.busy=false;}
+    }});
+    if(s.busy)return {run:async()=>say(false,'Wait for the current chart step to finish.')};
     const live=s.near&&t-s.at<HOUR*1.5,ask=q.includes('?');
     // the structure markup is one switch for every chart (assets/pet-tasks.js), not a change to the plan
     if(/^(?:show|hide|mark|turn on|turn off|remove) (?:the )?(?:market )?(?:structure|markup) (?:on|for) (?:each|every|all|both)\b[^,;]*$/.test(q.replace(/[.?!]+$/,'')))return null;
     let m;
+    // an interrupted plan
+    if(paused){
+      if(/^(?:undo|undo (?:it|that|the plan|only your last change)|take (?:it|that) back)[.!]*$/.test(q))return run(()=>undo(env,false));
+      if(paused.undoing)return run(()=>say(false,'Undo is incomplete. Say “undo” again.'));
+      if(/^(?:please )?(?:continue|carry on|go on|retry|try (?:it |that )?again|resume|keep going)(?: (?:from there|please|with the rest|the plan|from where you stopped))*[.!]*$/.test(q))return run(async()=>{
+        if(!live)return say(false,'The plan paused earlier. Say “undo” or “cancel” first.');
+        return await go(env,paused)||finish(env,paused);
+      });
+      if(/^(?:please )?skip(?: (?:it|that|this|that step|this step|the step|that one))?(?: and continue)?[.!]*$/.test(q))return run(async()=>{const j=s.paused,x=j.steps[j.i];
+        if(!live||j.pending||x.do!=='draw'||onChart(env,j.want,j.panel))return say(false,'That step cannot be skipped safely. Say “continue” or “undo”.');
+        j.i++;j.said.push('skipped '+x.name);
+        const retained=it=>title(it)!==x.x.title;
+        j.spec={...j.spec,items:j.spec.items.filter(retained)};
+        j.work={...j.work,parts:j.work.parts.filter(p=>retained(p.it))};
+        return await go(env,j)||finish(env,j);
+      });
+      if(NO.test(q))return run(async()=>{const j=s.paused;
+        if(j.pending)return say(false,'Cleanup is incomplete. Say “undo” or “continue”.');
+        s.paused=null;
+        if(j.steps.slice(0,j.i).some(x=>x.do==='drop')||j.have.some(x=>!j.linked||!current(s)?.have.includes(x))){
+          const spec={...j.spec,items:j.spec.items.filter(i=>j.have.some(x=>x.title===title(i)))};
+          s.done.push({want:j.want,spec,have:j.have,at:t,linked:j.linked,from:j.from});keep(env);
+        }
+        return say(true,'The rest is cancelled. What was drawn stays: '+(j.said.join(', ')||'nothing')+'.');});
+      if(/^(?:what(?:'s| is) (?:left|waiting|missing)|what happened|where were we|status)[?.!]*$/.test(q)){const j=s.paused;return run(()=>say(true,'Done: '+(j.said.join(', ')||'nothing')+'. Waiting: '+j.steps.slice(j.i).map(x=>x.name).join(', ')+'.'));}
+      if(YES.test(q)||VERB.test(q)||/^(?:use|run|load|apply|undo)\b/.test(q)||parse(raw))return run(()=>say(false,'A plan is paused. Say “continue”, “cancel” or “undo” first.'));
+      return null;
+    }
     if(s.pick&&t-s.pick.at<HOUR){const p=s.pick;s.pick=null;
       const n=/^(?:number |no |# ?)?(\d{1,2})[.!]*$/.exec(q),all=/^(?:all(?: of them)?|both)[.!]*$/.test(q),f=!n&&!all&&/^(?:the )?(?:\w+ )?one[.!]*$/.test(q)&&picker(q);
       if(f&&(f.negated||f.unknown.length))return run(()=>say(true,'Nothing was changed.'));
@@ -1294,13 +1430,6 @@
     if((m=/^(?:use|run|load|open|apply|draw|do|prepare) (?:my |the )?(.+?) plan(?: (?:on|for) (.+?))?[.!]*$/.exec(q))){const P=store(env).plans||{},n=m[1].trim();if(Object.hasOwn(P,n)&&Array.isArray(P[n].items)){const spec=clone(P[n]);
         if(m[2]){const T=lex(normal(m[2])),k=T.find(x=>x.t==='market')?.k,f=T.find(x=>x.t==='frame')?.id;if(!k&&!f)return run(()=>say(false,'I don’t know the chart “'+m[2]+'”. Name a market or a timeframe.'));if(k)spec.market=k;if(f)spec.frame=f;}
         return run(()=>preview(env,{spec,notes:[],base:null}));}}
-    // an interrupted plan
-    if(s.paused&&live){
-      if(/^(?:please )?(?:continue|carry on|go on|retry|try (?:it |that )?again|resume|keep going)(?: (?:from there|please|with the rest|the plan|from where you stopped))*[.!]*$/.test(q))return run(async()=>{const j=s.paused;return await go(env,j)||finish(env,j);});
-      if(/^(?:please )?skip(?: (?:it|that|this|that step|this step|the step|that one))?(?: and continue)?[.!]*$/.test(q))return run(async()=>{const j=s.paused,x=j.steps[j.i];j.i++;j.said.push('skipped '+x.name);j.spec={...j.spec,items:j.spec.items.filter(i=>title(i)!==x.x?.title)};return await go(env,j)||finish(env,j);});
-      if(NO.test(q))return run(async()=>{const j=s.paused;s.paused=null;s.done.push({want:j.want,spec:j.spec,have:j.have,at:t,linked:j.linked});keep(env);return say(true,'The rest is cancelled. What was drawn stays: '+(j.said.join(', ')||'nothing')+'.');});
-      if(/^(?:what(?:'s| is) (?:left|waiting|missing)|what happened|where were we|status)[?.!]*$/.test(q)){const j=s.paused;return run(()=>say(true,'Done: '+(j.said.join(', ')||'nothing')+'. Waiting: '+j.steps.slice(j.i).map(x=>x.name).join(', ')+'.'));}
-    }
     if(s.asking&&live){
       if(NO.test(q)&&!WITHOUT.test(q))return run(()=>{s.asking=null;return say(true,'Dropped it. Nothing was drawn.');});
       const a=answer(env,s,q);
@@ -1339,7 +1468,7 @@
       return run(async()=>{await env.desk({do:'tool',id:tool.tool});return say(true,'The '+tool.name+' tool is on. Tap the chart to place it; Esc or “select the cursor” leaves it. I have drawn nothing.');});}
     if(/^(?:select|use|switch to) (?:the )?cursor[.!]*$/.test(q)&&env.deskCan?.('tool'))return run(async()=>{await env.desk({do:'tool',id:''});return say(true,'Back to the cursor.');});
     const at=priceAsk(q);
-    if(at){s.paused=null;s.asking=null;return run(priceDraft(env,s,at));}
+    if(at){s.draft=null;s.past=[];s.asking=null;return run(priceDraft(env,s,at));}
     // “all but the fib”, “not the zone”, “keep the trend line”: a removal said by what stays is never guessed
     if(live&&!ask&&(s.draft||current(s))&&/^(?:(?:please|no|and|now|ok|okay)[, ]+)*(?:(?:remove|delete|drop|erase|clear|take|get rid|hide|lose)\b.*\b(?:but|except|excluding|not|other than|apart from|besides|keep)\b|(?:keep|leave|not)\b.*\b(?:zones?|lines?|levels?|fib\w*|box|support|resistance|trend)\b)/.test(q)&&!/\b(?:leave|keep) (?:the |my )?(?:time ?frame|chart|market)\b/.test(q))
       return run(()=>say(false,'Say only what to take off, for example “remove the fib”. Nothing was changed.'));
@@ -1352,10 +1481,10 @@
       if(x)return run(()=>x.ask?say(false,x.ask+' The plan is unchanged.'):preview(env,{spec:x.spec,said:x.said,notes:[],after:s.draft||undefined,base:s.draft?s.draft.base:active.applied||null}));
     }
     const single=SINGLE.test(raw)&&parse(raw,{min:1});
-    if(single&&single.spec.items.length===1){s.paused=null;s.draft=null;s.past=[];s.asking=null;return run(()=>begin(env,single));}
+    if(single&&single.spec.items.length===1){s.draft=null;s.past=[];s.asking=null;return run(()=>begin(env,single));}
     const r=parse(raw);
     if(!r||yields(raw,r,others)||simple(r)&&!others)return null;
-    s.paused=null;s.draft=null;s.past=[];s.asking=null;
+    s.draft=null;s.past=[];s.asking=null;
     return run(()=>begin(env,r));
   }
   const HOW={mtf:'The rule: the invalidation is the swing whose break by a close would turn that timeframe; the zones follow the same rule as a demand or supply zone.',day:'It is the highest and lowest price of the day’s closed candles.',week:'It is the highest and lowest price of the week’s closed candles.',session:'It is the highest and lowest price inside the session’s own local hours.',zone:'The rule: the last candle against the move before a push of at least 1.5 average ranges that closes past the five candles before it, and no close through it since.',sr:'The rule: at least two turning points within half an average candle of each other.',trend:'The rule: a line through two turning points with no close beyond it; more touches and a later touch win.',fib:'The rule: the last swing of at least three average candle ranges.',range:'It holds the whole wicks.',ma:'It is worked out from closed candles.',ind:'It is the chart’s own indicator.',signal:'The rule: one average closes on the other side of the other'+', and the RSI filter, when there is one, is read on the same closed candle.',confluence:'The rule: levels of different parts within a third of an average candle.'};
@@ -1376,7 +1505,7 @@
   // a new conversation: nothing waits any more
   const drop=env=>{const s=STATE.get(env);if(s){s.near=false;s.draft=null;s.pick=null;s.asking=null;}};
   // a plan written by another reader (assets/saturn-strategy.js): previewed like any other, drawn only after “approve”
-  const propose=(env,spec,notes=[])=>{const s=state(env);s.paused=null;s.draft=null;s.past=[];s.asking=null;return preview(env,{spec,notes,base:null});};
+  const propose=(env,spec,notes=[])=>{const s=state(env);if(s.paused||s.busy)return Promise.resolve(say(false,'Finish the current plan first.'));s.draft=null;s.past=[];s.asking=null;return preview(env,{spec,notes,base:null});};
   const api={pieces,picker,choose,drawnAsk,toolAsk,priceAsk,propose,normal,lex,parse,title,revise,zones,levels,trends,swings,structure,crossings,average,wilder,trueRange,solve,script,turn,release,drop};
   root.AureumSaturnPlanner=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
