@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-30T18:01:29.000Z",
+ "at": "2026-12-30T19:08:24.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-30T18:00:54.000Z",
+ "strategistAt": "2026-12-30T19:07:44.000Z",
  "shock": {
   "shock": "Mixed / no dominant shock",
   "clues": [
@@ -126,8 +126,8 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.18%, +3 bp a week (vote up); playbook: FOMC Meeting Minutes 2026-12-30 19:00 UTC",
-   "veteran": "10Y breakeven 2.18%, +3 bp on the week. A red-folder event lands within 72 hours (FOMC Meeting Minutes): the view is conditional and the plan is to read real yields and the dollar after it, not before.",
+   "macro": "2.18%, +3 bp a week (vote up)",
+   "veteran": "10Y breakeven 2.18%, +3 bp on the week. No red-folder event within 72 hours.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 1,
@@ -155,7 +155,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Meeting Minutes): the bias is conditional until it is over.",
+  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.",
   "agree": 3,
   "qualify": 3,
   "disagree": 0,
@@ -164,24 +164,20 @@
    "DXY above 108.4 (+1.5%) says the dollar is still rising against gold",
    "gold is already below the 10-week average 3800: the trend tiebreaker is off until a weekly close back above it"
   ],
-  "eventWithin72h": {
-   "title": "FOMC Meeting Minutes",
-   "at": "2026-12-30T19:00:00.000Z",
-   "consensus": null
-  }
+  "eventWithin72h": null
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Mixed / no dominant shock",
-  "surprise": "None to score: FOMC Meeting Minutes at 2026-12-30 19:00 UTC brings words, not a number; the reaction in real yields and the dollar is the reading",
+  "surprise": "No scheduled red-folder release inside 72 hours; the week's moves are judged against their own 1-week windows",
   "observed": "2Y +4 bp · 10Y real +3 bp · breakeven +3 bp · DXY +0.62% · HY −6 bp · VIX 15.6",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
   "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
   "confounders": "Overlapping releases and speakers in the window; COT days old when published; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 3.02% (+15 bp from 2.87%) turns the real-rate channel against gold; DXY above 108.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3800: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after FOMC Meeting Minutes",
+  "nextReview": "Friday close (the score is weekly)",
   "forecastId": "xau-4w-2026-12-26",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2017-01-02..2026-12-29, n 2573)"
  },
@@ -476,13 +472,13 @@
    "list": [
     {
      "claim": "Gold closes 2026-12-31 above $3,637 (the 2026-12-24 close)",
-     "p": 0.55,
+     "p": 0.54,
      "baseP": 0.561,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3637.035,
      "by": "2026-12-31",
-     "pRaw": 0.55,
+     "pRaw": 0.54,
      "status": {
       "state": "open",
       "side": "off track",
@@ -491,13 +487,13 @@
     },
     {
      "claim": "Gold closes at or above $3,670 on some day by 2026-12-31",
-     "p": 0.5,
+     "p": 0.49,
      "baseP": 0.51,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3670,
      "by": "2026-12-31",
-     "pRaw": 0.5,
+     "pRaw": 0.49,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-29) was 3,541, 3.6% away"
@@ -505,13 +501,13 @@
     },
     {
      "claim": "Gold closes at or above $3,730 on some day by 2026-12-31 (stretch)",
-     "p": 0.15,
+     "p": 0.14,
      "baseP": 0.154,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3730,
      "by": "2026-12-31",
-     "pRaw": 0.15,
+     "pRaw": 0.14,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-29) was 3,541, 5.3% away"
@@ -534,13 +530,13 @@
     },
     {
      "claim": "Gold closes at or below $3,560 on some day by 2026-12-31 (stretch)",
-     "p": 0.17,
+     "p": 0.18,
      "baseP": 0.162,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3560,
      "by": "2026-12-31",
-     "pRaw": 0.17,
+     "pRaw": 0.18,
      "status": {
       "state": "happened",
       "on": "2026-12-29",
@@ -548,13 +544,13 @@
      }
     },
     {
-     "claim": "Gold's 2026-12-31 close lands between $3,590 and $3,705",
+     "claim": "Gold's 2026-12-31 close lands between $3,591 and $3,706",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3589.6738,
-     "hi": 3705.0241,
+     "lo": 3591.1233,
+     "hi": 3706.3304,
      "by": "2026-12-31",
      "pRaw": 0.6,
      "status": {
@@ -605,13 +601,13 @@
    "list": [
     {
      "claim": "Gold closes 2027-01-21 above $3,637 (the 2026-12-24 close)",
-     "p": 0.54,
+     "p": 0.52,
      "baseP": 0.562,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3637.035,
      "by": "2027-01-21",
-     "pRaw": 0.54,
+     "pRaw": 0.52,
      "status": {
       "state": "open",
       "side": "off track",
@@ -620,13 +616,13 @@
     },
     {
      "claim": "Gold closes at or above $3,730 on some day by 2027-01-21",
-     "p": 0.48,
+     "p": 0.47,
      "baseP": 0.5,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3730,
      "by": "2027-01-21",
-     "pRaw": 0.48,
+     "pRaw": 0.47,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-29) was 3,541, 5.3% away"
@@ -634,13 +630,13 @@
     },
     {
      "claim": "Gold closes at or above $3,880 on some day by 2027-01-21 (stretch)",
-     "p": 0.13,
+     "p": 0.12,
      "baseP": 0.148,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3880,
      "by": "2027-01-21",
-     "pRaw": 0.13,
+     "pRaw": 0.12,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-29) was 3,541, 9.6% away"
@@ -648,13 +644,13 @@
     },
     {
      "claim": "Gold closes at or below $3,580 on some day by 2027-01-21",
-     "p": 0.52,
+     "p": 0.54,
      "baseP": 0.505,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3580,
      "by": "2027-01-21",
-     "pRaw": 0.52,
+     "pRaw": 0.54,
      "status": {
       "state": "happened",
       "on": "2026-12-29",
@@ -663,26 +659,26 @@
     },
     {
      "claim": "Gold closes at or below $3,470 on some day by 2027-01-21 (stretch)",
-     "p": 0.17,
+     "p": 0.18,
      "baseP": 0.15,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3470,
      "by": "2027-01-21",
-     "pRaw": 0.17,
+     "pRaw": 0.18,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-29) was 3,541, 2.0% away"
      }
     },
     {
-     "claim": "Gold's 2027-01-21 close lands between $3,557 and $3,800",
+     "claim": "Gold's 2027-01-21 close lands between $3,562 and $3,806",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3557.267,
-     "hi": 3800.1066,
+     "lo": 3562.0459,
+     "hi": 3806.4602,
      "by": "2027-01-21",
      "pRaw": 0.6,
      "status": {
@@ -724,7 +720,7 @@
     }
    ]
   },
-  "tilt": -0.02,
+  "tilt": -0.04,
   "digest": {
    "list": [
     {
@@ -1306,41 +1302,11 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 47% on average, came true 38%."
  },
  "briefing": {
-  "at": "2026-12-30T18:01:29.000Z",
+  "at": "2026-12-30T19:08:24.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
     "rank": 1,
-    "lean": 0,
-    "fx": null,
-    "k": "event",
-    "score": 3.19,
-    "event": {
-     "title": "FOMC Meeting Minutes",
-     "country": "USD",
-     "at": "2026-12-30T19:00:00.000Z",
-     "consensus": null,
-     "previous": null,
-     "goldMovePct": 1.29
-    },
-    "title": "USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot",
-    "evidence": [
-     {
-      "text": "FOMC Meeting Minutes at 2026-12-30 19:00 UTC: consensus n/a, previous n/a",
-      "asOf": "2026-12-27 05:54 UTC (captured before the release)",
-      "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
-     },
-     {
-      "text": "typical gold day move 1.29% (naive: mean absolute move of the last 20 days)",
-      "asOf": "2026-12-30",
-      "source": "macro/forecast.json playbook"
-     }
-    ],
-    "why": "Hot (above consensus) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
-   },
-   {
-    "rank": 2,
     "lean": 1,
     "fx": null,
     "k": "analogs",
@@ -1357,7 +1323,7 @@
     "change": "a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
    },
    {
-    "rank": 3,
+    "rank": 2,
     "lean": -1,
     "fx": null,
     "k": "price",
@@ -1379,7 +1345,7 @@
     "change": "a weekly close above the 10-week average 3800, or the score crossing +0.25"
    },
    {
-    "rank": 4,
+    "rank": 3,
     "lean": -1,
     "fx": "DXY up 4 weeks means EUR/USD down, the majors against the USD softer.",
     "k": "usd",
@@ -1396,7 +1362,7 @@
     "change": "DXY through 105.17 (−1.5%) would turn the dollar channel"
    },
    {
-    "rank": 5,
+    "rank": 4,
     "lean": 0,
     "fx": null,
     "k": "stress",
@@ -1423,7 +1389,7 @@
     "change": "VIX above 25 or an inverted VIX curve"
    },
    {
-    "rank": 6,
+    "rank": 5,
     "lean": 0,
     "fx": null,
     "k": "pos",
@@ -1438,6 +1404,28 @@
     ],
     "why": "Positioning is not stretched either way: it neither amplifies nor cushions a surprise. COT sizes and times; it never sets direction (no 4-week edge in the 2007-26 test).",
     "change": "the next COT (Wednesdays and Fridays) moving net length into the top or bottom 20% of its 3-year range"
+   },
+   {
+    "rank": 6,
+    "lean": 0,
+    "fx": "A rising US 2Y against a steady EA 2Y widens the rate gap: a weight on EUR/USD.",
+    "k": "policy",
+    "score": 0.33,
+    "title": "Policy path: the 2Y rose 11 bp in 4 weeks (4.85%)",
+    "evidence": [
+     {
+      "text": "2Y Treasury 4.85%, +11 bp over 4 weeks",
+      "asOf": "2026-12-28",
+      "source": "FRED DGS2 (US Treasury par curve)"
+     },
+     {
+      "text": "Fed: Minutes of the Federal Open Market Committee, December 8-9, 2026",
+      "asOf": "2026-12-30",
+      "source": "Fed press feed (read the wording yourself; the council does not grade tone)"
+     }
+    ],
+    "why": "The 2Y is the market's read of the policy path: cuts being priced (a falling 2Y) support gold; a priced cut is not a dovish surprise, the change is the signal.",
+    "change": "the 2Y down 15 bp"
    }
   ],
   "hypotheses": [
@@ -1468,9 +1456,9 @@
     "hit": null,
     "live": {
      "claim": "If gold stays below $3,568 (last week's low), it closes at or below $3,500 (round number) by 2027-01-05 before any close above $3,568",
-     "p": 0.35,
-     "why": "Of 20 analogs, 7 (35%) made this move first within 5 sessions vs 32% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
-     "invalid": "a daily close above $3,568 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
+     "p": 0.36,
+     "why": "Of 20 analogs, 7 (35%) made this move first within 5 sessions vs 32% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied.",
+     "invalid": "a daily close above $3,568 before the target; and watch: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
     }
    },
    {
@@ -1581,6 +1569,15 @@
       "near": 0
      },
      {
+      "price": 3806.5,
+      "label": "Month call: 60% range high (2027-01-21)",
+      "kind": "range60",
+      "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends below this.",
+      "dist": 7.49,
+      "side": "above",
+      "near": 1
+     },
+     {
       "price": 3800.1,
       "label": "50-day average (= the 10-week average)",
       "kind": "sma",
@@ -1590,20 +1587,11 @@
       "near": 1
      },
      {
-      "price": 3800.1,
-      "label": "Month call: 60% range high (2027-01-21)",
-      "kind": "range60",
-      "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends below this.",
-      "dist": 7.31,
-      "side": "above",
-      "near": 1
-     },
-     {
-      "price": 3705,
+      "price": 3706.3,
       "label": "Week call: 60% range high (2026-12-31)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends below this.",
-      "dist": 4.62,
+      "dist": 4.66,
       "side": "above",
       "near": 0
      },
@@ -1641,16 +1629,16 @@
       "why": "Option strikes and resting orders cluster at round numbers; price often pauses there.",
       "dist": 1.66,
       "side": "above",
-      "near": 0
+      "near": 1
      },
      {
-      "price": 3589.7,
+      "price": 3591.1,
       "label": "Week call: 60% range low (2026-12-31)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
-      "dist": 1.37,
+      "dist": 1.41,
       "side": "above",
-      "near": 0
+      "near": 1
      },
      {
       "price": 3567.9,
@@ -1659,7 +1647,16 @@
       "why": "The first support (2026-12-21..2026-12-25): a daily close below it says sellers took last week's range.",
       "dist": 0.75,
       "side": "above",
-      "near": 1
+      "near": 2
+     },
+     {
+      "price": 3562,
+      "label": "Month call: 60% range low (2027-01-21)",
+      "kind": "range60",
+      "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends above this.",
+      "dist": 0.59,
+      "side": "above",
+      "near": 2
      },
      {
       "price": 3561.8,
@@ -1669,15 +1666,6 @@
       "dist": 0.58,
       "side": "above",
       "near": 2
-     },
-     {
-      "price": 3557.3,
-      "label": "Month call: 60% range low (2027-01-21)",
-      "kind": "range60",
-      "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends above this.",
-      "dist": 0.45,
-      "side": "above",
-      "near": 1
      },
      {
       "price": 3500,
@@ -1723,9 +1711,9 @@
      "text": "as of 2026-12-29 close"
     },
     "mark": {
-     "px": 3517.7,
-     "at": "2026-12-30T18:00:54.000Z",
-     "dist": -0.67
+     "px": 3530.31,
+     "at": "2026-12-30T19:07:44.000Z",
+     "dist": -0.31
     }
    },
    "dxy": {
@@ -3240,7 +3228,7 @@
    "country": "USD",
    "at": "2026-12-30T19:00:00.000Z",
    "type": "FOMC",
-   "released": false,
+   "released": true,
    "titles": [
     "FOMC Meeting Minutes"
    ],
@@ -4236,15 +4224,10 @@
     "id": "evt:2026-12-30:gold:dayUp",
     "claim": "Gold's 2026-12-30 close (UTC day of USD FOMC Meeting Minutes) is above the previous close",
     "p": 0.51,
-    "baseP": 0.535,
-    "asset": "gold",
-    "kind": "dayUp",
-    "by": "2026-12-30",
-    "src": "event playbook",
-    "level": null,
-    "event": "2026-12-30T19:00|USD",
-    "why": "Gold rose on 17 of 34 past FOMC release days; every weekday over 10 years: 53% (n 2592). The release-day rate is shrunk toward it by 20 pseudo-days.",
     "pRaw": 0.51,
+    "baseP": 0.535,
+    "by": "2026-12-30",
+    "kind": "dayUp",
     "issued": "2026-12-27",
     "hit": null,
     "recorded": true
@@ -4483,18 +4466,18 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (at the 24 Dec close he put 54% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 3.3% below that level, so read the lean, not the odds). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,568 above and $3,500 below. Levels as of the 29 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+  "sentence": "This week: the macro leans against gold (at the 24 Dec close he put 52% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 2.9% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,568 above and $3,500 below. Levels as of the 29 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
   "bias": {
-   "lean": "neutral",
-   "p": 0.54,
+   "lean": "against",
+   "p": 0.52,
    "base": 0.56,
-   "tilt": -0.022,
+   "tilt": -0.042,
    "by": "2027-01-21",
    "src": "month call",
    "level": 3637.035,
    "from": "2026-12-24",
    "confidence": "low",
-   "meter": -0.1466666666666668,
+   "meter": -0.28000000000000025,
    "channels": {
     "up": 0,
     "down": 3,
@@ -4503,17 +4486,9 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -3.3
+   "gapPct": -2.9
   },
-  "event": {
-   "title": "FOMC Meeting Minutes",
-   "country": "USD",
-   "at": "2026-12-30T19:00:00.000Z",
-   "consensus": null,
-   "previous": null,
-   "goldMovePct": 1.29,
-   "when": "Wed 30 Dec, 19:00 UTC"
-  },
+  "event": null,
   "levels": {
    "px": 3541.27,
    "asOf": "2026-12-29",
@@ -4521,13 +4496,13 @@
     "price": 3567.9,
     "label": "Last week's low",
     "dist": 0.75,
-    "distNow": 1.43
+    "distNow": 1.06
    },
    "below": {
     "price": 3500,
     "label": "Round number",
     "dist": -1.17,
-    "distNow": -0.5
+    "distNow": -0.86
    },
    "fresh": {
     "asOf": "2026-12-29",
@@ -4536,9 +4511,9 @@
     "text": "as of 2026-12-29 close"
    },
    "mark": {
-    "px": 3517.7,
-    "at": "2026-12-30T18:00:54.000Z",
-    "dist": -0.67
+    "px": 3530.31,
+    "at": "2026-12-30T19:07:44.000Z",
+    "dist": -0.31
    },
    "broken": null
   },
@@ -4563,7 +4538,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-30 18:01 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Meeting Minutes): the bias is conditional until it is over. Fails if 10Y TIPS real yield above 3.02% (+15 bp from 2.87%) turns the real-rate channel against gold; DXY above 108.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3800: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 4 resolved, Brier 0.2855 vs base 0.2874. Scoreboard over 4 resolved weeks: veteran 44% vs strategist 67% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.46; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t 0.08 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Gold below its 10-week average (−6.8%); Gold Macro Score −0.39 (AUCTION) | H1 (35%): If gold stays below $3,568 (last week's low), it closes at or below $3,500 (round number) by 2027-01-05 before any close above $3,568 | H2 (32%): Gold's daily closes stay between $3,500 (round number) and $3,600 (round number) every day through 2027-01-05 | H3 (59%): DXY closes 2027-01-26 below 106.77 (the 2026-12-29 close) At a glance: This week: no macro edge for gold, neutral (at the 24 Dec close he put 54% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 3.3% below that level, so read the lean, not the odds). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,568 above and $3,500 below. Levels as of the 29 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed). Event playbook: USD FOMC Meeting Minutes 2026-12-30 19:00 UTC: consensus n/a (previous n/a); P(gold up on the day) 51% vs base 53%; past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-30 19:08 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 3 agree, 3 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.02% (+15 bp from 2.87%) turns the real-rate channel against gold; DXY above 108.4 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3800: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 4 resolved, Brier 0.2855 vs base 0.2874. Scoreboard over 4 resolved weeks: veteran 44% vs strategist 67% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.79 vs ry hit 53%, t 1.46; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t 0.08 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 2. Gold below its 10-week average (−6.8%); Gold Macro Score −0.39 (AUCTION) | 3. Dollar firmer over 4 weeks (DXY 106.77, +1.95%) | H1 (36%): If gold stays below $3,568 (last week's low), it closes at or below $3,500 (round number) by 2027-01-05 before any close above $3,568 | H2 (32%): Gold's daily closes stay between $3,500 (round number) and $3,600 (round number) every day through 2027-01-05 | H3 (59%): DXY closes 2027-01-26 below 106.77 (the 2026-12-29 close) At a glance: This week: the macro leans against gold (at the 24 Dec close he put 52% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 2.9% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,568 above and $3,500 below. Levels as of the 29 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed). Event playbook: USD FOMC Meeting Minutes 2026-12-30 19:00 UTC: consensus n/a (previous n/a); past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -4680,8 +4655,8 @@
   "items": [
    {
     "area": "bias",
-    "text": "Bias against → neutral (52% → 54% chance gold is higher in 20 sessions)",
-    "dir": 1
+    "text": "Bias unchanged: against (52%)",
+    "dir": 0
    },
    {
     "area": "price",
@@ -4690,13 +4665,8 @@
    },
    {
     "area": "insight",
-    "text": "New: USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot",
-    "dir": 0
-   },
-   {
-    "area": "insight",
-    "text": "Dropped: Policy path: the 2Y rose 22 bp in 4 weeks (4.85%)",
-    "dir": 0
+    "text": "Policy path: the 2Y rose 11 bp in 4 weeks (4.85%): now no lean (was weighs on gold)",
+    "dir": 1
    },
    {
     "area": "level",
@@ -4760,6 +4730,6 @@
    }
   ],
   "first": false,
-  "line": "10 changes since the briefing of 2026-12-25."
+  "line": "9 changes since the briefing of 2026-12-25."
  }
 }
