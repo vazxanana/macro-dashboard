@@ -10054,6 +10054,12 @@ async function start(){
   }catch{return null;}
  }
  const carryKey='aureum.pet.carry.v1:'+who.u,onDesk=()=>chartPage&&window.AureumPageCompanion?.pet||null;
+ async function strategyCandles(k,tf,n){
+  const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf='+tf+'&n='+n,{credentials:'same-origin',signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw new Error('Candle request failed');
+  const j=await r.json();
+  return Array.isArray(j?.bars)?j.bars:null;
+ }
  petWorld={
   goalPreference:source=>identityReady&&!disposed?brain?.goalPreference?.(source):null,
   updateGoalPreference:(source,stop)=>identityReady&&!disposed&&brain?.updateGoalPreference?.(source,stop),
@@ -10069,7 +10075,8 @@ async function start(){
   save(m){localStorage.setItem(memoryKey,JSON.stringify(m));},
   alerts(){try{const a=JSON.parse(localStorage.getItem('mkAlerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.k&&+x.p>0):[];}catch{return [];}},
   saveAlerts(a){localStorage.setItem('mkAlerts',JSON.stringify(a));document.dispatchEvent(new CustomEvent('mk:alerts'));},
-  async candles(k,tf,n){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf='+tf+'&n='+n,{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;return Array.isArray(j?.bars)?j.bars:null;}catch{return null;}},
+  strategyCandles,
+  async candles(k,tf,n){try{return await strategyCandles(k,tf,n);}catch{return null;}},
   async price(k){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf=1m&n=2',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;const v=j?.bars?.at(-1)?.close;return Number.isFinite(v)?v:null;}catch{return null;}},
   async events(){try{const r=await fetch('/cdata/macro/events.json',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const e=r.ok?await r.json():[];return Array.isArray(e)?e:[];}catch{return [];}},
   canGo:target=>own||!/users/.test(target),

@@ -442,34 +442,47 @@
     const missing=why=>({bars:[],why});
     if(!Object.hasOwn(SEC,f))return missing('a supported chart timeframe is needed');
     let data;
-    try{data=await env.candles(market,f,1200);}catch{return missing('candle request failed');}
+    try{data=await (env.strategyCandles??env.candles).call(env,market,f,1200);}catch{return missing('candle request failed');}
     if(!Array.isArray(data))return missing('candle data unavailable');
     if(!data.length)return missing('no candles returned');
     // Count each timestamp once. Never bridge a known bad candle to infer a cross.
     const byTime=new Map(),fields=['open','high','low','close'];
+    const continuous=market==='btc'||market==='eth';
     let timed=false;
     for(const b of data){
       if(!Number.isSafeInteger(b?.time)||b.time<0)continue;
       timed=true;
       if((b.time+SEC[f])*1000>now)continue;
       const prior=byTime.get(b.time);
-      const valid=fields.every(k=>Number.isFinite(b[k]))&&b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close);
+      const valid=fields.every(k=>Number.isFinite(b[k]))&&(!continuous||b.low>0)&&b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close);
       const conflict=prior!==undefined&&(!prior||fields.some(k=>prior[k]!==b[k]));
       byTime.set(b.time,valid&&!conflict?b:null);
     }
     if(!byTime.size)return missing(timed?'no candles have closed yet':'no valid candle timestamps');
     const bars=[];
-    let gap=false;
+    let gap=null,previous=null;
     for(const t of [...byTime.keys()].sort((a,b)=>a-b)){
       const b=byTime.get(t);
-      if(b)bars.push(b);
-      else{bars.length=0;gap=true;}
+      // Compare even against rejected timestamps so overlapping runs cannot seed warmup.
+      const delta=previous===null?SEC[f]:t-previous;
+      previous=t;
+      if(!b||delta<SEC[f]){
+        bars.length=0;
+        gap=!b?'an invalid or conflicting candle':'an overlapping candle';
+        continue;
+      }
+      // Session markets may close between otherwise consecutive observations.
+      if(continuous&&delta>SEC[f]){
+        bars.length=0;
+        gap='a gap in candle history';
+      }
+      bars.push(b);
     }
-    if(!bars.length)return missing('invalid or conflicting latest closed candle');
+    if(!bars.length)return missing('latest closed bar rejected due to '+gap);
     const stale=now/1000-bars.at(-1).time-SEC[f]>3*SEC[f];
     return {bars,stale,gap,why:stale?'latest close is over three chart intervals old':null};
   }
-  /* env: {candles(market,frame,n), now()}; chart: {market, frame} used when the document names none. Reads only. */
+  /* env: {candles(market,frame,n), strategyCandles? (strict), now()}; chart: {market, frame} used when the document names none. Reads only. */
   async function check(s,env,chart={}){
     const market=s.market||chart.market,now=env.now();if(!market)return {error:'Open a chart, or name the market in the document.'};
     if(s.asks.length)return {error:'Answer the open questions first.'};
@@ -484,7 +497,7 @@
         let x;
         try{
           x=!clock&&why?{met:null,why}:test(c,B,{now,market,sec:SEC[f]});
-          if(!clock&&gap&&!why&&x.met==null)x.why+=' after an invalid or conflicting candle';
+          if(!clock&&gap&&!why&&x.met==null)x.why+=' after '+gap;
         }catch{x={met:null,why:'condition could not be calculated'};}
         parts.push({label:label(c),...x});
       }
