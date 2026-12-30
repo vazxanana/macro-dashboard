@@ -9,9 +9,9 @@
 'use strict';
 const DAY=864e5,RECENT=6e5,SOON=30*6e4,LATER=4*36e5,FRESH=30*DAY;
 const KEYS={alert:'price alert',news:'release',journal:'journal'};
-const q0=t=>String(t||'').replace(/[’]/g,"'").replace(/\s+/g,' ').trim().toLowerCase()
+const q0=(t,keepNow=false)=>String(t||'').replace(/[’]/g,"'").replace(/\s+/g,' ').trim().toLowerCase()
  .replace(/^(?:(?:ok(?:ay)?|hey|hi|please|pls|just|now|saturn|hyperion|atassa|(?:can|could|will|would) you|i (?:want|need) you to|i'd like you to)\b[,:]? *)+/,'')
- .replace(/[.!?]+$/,'').replace(/(?:[, ]+(?:please|pls|any ?more|again|for now|now|to me|saturn|hyperion|atassa))+$/,'').trim();
+ .replace(/[.!?]+$/,'').replace(/(?:[, ]+(?:please|pls|any ?more|again|for now|now|to me|saturn|hyperion|atassa))+$/,tail=>keepNow&&/\bnow\b/.test(tail)?' now':'').trim();
 const KIND='(?:(?:proactive|unprompted|context(?:ual)?) )?(?:remarks?|tips?|suggestions?|observations?|comments?|commentary|volunteering|speaking up)';
 const STOP='(?:stop|quit|disable|turn off|switch off|shut off|mute|kill|no more|cancel|end)';
 const THE='(?:(?:all|the|your|these|those|with|of|giving me|sending me) )*';
@@ -34,6 +34,14 @@ const ON=new RegExp('^(?:(?:turn|switch) (?:(?:your|the) )?'+KIND+' (?:back )?on
 const ALSO_ON=/^(?:(?:turn|switch) (?:(?:your|the) )?reminders (?:back )?on|(?:turn on|switch on|enable|resume) (?:(?:your|the) )?reminders)$/;
 const DISMISS=/^(?:dismiss(?: (?:it|that))?|(?:that(?:'s| is| was)? )?(?:not helpful|unhelpful|not useful|useless|annoying)|that didn'?t help|(?:don'?t|do not|stop) (?:tell(?:ing)? me|say(?:ing)?|show(?:ing)?(?: me)?|bring(?:ing)? up) (?:that|this|these|those)(?: (?:kind of )?(?:thing|things|one|ones))?|stop that)$/;
 const WHY=/^(?:why (?:did you (?:say|tell me|bring up|mention)(?: me)? (?:that|this|it)|are you (?:saying|telling me) (?:that|this)|that)|how do you know (?:that|this)|where (?:is that from|did (?:that|this) come from))$/;
+// Only a direct follow-up to a delivered price remark owns these questions.
+const alertQuestion=q=>
+ /^(?:why|explain) (?:this|that|the) (?:price )?alert(?: (?:right )?now)?$/.test(q)||
+ /^why (?:right )?now$/.test(q)||
+ /^why did you (?:alert me|(?:mention|flag) (?:this|that) alert|pick (?:this|that) (?:one|alert))(?: (?:right )?now)?$/.test(q)||
+ /^how (?:close|far away) (?:is|was) (?:it|the price|this alert|that alert)$/.test(q)||
+ /^how far (?:is|was) (?:it|the price) from (?:my|the|that) alert$/.test(q)||
+ /^what(?:'s| is| was) the (?:price )?gap$/.test(q);
 const num=(v)=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
 const fmt=(p,ref=p)=>p.toLocaleString('en-GB',{minimumFractionDigits:ref>=50?1:4,maximumFractionDigits:ref>=1000?1:ref>=50?2:5});   // a distance is written like its price
 const hours=ms=>{const m=Math.round(ms/6e4);return m<60?m+' minutes':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');};
@@ -45,7 +53,7 @@ const legs=k=>/^(?:eur|gbp|aud|nzd|usd|cad|chf|jpy){2}$/.test(k)?[k.slice(0,3).t
    candles(k,tf,n), events(), journal() -> entries} */
 function create({u,store,desk,world,now=()=>Date.now()}){
  const KEY='aureum.saturn.proactive.v1:'+u;
- let last=null,asleep=false;
+ let last=null,asleep=false,generation=0;
  const day=()=>{const d=new Date(now());return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY);};
  const load=()=>{const s={quiet:false,off:{},day:0,told:{},mine:[]};try{const r=JSON.parse(store().getItem(KEY));if(r&&typeof r==='object')Object.assign(s,r);}catch{}
   if(!s.off||typeof s.off!=='object')s.off={};if(!s.told||typeof s.told!=='object')s.told={};if(!Array.isArray(s.mine))s.mine=[];return s;};
@@ -80,8 +88,10 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  if(!ready.has('alerts'))queueMicrotask(items);
  function here(){
   try{
-   return typeof u==='string'&&!!u.trim()&&JSON.parse(store().getItem('ms-acct')||'null')?.u===u;
-  }catch{return false;}
+   if(typeof u==='string'&&u.trim()&&JSON.parse(store().getItem('ms-acct')||'null')?.u===u)return true;
+  }catch{}
+  last=null;
+  return false;
  }
  function claim(){
   if(!here())return;
@@ -116,7 +126,8 @@ function create({u,store,desk,world,now=()=>Date.now()}){
   const m1=await ask(()=>world.candles(k,'1m',2));
   const b=m1?.at?.(-1);
   if(!here()||!num(b?.close)||!Number.isFinite(b.time))return null;
-  const fresh=()=>{const age=now()-b.time*1000;return age>=0&&age<RECENT;};
+  const quoteTime=b.time*1000,close=Number(b.close);
+  const fresh=()=>{const age=now()-quoteTime;return age>=0&&age<RECENT;};
   if(!fresh())return null;
   const d1=await ask(()=>world.candles(k,'1d',15));
   if(!here()||!fresh()||!Array.isArray(d1)||d1.length<6)return null;
@@ -125,17 +136,21 @@ function create({u,store,desk,world,now=()=>Date.now()}){
   const current=rows.some(r=>r.account)?accountLevels(k):[];
   const shared=rows.some(r=>!r.account)?mine(k):[];
   const eligible=rows.filter(r=>present(r,r.account?current:shared)&&
-   (!r.d||(r.d==='a'?b.close<r.p:b.close>r.p)));
+   (!r.d||(r.d==='a'?close<r.p:close>r.p)));
   // Keep the range gate and spoken gap in price units. Rank by the fraction
   // of each target still to go, retaining the first eligible row on ties.
   let a=null;
   for(const row of eligible){
-   const away=Math.abs(row.p-b.close);
+   const away=Math.abs(row.p-close);
    if(away>0&&away<=usual/4&&(!a||away/row.p<a.away/a.p))a={...row,away};
   }
   if(!a)return null;
   const id='alert:'+k+':'+a.p;if(s.told[id]&&day()-s.told[id]<7)return null;
-  return {kind:'alert',id,valid:()=>fresh()&&valid(a,k),text:desk.name(k)+' is at '+fmt(b.close)+', '+fmt(a.away,b.close)+' from '+a.from+' at '+fmt(a.p)+'. A normal day covers about '+fmt(usual,b.close)+'.',
+  // Use the delivered quote, even if the feed later mutates its candle object.
+  const reason='When I mentioned it, '+desk.name(k)+' was at '+fmt(close)+', '+fmt(a.away,close)+
+   (close<a.p?' below ':' above ')+a.from+' at '+fmt(a.p)+'. The gap was within one quarter of the average daily range ('+
+   fmt(usual,close)+' over '+days.length+' days). It was the closest eligible alert by percentage of its target price.';
+  return {kind:'alert',id,reason,valid:()=>fresh()&&valid(a,k),text:desk.name(k)+' is at '+fmt(close)+', '+fmt(a.away,close)+' from '+a.from+' at '+fmt(a.p)+'. A normal day covers about '+fmt(usual,close)+'.',
    why:a.from+' at '+fmt(a.p)+' on the chart you have open, and the last '+days.length+' daily candles.'};
  }
  async function release(s,k){
@@ -172,20 +187,23 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  }
  // ctx: {market: the open chart's market, coachDay: the day the coach last spoke, free(): still a good moment}
  async function suggest(ctx={}){
-  let s=load();if(!here()||asleep||s.muted||s.quiet||s.day===day()||ctx.coachDay===day())return '';
+  let s=load();
+  if(last&&(s.muted||s.quiet||s.off[last.kind]))last=null;
+  if(!here()||asleep||s.muted||s.quiet||s.day===day()||ctx.coachDay===day())return '';
+  const started=generation;
   asleep=true;
   try{
    claim();
    const k=ctx.market?desk.key(ctx.market):null;
    for(const [kind,find] of [['alert',nearAlert],['news',release],['journal',journal]]){
     if(s.off[kind]||kind==='alert'&&!k)continue;
-    const r=await find(s,k);if(!here())return '';if(!r)continue;
+    const r=await find(s,k);if(started!==generation||!here())return '';if(!r)continue;
     s=load();if(s.muted||s.quiet||s.off[kind]||s.day===day()||ctx.free&&!ctx.free())return '';   // switched off, or the moment passed, while reading
-    if((r.valid&&!r.valid())||!here())return '';
+    if((r.valid&&!r.valid())||!here()||started!==generation)return '';
     s.day=day();s.told[r.id]=day();
     for(const x in s.told)if(day()-s.told[x]>60)delete s.told[x];
     if(!save(s))return '';   // what cannot be remembered would be said again
-    last={...r,at:now()};
+    last={...r,at:now(),day:s.day};
     return r.text+'\nFrom: '+r.why+' Say “not helpful” or “stop volunteering”.';
    }
    return '';
@@ -193,19 +211,28 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  }
  // every message passes here; a reply only for words that are about these remarks
  function heard(raw){
-  const q=q0(raw),recent=last&&here()&&now()-last.at<RECENT?last:null,was=last;
-  if(!q||q.length>120)return null;
+  const q=q0(raw),age=last?now()-last.at:Infinity;
+  if(!q||q.length>120){last=null;return null;}
+  if(last&&(!here()||age<0||age>=RECENT))last=null;
+  const recent=last;
   const set=(change,text)=>{const s=load();change(s);return {text:save(s)?text:'I couldn’t save that on this device. Nothing changed.'};};
   if(recent&&DISMISS.test(q)){last=null;return set(s=>{s.off[recent.kind]=true;},'Dropped. I will not raise '+KEYS[recent.kind]+' remarks again. Say “turn remarks on” to bring them back.');}
   if(OFF.test(q)){last=null;return set(s=>{s.quiet=true;},'Understood: I will not bring up alerts, releases or your journal unasked. Say “turn remarks on” to change that. Release heads-ups, fired alerts and the coach’s reminders have their own switches.');}
   if(ALSO.test(q)){const s=load();s.quiet=true;save(s);last=null;return null;}
+  if(ON.test(q)||ALSO_ON.test(q))last=null;
   if(ON.test(q))return set(s=>{s.quiet=false;s.off={};},'On again: at most one remark a day from your alerts, the release calendar or your journal, with its source.');
   if(ALSO_ON.test(q)){const s=load();s.quiet=false;s.off={};save(s);return null;}
-  if(recent&&WHY.test(q))return {text:'From '+was.why};
+  if(recent&&(WHY.test(q)||recent.kind==='alert'&&alertQuestion(q0(raw,true)))){
+   const s=load();
+   // A failed state read also fails closed: the delivery record must still exist.
+   if(!s.muted&&!s.quiet&&!s.off[recent.kind]&&s.told[recent.id]===recent.day&&
+      (!recent.valid||recent.valid())&&here()&&last===recent)
+    return {text:recent.reason||'From '+recent.why};
+  }
   last=null;   // the talk moved on: a later “not helpful” is about something else
   return null;
  }
- return {suggest,heard,claim,release(){last=null;}};
+ return {suggest,heard,claim,release(){generation++;last=null;}};
 }
 const api={create,OFF,ALSO};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnProactive=api;
