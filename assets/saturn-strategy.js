@@ -362,6 +362,22 @@
   const ZONE={asia:['Asia/Tokyo',9,18],london:['Europe/London',8,17],ny:['America/New_York',8,17]};
   const hourIn=(t,zone)=>+new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(new Date(t));
   const fmtOf=p=>v=>Number(v).toFixed(p>500?2:p>20?3:5);
+  // Match the planner's warm-up, including the final weighted average in a Hull average.
+  function requiredBars(c){
+    const length=a=>a.n+(a.type==='hma'?Math.round(Math.sqrt(a.n))-1:0);
+    switch(c.kind){
+      case 'colour':return 1;
+      case 'price_ma':case 'price_cross':return length(c.a)+(c.kind==='price_cross'?1:0);
+      case 'ma_ma':case 'ma_cross':return Math.max(length(c.a),length(c.b))+(c.kind==='ma_cross'?1:0);
+      case 'slope':return length(c.a)+c.n;
+      case 'rsi':case 'rsi_cross':case 'rsi_between':return 3*c.n;
+      case 'breakout':return c.n+1;
+      case 'macd':return 105;
+      case 'zone':return 40;
+      case 'sr':return 60;
+      default:return 2;
+    }
+  }
   function test(c,B,ctx){
     const P=planner(),last=B.at(-1),prev=B.at(-2),fmt=fmtOf(last?.close||0),no=why=>({met:null,why});
     const avg=a=>P.average(B,a.type,a.n);
@@ -370,13 +386,23 @@
     if(c.kind==='window'){const d=new Intl.DateTimeFormat('en-GB',{timeZone:{utc:'UTC',london:'Europe/London',ny:'America/New_York'}[c.zone],hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ctx.now));
       const [h,m]=d.split(':').map(Number),t=h*60+m,inside=c.from<c.to?t>=c.from&&t<c.to:t>=c.from||t<c.to;return {met:c.not?!inside:inside,why:ZONE_NAME[c.zone]+' time now '+d};}
     if(c.kind==='weekday'){const d=new Date(ctx.now).getUTCDay(),hit=c.days.includes(d);return {met:c.not?!hit:hit,why:'today is '+WEEK[d]};}
-    if(!last||!prev)return no('not enough closed candles');
-    if(c.kind==='price_ma'||c.kind==='price_cross'){const v=avg(c.a),a=v.at(-1),p=v.at(-2);if(a==null||c.kind==='price_cross'&&p==null)return no(c.a.n+' closed candles are needed');
-      const now=beyond(last.close,a,c.op);return {met:c.kind==='price_ma'?now:now&&!beyond(prev.close,p,c.op),why:'close '+fmt(last.close)+', average '+fmt(a)};}
-    if(c.kind==='ma_ma'||c.kind==='ma_cross'){const x=avg(c.a),y=avg(c.b),a=x.at(-1),b=y.at(-1);if(a==null||b==null||c.kind==='ma_cross'&&(x.at(-2)==null||y.at(-2)==null))return no('more closed candles are needed');
-      const now=beyond(a,b,c.op);return {met:c.kind==='ma_ma'?now:now&&!beyond(x.at(-2),y.at(-2),c.op),why:maName(c.a)+' '+fmt(a)+', '+maName(c.b)+' '+fmt(b)};}
-    if(c.kind==='rsi'||c.kind==='rsi_cross'){if(B.length<c.n*3)return no('more closed candles are needed');const v=P.wilder(B,c.n),a=v.at(-1),now=beyond(a,c.v,c.op);
-      return {met:c.kind==='rsi'?now:now&&!beyond(v.at(-2),c.v,c.op),why:'RSI '+a.toFixed(1)};}
+    const need=requiredBars(c);
+    if(B.length<need)return no('need '+need+' closed candles, have '+B.length);
+    // A cross needs evidence on both sides of the transition, including a prior tie.
+    function compare(cross,a,b,p,q,describe){
+      if(![a,b,...(cross?[p,q]:[])].every(Number.isFinite))return no('indicator values unavailable');
+      const met=beyond(a,b,c.op)&&(!cross||!beyond(p,q,c.op));
+      return {met,why:(cross?'previous '+describe(p,q)+', now ':'')+describe(a,b)};
+    }
+    if(c.kind==='price_ma'||c.kind==='price_cross'){
+      const v=avg(c.a);
+      return compare(c.kind==='price_cross',last.close,v.at(-1),prev.close,v.at(-2),(a,b)=>'close '+fmt(a)+', '+maName(c.a)+' '+fmt(b));}
+    if(c.kind==='ma_ma'||c.kind==='ma_cross'){
+      const x=avg(c.a),y=avg(c.b);
+      return compare(c.kind==='ma_cross',x.at(-1),y.at(-1),x.at(-2),y.at(-2),(a,b)=>maName(c.a)+' '+fmt(a)+', '+maName(c.b)+' '+fmt(b));}
+    if(c.kind==='rsi'||c.kind==='rsi_cross'){
+      const v=P.wilder(B,c.n);
+      return compare(c.kind==='rsi_cross',v.at(-1),c.v,v.at(-2),c.v,a=>'RSI '+a.toFixed(1));}
     if(c.kind==='level'||c.kind==='session_level'){
       // the planner's own day, week and session reading, on candles up to the one being tested
       const it=c.kind==='level'?{kind:c.period}:{kind:'session',name:c.name};
@@ -387,43 +413,83 @@
       return {met,why:'level '+fmt(L.price)+', candle '+fmt(last.low)+' to '+fmt(last.high)+', close '+fmt(last.close)};}
     if(c.kind==='colour')return {met:c.dir==='bullish'?last.close>last.open:last.close<last.open,why:'open '+fmt(last.open)+', close '+fmt(last.close)};
     if(c.kind==='prev')return {met:beyond(last.close,prev[c.field],c.op),why:'close '+fmt(last.close)+', previous '+c.field+' '+fmt(prev[c.field])};
-    if(c.kind==='breakout'){if(B.length<c.n+1)return no((c.n+1)+' closed candles are needed');const before=B.slice(-c.n-1,-1),v=c.side==='high'?Math.max(...before.map(b=>b.high)):Math.min(...before.map(b=>b.low));
+    if(c.kind==='breakout'){const before=B.slice(-c.n-1,-1),v=c.side==='high'?Math.max(...before.map(b=>b.high)):Math.min(...before.map(b=>b.low));
       return {met:beyond(last.close,v,c.op),why:'close '+fmt(last.close)+', '+c.side+' '+fmt(v)};}
-    if(c.kind==='bar_shape')return {met:c.shape==='inside'?last.high<prev.high&&last.low>prev.low:last.high>prev.high&&last.low<prev.low,why:'last two candles compared'};
+    if(c.kind==='bar_shape')return {met:c.shape==='inside'?last.high<prev.high&&last.low>prev.low:last.high>prev.high&&last.low<prev.low,why:'previous range '+fmt(prev.low)+' to '+fmt(prev.high)+', current range '+fmt(last.low)+' to '+fmt(last.high)};
     if(c.kind==='slope'){const v=avg(c.a),a=v.at(-1),p=v.at(-1-c.n);if(a==null||p==null)return no('more closed candles are needed');return {met:beyond(a,p,c.op),why:'now '+fmt(a)+', '+c.n+' before '+fmt(p)};}
-    if(c.kind==='rsi_between'){if(B.length<c.n*3)return no('more closed candles are needed');const a=P.wilder(B,c.n).at(-1);return {met:a>=c.lo&&a<=c.hi,why:'RSI '+a.toFixed(1)};}
-    if(c.kind==='macd'){if(B.length<105)return no('105 closed candles are needed');
+    if(c.kind==='rsi_between'){const a=P.wilder(B,c.n).at(-1);return {met:a>=c.lo&&a<=c.hi,why:'RSI '+a.toFixed(1)};}
+    if(c.kind==='macd'){
       const f=P.average(B,'ema',12),w=P.average(B,'ema',26),line=B.map((b,i)=>f[i]==null||w[i]==null?null:f[i]-w[i]).filter(v=>v!=null);
       const sig=P.average(line.map(close=>({close})),'ema',9),other=i=>c.part==='signal'?sig.at(i):0,val=i=>c.part==='hist'?line.at(i)-sig.at(i):line.at(i);
-      const now=beyond(val(-1),other(-1),c.op);return {met:c.cross?now&&!beyond(val(-2),other(-2),c.op):now,why:'MACD '+line.at(-1).toFixed(4)+', signal '+sig.at(-1).toFixed(4)};}
+      return compare(c.cross,val(-1),other(-1),val(-2),other(-2),(a,b)=>
+        'MACD '+(c.part==='hist'?'histogram ':'line ')+a.toFixed(4)+(c.part==='signal'?', signal '+b.toFixed(4):''));}
     const A=P.trueRange(B).at(-1);
-    if(c.kind==='zone'){if(B.length<40)return no('40 closed candles are needed');
+    if(c.kind==='zone'){
       // the zone must exist before the candle that touches it
       const Z=P.zones(B.slice(0,-1),c.side,500),z=Z.find(z=>last.low<=z.high&&last.high>=z.low&&(c.side==='demand'?last.close>=z.low:last.close<=z.high));
       return {met:!!z,why:z?'zone '+fmt(z.low)+' to '+fmt(z.high):Z.length?'no unbroken '+c.side+' zone is touched':'no unbroken '+c.side+' zone found'};}
-    if(c.kind==='sr'){if(B.length<60)return no('60 closed candles are needed');
+    if(c.kind==='sr'){
       // turning points of the candles before, so a support the candle pierced is still the one it was at
       const L=P.levels(B.slice(0,-1))[c.side]||[],x=L.find(x=>last.low<=x.price+0.25*A&&last.high>=x.price-0.25*A);
       return {met:!!x,why:x?c.side+' '+fmt(x.price):'none within reach'};}
     if(c.kind==='fib'){const S=P.swings(B),a=S.at(-2),b=S.at(-1);if(!a||!b||a.time===b.time)return no('no clear swing');
       const p=b.price-(b.price-a.price)*c.level/100;return {met:last.low<=p&&last.high>=p,why:c.level+'% is '+fmt(p)};}
     if(c.kind==='engulfing'){const up=c.dir==='bullish',opp=up?prev.close<prev.open:prev.close>prev.open,own=up?last.close>last.open:last.close<last.open;
-      const covers=up?last.open<=prev.close&&last.close>=prev.open:last.open>=prev.close&&last.close<=prev.open;return {met:opp&&own&&covers,why:'last two candles compared'};}
+      const covers=up?last.open<=prev.close&&last.close>=prev.open:last.open>=prev.close&&last.close<=prev.open;return {met:opp&&own&&covers,why:'previous open '+fmt(prev.open)+', close '+fmt(prev.close)+', current open '+fmt(last.open)+', close '+fmt(last.close)};}
     return no('I can’t check that yet');
+  }
+  async function readClosed(env,market,f,now){
+    const missing=why=>({bars:[],why});
+    if(!Object.hasOwn(SEC,f))return missing('a supported chart timeframe is needed');
+    let data;
+    try{data=await env.candles(market,f,1200);}catch{return missing('candle request failed');}
+    if(!Array.isArray(data))return missing('candle data unavailable');
+    if(!data.length)return missing('no candles returned');
+    // Count each timestamp once. Never bridge a known bad candle to infer a cross.
+    const byTime=new Map(),fields=['open','high','low','close'];
+    let timed=false;
+    for(const b of data){
+      if(!Number.isSafeInteger(b?.time)||b.time<0)continue;
+      timed=true;
+      if((b.time+SEC[f])*1000>now)continue;
+      const prior=byTime.get(b.time);
+      const valid=fields.every(k=>Number.isFinite(b[k]))&&b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close);
+      const conflict=prior!==undefined&&(!prior||fields.some(k=>prior[k]!==b[k]));
+      byTime.set(b.time,valid&&!conflict?b:null);
+    }
+    if(!byTime.size)return missing(timed?'no candles have closed yet':'no valid candle timestamps');
+    const bars=[];
+    let gap=false;
+    for(const t of [...byTime.keys()].sort((a,b)=>a-b)){
+      const b=byTime.get(t);
+      if(b)bars.push(b);
+      else{bars.length=0;gap=true;}
+    }
+    if(!bars.length)return missing('invalid or conflicting latest closed candle');
+    const stale=now/1000-bars.at(-1).time-SEC[f]>3*SEC[f];
+    return {bars,stale,gap,why:stale?'latest close is over three chart intervals old':null};
   }
   /* env: {candles(market,frame,n), now()}; chart: {market, frame} used when the document names none. Reads only. */
   async function check(s,env,chart={}){
     const market=s.market||chart.market,now=env.now();if(!market)return {error:'Open a chart, or name the market in the document.'};
     if(s.asks.length)return {error:'Answer the open questions first.'};
-    const cache=new Map(),read=async f=>{if(!cache.has(f)){let B=null;try{B=await env.candles(market,f,1200);}catch{}
-      cache.set(f,(Array.isArray(B)?B:[]).filter(b=>[b.time,b.open,b.high,b.low,b.close].every(Number.isFinite)&&(b.time+SEC[f])*1000<=now).sort((a,b)=>a.time-b.time));}return cache.get(f);};
-    const rows=[];
+    const cache=new Map(),rows=[];
     for(const r of s.rules){
-      const f=r.frame||s.frame||chart.frame,parts=[];let B=[];
-      if(SEC[f])B=await read(f);
-      for(const c of r.conditions){let x;try{x=!CLOCKS.includes(c.kind)&&!B.length?{met:null,why:'no closed candles could be read'}:test(c,B,{now,market,sec:SEC[f]});}catch{x={met:null,why:'could not be read'};}parts.push({label:label(c),...x});}
+      const f=r.frame||s.frame||chart.frame,parts=[];
+      const needsBars=r.conditions.some(c=>!CLOCKS.includes(c.kind));
+      if(needsBars&&!cache.has(f))cache.set(f,await readClosed(env,market,f,now));
+      const {bars:B=[],why,stale=false,gap}=needsBars?cache.get(f):{};
+      for(const c of r.conditions){
+        const clock=CLOCKS.includes(c.kind);
+        let x;
+        try{
+          x=!clock&&why?{met:null,why}:test(c,B,{now,market,sec:SEC[f]});
+          if(!clock&&gap&&!why&&x.met==null)x.why+=' after an invalid or conflicting candle';
+        }catch{x={met:null,why:'condition could not be calculated'};}
+        parts.push({label:label(c),...x});
+      }
       const status=parts.some(p=>p.met===false)?'not met':parts.some(p=>p.met==null)?'unknown':r.unchecked.length?'partly met':'met';
-      rows.push({id:r.id,side:r.side,section:r.section,frame:f||null,status,parts,unchecked:r.unchecked,at:B.at(-1)?.time??null,stale:!!B.length&&now/1000-B.at(-1).time-SEC[f]>3*SEC[f]});
+      rows.push({id:r.id,side:r.side,section:r.section,frame:f||null,status,parts,unchecked:r.unchecked,at:B.at(-1)?.time??null,stale});
     }
     return {market,rows,cannot:s.cannot.filter(x=>!x.given).length};
   }
