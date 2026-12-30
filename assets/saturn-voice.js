@@ -7,7 +7,7 @@
   'use strict';
   // left exactly as heard: approvals, removals, trading actions, anything that sets something up or sends it, refusals,
   // and sentences that teach or spell a word
-  const GUARD=/\b(?:approve[ds]?|approval|confirm(?:ed)?|yes|yeah|yep|ok|okay|sure|do it|go ahead|cancel|delete|remove|clear|reset|erase|wipe|forget|undo|buy|sell|order|trade|execute|send|place|close (?:my|the|all|it|position|this|that)|set|set ?up|alert(?:s|ed)?|alarm|remind(?:er)?|save|share|pay|not|never|don'?t|remember|teach|spell|say|said|heard)\b/i;
+  const GUARD=/\b(?:approve[ds]?|approval|confirm(?:ed)?|proceed|apply|do that|sounds good|go on then|submit|no|nope|yes|yeah|yep|ok|okay|sure|do it|go ahead|cancel|delete|remove|clear|reset|erase|wipe|forget|undo|buy|sell|order|trade|execute|send|place|close (?:my|the|all|it|position|this|that)|set|set ?up|alert(?:s|ed)?|alarm|remind(?:er)?|save|share|pay|not|never|don['’]?t|remember|teach|spell|say|said|heard)\b/i;
   // a request to the chart starts with one of these; the verb decides which kind of word may be repaired after it
   const OPEN=/^\s*(?:(?:hey )?saturn[,!]? )?(?:(?:can|could|would|will) you )?(?:please )?(show|open|load|switch|go|change|pull|bring|add|plot|put|use|draw|mark|hide|zoom|scroll|take|turn|start|what(?:'s| is)?|how(?:'s| is)?|when(?: is)?|price|chart)\b/i;
   const LOOK='show open load switch go change pull bring what how when price chart',READ='add plot show put load use hide what draw',PEN='draw add mark put hide';
@@ -20,8 +20,8 @@
   ];
   const words=(s)=>s.split(' ');
   // everyday words a chart request is made of. "my" is left out on purpose: "show my goal" is about the person's own goal.
-  const FILL=words('a an the this that these those me us it to on at in of for from with and or here there now again please can could would you hey saturn show open load switch go change pull up bring down add plot put use draw mark hide zoom out scroll take turn start off what is are how when about price chart indicator retracement box cloud bar bars candles low high open close new york non farm cpi week month day time frame heikin ashi one two three four five six seven eight nine ten twelve fifteen twenty thirty forty fifty hundred thousand half s p es and sp500 oil crude dollar euro pound yen aussie cable line bit more back in by around tester strategy value fair gap volume profile theme dark economic calendar');
-  const KNOWN=new Set(FILL);
+  const FILL=words('a an the this that these those me us it to on at in of for from with and or here there now again please can could would will you hey saturn show open load switch go change pull up bring down add plot put use draw mark hide zoom out scroll take turn start off what is are how when about price chart indicator retracement box cloud bar bars candles low high open close new york non farm cpi week month day time frame heikin ashi one two three four five six seven eight nine ten twelve fifteen twenty thirty forty fifty hundred thousand half s p es and sp500 oil crude dollar euro pound yen aussie cable line bit more back in by around tester strategy value fair gap volume profile theme dark economic calendar');
+  const KNOWN=new Set([...FILL,'h','m','aitch','em']);
   for(const [,list] of TERMS)for(const term of list)for(const w of words(term.toLowerCase())){KNOWN.add(w);KNOWN.add(w+'s');}
   // currency pairs and indicator codes that may be spelled out letter by letter
   const CUR=['usd','eur','gbp','jpy','chf','aud','nzd','cad'];
@@ -89,6 +89,8 @@
       const known=span.every((w)=>KNOWN.has(w));
       if(known&&span.length<3&&!LEX.some((e)=>e.count<span.length&&e.flat===span.join('')))continue;
       if(span.length===1&&THINGS.has(span[0]))continue;
+      // A fuzzy match must not eat the number or unit from a spoken code.
+      if(span.some((w,k)=>NUMBER.test(w)||/^(?:m|em|h|aitch)$/.test(w)&&NUMBER.test(tok[i+k+1]?.w)))continue;
       if(EDGE.test(span[0])||EDGE.test(span[span.length-1])||span.some((w)=>/\d/.test(w)))continue;
       const hits=[];
       for(const e of LEX){
@@ -125,13 +127,14 @@
   // timeframe codes said as letters ("M fifteen", "H four") after a market, and a period heard as "to hundred".
   // A damaged number ("for hour", "fife minutes") is never repaired: live talk asks instead of choosing for the speaker.
   const MARKET='(?:gold|silver|euro dollar|pound dollar|dollar yen|pound yen|euro yen|aussie dollar|nasdaq|nas ?100|bitcoin|oil)';
+  const SHORT_FRAME=new RegExp('^'+MARKET+'(?: (?:on|to))?(?: the)? (?:1|4|5|15|30) (?:hour|minute)(?: chart)?[.?!]?$','i');
   const AFTER_MARKET='(\\b'+MARKET+'(?: (?:on|to))?(?: the)? )';
-  const TAIL='(?=$|[.?!,]|\\s+(?:chart|candles?|bars?|time ?frame)\\b)';
+  const TAIL='(?=$|[.?!,]|\\s+(?:chart|candles?|bars?|time ?frame|please|and|then)\\b)';
   const NUM={one:1,four:4,five:5,fifteen:15,thirty:30};
   const CODED=[
     [new RegExp(AFTER_MARKET+'(?:m|em) (one|five|fifteen|thirty|1|5|15|30)'+TAIL,'gi'),(all,lead,n)=>lead+(NUM[n.toLowerCase()]||n)+' minute'],
     [new RegExp(AFTER_MARKET+'(?:h|aitch) (one|four|1|4)'+TAIL,'gi'),(all,lead,n)=>lead+(NUM[n.toLowerCase()]||n)+' hour'],
-    [/\b(EMA|SMA|WMA|HMA) (?:to|too) hundred\b/gi,'$1 200'],
+    [/\b(EMA|SMA|WMA|HMA) (?:to|too) hundred(?=(?: please)?[.!?]?$)/gi,'$1 200'],
   ];
   // the opening verb as an accent says it. Kept only when a market, study or drawing of the closed vocabulary follows and every other
   // word of the sentence is known; otherwise the sentence stays exactly as heard.
@@ -139,6 +142,7 @@
   const VERBS={sho:'show',shaw:'show',sow:'show',opun:'open',opin:'open',swich:'switch',suitch:'switch',ad:'add',drew:'draw'};
   const named=(list)=>list.map((t)=>t.toLowerCase()).join('|');
   const OBJECT={show:named(TERMS[0][1]),open:named(TERMS[0][1]),switch:named(TERMS[0][1]),add:named(TERMS[1][1].concat('sma','wma')),draw:named(TERMS[2][1])};
+  const TARGET=new RegExp('\\b(?:'+OBJECT.show+'|'+OBJECT.add+'|'+OBJECT.draw+')\\b','i');
   function verbFix(text){
     const m=VERB.exec(text);if(!m)return null;
     const verb=VERBS[m[2].toLowerCase()];
@@ -150,11 +154,20 @@
   function fix(text){
     if(typeof text!=='string'||!text||text.length>500||GUARD.test(text))return text;
     const coded=(s)=>CODED.reduce((t,[from,to])=>t.replace(from,to),s);
-    let out=coded(text);
-    out=verbFix(out)??out;
-    const opening=OPEN.exec(out);
-    if(opening)out=repair(out,opening[1].toLowerCase().replace(/(?:'s| is)$/,''))??out;
-    out=coded(out);
+    // Never commit a partial code expansion if the rest of the utterance
+    // isn't a chart request. In particular, don't rewrite quoted commands.
+    if(/\b(?:maybe|perhaps|roughly|about|around|or|instead|actually|sorry|i meant)\b/i.test(text))return text;
+    if(/\d(?:\s+|[.,])\d|\b(?:for|fore|fife|won) (?:minutes?|hours?)\b|\b(?:to|too) hundred (?!please\b)/i.test(text))return text;
+    // The task parser accepts the direct verb for these conversational lead-ins.
+    const request=text.replace(/^(\s*(?:(?:hey )?saturn[,!]? )?)(?:(?:can|could) we|let['’]s) /i,'$1');
+    const candidate=coded(request);
+    const outVerb=verbFix(candidate)??candidate;
+    const opening=OPEN.exec(outVerb);
+    if(!opening)return request===text&&SHORT_FRAME.test(candidate)?candidate:text;
+    const repaired=repair(outVerb,opening[1].toLowerCase().replace(/(?:'s| is)$/,''));
+    if(!repaired)return text;
+    const out=coded(repaired);
+    if(request!==text&&out===request&&!TARGET.test(out))return text;
     return GUARD.test(out)?text:out;
   }
   // complete as said, although the last word usually promises more ("on", "in")
