@@ -7,11 +7,11 @@ const require=createRequire(import.meta.url);
 const P=require('../assets/saturn-proactive.js'),Desk=require('../assets/pet-desk.js');
 const NOW=Date.parse('2026-12-28T10:00:00Z'),DAY=864e5;
 const desk={key:v=>Desk.marketIn(String(v||'').toLowerCase()),name:k=>Desk.called(k)};
-const store=(seed={})=>{const m=new Map(Object.entries(seed));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),m};};
-// alerts and lines are made after the page opened (so they are this account's) unless `old`
+const store=(seed={'ms-acct':JSON.stringify({u:'alice'})})=>{const m=new Map(Object.entries(seed));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),m};};
+// Synthetic owned rows arrive after opening unless old. Timing alone does not prove ownership.
 function rig({alerts=[],lines=[],price=2645,events=[],journal=[],disk=store(),u='alice',age=60,old=false}={}){
  const t={now:NOW};let made=old;
- const world={alerts:()=>made?alerts:[],lines:()=>made?lines.map(p=>({k:'xau',p})):[],events:async()=>events,journal:async()=>journal,
+ const world={alerts:()=>made?alerts.map(a=>({u,...a})):[],lines:()=>made?lines.map(p=>({u,k:'xau',p})):[],events:async()=>events,journal:async()=>journal,
   candles:async(k,tf)=>tf==='1m'?[{time:t.now/1000-age,close:price}]:Array.from({length:15},()=>({high:2660,low:2630,close:2645}))};
  const c=P.create({u,store:()=>disk,desk,world,now:()=>t.now});made=true;
  return {c,t,disk};
@@ -84,7 +84,9 @@ test('alerts an unknown or another account left on the device are not this accou
  const args={alerts:[{k:'xau',p:2650,id:'1'}],lines:[2651]};
  assert.equal(await rig({...args,old:true}).c.suggest({market:'xau'}),'');
  const disk=store();rig({...args,disk}).c.claim();
+ disk.setItem('ms-acct',JSON.stringify({u:'bob'}));
  assert.equal(await rig({...args,disk,u:'bob',old:true}).c.suggest({market:'xau'}),'');
+ disk.setItem('ms-acct',JSON.stringify({u:'alice'}));
  assert.match(await rig({...args,disk,old:true}).c.suggest({market:'xau'}),/your price alert|chart line/);
  assert.equal(await rig({...args,disk:store({'ms-acct':'{"u":"bob"}'})}).c.suggest({market:'xau'}),'');
 });
