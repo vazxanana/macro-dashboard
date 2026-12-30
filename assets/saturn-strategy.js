@@ -387,7 +387,10 @@
       const [h,m]=d.split(':').map(Number),t=h*60+m,inside=c.from<c.to?t>=c.from&&t<c.to:t>=c.from||t<c.to;return {met:c.not?!inside:inside,why:ZONE_NAME[c.zone]+' time now '+d};}
     if(c.kind==='weekday'){const d=new Date(ctx.now).getUTCDay(),hit=c.days.includes(d);return {met:c.not?!hit:hit,why:'today is '+WEEK[d]};}
     const need=requiredBars(c);
-    if(B.length<need)return no('need '+need+' closed candles, have '+B.length);
+    if(B.length<need){
+      const reason='need '+need+' closed candles, have '+B.length+(ctx.gap?' after '+ctx.gap:'');
+      return {...no(reason),warmupShortfall:need-B.length};
+    }
     // A cross needs evidence on both sides of the transition, including a prior tie.
     function compare(cross,a,b,p,q,describe){
       if(![a,b,...(cross?[p,q]:[])].every(Number.isFinite))return no('indicator values unavailable');
@@ -474,13 +477,16 @@
       // Session markets may close between otherwise consecutive observations.
       if(continuous&&delta>SEC[f]){
         bars.length=0;
-        gap='a gap in candle history';
+        // Only whole frame steps establish an exact missing-bar count.
+        const skipped=delta/SEC[f]-1;
+        gap=Number.isInteger(skipped)?skipped+' missing '+f+' bar'+(skipped===1?'':'s'):'an irregular gap in candle history';
       }
       bars.push(b);
     }
     if(!bars.length)return missing('latest closed bar rejected due to '+gap);
-    const stale=now/1000-bars.at(-1).time-SEC[f]>3*SEC[f];
-    return {bars,stale,gap,why:stale?'latest close is over three chart intervals old':null};
+    const age=now/1000-bars.at(-1).time-SEC[f],stale=age>3*SEC[f];
+    const why=stale?'stale feed data, latest close is over three chart intervals old ('+Math.floor(age/60)+' full minutes since close)':null;
+    return {bars,stale,gap,why};
   }
   /* env: {candles(market,frame,n), strategyCandles? (strict), now()}; chart: {market, frame} used when the document names none. Reads only. */
   async function check(s,env,chart={}){
@@ -496,8 +502,7 @@
         const clock=CLOCKS.includes(c.kind);
         let x;
         try{
-          x=!clock&&why?{met:null,why}:test(c,B,{now,market,sec:SEC[f]});
-          if(!clock&&gap&&!why&&x.met==null)x.why+=' after '+gap;
+          x=!clock&&why?{met:null,why}:test(c,B,{now,market,sec:SEC[f],gap});
         }catch{x={met:null,why:'condition could not be calculated'};}
         parts.push({label:label(c),...x});
       }
@@ -508,11 +513,16 @@
   }
   const NOT_EDGE='A match only means these written conditions hold on closed candles. It is not a tested edge, and I place no orders.';
   const stamp=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  function explainPart(p){
+    const n=p.warmupShortfall;
+    const detail=n?p.why+'. Warmup needs '+n+' more closed candle'+(n===1?'':'s'):p.why;
+    return p.label+' — '+(p.met==null?'unknown':p.met?'yes':'no')+' ('+detail+')';
+  }
   function report(r){
     if(r.error)return r.error;
     const L=['Your approved rules on '+r.market.toUpperCase()+', closed candles only.'];
     for(const x of r.rows){L.push('Rule '+x.id+(x.section==='exit'?' (exit'+(x.side?' '+x.side:'')+')':x.side?' ('+x.side+')':'')+', '+x.status.toUpperCase()+(x.frame?' on '+FRAME_NAME(x.frame):'')+(x.at?', candle of '+stamp(x.at):'')+(x.stale?' (old candle: the market may be shut or the feed behind)':'')+': '+
-      x.parts.map(p=>p.label+' — '+(p.met==null?'unknown':p.met?'yes':'no')+' ('+p.why+')').join('; ')+(x.unchecked.length?'. Part of this rule is not checked: see its quote':'')+'.');}
+      x.parts.map(explainPart).join('; ')+(x.unchecked.length?'. Part of this rule is not checked: see its quote':'')+'.');}
     for(const side of ['long','short']){const own=r.rows.filter(x=>x.side===side&&x.section!=='exit');if(!own.length)continue;const mine=r.rows.filter(x=>(x.side===side||!x.side)&&x.section!=='exit');
       L.push((side==='long'?'Long':'Short')+': '+mine.filter(x=>x.status==='met').length+' of '+mine.length+' rules fully met'+(mine.some(x=>x.status!=='met'&&x.status!=='not met')?', some only partly or unknown':'')+'.');}
     if(r.cannot)L.push(r.cannot+' statement'+(r.cannot===1?'':'s')+' of the document cannot be checked at all.');
