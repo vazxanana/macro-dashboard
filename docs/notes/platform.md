@@ -2099,3 +2099,11 @@ Owner: two lists found online ("20 ways a stranger hacks your app", "8 ways your
   Not reached: a lesson a teacher sent to a desk, and older versions of the member list in the safety copy until they age out.
 - **Safety copy** (`cloudflare/src/backup.mjs`): a file gone from the store for 30 days (`GONE_MS`) leaves the copy too. An empty listing, or one that lost most files, deletes nothing.
 - The answer to a person in distress was already there (`api/_care.js`, `assets/saturn-talk.js`).
+
+## Five signs of a generated look removed (31 Dec 2026)
+Owner: a list of "21 AI slop indicators", then "yes, fix all five". Seven pages were checked; five signs were there.
+- **Sign-in**: the headline has no italic word; the drawn planet is replaced by a real chart (`assets/gate-chart.webp`, gold H1, dated in its caption; take a new one from `/pro` when it looks old); the three
+  icon points are gone, their content is in the sentence under the headline.
+- **Sparkle icons**: Home's "Open the charts" has an arrow (`.hz-arrow`), Smart on Charts has a line with a target, and the ✦ before Smart names is gone.
+- **Macro desk**: the three groups have no numbers. Numbers stay where the order is real (ChronosTrade's first steps).
+- Not to bring back: cream backgrounds, emoji as icons, purple gradients, pulsing dots, made-up numbers, reviews or logos.
