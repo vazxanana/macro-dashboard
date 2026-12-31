@@ -44,6 +44,12 @@ export function nyseHoliday(ymd) {
 }
 export function marketNote(ymd) {
   const Y = cmeYear(+ymd.slice(0, 4)), h = nyseHoliday(ymd);
+  if (h && Y.full.has(ymd)) {
+    // CME's New Year settlement notice, 2026/27: no official settlements on 1 Jan 2027, not a generic short session.
+    // https://www.cmegroup.com/tools-information/holiday-calendar/files/2026/new-years-eve-holiday-settlement-times-2027.pdf
+    const settlement = ymd === '2027-01-01' ? 'CME Group will not publish official CME, CBOT, NYMEX or COMEX settlement prices.' : 'The CME calendar marks a full futures holiday.';
+    return { kind: 'holiday', full: true, text: `${h}: US stock markets are closed. ${settlement} Check product-specific trading hours and settlements.` };
+  }
   if (h) return { kind: 'holiday', text: `${h}: US stock markets are closed; CME futures (gold, indices) trade a short session and halt early. Thin trading: moves can be jumpy and fade.` };
   const e = Y.early.get(ymd);
   if (e) return { kind: 'early', text: `${e.name}: US markets close early (stocks 13:00 New York, CME gold and indices about ${Math.floor(e.published / 60)}:${String(e.published % 60).padStart(2, '0')}). Thin trading.` };
@@ -53,10 +59,13 @@ const tradingDay = (ymd) => weekday(ymd) && !nyseHoliday(ymd);
 const prevTrading = (ymd) => { let d = addD(ymd, -1); while (!tradingDay(d)) d = addD(d, -1); return d; };
 const nextTrading = (ymd) => { let d = addD(ymd, 1); while (!tradingDay(d)) d = addD(d, 1); return d; };
 
+// Meeting minutes are a separate communication, not the rate decision measured by the Red folder study.
+const isFomcMinutes = (title) => /\bminutes\b/i.test(String(title || '')) && /\bFOMC\b|Federal Open Market Committee/i.test(String(title || ''));
 // Release title -> Red folder type (US releases only).
 export function typeOf(title, country) {
   if (country && country !== 'USD') return null;
   const s = String(title || '');
+  if (isFomcMinutes(s)) return null;  // no decision range, record, pricing or print plan
   if (/\bPPI\b|Producer Price/i.test(s)) return 'PPI';
   if (/\bPCE\b|Personal Income|Core PCE/i.test(s)) return 'PCE';
   if (/\bCPI\b|Consumer Price/i.test(s)) return 'CPI';
@@ -77,7 +86,7 @@ export function releasesOf(cal, from, to) {
     const t = +e.at; if (!Number.isFinite(t)) continue;
     const day = inWeek(t); if (!day) continue;
     const type = typeOf(e.title, e.country), hi = /high/i.test(e.impact || '');
-    if (!hi && !(type && /medium/i.test(e.impact || ''))) continue;
+    if (!hi && !((type || (e.country === 'USD' && isFomcMinutes(e.title))) && /medium/i.test(e.impact || ''))) continue;
     out.push({ day, t, title: String(e.title || '').slice(0, 80), country: e.country, impact: hi ? 'high' : 'medium', type,
       exp: e.forecast || null, prev: e.previous || null, src: 'calendar' });
     seen.push({ t, type, title: e.title });
@@ -169,7 +178,7 @@ export function dayRange(fc, day, rf) {
     parts.push(`On past ${best.name} days the median move was ${say(best.pct, out.eventUsd, best.n)}${best.pct < p ? ', measured over other years and as a median, so it is not comparable one for one: plan on the typical move' : ''}.`);
   }
   const mk = day && day.market;
-  if (mk && mk.kind === 'holiday') parts.push('US markets closed: the typical figure comes from full trading days.');
+  if (mk && mk.kind === 'holiday') parts.push(`${mk.full ? 'US stock markets' : 'US markets'} closed: the typical figure comes from full trading days.`);
   else if (mk && mk.kind === 'early') parts.push('Early close: the typical figure comes from full trading days.');
   parts.push('A size for planning, not a forecast of direction.');
   out.text = parts.join(' ');
@@ -269,7 +278,7 @@ function dayLine(d) {
   const hi = d.releases.filter((r) => r.impact === 'high');
   const us = hi.filter((r) => r.country === 'USD');
   const parts = [];
-  if (d.market && d.market.kind === 'holiday') parts.push('US markets closed');
+  if (d.market && d.market.kind === 'holiday') parts.push(d.market.full ? 'US stock markets closed' : 'US markets closed');
   else if (d.market && d.market.kind === 'early') parts.push('early close');
   if (us.length) parts.push(us.map((r) => r.title.replace(/\s*\(.*\)$/, '')).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(', '));
   else if (hi.length) parts.push(hi.slice(0, 2).map((r) => `${r.country} ${r.title}`).join(', '));
@@ -291,8 +300,9 @@ export function focusOf(day, frame, v, first = true) {
   for (const part of [v && v.outlook && v.outlook.week, v && v.outlook && v.outlook.month]) if (part && part.by === day.day) due.push(`${part.horizon === 5 ? 'week' : 'month'} calls`);
   for (const h of (v && v.briefing && v.briefing.hypotheses) || []) if (h.by === day.day && h.hit == null) due.push(h.slot);
   let s = parts.length ? `Watch: ${parts.join('; ')}.` : '';
-  if (due.length) s += `${s ? ' ' : ''}Due at this close: ${due.join(', ')}.`;
-  if (day.market) s += (s ? ' ' : '') + (day.market.kind === 'holiday' ? 'A holiday session is thin: its close counts for the dated calls, but one thin day is weak evidence.' : 'An early close: the day still counts for the dated calls.');
+  const full = day.market && day.market.full;
+  if (due.length) s += `${s ? ' ' : ''}${full ? 'Calls dated for this holiday' : 'Due at this close'}: ${due.join(', ')}.`;
+  if (day.market) s += (s ? ' ' : '') + (full ? 'Full market holiday: do not assume an official settlement or a broker close for dated calls.' : day.market.kind === 'holiday' ? 'A holiday session is thin: its close counts for the dated calls, but one thin day is weak evidence.' : 'An early close: the day still counts for the dated calls.');
   return s || null;
 }
 
@@ -384,7 +394,7 @@ export function build({ now, cal, rf, fc, v, hd = null, cot = null, dataDir = nu
   const busiest = days.slice().sort((a, b) => b.releases.filter((r) => r.impact === 'high').length - a.releases.filter((r) => r.impact === 'high').length)[0];
   const lines = [];
   const closed = days.filter((d) => d.market && d.market.kind === 'holiday'), early = days.filter((d) => d.market && d.market.kind === 'early');
-  if (closed.length || early.length) lines.push(`A short week: ${[...closed.map((d) => `US markets closed ${d.dow}`), ...early.map((d) => `early close ${d.dow}`)].join(', ')}. Expect thin trading around ${closed.length ? 'the holiday' : 'the early close'}.`);
+  if (closed.length || early.length) lines.push(`A short week: ${[...closed.map((d) => `${d.market.full ? 'US stock markets' : 'US markets'} closed ${d.dow}`), ...early.map((d) => `early close ${d.dow}`)].join(', ')}. Expect thin trading around ${closed.length ? 'the holiday' : 'the early close'}.`);
   if (frame.odds) lines.push(hd.odds.line);
   const big = hd ? bigOddsMove(hd, now) : null;
   if (big) lines.push(big.text);
