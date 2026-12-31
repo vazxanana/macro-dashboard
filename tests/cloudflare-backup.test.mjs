@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { blobBackup, PER_RUN, EVERY_MS } from '../cloudflare/src/backup.mjs';
+import { blobBackup, PER_RUN, EVERY_MS, GONE_MS } from '../cloudflare/src/backup.mjs';
 
 function fakeKV() {
   const m = new Map();
   return { m, async get(k, t) { const v = m.get(k); if (v == null) return null; return t === 'json' ? JSON.parse(v.value) : v.value; },
-    async put(k, value, o = {}) { m.set(k, { value, metadata: o.metadata }); } };
+    async delete(k) { m.delete(k); }, async put(k, value, o = {}) { m.set(k, { value, metadata: o.metadata }); } };
 }
 function store(files) {
   const blobs = Object.entries(files).map(([p, f]) => ({ pathname: p, url: `https://x.blob/${p}`, size: f.body.length, uploadedAt: f.at }));
@@ -35,6 +35,15 @@ test('copies every file, pages through the listing, and skips unchanged files on
   assert.equal(new TextDecoder().decode(kv.m.get('blob:users/a.json').value), '[2]');
   assert.ok(kv.m.get('blob:mosha/lessons.json'), 'a file deleted at Vercel stays copied');
   assert.ok(JSON.parse(kv.m.get('meta').value).files['mosha/lessons.json'].gone);
+});
+
+test('a deleted file leaves the copy after 30 days; a listing that lost everything deletes nothing', async () => {
+  const files = { 'a.json': { body: '1', at: '1' }, 'photo.json': { body: '2', at: '1' } }, kv = fakeKV(), env = { BACKUP: kv, BLOB_READ_WRITE_TOKEN: 'tok' }, day = EVERY_MS + 1;
+  const go = (now) => { const s = store(files); return blobBackup(env, { list: s.list, fetch: s.fetch, now }); };
+  await go(1e12); const photo = files['photo.json']; delete files['photo.json']; await go(1e12 + day); assert.equal((await go(1e12 + 20 * day)).dropped, 0); assert.ok(kv.m.get('blob:photo.json'));
+  files['photo.json'] = photo; await go(1e12 + 21 * day); delete files['photo.json']; await go(1e12 + 40 * day); assert.ok(kv.m.get('blob:photo.json'), 'a file that came back starts its 30 days again');
+  assert.equal((await go(1e12 + 40 * day + GONE_MS + day)).dropped, 1); assert.ok(!kv.m.get('blob:photo.json')); assert.ok(kv.m.get('blob:a.json'));
+  delete files['a.json']; await go(1e12 + 90 * day); await go(1e12 + 190 * day); assert.ok(kv.m.get('blob:a.json'), 'an empty listing is a fault');
 });
 
 test('a failed read is retried on the next run; nothing runs without the binding or the token', async () => {

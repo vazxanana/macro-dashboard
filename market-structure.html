@@ -2421,16 +2421,8 @@ html:not([data-mode="admin"]):not([data-ict]) .dsk, html[data-deny~="desks"]:not
 .gs-brand { display: flex; align-items: center; gap: 10px; font: 600 15px Inter, sans-serif; color: #e9c46a; letter-spacing: .01em; margin-bottom: 28px; }
 .gs-brand .ms-coin { width: 26px; height: 26px; }
 .gs-h { margin: 0 0 14px; font: 650 clamp(32px, 3.6vw, 46px)/1.08 Inter, -apple-system, sans-serif; letter-spacing: -0.025em; color: #f4f5f8; text-wrap: balance; }
-.gs-h em { font-style: normal; color: #e9c46a; }
 .gs-p { margin: 0 0 26px; color: #a6adbb; max-width: 46ch; text-wrap: pretty; }
-.gs-list { list-style: none; margin: 0 0 30px; padding: 0; display: grid; gap: 14px; }
-.gs-list li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; color: #a6adbb; font-size: 14px; }
-.gs-list b { color: #eceef2; font-weight: 600; }
-.gs-i { width: 34px; height: 34px; border-radius: 10px; background: rgba(227,179,65,.10); border: 1px solid rgba(227,179,65,.28); position: relative; }
-.gs-i::after { content: ""; position: absolute; inset: 8px; background: #b4b8bf; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
-.gs-i1 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.4'/%3E%3Cpath d='M3 19c0-3 2.7-5 6-5s6 2 6 5M15 14.5c2.8-.3 6 1.2 6 4.5'/%3E%3C/svg%3E"); }
-.gs-i2 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 4v16M17 4v16'/%3E%3Crect x='5' y='8' width='4' height='7' rx='1'/%3E%3Crect x='15' y='6' width='4' height='9' rx='1'/%3E%3C/svg%3E"); }
-.gs-i3 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/svg%3E"); }
+.gs-shot { margin: 0 0 20px; } .gs-shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); } .gs-shot figcaption { margin-top: 8px; font-size: 13px; color: #a6adbb; }
 .gs-live { display: inline-grid; gap: 6px; padding: 12px 16px; border-radius: 12px; background: rgba(15,17,22,.72); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); min-width: 300px; }
 .gs-tk { display: flex; align-items: baseline; gap: 10px; font: 500 13px Inter, sans-serif; color: #a6adbb; }
 .gs-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fbf8f; align-self: center; position: relative; flex: none; }
@@ -2481,7 +2473,7 @@ html[data-motion="off"][data-gate] .gate-bg path[stroke] { animation: none; stro
 @media (max-width: 900px) {
   .gate-wrap { grid-template-columns: minmax(0, 420px); justify-content: center; gap: 18px; }
   .gate-side { order: -1; max-width: none; }
-  .gs-h, .gs-p, .gs-list { display: none; }
+  .gs-h, .gs-p, .gs-shot { display: none; }
   .gs-brand { margin-bottom: 12px; justify-content: center; }
   .gs-live { display: grid; width: 100%; min-width: 0; box-sizing: border-box; }
   .gate-card .gate-brand > span, .gate-card .gate-brand > .ms-coin { display: none; }
@@ -2845,13 +2837,9 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   <div class="gate-wrap">
   <aside class="gate-side" aria-label="About the desk">
     <div class="gs-brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm"><b>Aureum</b><small>Desk</small></span></div>
-    <h2 class="gs-h">Your trading desk, <em>live</em>.</h2>
-    <p class="gs-p">Live charts, the macro picture in plain words, a replay lab to practise in, and a council that trades on paper around the clock.</p>
-    <ul class="gs-list">
-      <li><i class="gs-i gs-i1" aria-hidden="true"></i><span><b>AI council</b> places, manages and reviews paper trades around the clock</span></li>
-      <li><i class="gs-i gs-i2" aria-hidden="true"></i><span><b>D1 → M1 structure</b> with breakouts, origins and the next setup</span></li>
-      <li><i class="gs-i gs-i3" aria-hidden="true"></i><span><b>ChronosTrade</b> replays past days, so you can practise without real money</span></li>
-    </ul>
+    <h2 class="gs-h">Your trading desk, live.</h2>
+    <p class="gs-p">Live charts with the breakouts marked, the macro picture in plain words, past days to replay without real money, and a council that trades on paper around the clock.</p>
+    <figure class="gs-shot"><img src="/assets/gate-chart.webp" width="1040" height="558" alt="Gold on the desk’s charts: one-hour candles with two moving averages"><figcaption>Gold, 1-hour candles to 31 December 2026, on the desk’s own charts</figcaption></figure>
     <div class="gs-live" id="gs-live" aria-live="off">
       <div class="gs-tk"><span class="gs-dot" aria-hidden="true"></span><span class="gs-sym">XAU/USD</span><b class="gs-px" id="gs-px">—</b><span class="gs-tf" id="gs-tf"></span></div>
       <div class="gs-sess" id="gs-sess"></div>
@@ -2882,6 +2870,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
     <button type="button" class="gate-guest" id="ms-gate-guest"><span>Continue as guest</span><small>Explore the public homepage</small></button>
     <p class="gate-links"><button type="button" class="gate-lk" id="ms-gate-su" aria-controls="ms-gp-su">Create an account</button><button type="button" class="gate-lk" id="ms-gate-fg" aria-controls="ms-gp-fg">Forgot password?</button></p>
     <p class="gate-note"><b>Want a seat at the desk?</b> Create an account and confirm your email: the owner approves every seat.</p>
+    <p class="gate-note gate-legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
     <!-- signed in (18 Nov 2026): the padlock opens, turns into a check, then the desk opens (msGateWelcome; display only) -->
     <div class="gate-ok" id="ms-gate-ok" hidden>
       <div class="go-art" aria-hidden="true">
@@ -2908,6 +2897,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
         <label for="ms-su-e">Email</label><input id="ms-su-e" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required>
         <label for="ms-su-p">Password</label><input id="ms-su-p" name="new-password" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="200" required aria-describedby="ms-su-msg">
         <div class="gate-msg" id="ms-su-msg"><p class="gate-help">At least 10 characters. Your password opens your account, so choose your own.</p><p class="gate-err" role="alert"></p></div>
+        <p class="gate-help gate-legal">By creating an account you accept the <a href="/terms" target="_blank" rel="noopener">terms</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy page</a>. You must be 18 or older.</p>
         <button type="submit" class="gate-go"><span class="gate-go-t">Create account</span></button>
       </form>
       <p class="gate-done" role="status" hidden></p>
@@ -3023,6 +3013,34 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
      button #ms-gate-pk in the sign-in form, the Profile row #ms-pf-pkrow, the card #ms-pf-pk and the one-time offer. The password
      stays the primary way in. Nothing secret is kept in the browser: the private key never leaves the device's authenticator,
      and the page stores only a credential id (public) per account so the Profile can say "On for this device". -->
+<style id="ms-del-css">
+.gate-legal a, .legal-l a, #v-profile .pf-del a { color: inherit; text-decoration: underline; text-underline-offset: 3px; } .legal-l { text-align: center; margin: 18px 0 0; }
+#v-profile .pf-del summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; } #v-profile .pf-del form { display: grid; gap: 6px; }
+#v-profile .pf-del .del-w { margin: 0; font-size: 14px; line-height: 1.5; } #v-profile .pf-del .del-go { color: var(--bear, #c0392b); border-color: currentColor; }
+</style>
+<script id="ms-del-js">
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, API = window.MS_API; if (!API) return;
+  function say(t, bad) { $('ms-pf-del-msg').textContent = t || ''; ['p', 'c'].forEach(function (k) { var i = $('ms-pf-del-' + k); if (k === bad) { i.setAttribute('aria-invalid', 'true'); i.focus(); } else i.removeAttribute('aria-invalid'); }); }
+  document.addEventListener('DOMContentLoaded', function () {
+    var A = window.MS_ACCT, card = $('ms-pf-del'), f = $('ms-pf-del-f'); if (!card || !A || typeof A.u !== 'string' || document.documentElement.dataset.role === 'public') return;
+    card.hidden = false; if (A.role === 'owner') { $('ms-pf-del-d').hidden = true; return; }   // the desk keeps its owner
+    $('ms-pf-del-u').textContent = A.u; $('ms-pf-del-n').value = A.u;
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault(); var p = $('ms-pf-del-p'), c = $('ms-pf-del-c'), go = $('ms-pf-del-go'); if (go.disabled) return;
+      if (!p.value) return say('Type your password.', 'p');
+      if (c.value.trim().toLowerCase() !== A.u) return say('Type your username, ' + A.u + ', to confirm.', 'c');
+      go.disabled = true; say('Deleting…');
+      try {
+        var r = await fetch(API + 'account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ remove: true, password: p.value, confirm: c.value }) }), j = await r.json().catch(function () { return {}; });
+        if (r.ok) { try { localStorage.clear(); sessionStorage.clear(); } catch (x) {} say('Your account is deleted.'); setTimeout(function () { location.replace('/'); }, 1200); return; }
+        say(r.status === 401 ? 'Your session has ended. Sign in again.' : j.error || 'Not deleted. Try again.', j.field === 'password' ? 'p' : j.field === 'confirm' ? 'c' : null);
+      } catch (x) { say('Not deleted: the desk could not be reached.'); }
+      go.disabled = false;
+    });
+  });
+})();
+</script>
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -3728,6 +3746,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
           <li><b>The desks</b>: ICT on index futures and gold, the Mosha desk, plus the macro desk with the strategist and the veteran.</li></ul></div>
       <div class="g-join-act"><button type="button" class="gate-go g-join-btn" id="g-join-btn">Sign in</button><p>No account yet? <button type="button" class="gate-lk" id="g-join-su">Create one</button>: the owner approves every seat.</p></div>
     </section>
+    <p class="ms-note legal-l"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
   </section>
   <!-- ─── Home: one card per section ─── -->
   <section class="view" id="v-home" aria-label="Home">
@@ -3738,7 +3757,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     <a class="mo-go" href="/morning"><b>Morning page</b><span>Overnight, today's news, open trades, levels</span></a><style>.mo-go { display: none; } @media (max-width: 640px) { html:not([data-role="public"]) .mo-go { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 12px 16px; margin: 0 0 12px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); text-decoration: none; font-size: 14.5px; } .mo-go span { grid-column: 1; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); } .mo-go::after { content: "\203a"; grid-column: 2; grid-row: 1 / span 2; font-size: 20px; } }</style>
     <div class="hs-only hs-home" id="hs-home">
       <!-- Haze Home (3 Dec 2026, owner: "like this ... the whole website"): the answer beside a gold chart, then the open trades as cards. Filled by #ms-hz-js; display only. -->
-      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip hs-mem-x" href="/morning">Morning page</a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
+      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="hz-chip hs-mem-x" href="/morning">Morning page</a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
       <section class="hz-chart" id="hz-chart" aria-labelledby="hz-ch-t"><div class="hz-ch-h"><div><h2 id="hz-ch-t">Gold, <span id="hz-tf-n">hourly</span>.<i>XAU/USD</i></h2><p class="hz-px" id="hz-px">&nbsp;</p></div><div class="hz-tf" id="hz-tf" role="group" aria-label="Timeframe of the gold chart"><button type="button" data-tf="15m" data-n="15-minute" aria-pressed="false">M15</button><button type="button" data-tf="1h" data-n="hourly" aria-pressed="true">H1</button><button type="button" data-tf="4h" data-n="4-hour" aria-pressed="false">H4</button><button type="button" data-tf="1d" data-n="daily" aria-pressed="false">D1</button></div></div><svg id="hz-cv" viewBox="0 0 900 380" role="img" aria-label="Gold candles with our open gold trade, its stop and its target"></svg><p class="hz-note" id="hz-note" hidden></p></section></div>
       <div class="hz-sec" id="hz-sec" hidden><h2>Open trades.<i id="hz-n"></i></h2><div class="hz-fl" id="hz-fl" role="group" aria-label="Which open trades to show"><button type="button" data-f="o" aria-pressed="false">Ours</button><button type="button" data-f="s" aria-pressed="false">Shadow</button><a href="#council/trades">Closed</a></div></div><div class="hz-cards" id="hz-cards" hidden></div>
       <div class="h-warn hs-warn" id="hs-warn" role="alert" hidden></div>
@@ -4758,6 +4777,18 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
         <div class="pf-list pf-in">
           <button class="pf-row" type="button" id="ms-pf-out" data-out><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></i><span class="pf-tx"><b>Log out</b><small>Sign out on this device</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
+      </section>
+      <section class="card pf-ct pf-del" id="ms-pf-del" aria-labelledby="ms-pf-del-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-del-t">Your data</h2><div class="ct-sub">What the desk keeps about you is on the <a href="/privacy">privacy page</a>. The rules are in the <a href="/terms">terms</a>.</div></div></div>
+        <details class="pw-form" id="ms-pf-del-d"><summary>Delete my account</summary>
+          <form id="ms-pf-del-f" novalidate>
+            <p class="del-w">This removes your account, photo, journal, charts, scripts, alerts and messages. It cannot be undone.</p>
+            <input type="text" name="username" id="ms-pf-del-n" autocomplete="username" tabindex="-1" aria-hidden="true" class="pw-user" readonly>
+            <label for="ms-pf-del-p">Password</label><input id="ms-pf-del-p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="ms-pf-del-msg" required>
+            <label for="ms-pf-del-c">Type your username, <b id="ms-pf-del-u"></b></label><input id="ms-pf-del-c" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" aria-describedby="ms-pf-del-msg" required>
+            <div class="pw-act"><button type="submit" class="ms-tbtn del-go" id="ms-pf-del-go">Delete my account for good</button><small id="ms-pf-del-msg" role="status"></small></div>
+          </form>
+        </details>
       </section>
       </div>
       <div class="pf-grp" id="ms-pf-s-look" role="tabpanel" aria-labelledby="ms-pf-tab-look" data-pf-sec="look">
@@ -15628,7 +15659,6 @@ html[data-gate] .gate { background: #121315 !important; }
 .gate-bg { filter: grayscale(1); opacity: .5; }
 .gate-card { background: rgba(26,28,31,.94) !important; border: 1px solid rgba(255,255,255,.10) !important; border-radius: 16px !important; box-shadow: 0 24px 60px -24px rgba(0,0,0,.7) !important; }
 .gate-card h1, .gs-h { font-family: var(--au-font) !important; font-weight: 650 !important; letter-spacing: -.02em !important; }
-.gs-h em { color: #ecedef !important; font-style: normal; }
 .gate .wm b { color: #ecedef; } .gate .wm small { color: #b4b8bf; }
 .gate input { background: #16181b !important; border-color: rgba(255,255,255,.16) !important; }
 .gate input:focus { border-color: #9db4d3 !important; box-shadow: 0 0 0 3px rgba(157,180,211,.22) !important; }
@@ -15636,7 +15666,6 @@ html[data-gate] .gate { background: #121315 !important; }
 .gate-go { background: #e4e6e9 !important; color: #121315 !important; }
 .gate-go[aria-busy="true"], .gate-go:disabled { background: #cfd2d6 !important; }
 .gate-guest:hover { border-color: rgba(255,255,255,.28) !important; background: rgba(255,255,255,.04) !important; }
-.gs-i { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.12) !important; color: #b4b8bf !important; }
 .gs-pk, .gs-live { background: rgba(26,28,31,.82) !important; border-color: rgba(255,255,255,.10) !important; }
 
 /* ── guest page ── */
@@ -17233,7 +17262,7 @@ html[data-deny~="desk"] #hs-more-b > :not(#hs-wk):not(.h-top):not(#tj-strip) { d
 #v-home .hz-l .hs-a small { display: block; margin: 10px 0 0; font: 300 italic 17px var(--au-font); letter-spacing: 0; }
 #v-home .hz-go { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 24px; }
 .hz-pill { display: inline-flex; align-items: center; gap: 14px; min-height: 52px; border-radius: 999px; padding: 6px 6px 6px 22px; font: 500 16px var(--au-font); color: var(--au-ink); text-decoration: none; background: var(--au-surface); border: 1px solid var(--hz-edge); box-shadow: var(--au-shadow); }
-.hz-star { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #14181c; display: grid; place-items: center; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .45); }
+.hz-arrow { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #14181c; display: grid; place-items: center; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .45); }
 .hz-chip { display: inline-flex; align-items: center; min-height: 40px; border: 1px solid var(--au-line-strong); border-radius: 999px; padding: 0 15px; font: 500 13.5px var(--au-font); color: var(--au-ink); text-decoration: none; }
 .hz-chip:hover, .hz-pill:hover { background: var(--au-surface-2); }
 :is(.hz-chip, .hz-pill, .hz-t, .hz-tf button):focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }

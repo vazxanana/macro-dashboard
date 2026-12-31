@@ -17,7 +17,7 @@
 | V11 Cryptography | partly open | HMAC and timing-safe compares used (read); password hashing is not a password KDF (open) |
 | V12 Secure communication | checked live | http redirects (301) to https; HSTS 2 years with preload, nosniff, frame and referrer headers present on the live site (9 Dec); COOP added in code, not yet live |
 | V13 Configuration | partly open | secrets in Worker secrets, none found in 37,558 commits (key-shape scan); `workers_dev` is on (open); repo secret scope and branch protection not seen |
-| V14 Data protection | partly open | sensitive files not served to members (tested for `owner/`); no retention or erasure policy yet; backups not restore-tested |
+| V14 Data protection | partly open | sensitive files not served to members (tested for `owner/`); `/privacy` says what is kept and for how long, a member deletes their own account (`api/account.js`), deleted files leave the safety copy after 30 days (31 Dec 2026); backups not restore-tested |
 | V15 Secure coding and architecture | partly checked | dependency audit blocks on critical (tested in CI); one high exception documented; actions not SHA-pinned (blocked) |
 | V16 Logging and error handling | read | errors answer generic text, secrets scrubbed (read); no security event log or alerting (open) |
 | V17 WebRTC | partly checked | Studio (`/studio`): signed-in members with a room code, host decided on the server, connection messages checked field by field and never guest to guest, one budget a member whatever connection it uses, a removed member stays out across a restart (tested); the host and each guest see each other's IP address (said on the host's page and the guest's); no TURN relay |

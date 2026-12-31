@@ -72,6 +72,14 @@
       "destination": "/live.html"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
       "source": "/toolbox",
       "destination": "/toolbox.html"
     },
@@ -355,6 +363,9 @@
       "includeFiles": "{mt5/CouncilBridge.mq5,ctrader/CouncilBridge.cs}"
     },
     "api/ctrader-link.js": {
+      "maxDuration": 30
+    },
+    "api/account.js": {
       "maxDuration": 30
     },
     "api/profile.js": {

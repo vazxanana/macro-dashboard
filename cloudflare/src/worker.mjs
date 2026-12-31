@@ -19,6 +19,7 @@ import { blobBackup } from './backup.mjs';
 import { storeMirror } from './store-mirror.mjs';
 import './store-blob.mjs';   // first: the @vercel/blob the handlers load (the D1 switch), its fetch for store URLs in place
 
+import { earlierFiles } from './store-blob.mjs';
 import bars from '../../api/bars.js';
 import battle from '../../api/battle.js';
 import battleTickets from '../../api/_battle.js';
@@ -55,6 +56,7 @@ import contact from '../../api/contact.js';
 import passkey from '../../api/passkey.js';
 import push from '../../api/push.js';
 import accounts from '../../api/_accounts.js';
+import account from '../../api/account.js';
 import password from '../../api/password.js';
 import profile from '../../api/profile.js';
 import tester from '../../api/tester.js';
@@ -83,6 +85,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
+  account,
   'suite-ops': suiteOps, 'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
@@ -110,7 +113,7 @@ const SECURITY = headersFor(vercel.headers, new URL('https://x/'));
 // Guessing limit across every copy of the Worker (22 Dec 2026): api/_guard.js counts in one copy's memory, this one is
 // Cloudflare's own counter (wrangler.jsonc `ratelimits`), a client address at a time. Without the binding, or when it fails, the
 // handlers' own limit still holds.
-const GUARDED = new Set(['login', 'password', 'passkey', 'signup']);
+const GUARDED = new Set(['account', 'login', 'password', 'passkey', 'signup']);
 async function tooFast(name, request, env) {
   if (request.method !== 'POST' || !GUARDED.has(name) || !env.SIGNIN_LIMIT) return false;
   try { return !(await env.SIGNIN_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' })).success; } catch (e) { return false; }
@@ -127,6 +130,7 @@ async function api(name, request, url, env, ctx) {
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response', 'suite-circle', 'suite-ops', 'login', 'passkey', 'signup'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
+  if (name === 'account') return run((req, res) => account.handle(req, res, { db: env.STORE_DB, kv: env.BACKUP, earlier: earlierFiles(env) }), request, url, ctx);   // a member deletes their account
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')

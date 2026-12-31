@@ -354,7 +354,7 @@ function combine(b,all){
 }
 function mixText(m){
   const h=m.sample;
-  return '✦ '+(m.side===1?'Support':'Resistance')+' · '+m.names.length+' tools · '+(h.n>=MIN_TESTS?rate(h):h.n+' joint '+(h.n===1?'test':'tests'));
+  return (m.side===1?'Support':'Resistance')+' · '+m.names.length+' tools · '+(h.n>=MIN_TESTS?rate(h):h.n+' joint '+(h.n===1?'test':'tests'));
 }
 
 function choices(d){
@@ -654,7 +654,7 @@ function open(cx,d,list,metrics,save){
   let level=(options.find(o=>o.id===opt.level)||options.find(o=>o.id===(d.type==='fe'?1:.618))||options[0])?.id;
   const panel=document.createElement('dialog');
   panel.className='cp-smart';panel.setAttribute('aria-label','Smart drawing');
-  panel.innerHTML=`<form method="dialog"><header><b>✦ Smart drawing</b><button aria-label="Close" value="cancel">×</button></header>
+  panel.innerHTML=`<form method="dialog"><header><b>Smart drawing</b><button aria-label="Close" value="cancel">×</button></header>
    <small></small><div class="smart-level" hidden></div><section></section>
    <details><summary>Similar levels in this chart</summary><article></article></details>
    <fieldset><legend>Watch for</legend><select aria-label="Alert">
@@ -666,14 +666,14 @@ function open(cx,d,list,metrics,save){
    <label><input type="checkbox" name="near"> Hide beyond 5 ATR</label>
    <label><input type="checkbox" name="fade"> Hide invalidated drawings</label>
    <label><input type="checkbox" name="group"> Group overlapping marked zones</label>
-   <p>Reopen via Alt+L → ✦ to restore. Hidden drawings stay saved.</p></details>
+   <p>Reopen via Alt+L → Smart settings to restore. Hidden drawings stay saved.</p></details>
    <footer><button value="off">Turn off</button><button value="save"></button></footer></form>`;
   const el=q=>panel.querySelector(q);
   const line=(q,text,tag='p')=>{const p=document.createElement(tag);p.textContent=text;el(q).append(p);};
   el('small').textContent=cx.market().toUpperCase()+' · '+tf+' · '+b.length+' closed bars'+(cx.replay()?' · Replay':'');
   const names={c:'Parallel channel',f:'Fibonacci retracement',t:'Trendline',...zoneNames,...studyNames,...tracedNames};
   const name=names[d.zone?.kind||d.type];
-  if(name)el('header b').textContent='✦ '+name;
+  if(name)el('header b').textContent=name;
   if(options.length){
     const picker=el('.smart-level');
     picker.hidden=false;

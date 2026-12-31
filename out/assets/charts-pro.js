@@ -2642,7 +2642,7 @@
         '<form class="fd-time"><input aria-label="Custom timeframe" placeholder="Type 45m, 2h, 3d…" required maxlength="8"><button>Apply</button></form>';
     }else if(kind==='smart'){
       const levels=window.MSDraw?.nearby?.('cp'+c.i)||[];
-      h=section('On this chart · '+esc(key.label),levels.length?levels.slice(0,5).map(r=>row(r.name,r.open,r.detail)).join(''):'<p>Enable ✦ Smart on a drawing to track its distance from price.</p>')+
+      h=section('On this chart · '+esc(key.label),levels.length?levels.slice(0,5).map(r=>row(r.name,r.open,r.detail)).join(''):'<p>Enable Smart on a drawing to track its distance from price.</p>')+
         section('Add a drawing',row('Smart levels',()=>openDraw(anchor,'studies'),'Sessions, liquidity & zones')+
         row('Lines & channels',()=>openDraw(anchor,'lines'))+row('Fibonacci',()=>openDraw(anchor,'fib'))+
         row('Projection & volume',()=>openDraw(anchor,'forecast'),'Blocks, gaps & VWAP')+
@@ -2717,7 +2717,7 @@
       ]],
       ['Smart drawings',[
         ['Find nearby levels','Open Smart to see tracked levels sorted by distance from the latest closed candle. Select a row for its analysis. ATR means the average true range over 14 bars. One ATR is a measure of recent price movement.'],
-        ['Enable Smart','Select a supported drawing and choose ✦ Smart. Review the tracked edge or Fibonacci ratio, alerts and filters, then enable it. Order blocks, gaps and Smart levels start with tracking enabled.'],
+        ['Enable Smart','Select a supported drawing and choose Smart. Review the tracked edge or Fibonacci ratio, alerts and filters, then enable it. Order blocks, gaps and Smart levels start with tracking enabled.'],
         ['Read touch dots','One dot marks the deepest wick in a continuous visit. A sweep crosses the edge but closes back. A breakout closes beyond it. A held retest returns from the other side. An invalidated drawing can be hidden in Visibility & cleanup.'],
         ['Understand the percentages','Past rejection counts comparable first tests that moved away by one ATR within ten bars before a closing break. Breaks and unresolved tests count in the total. Fewer than 20 samples show counts only. Extension targets use a separate 20-bar test. These are historical observations.'],
         ['Confluence','A purple badge groups nearby levels from different drawing families on the same side, within 0.15 ATR. Open Smart on a member to see the names. The combined sample requires first touches on the same historical candle.'],
@@ -2828,7 +2828,7 @@
       for(const q of ['.cp-brand','#cp-b-sym','#cp-b-tf','#cp-px'])move(market,q);
       add(tools,'view','Chart','M5 4v3m0 9v4M2.5 7h5v9h-5zM12 2v3m0 7v5M9.5 5h5v7h-5zM19 6v5m0 7v4m-2.5-11h5v7h-5z');
       move(tools,'#cp-b-ind');
-      add(tools,'smart','Smart','M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z');
+      add(tools,'smart','Smart','M3 20 14.4 9.6M17 4.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z');
       for(const q of ['#cp-b-rp','#cp-b-trade','#cp-twin'])move(tools,q);
       for(const q of ['#cp-b-wl','#cp-b-fs','#cp-learn','#cp-acct','#cp-b-in','#cp-b-more'])move(account,q);
       $('#cp-b-more').title='Workspace, analysis and tools';

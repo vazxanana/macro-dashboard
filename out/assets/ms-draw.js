@@ -1206,7 +1206,7 @@
       : BOPEN === 'fill' ? `<div class="pal" role="group" aria-label="Fill colour"><button type="button" class="dc auto" data-fcol="" title="Same as the line" aria-label="Fill: same as the line"><i></i></button>${preset('data-fcol')}<label class="dc dcc" title="Choose any colour"><input type="color" data-fc aria-label="Choose any fill colour" value="${HEX.test(d.fc || '') ? d.fc : '#2962ff'}"></label></div>` : '';
     const ic = (b) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
     el.innerHTML = `<span class="grip" data-grip role="button" tabindex="0" title="Drag to move this bar (double-click: back to its place)" aria-label="Move the style bar: drag, or use the arrow keys">⋮⋮</span>`
-      + (window.CPSmart?.supported(d)&&!d.lock?`<button type="button" data-smart title="Smart drawing"${on(!!d.smart)}>✦ Smart</button>`:'')
+      + (window.CPSmart?.supported(d)&&!d.lock?`<button type="button" data-smart title="Smart drawing"${on(!!d.smart)}>Smart</button>`:'')
       + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
       + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + (free?[1,2,3,4,5]:[1,2,3]).map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${d.type==='highlighter'?w*4:w} px"${on(swidth === w)}>${w}</button>`).join('') + `</span>`
       + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on((free?d.shapeStyle?.line||d.ls:d.ls) === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
@@ -2006,7 +2006,7 @@
       if (LPICK) { const on = !!(MULTI && MULTI.mk === mk && MULTI.s.has(d)); return `<li class="pk${on ? ' on' : ''}${d.hid ? ' off' : ''}"><label><input type="checkbox" data-pk="${i}"${on ? ' checked' : ''}><span class="dl-go"><b>${nm}</b><span>${sub}</span></span></label></li>`; }
       return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${nm}</b><span>${sub}</span></button>`
         + lb('data-hd', i, d.hid ? 'off' : 'eye', (d.hid ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!d.hid}"`)
-        + (window.CPSmart&&d.smart&&!d.lock?`<button type="button" class="dl-ic" data-smart-list="${i}" title="Smart settings">✦</button>`:'')
+        + (window.CPSmart&&d.smart&&!d.lock?`<button type="button" class="dl-ic" data-smart-list="${i}" title="Smart settings" aria-label="Smart settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20 14.4 9.6M17 4.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></button>`:'')
         + lb('data-up', i, 'up', 'Bring forward: ' + nm, i === L.length - 1 ? ' disabled' : '')
         + lb('data-lk', i, d.lock ? 'lock' : 'open', (d.lock ? 'Unlock ' : 'Lock ') + nm, ` aria-pressed="${!!d.lock}"`)
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete ${nm}" aria-label="Delete ${nm}"${d.lock ? ' disabled' : ''}>${lic('rm')}</button></li>`; }).join(''); }
