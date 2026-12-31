@@ -47,7 +47,7 @@ jobs:
         run: node scripts/tester-browser-smoke.cjs
       - name: Publish actual browser screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: astraea-design-200-visual-review
           path: /tmp/astraea-visual-review/*.png

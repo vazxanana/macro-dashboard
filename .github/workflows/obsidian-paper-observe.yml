@@ -48,7 +48,7 @@ jobs:
       - run: |
           curl -fsSL --retry 3 --max-time 40 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o vix.csv
           node research/edge/obsidian-forward-check/observe.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: obsidian-observation-${{ github.run_id }}
           path: observations.json
