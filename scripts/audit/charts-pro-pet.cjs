@@ -2,17 +2,18 @@
 // chart, "undo that" puts everything back and leaves the member's own line alone (22 Dec 2026). Uses out/ on $PORT, made-up candles.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 require('./phone-view.cjs')(chromium);
-const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, now = Math.floor(Date.now() / 1000);
+const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, now = Date.parse('2026-12-16T12:00:00Z') / 1000;   // a fixed Wednesday noon, for the page's clock too: no run meets midnight or a weekend
 const PRO = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../out/charts-pro.html'), 'utf8');
 const mid = (s) => (s === 'eurusd' ? 1.16 : s === 'xag' ? 50 : s === 'nas100' ? 24000 : 3600);
 const candles = (s, tf, n, to) => { const d = SEC[tf] || 3600, end = Math.floor(Math.min(now, to) / d) * d, m = mid(s); return Array.from({ length: n }, (_, i) => { const t = end - (n - 1 - i) * d, f = (x) => m * (1 + 0.01 * Math.sin(x / 40000)); const o = f(t), c = f(t + d); return { time: t, open: o, high: Math.max(o, c) + m * 0.001, low: Math.min(o, c) - m * 0.001, close: c, volume: 50 }; }); };
 (async () => { const b = await chromium.launch(); try { for (const w of process.env.W ? [+process.env.W] : [1366, 390]) {
-  const ph = w < 700, c = await b.newContext({ viewport: { width: w, height: ph ? 844 : 860 }, hasTouch: ph, isMobile: ph, serviceWorkers: 'block' }), p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(15000);
-  await p.addInitScript(() => { if (!localStorage.getItem('cp-state')) { localStorage.setItem('cp-state', JSON.stringify({ n: 1, cells: [{ k: 'eurusd', tf: '1h' }], ind: [] })); localStorage.setItem('ms-dr-xau', JSON.stringify([{ type: 'h', price: 3611 }])); } });
+  const ph = w < 700, c = await b.newContext({ viewport: { width: w, height: ph ? 844 : 860 }, hasTouch: ph, isMobile: ph, serviceWorkers: 'block', timezoneId: 'UTC' }); await c.clock.install({ time: now * 1000 }); const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(15000);
+  // what the companion says unasked is switched off (its own "stop volunteering"): the remark runs on a timer and could land where a reply is awaited
+  await p.addInitScript(() => { if (!localStorage.getItem('aureum.saturn.proactive.v1:macro')) localStorage.setItem('aureum.saturn.proactive.v1:macro', JSON.stringify({ quiet: true })); if (!localStorage.getItem('cp-state')) { localStorage.setItem('cp-state', JSON.stringify({ n: 1, cells: [{ k: 'eurusd', tf: '1h' }], ind: [] })); localStorage.setItem('ms-dr-xau', JSON.stringify([{ type: 'h', price: 3611 }])); } });
   await p.route('**/*', async (r) => { const u = new URL(r.request().url()), q = u.searchParams; if (u.origin !== BASE) return r.abort();
     if (u.pathname === '/api/me') return r.fulfill({ json: { account: { u: 'macro', name: 'Macro', role: 'viewer', perms: {} } } });
-    // two hours ahead, but still today: "get me ready" reads the rest of the UTC day, so after 22:00 UTC it would be tomorrow's
-    if (u.pathname === '/cdata/macro/events.json') return r.fulfill({ json: [{ key: 'USD|CPI m/m', at: new Date(Math.min(now + 7200, (Math.floor(now / 86400) + 1) * 86400 - 1) * 1000).toISOString() }] });
+    // two hours ahead: later the same day for "get me ready", and too far off for the half-hour heads-up
+    if (u.pathname === '/cdata/macro/events.json') return r.fulfill({ json: [{ key: 'USD|CPI m/m', at: new Date((now + 7200) * 1000).toISOString() }] });
     if (u.pathname === '/md/bars') return r.fulfill({ json: { bars: candles(q.get('sym'), q.get('tf'), Math.min(1500, +(q.get('n') || 500)), +(q.get('to') || 9e12)) } });
     if (u.pathname === '/pro') return r.fulfill({ contentType: 'text/html', body: PRO });
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
