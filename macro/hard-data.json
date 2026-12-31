@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-31T21:29:42Z",
+ "at": "2026-12-31T22:27:42Z",
  "sources": {
   "nowcast": "ok",
   "gdpnow": "ok",
@@ -61,16 +61,16 @@
     "actual": {}
    }
   ],
-  "at": "2026-12-31T21:29:42Z"
+  "at": "2026-12-31T22:27:42Z"
  },
  "gdpnow": {
   "quarter": "2026 Q4",
   "value": 0.78,
   "prev": 3.27,
-  "at": "2026-12-31T21:29:42Z"
+  "at": "2026-12-31T22:27:42Z"
  },
  "fed": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "events": [
    {
     "day": "2026-12-30",
@@ -78,11 +78,46 @@
     "type": "FOMC",
     "title": "FOMC Minutes",
     "topic": "Meeting of December 8-9"
+   },
+   {
+    "day": "2027-01-04",
+    "time": "8:00 a.m.",
+    "type": "Speeches",
+    "title": "Panel Discussion - Governor Michael S. Barr",
+    "topic": "Artificial Intelligence: Implications for Productivity, Growth, and Policy"
+   },
+   {
+    "day": "2027-01-04",
+    "time": "2:30 p.m.",
+    "type": "Speeches",
+    "title": "Panel Discussion - Governor Lisa D. Cook",
+    "topic": "How Generative AI is Transforming the Practice of Economics"
+   },
+   {
+    "day": "2027-01-06",
+    "time": "9:25 a.m.",
+    "type": "Speeches",
+    "title": "Speech - Vice Chair Philip N. Jefferson",
+    "topic": "Welcoming Remarks"
+   },
+   {
+    "day": "2027-01-06",
+    "time": "5:00 p.m.",
+    "type": "Speeches",
+    "title": "Discussion - Vice Chair for Supervision Michelle W. Bowman",
+    "topic": "To be announced."
+   },
+   {
+    "day": "2027-01-07",
+    "time": "12:00 p.m.",
+    "type": "Speeches",
+    "title": "Speech - Vice Chair Philip N. Jefferson",
+    "topic": "How Bank Lending Practices Inform Monetary Policymaking"
    }
   ]
  },
  "auctions": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "src": "www.treasurydirect.gov",
   "list": [
    {
@@ -112,23 +147,23 @@
   ]
  },
  "odds": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "meeting": "2027-01-27",
   "kalshi": [
    {
     "label": "Hike 25bps",
     "p": 0.9,
-    "oi": 1731104.46
+    "oi": 1731109.46
    },
    {
     "label": "Fed maintains rate",
     "p": 0.1,
-    "oi": 1207144.75
+    "oi": 1207976.78
    },
    {
     "label": "Hike >25bps",
     "p": 0.02,
-    "oi": 1125054.71
+    "oi": 1126708.84
    },
    {
     "label": "Cut >25bps",
@@ -169,7 +204,7 @@
   "line": "Prediction markets on the 27 Jan Fed decision: Kalshi 90% on a 25 bp hike, Polymarket 91% on a 25 bp hike. What traders pay, not a forecast of ours."
  },
  "priced": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "src": "Kalshi",
   "items": {
    "coreCpi": [
@@ -303,7 +338,7 @@
        "p": 0.005
       }
      ],
-     "volume": 945022,
+     "volume": 945674,
      "mid": -0.1,
      "likely": [
       {
@@ -331,7 +366,7 @@
      "rungs": [
       {
        "x": 0,
-       "p": 0.945
+       "p": 0.935
       },
       {
        "x": 0.1,
@@ -343,19 +378,19 @@
       },
       {
        "x": 0.3,
-       "p": 0.06
+       "p": 0.055
       },
       {
        "x": 0.4,
        "p": 0.015
       }
      ],
-     "volume": 50691,
+     "volume": 50901,
      "mid": 0.2,
      "likely": [
       {
        "v": 0.3,
-       "p": 0.44
+       "p": 0.445
       },
       {
        "v": 0.2,
@@ -363,10 +398,10 @@
       },
       {
        "v": 0.4,
-       "p": 0.045
+       "p": 0.04
       }
      ],
-     "text": "core PCE for December 2026: most likely +0.3% (44%), then +0.2% (41%)"
+     "text": "core PCE for December 2026: most likely +0.3% (45%), then +0.2% (41%)"
     }
    ],
    "payrolls": [
@@ -398,7 +433,7 @@
       },
       {
        "x": 25000,
-       "p": 0.74
+       "p": 0.745
       },
       {
        "x": 50000,
@@ -429,7 +464,7 @@
        "p": 0.04
       }
      ],
-     "volume": 44672,
+     "volume": 44864,
      "mid": 82926.829,
      "text": "payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 36% on more than 100,000"
     }
@@ -506,7 +541,7 @@
        "p": 0.01
       }
      ],
-     "volume": 31279,
+     "volume": 31507,
      "mid": 3.971,
      "likely": [
       {
@@ -542,11 +577,11 @@
       },
       {
        "x": 1,
-       "p": 0.555
+       "p": 0.56
       },
       {
        "x": 1.5,
-       "p": 0.415
+       "p": 0.385
       },
       {
        "x": 2,
@@ -569,8 +604,8 @@
        "p": 0.015
       }
      ],
-     "volume": 141163,
-     "mid": 1.196,
+     "volume": 141300,
+     "mid": 1.171,
      "text": "real GDP growth for Q4 2026: the middle of the ladder is +1.2%"
     }
    ],
@@ -623,23 +658,23 @@
       },
       {
        "x": 2.5,
-       "p": 0.995
+       "p": 0.99
       },
       {
        "x": 2.75,
-       "p": 0.995
+       "p": 0.99
       },
       {
        "x": 3,
-       "p": 0.995
+       "p": 0.99
       },
       {
        "x": 3.25,
-       "p": 0.995
+       "p": 0.99
       },
       {
        "x": 3.5,
-       "p": 0.995
+       "p": 0.99
       },
       {
        "x": 3.75,
@@ -716,35 +751,35 @@
       },
       {
        "x": 0.5,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 0.75,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 1,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 1.25,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 1.5,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 1.75,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 2,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 2.25,
-       "p": 0.98
+       "p": 0.975
       },
       {
        "x": 2.5,
@@ -780,7 +815,7 @@
       },
       {
        "x": 4.5,
-       "p": 0.71
+       "p": 0.715
       },
       {
        "x": 4.75,
@@ -808,22 +843,22 @@
       }
      ],
      "volume": 92806,
-     "mid": 4.577,
+     "mid": 4.578,
      "likely": [
       {
        "v": 4.75,
-       "p": 0.68
+       "p": 0.685
       },
       {
        "v": 4.5,
-       "p": 0.25
+       "p": 0.245
       },
       {
        "v": 5,
        "p": 0.025
       }
      ],
-     "text": "the Fed's target rate (upper bound) for 17 Mar 2027: most likely 4.75% (68%), then 4.50% (25%)"
+     "text": "the Fed's target rate (upper bound) for 17 Mar 2027: most likely 4.75% (69%), then 4.50% (25%)"
     },
     {
      "key": "fed",
@@ -877,27 +912,27 @@
       },
       {
        "x": 2.75,
-       "p": 0.965
+       "p": 0.96
       },
       {
        "x": 3,
-       "p": 0.965
+       "p": 0.96
       },
       {
        "x": 3.25,
-       "p": 0.965
+       "p": 0.96
       },
       {
        "x": 3.5,
-       "p": 0.965
+       "p": 0.96
       },
       {
        "x": 3.75,
-       "p": 0.965
+       "p": 0.96
       },
       {
        "x": 4,
-       "p": 0.965
+       "p": 0.96
       },
       {
        "x": 4.25,
@@ -905,11 +940,11 @@
       },
       {
        "x": 4.5,
-       "p": 0.7
+       "p": 0.71
       },
       {
        "x": 4.75,
-       "p": 0.285
+       "p": 0.31
       },
       {
        "x": 5,
@@ -933,22 +968,22 @@
       }
      ],
      "volume": 199086,
-     "mid": 4.62,
+     "mid": 4.631,
      "likely": [
       {
        "v": 4.75,
-       "p": 0.415
+       "p": 0.4
       },
       {
        "v": 5,
-       "p": 0.24
+       "p": 0.265
       },
       {
        "v": 4.5,
-       "p": 0.225
+       "p": 0.215
       }
      ],
-     "text": "the Fed's target rate (upper bound) for 28 Apr 2027: most likely 4.75% (42%), then 5.00% (24%)"
+     "text": "the Fed's target rate (upper bound) for 28 Apr 2027: most likely 4.75% (40%), then 5.00% (27%)"
     }
    ],
    "recession": [
@@ -958,7 +993,7 @@
      "period": "2026",
      "close": "2027-01-31T13:25:00Z",
      "p": 0.01,
-     "volume": 4971844,
+     "volume": 4971891,
      "text": "a US recession in 2026: 1%"
     },
     {
@@ -967,183 +1002,8 @@
      "period": "2027",
      "close": "2028-01-31T13:25:00Z",
      "p": 0.3,
-     "volume": 1408293,
+     "volume": 1408326,
      "text": "a US recession in 2027: 30%"
-    }
-   ],
-   "gold": [
-    {
-     "key": "gold",
-     "event": "KXGOLDMON-26DEC3117",
-     "period": "31 Dec 2026",
-     "close": "2026-12-31T22:00:00Z",
-     "rungs": [
-      {
-       "x": 2846.99,
-       "p": 0.995
-      },
-      {
-       "x": 2886.99,
-       "p": 0.995
-      },
-      {
-       "x": 2926.99,
-       "p": 0.995
-      },
-      {
-       "x": 2966.99,
-       "p": 0.995
-      },
-      {
-       "x": 3006.99,
-       "p": 0.995
-      },
-      {
-       "x": 3046.99,
-       "p": 0.995
-      },
-      {
-       "x": 3086.99,
-       "p": 0.995
-      },
-      {
-       "x": 3126.99,
-       "p": 0.995
-      },
-      {
-       "x": 3166.99,
-       "p": 0.995
-      },
-      {
-       "x": 3206.99,
-       "p": 0.995
-      },
-      {
-       "x": 3246.99,
-       "p": 0.995
-      },
-      {
-       "x": 3286.99,
-       "p": 0.995
-      },
-      {
-       "x": 3326.99,
-       "p": 0.995
-      },
-      {
-       "x": 3366.99,
-       "p": 0.995
-      },
-      {
-       "x": 3406.99,
-       "p": 0.995
-      },
-      {
-       "x": 3446.99,
-       "p": 0.995
-      },
-      {
-       "x": 3486.99,
-       "p": 0.995
-      },
-      {
-       "x": 3526.99,
-       "p": 0.995
-      },
-      {
-       "x": 3566.99,
-       "p": 0.985
-      },
-      {
-       "x": 3606.99,
-       "p": 0.015
-      },
-      {
-       "x": 3646.99,
-       "p": 0.015
-      },
-      {
-       "x": 3686.99,
-       "p": 0.015
-      },
-      {
-       "x": 3726.99,
-       "p": 0.015
-      },
-      {
-       "x": 3766.99,
-       "p": 0.015
-      },
-      {
-       "x": 3806.99,
-       "p": 0.01
-      },
-      {
-       "x": 3846.99,
-       "p": 0.01
-      },
-      {
-       "x": 3886.99,
-       "p": 0.01
-      },
-      {
-       "x": 3926.99,
-       "p": 0.01
-      },
-      {
-       "x": 3966.99,
-       "p": 0.005
-      },
-      {
-       "x": 4006.99,
-       "p": 0.005
-      },
-      {
-       "x": 4046.99,
-       "p": 0.005
-      },
-      {
-       "x": 4086.99,
-       "p": 0.005
-      },
-      {
-       "x": 4126.99,
-       "p": 0.005
-      },
-      {
-       "x": 4166.99,
-       "p": 0.005
-      },
-      {
-       "x": 4206.99,
-       "p": 0.005
-      },
-      {
-       "x": 4246.99,
-       "p": 0.005
-      },
-      {
-       "x": 4286.99,
-       "p": 0.005
-      },
-      {
-       "x": 4326.99,
-       "p": 0.005
-      },
-      {
-       "x": 4366.99,
-       "p": 0.005
-      },
-      {
-       "x": 4406.99,
-       "p": 0.005
-      }
-     ],
-     "volume": 337574,
-     "mid": 3586.99,
-     "lo": 3575,
-     "hi": 3599,
-     "text": "gold on 31 Dec 2026: the middle of the ladder is about $3,587, a 60% chance priced between $3,575 and $3,599"
     }
    ],
    "claims": [
@@ -1167,11 +1027,11 @@
       },
       {
        "x": 175000,
-       "p": 0.91
+       "p": 0.9
       },
       {
        "x": 180000,
-       "p": 0.78
+       "p": 0.76
       },
       {
        "x": 185000,
@@ -1179,7 +1039,7 @@
       },
       {
        "x": 190000,
-       "p": 0.22
+       "p": 0.255
       },
       {
        "x": 195000,
@@ -1187,7 +1047,7 @@
       },
       {
        "x": 200000,
-       "p": 0.05
+       "p": 0.035
       },
       {
        "x": 205000,
@@ -1198,8 +1058,8 @@
        "p": 0.035
       }
      ],
-     "volume": 209,
-     "mid": 184444.444,
+     "volume": 227,
+     "mid": 184406.78,
      "text": "initial jobless claims for the week to 2 Jan 2027: the middle of the ladder is about 184,000"
     }
    ],
@@ -1212,7 +1072,7 @@
      "rungs": [
       {
        "x": 52,
-       "p": 0.94
+       "p": 0.935
       },
       {
        "x": 53,
@@ -1273,7 +1133,7 @@
       },
       {
        "x": 75000,
-       "p": 0.075
+       "p": 0.06
       },
       {
        "x": 100000,
@@ -1302,7 +1162,7 @@
       },
       {
        "label": "Hike 1-25bps",
-       "p": 0.03
+       "p": 0.04
       },
       {
        "label": "Cut 1-25bps",
@@ -1319,7 +1179,7 @@
   }
  },
  "auctionResults": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "list": [
    {
     "day": "2026-12-29",
@@ -1432,7 +1292,7 @@
   ]
  },
  "plumbing": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "rates": {
    "effr": {
     "day": "2026-12-30",
@@ -1490,23 +1350,23 @@
    "chg4w": -19.48
   },
   "reserves": {
-   "day": "2026-12-23",
-   "bn": 2950.37,
-   "chg4w": -13.29
+   "day": "2026-12-30",
+   "bn": 2962.02,
+   "chg4w": 56.6
   },
   "balanceSheet": {
-   "day": "2026-12-23",
-   "bn": 6758.06,
-   "chg4w": 26.02
+   "day": "2026-12-30",
+   "bn": 6750.64,
+   "chg4w": 12.86
   },
   "netLiquidity": {
-   "day": "2026-12-23",
-   "bn": 5884.11,
-   "chg4w": 75.93
+   "day": "2026-12-30",
+   "bn": 5824.85,
+   "chg4w": 32.62
   }
  },
  "vol": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "gvz": {
    "day": "2026-12-30",
    "value": 27.18,
@@ -1559,7 +1419,7 @@
   }
  },
  "under": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "trimPce": {
    "day": "2026-11-01",
    "value": 2.35,
@@ -1607,7 +1467,7 @@
   }
  },
  "official": {
-  "at": "2026-12-31T21:29:42Z",
+  "at": "2026-12-31T22:27:42Z",
   "read": [
    "BLS",
    "BEA"
@@ -1959,6 +1819,7 @@
   {"at":"2026-12-31T18:13:06Z","odds":{"meeting":"2027-01-27","top":[{"label":"Hike 25bps","p":0.9},{"label":"Fed maintains rate","p":0.1},{"label":"Hike >25bps","p":0.02}]},"nowcast":[{"month":"2026-12","corePce":0.28,"pce":0.14,"coreCpi":0.24,"cpi":0}],"gdpnow":{"quarter":"2026 Q4","value":0.78},"priced":{"coreCpi":{"period":"December 2026","v":0.2,"p":0.405},"cpi":{"period":"December 2026","v":0,"p":0.415},"corePce":{"period":"December 2026","v":0.3,"p":0.45},"payrolls":{"period":"December 2026","mid":82926.829},"u3":{"period":"December 2026","v":4,"p":0.415},"gdp":{"period":"Q4 2026","mid":1.234},"fed":{"period":"27 Jan 2027","v":4.5,"p":0.88},"recession":{"period":"2026","p":0.01},"gold":{"period":"31 Dec 2026","mid":3584.74},"ism":{"period":"December 2026","mid":54.913},"adp":{"period":"December 2026","mid":24137.931}},"gvz":27.18},
   {"at":"2026-12-31T19:18:09Z","odds":{"meeting":"2027-01-27","top":[{"label":"Hike 25bps","p":0.9},{"label":"Fed maintains rate","p":0.1},{"label":"Hike >25bps","p":0.02}]},"nowcast":[{"month":"2026-12","corePce":0.28,"pce":0.14,"coreCpi":0.24,"cpi":0}],"gdpnow":{"quarter":"2026 Q4","value":0.78},"priced":{"coreCpi":{"period":"December 2026","v":0.2,"p":0.4},"cpi":{"period":"December 2026","v":0,"p":0.415},"corePce":{"period":"December 2026","v":0.3,"p":0.45},"payrolls":{"period":"December 2026","mid":82926.829},"u3":{"period":"December 2026","v":4,"p":0.415},"gdp":{"period":"Q4 2026","mid":1.2},"fed":{"period":"27 Jan 2027","v":4.5,"p":0.88},"recession":{"period":"2026","p":0.01},"gold":{"period":"31 Dec 2026","mid":3585.236},"claims":{"period":"2 Jan 2027","mid":183934.426},"ism":{"period":"December 2026","mid":54.913},"adp":{"period":"December 2026","mid":24137.931}},"gvz":27.18},
   {"at":"2026-12-31T20:23:24Z","odds":{"meeting":"2027-01-27","top":[{"label":"Hike 25bps","p":0.9},{"label":"Fed maintains rate","p":0.1},{"label":"Hike >25bps","p":0.02}]},"nowcast":[{"month":"2026-12","corePce":0.28,"pce":0.14,"coreCpi":0.24,"cpi":0}],"gdpnow":{"quarter":"2026 Q4","value":0.78},"priced":{"coreCpi":{"period":"December 2026","v":0.2,"p":0.405},"cpi":{"period":"December 2026","v":0,"p":0.415},"corePce":{"period":"December 2026","v":0.3,"p":0.45},"payrolls":{"period":"December 2026","mid":82926.829},"u3":{"period":"December 2026","v":4,"p":0.42},"gdp":{"period":"Q4 2026","mid":1.2},"fed":{"period":"27 Jan 2027","v":4.5,"p":0.87},"recession":{"period":"2026","p":0.01},"gold":{"period":"31 Dec 2026","mid":3585.926},"claims":{"period":"2 Jan 2027","mid":183852.459},"ism":{"period":"December 2026","mid":54.913},"adp":{"period":"December 2026","mid":24137.931}},"gvz":27.18},
-  {"at":"2026-12-31T21:29:42Z","odds":{"meeting":"2027-01-27","top":[{"label":"Hike 25bps","p":0.9},{"label":"Fed maintains rate","p":0.1},{"label":"Hike >25bps","p":0.02}]},"nowcast":[{"month":"2026-12","corePce":0.28,"pce":0.14,"coreCpi":0.24,"cpi":0}],"gdpnow":{"quarter":"2026 Q4","value":0.78},"priced":{"coreCpi":{"period":"December 2026","v":0.2,"p":0.4},"cpi":{"period":"December 2026","v":0,"p":0.415},"corePce":{"period":"December 2026","v":0.3,"p":0.44},"payrolls":{"period":"December 2026","mid":82926.829},"u3":{"period":"December 2026","v":4,"p":0.41},"gdp":{"period":"Q4 2026","mid":1.196},"fed":{"period":"27 Jan 2027","v":4.5,"p":0.885},"recession":{"period":"2026","p":0.01},"gold":{"period":"31 Dec 2026","mid":3586.99},"claims":{"period":"2 Jan 2027","mid":184444.444},"ism":{"period":"December 2026","mid":54.922},"adp":{"period":"December 2026","mid":24137.931}},"gvz":27.18}
+  {"at":"2026-12-31T21:29:42Z","odds":{"meeting":"2027-01-27","top":[{"label":"Hike 25bps","p":0.9},{"label":"Fed maintains rate","p":0.1},{"label":"Hike >25bps","p":0.02}]},"nowcast":[{"month":"2026-12","corePce":0.28,"pce":0.14,"coreCpi":0.24,"cpi":0}],"gdpnow":{"quarter":"2026 Q4","value":0.78},"priced":{"coreCpi":{"period":"December 2026","v":0.2,"p":0.4},"cpi":{"period":"December 2026","v":0,"p":0.415},"corePce":{"period":"December 2026","v":0.3,"p":0.44},"payrolls":{"period":"December 2026","mid":82926.829},"u3":{"period":"December 2026","v":4,"p":0.41},"gdp":{"period":"Q4 2026","mid":1.196},"fed":{"period":"27 Jan 2027","v":4.5,"p":0.885},"recession":{"period":"2026","p":0.01},"gold":{"period":"31 Dec 2026","mid":3586.99},"claims":{"period":"2 Jan 2027","mid":184444.444},"ism":{"period":"December 2026","mid":54.922},"adp":{"period":"December 2026","mid":24137.931}},"gvz":27.18},
+  {"at":"2026-12-31T22:27:42Z","odds":{"meeting":"2027-01-27","top":[{"label":"Hike 25bps","p":0.9},{"label":"Fed maintains rate","p":0.1},{"label":"Hike >25bps","p":0.02}]},"nowcast":[{"month":"2026-12","corePce":0.28,"pce":0.14,"coreCpi":0.24,"cpi":0}],"gdpnow":{"quarter":"2026 Q4","value":0.78},"priced":{"coreCpi":{"period":"December 2026","v":0.2,"p":0.4},"cpi":{"period":"December 2026","v":0,"p":0.415},"corePce":{"period":"December 2026","v":0.3,"p":0.445},"payrolls":{"period":"December 2026","mid":82926.829},"u3":{"period":"December 2026","v":4,"p":0.41},"gdp":{"period":"Q4 2026","mid":1.171},"fed":{"period":"27 Jan 2027","v":4.5,"p":0.885},"recession":{"period":"2026","p":0.01},"claims":{"period":"2 Jan 2027","mid":184406.78},"ism":{"period":"December 2026","mid":54.922},"adp":{"period":"December 2026","mid":24137.931}},"gvz":27.18}
  ]
 }
