@@ -20,7 +20,11 @@ test('Broken zones do not match and descending moves reverse retracement directi
   assert.deepEqual(zoneFibMatches(bars,{supply:null,demand:null},5).matches,[]);
   const down=bars.slice().reverse().map((bar,i)=>({...bar,time:i+1}));
   const result=zoneFibMatches(down,{supply:{...supply,to:5,low:80}},5);
-  assert.deepEqual(result.matches,[{side:'supply',percent:78.6,price:10+100*.786}]);
+  assert.deepEqual(result.matches,[{side:'supply',percent:78.6,price:88.6}]);
+  // The calculated level must be included exactly at the displayed boundary.
+  const atEdge=high=>zoneFibMatches(down,{supply:{...supply,to:5,low:80,high}},5).matches;
+  assert.deepEqual(atEdge(88.6),result.matches);
+  assert.deepEqual(atEdge(88.59999999),[]);
 });
 test('Missing history or invalid retracements never yield partial results',()=>{
   assert.equal(zoneFibMatches(bars,{supply,demand:{...demand,to:6}},5),null);

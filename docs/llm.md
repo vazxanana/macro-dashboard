@@ -364,7 +364,7 @@ usage ledger. To require it, configure the Worker with:
 - `TESTER_AI_CREDIT_FENCE=on`
 - `TESTER_AI_FUNDED_ROUTES` as a comma-separated list of operator-approved
   provider ids (`gemini`, `requesty`, `nvidia`, `openrouter`, `openai`). List only
-  free or funded providers verified not to auto-recharge or bill overages.
+  approved, funded paid providers verified not to auto-recharge or bill overages.
   Absent, invalid or unlisted routes are blocked; Academy fallback is blocked.
 - `TESTER_AI_FENCE_DAILY_USD`, `TESTER_AI_FENCE_MONTHLY_USD`, and
   `TESTER_AI_FENCE_LIFETIME_USD` as explicit positive decimals with at most six fractional digits.
@@ -375,9 +375,8 @@ limits before the provider call. The fence does not record prompts, keys, or
 account identity. It starts counting when enabled and does not import historical
 provider usage. UTC day/month rollover does not reset lifetime. Missing or
 unavailable storage/configuration blocks network AI (not local research).
-Cached completed answers do not reserve again. Calls attempted against providers,
-including zero-priced routes and explicit provider failures, use the fence's
-request quota. Estimated reservations are not refunded on provider failure or
+Cached completed answers do not reserve again. Calls attempted against providers, including explicit provider failures, use
+the fence's request quota. Estimated reservations are not refunded on provider failure or
 corrected to actual provider charges; the existing Energy ledger still reports
 estimated usage, and its API exposes the separate shared fence status. This guard
 applies to Astraea's routed model calls (drafts, code and Hyperion), not to other

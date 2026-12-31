@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  /* Use the device width by default. More > Full view explicitly opts into a desktop viewport. */
-  (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
-    var full = false, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') === '0'; } catch (e) {}
-    document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
-    var R = document.documentElement, z = 760 / Math.min(screen.width, screen.height);   /* --pz: how much smaller than real size the 760 px page is drawn; html[data-pup] sizes what a finger touches by it */
-    if (R.style) R.style.setProperty('--pz', z.toFixed(3));
-    var set = function () { var up = o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches; m.content = up ? 'width=760, viewport-fit=cover' : fit; if (up) R.dataset.pup = '1'; else delete R.dataset.pup; };
-    set(); if (o && o.addEventListener) o.addEventListener('change', set); else window.addEventListener('orientationchange', set); } catch (e) {} })();
+  // Keep the mobile layout through rotation, even with an old desktop-view preference.
+  (function () {
+    const n = window.navigator || {};
+    const short = Math.min(screen.width, screen.height);
+    const touch = n.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+    const handset = n.userAgentData?.mobile || /iPhone|iPod|Android.+Mobile|Windows Phone/i.test(n.userAgent || '');
+    if (handset || (touch && short > 0 && short <= 600)) document.documentElement.dataset.pview = 'phone';
+  })();
 </script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -42,9 +42,28 @@
   /* speed: who is here and the first candles are asked for now, before the scripts below have loaded (assets/charts-pro.js picks them up) */
   (function () { try {
     var s = JSON.parse(localStorage.getItem('cp-state') || 'null') || {}, n = [1, 2, 3, 4].indexOf(s.n) >= 0 ? s.n : 1, c = s.cells || [], j = function (r) { return r.ok ? r.json() : null; }, z = function () { return null; };
-    var E = window.CP_EARLY = { me: fetch('/api/me', { credentials: 'same-origin' }).then(j).catch(z), bars: {} };
+    var E = window.CP_EARLY = { me: fetch('/api/me', { credentials: 'same-origin', headers: { 'X-Chart-Start': '1' } }).then(j).catch(z), bars: {} };
     window.MX_ME = E.me.then(function (x) { return (x && x.account) || null; });   /* the same answer for the companion and the facts panel, as assets/mx-nav.js gives it on the other pages */
-    for (var i = 0; i < n; i++) { var k = (c[i] && c[i].k) || ['xau', 'nas100', 'eurusd', 'usdjpy'][i], t = (c[i] && c[i].tf) || (i ? '15m' : '1h');
+    // Start the signed-in layout read while the chart libraries download. Only the
+    // matching account's first sync may consume it. Shared and live views load separately.
+    var query = new URLSearchParams(location.search);
+    if (!query.get('v') && !query.has('live')) E.me.then(function (info) {
+      var u = info && info.account && info.account.u;
+      if (!u) return;
+      var read = fetch('/api/chart-state', { credentials: 'same-origin', cache: 'no-store',
+        signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined }).catch(z);
+      E.layout = { user: u, read: read };
+    }).catch(z);
+    var phone = (document.documentElement.dataset.pview === 'phone' || matchMedia('(max-width: 700px)').matches) &&
+      !document.documentElement.hasAttribute('data-pup') && localStorage.getItem('cp-phone-canvas') !== 'theme';
+    var initial = phone && !localStorage.getItem('cp-state') ? '4h' : '1h';
+    var requested = query.get('s');
+    if (requested) n = 1;
+    for (var i = 0; i < n; i++) { var k = (c[i] && c[i].k) || ['xau', 'nas100', 'eurusd', 'usdjpy'][i], t = (c[i] && c[i].tf) || (i ? '15m' : initial);
+      if (requested && /^[a-z0-9]{2,8}$/.test(requested)) {
+        k = requested;
+        if (query.get('tf') && !(phone && !localStorage.getItem('cp-state'))) t = query.get('tf');
+      }
       if (/^[a-z0-9]{2,8}$/.test(k) && /^(5s|10s|15s|30s|1m|2m|5m|10m|15m|30m|1h|2h|3h|4h|6h|8h|12h|1d|1w|1M)$/.test(t) && ['btc', 'eth', 'sol', 'xrp'].indexOf(k) < 0 && !E.bars[k + '|' + t]) E.bars[k + '|' + t] = fetch('/md/bars?sym=' + k + '&tf=' + encodeURIComponent(t) + '&n=500').then(j).catch(z); }
   } catch (e) {} })();
 </script>
@@ -52,6 +71,20 @@
 <link rel="stylesheet" href="/assets/aureum-mark.css">
 <!-- @charts-pro:draw-css -->
 <link rel="stylesheet" href="/assets/charts-pro.css">
+<script>
+  // Apply the same chart breakpoints on a wide phone as on a narrow one.
+  // This parser-blocking script follows the same-origin sheet, before the chart mounts.
+  if (document.documentElement.dataset.pview === 'phone') {
+    const sheet = document.currentScript.previousElementSibling.sheet;
+    for (const rule of sheet?.cssRules || []) {
+      if (rule.type !== CSSRule.MEDIA_RULE) continue;
+      const before = rule.media.mediaText;
+      const after = before.replace(/\(max-width:\s*700px\)/g, '(min-width: 0px)')
+                          .replace(/\(min-width:\s*(?:701|1101)px\)/g, '(max-width: 0px)');
+      if (after !== before) rule.media.mediaText = after;
+    }
+  }
+</script>
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css">
 <link rel="stylesheet" href="/assets/pine-help.css">
 <link rel="stylesheet" href="/assets/soft.css">
@@ -146,12 +179,14 @@
 <span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
 <span class="cp-note2" id="cp-note" role="status" aria-live="polite"></span>
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
-<script src="/assets/cp-hires.js"></script>
-<script src="/assets/lightweight-charts-5.3.0.js"></script>
+<script src="/assets/cp-hires.js" defer></script>
+<script src="/assets/lightweight-charts-5.3.0.js" fetchpriority="high" defer></script>
 <script src="/assets/ms-dialog.js" defer></script>
 <script src="/assets/ms-num.js" defer></script>
 <script src="/assets/backtest-engine.js" defer></script>
 <script src="/assets/trade-lab.js" defer></script>
+<link rel="stylesheet" href="/assets/cp-smart.css">
+<script src="/assets/cp-smart.js" defer></script>
 <script src="/assets/ms-draw.js" defer></script>
 <script src="/assets/push.js" defer></script>
 <!-- @charts-pro:engine -->
@@ -187,5 +222,29 @@
 <script src="/assets/ms-paper.js" defer></script>
 <script src="/assets/ms-phase.js" defer></script>
 <script src="/assets/ms-struct-assistant.js" defer></script>
+<script>
+  // Signed-in tools load once after the first candle frame. A missing feed,
+  // failed sign-in request or hidden tab must not prevent them starting.
+  (function () {
+    var started = false, timer;
+    function panels() {
+      if (started) return;
+      started = true;
+      clearTimeout(timer);
+      document.querySelectorAll('template[data-xc-panel]').forEach(function (template) {
+        var tag = template.content.querySelector('script');
+        var src = tag && tag.getAttribute('src');
+        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js|companion-(?:neural|research|avatar|library)\.js|global-companion\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
+        var script = document.createElement('script');
+        if (tag.type === 'module') script.type = 'module';
+        script.async = false; // Companion modules execute in dependency order.
+        script.src = src;
+        document.head.appendChild(script);
+      });
+    }
+    timer = setTimeout(panels, 1800);
+    if (window.CP_EARLY) window.CP_EARLY.startPanels = panels;
+  })();
+</script>
 </body>
 </html>

@@ -2328,9 +2328,11 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const trace=recent.map((bar,i)=> (3+i*96/Math.max(1,recent.length-1)).toFixed(1)+','+(32-28*(bar.close-lo)/(hi-lo||1)).toFixed(1));
     const minuteTrace='<svg class="pulseLine" viewBox="0 0 104 38" role="img" aria-label="Last 15 minutes of closed prices"><defs><linearGradient id="twinFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".27"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
       '<path d="M3 36 L'+trace.join(' ')+' L99 36Z" fill="url(#twinFill)"/><polyline points="'+trace.join(' ')+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="99" cy="'+trace.at(-1).split(',')[1]+'" r="2.6" fill="currentColor"/></svg>';
+    const drawingNote=!demo&&globalThis.CPSmart?.summary(market,chosen);
     set(brief,'<div class="summaryBody insight">'+
       '<div class="leadRow"><div class="signalIcon">'+liteIcon(symbol)+'</div><div><h2>'+common+'</h2><span>'+regime+' · Last 15 min</span></div>'+minuteTrace+'</div>'+
       '<p class="caution">'+why+'</p>'+
+      (drawingNote?'<p class="contextLine">'+escapeText(drawingNote)+'</p>':'')+
       (observedNote?'<p class="contextLine">'+observedNote+'</p>':'')+
       '<div class="pair"><div><small>'+(chosen?'Watch for':'Above')+'</small><b>'+watch+'</b></div><div><small>'+(chosen?'Idea fails':'Below')+'</small><b>'+(chosen?invalidate:px(lo))+'</b></div></div>'+
       '<div class="sample">What happened next <span>'+n+' similar moves</span></div>'+

@@ -18,7 +18,7 @@ const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith
 // handlers whose anonymous answer is public by design: they carry no account or trading data
 const PUBLIC = new Set(['me', 'status', 'battle', 'live-room', 'studio', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'push', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
 
-const PROTECTED = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools', 'suite-circle', 'suite-response', 'suite-ops', 'twin-pressure'];
+const PROTECTED = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools', 'suite-circle', 'suite-response', 'suite-ops', 'twin-pressure', 'account'];
 test('every handler file is known to this test (a new endpoint must be added to the lists on purpose)', () => {
   for (const n of names) assert.ok(PUBLIC.has(n) || PROTECTED.includes(n), `new endpoint "${n}": add it to PUBLIC or PROTECTED after checking its sign-in rule`);
 });
@@ -27,7 +27,7 @@ test('owner/member endpoints refuse an anonymous caller', async () => {
   for (const n of PROTECTED) {
     let h = require(R + n + '.js'); h = typeof h === 'function' ? h : h.default || h.handle;
     const r = res(); await h({ method: 'GET', headers: { host: 'x.test' }, query: {}, url: '/api/' + n }, r);
-    assert.ok(([401, 403].concat(n === 'tester' || n === 'chart-state' || n === 'password' ? [503] : [])).includes(r.code), `${n} answered ${r.code} to an anonymous GET`);   // tester: 503 when no store is set up here (it fails closed, no data); 401 once configured
+    assert.ok(([401, 403].concat(n === 'tester' || n === 'chart-state' || n === 'password' ? [503] : n === 'account' ? [405] : [])).includes(r.code), `${n} answered ${r.code} to an anonymous GET`);   // account: POST only, and its 401 is in account-delete.test.mjs; tester: 503 when no store is set up here (it fails closed, no data); 401 once configured
   }
 });
 // anyone with the link joins (owner, 24 Dec 2026), as a guest under a name; nobody but the owner's own account is the host

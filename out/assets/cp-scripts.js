@@ -93,7 +93,7 @@
     if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
-  const inputs = (B, id, baseSec, context) => { const q = drawn(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
+  const inputs = (B, id, baseSec, context, over) => { const q = drawn(id); if (q && q.lang === 'python') return pyInputs(q.code); const current = res(B,id,over,baseSec,context), r = current?.error && over ? res(B,id,null,baseSec,context) : current; return r && r.inputs ? r.inputs : []; };
   // the clock each time range of a script was read on (assets/ms-script.js, time() with a session): { '0200-0800': 'America/New_York' }
   const zones = (B, id, over, baseSec, context) => { const r = res(B, id, over, baseSec, context); return (r && r.zones) || {}; };
   // Python (21 Dec 2026, owner: "Python on X Charts"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
@@ -638,5 +638,8 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  // a script written by Saturn's planner: the same code is used again, a full library is said; the member can open and edit it like any other
+  function put(name, code) { const L = list(), old = L.find((q) => q.lang === 'pine' && q.code === code); if (old) return { id: old.id, own: false }; if (L.length >= MAX) return null;
+    const rec = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: String(name).slice(0, 40), lang: 'pine', code, osc: false, at: Date.now() }; save(L.concat(rec)); return get(rec.id) ? { id: rec.id, own: true } : null; }
+  window.CPS = { put, rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

@@ -13,7 +13,14 @@ async function handle(req, res, d = {}) {
     const acct = await S.current(env, d.deps || S.defaultDeps(env), tok);
     if (!acct) { res.setHeader('Set-Cookie', S.clearCookie()); return res.status(200).json({ account: null }); }
     if (now - tok.iat > 86400e3) res.setHeader('Set-Cookie', S.setCookie(S.sign(env, { ...tok, n: acct.name, r: acct.role, pv: S.pvOf(acct), iat: now, exp: now + S.TTL })));
-    await SEEN.touch(env, acct.u, now, d.seen || {});   // last seen (20 Nov 2026): at most once in 5 minutes an account; never fails the answer
+    // The Worker delivers an ended response immediately and keeps the handler
+    // alive with waitUntil. Presence writes never need to hold up X Charts.
+    if (req.headers?.['x-chart-start'] === '1') {
+      res.status(200).json({ account: acct });
+      await SEEN.touch(env, acct.u, now, d.seen || {});
+      return;
+    }
+    await SEEN.touch(env, acct.u, now, d.seen || {});
     return res.status(200).json({ account: acct });
   } catch (e) { return res.status(503).json({ error: 'account check unavailable' }); }
 }

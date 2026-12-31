@@ -62,3 +62,9 @@ test('the list, the kinds of order, and the loop', async () => {
   assert.deepEqual([...openersOf([{ positionId: 1, orderType: 1 }, { positionId: 1, orderType: 5, closingOrder: true }])], [['1', 'market']]); assert.ok(isNetted({ accountType: 1 }) && !isNetted({ accountType: 0 }) && !isNetted({}));
   assert.match(fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8'), /timeout 60 node council\/vb-demo\.mjs data --linked/);
 });
+
+test('past the daily loss limit: resting orders go, nothing new is placed, an open trade keeps its stop', async () => {
+  const dir = dirOf(), b = broker(); await go(dir, b, T0 + 60); b.fill(1, 41); await go(dir, b, T0 + 3600, { held: true }); assert.equal(b.orders.length, 0); assert.equal(b.positions.length, 1); assert.ok(b.positions[0].stopLoss > 0);
+  await go(dir, b, T0 + 3610, { held: true }); assert.match(J(dir).trades.find((x) => x.market === 'usdjpy').how, /daily loss limit/);
+  const c = broker(); await go(dirOf(), c, T0 + 60, { held: true }); assert.equal(news(c).length, 0);
+});

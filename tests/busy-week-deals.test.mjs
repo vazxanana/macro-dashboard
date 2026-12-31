@@ -63,7 +63,7 @@ test('a week the broker did not answer for is filled from the live snapshot befo
   assert.deepEqual(keepClosed({ ...out, closedFrom: undefined }, prev, []).closed.map((x) => x.positionId), ['new']);
   assert.deepEqual(keepClosed({ ...out, account: '…999' }, prev, []).closed.map((x) => x.positionId), ['new']);
 });
-test('the demo check says whether V3 is on for the account it checked', async () => {
+test('the demo check says whether demo routing is on for the account it checked', async () => {
   const page = (await import('node:fs')).readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(page, /routing is still off/); assert.match(page, /x\.key === key; \}\) \? 'V3 is on for this account\.' : 'V3 is off for this account\.'/);
+  assert.doesNotMatch(page, /routing is still off/); assert.match(page, /x\.key === key; \}\) \? 'Demo routing is on for this account\.' : 'Demo routing is off for this account\.'/);
 });

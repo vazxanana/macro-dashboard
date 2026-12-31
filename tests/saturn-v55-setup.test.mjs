@@ -87,9 +87,9 @@ test('front of the actual ask handler routes chart requests before reader and ge
  const end=source.indexOf('  const handoff=',start);
  assert.ok(start>0&&end>start&&end<source.indexOf('if(reader)',start));
  const p=zonePage();Object.assign(p.bars[58],{low:7,open:9,close:10});
- const responses=[];
+ const responses=[],topics=[];
  const ask=runInNewContext('('+source.slice(start,end)+'return "fallback";})',{
-  busy:false,disposed:false,identityReady:true,live:null,moods:null,clearBacktest(){},pendingDeparture:null,
+  brain:{releaseJournalTopic:q=>topics.push(q)},busy:false,disposed:false,identityReady:true,live:null,moods:null,clearBacktest(){},pendingDeparture:null,
   chartPage:true,window:{AureumPetTasks:tasks},petWorld:p.env,handoffGeneration:0,clearRecovery(){},message(){},input:{},working(){},
   doSteps:async route=>responses.push(await tasks.run(route,p.env))
  });
@@ -97,4 +97,5 @@ test('front of the actual ask handler routes chart requests before reader and ge
  assert.equal(responses.length,4);assert.match(responses[0].text,/Possible demand/);
  assert.match(responses[2].text,/below 5/);assert.match(responses[3].text,/approve drawing/);
  assert.equal(await ask('read my notes'),'fallback');assert.equal(p.layers.length,0);
+ assert.deepEqual(topics,[scan,'why that one','what would invalidate it','mark it','read my notes']);
 });

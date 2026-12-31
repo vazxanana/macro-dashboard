@@ -10,11 +10,11 @@ const owner = { u: 'owner', name: 'Owner', role: 'owner' };
     for (const [path, account, currentPage, links] of [
       ['markets.html', null, 'Markets', ['Desk', 'Charts', 'Markets']],
       ['backtest.html', null, 'ChronosTrade', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade']],
-      ['edge-lab.html', owner, null, ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
-      ['macro-desk.html', owner, 'Macro', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
-      ['tester.html', owner, 'Astraea', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
+      ['edge-lab.html', owner, null, ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Journal']],
+      ['macro-desk.html', owner, 'Macro', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Journal']],
+      ['tester.html', owner, 'Astraea', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Journal']],
       ['live.html', null, null, []],
-      ['live.html', owner, 'Live', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
+      ['live.html', owner, 'Journal', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Journal']],
       ['edge-lab.html', { u: 'public', role: 'public', perms: { macro: false } }, null, ['Desk', 'Charts', 'Markets', 'ChronosTrade']],
     ]) {
       const p = await browser.newPage({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' });
@@ -41,7 +41,7 @@ const owner = { u: 'owner', name: 'Owner', role: 'owner' };
         assert.equal(await b.getAttribute('aria-expanded'), 'true');
         await n.waitFor();
         assert.deepEqual((await n.locator('a:visible').allTextContents()).map(s => s.trim()), links);
-        if (currentPage) assert.equal((await n.locator('[aria-current="page"]').innerText()).trim(), currentPage);
+        if (currentPage) assert.equal((await n.locator('[aria-current="page"]:visible').innerText()).trim(), currentPage);
         const box = await n.boundingBox();
         assert.ok(box && box.x >= 0 && box.x + box.width <= 391);
         assert.ok((await n.locator('a:visible').first().boundingBox()).height >= 44);
@@ -62,7 +62,9 @@ const owner = { u: 'owner', name: 'Owner', role: 'owner' };
         // disclosure. Do not assert the listener's state on that first frame.
         await p.waitForFunction(()=>document.querySelector('header.top .mx-sections-toggle')?.getAttribute('aria-expanded')==='false');
         assert.equal(await b.getAttribute('aria-expanded'), 'false');
-        if (currentPage) assert.equal((await n.locator('[aria-current="page"]').innerText()).trim(), currentPage);
+        // on a computer Macro is folded under Markets, and the row under the header names it
+        if (currentPage) assert.equal((await n.locator('a:is([aria-current="page"], .mx-context-parent-current):visible').first().innerText()).trim(), currentPage === 'Macro' ? 'Markets' : currentPage);
+        if (currentPage === 'Macro') assert.equal((await p.locator('.mx-context-nav a[aria-current="page"]:visible').innerText()).trim(), 'Macro desk');
         await p.setViewportSize({ width: 390, height: 900 });
         await b.waitFor();
         assert.equal(await n.isVisible(), false);

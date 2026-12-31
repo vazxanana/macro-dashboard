@@ -11,14 +11,16 @@ test('HTF accepts 40 unique series and non-day-dividing aligned frames, but reje
 test('multi-timeframe momentum and breakout strategy with bracket exits preserves levels',()=>{const code='strategy("Complex bracket")\ntrend = request.security(syminfo.tickerid,"15",ta.ema(close,9))\nslow = request.security(syminfo.tickerid,"60",close)\nr = ta.rsi(close,14)\nh = ta.highest(high,12)\nif close > trend and close > slow and r > 50 and close > h[1] and strategy.position_size == 0\n    strategy.entry("L",strategy.long)\n    strategy.exit("XL","L",stop=close-1,limit=close+2)\nplot(trend)';const fixture=bars.map((b,i)=>{const jump=i%97===96?2.5:0,follow=i>0&&i%97===0?2.5:0;return {...b,open:b.open+follow,low:b.low+follow,close:b.close+jump+follow,high:b.high+jump+follow};});const r=run(code,fixture);assert.ok(r.strategy.trades.length>0,'Breakout fixture must actually produce a trade');assert.ok(r.strategy.trades.some(t=>Number.isFinite(t.target)));r.strategy.trades.forEach(t=>{assert.ok(t.j>=t.i);assert.ok(Number.isFinite(t.stop));assert.ok(Number.isFinite(t.finalStop));});const result=ST.fromScript(fixture,ST.cleanSpec({rule:'signals',p:{}}),r);assert.ok(!result.error);assert.ok(result.trades.some(t=>Number.isFinite(t.target)));});
 test('negative history index is rejected, rather than reading future candles',()=>assert.throws(()=>run('indicator("Future")\nplot(close[-1])'),/history index/));
 
-test('cross-market close and EMA align without leaking the next candle or carrying stale prices across gaps',()=>{
+test('cross-market close and EMA align without leaking the next candle; a missing candle keeps the last confirmed price, or none with gaps on',()=>{
  const external=bars.map((b,i)=>({...b,open:b.open+20,high:b.high+20,low:b.low+20,close:b.close+20})).filter((_,i)=>i!==120);
  const source='indicator("Cross market")\na = request.security("eurusd","1",close)\nb = request.security("eurusd","1",ta.ema(close,9))\nplot(a)\nplot(b)';
  assert.deepEqual(H.requirements(source),[{symbol:'eurusd',sec:60}]);
  const p=H.prepare(source,bars,P,60,{'eurusd:60':external});
  const r=P.run('pine',p.source,p.bars,{externalSeries:p.externalSeries});
  assert.equal(r.plots[0].v[119],bars[119].close+20);
- assert.equal(r.plots[0].v[120],null);
+ assert.equal(r.plots[0].v[120],bars[119].close+20);
+ const G=H.prepare('indicator("Gaps on")\nplot(request.security("eurusd","1",close,gaps=barmerge.gaps_on))',bars,P,60,{'eurusd:60':external}),g=P.run('pine',G.source,G.bars,{externalSeries:G.externalSeries}).plots[0].v;
+ assert.deepEqual(g.slice(119,122),[bars[119].close+20,null,bars[121].close+20]);
  assert.equal(r.plots[0].v[121],bars[121].close+20);
  const n=500,cut=H.prepare(source,bars.slice(0,n),P,60,{'eurusd:60':external});
  const short=P.run('pine',cut.source,cut.bars,{externalSeries:cut.externalSeries});
@@ -69,11 +71,12 @@ test('limit order cannot claim a same-bar TP that may have occurred before its e
  const B=executionFixture({21:{open:100,high:104,low:98.5,close:100},22:{open:100,high:104,low:99.5,close:100}});
  const r=execute(bracket('long',98,102,',limit=99'),B);assert.equal(r.trades.length,1);assert.equal(r.trades[0].entry,99);assert.equal(r.trades[0].j,22);
 });
-test('stop-limit activation waits for a later candle; incomplete trailing configuration fails explicitly',()=>{
+test('stop-limit activation waits for a later candle; a trailing offset with no start level leaves only the fixed stop',()=>{
  const B=executionFixture();
  assert.equal(execute(bracket('long',98,102,',limit=99,stop=101'),B).trades.length,0);
  const activated=execute(bracket('long',98,102,',limit=99,stop=101'),executionFixture({21:{high:101.5,low:98.5},22:{low:98.5},23:{high:103}}));assert.equal(activated.trades[0].i,22);assert.equal(activated.trades[0].entry,99);
- assert.throws(()=>execute('if bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=98,trail_offset=10)',B),/Trailing exit requires/);
+ const exit=more=>execute('if bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=98'+more+')',executionFixture({22:{high:103,close:102},23:{open:102,low:97}})).trades.map(t=>[t.j,t.exit]);
+ assert.deepEqual(exit(''),[[23,98]]);assert.deepEqual(exit(',trail_offset=10'),exit(''));
 });
 test('partial bracket reservations fill half at target and remaining half at stop',()=>{
  const source='if bar_index == 20\n    strategy.entry("L",strategy.long,qty=4)\n    strategy.exit("Half","L",qty_percent=50,stop=98,limit=102)\n    strategy.exit("Run","L",stop=98)\nif strategy.position_size > 0\n    strategy.exit("Half","L",qty_percent=50,stop=98,limit=102)\n    strategy.exit("Run","L",stop=98)';

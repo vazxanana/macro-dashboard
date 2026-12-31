@@ -57,22 +57,43 @@
   let offline = root.navigator?.onLine === false, networkEpoch = 0;
   let dock, pinned = false, feed, retry, snapshot, viewKey, monitor, message = '', failures = 0;
   const labelKey = (key, ref = '') => 'cp:label:' + key + ':' + ref;
+  let prefs=new Map(),settingsEpoch=0;
+  async function syncAccounts(change={}) {
+    const epoch=++settingsEpoch;
+    const data=await ask('account-prefs',change);
+    if(epoch!==settingsEpoch||!Array.isArray(data.accounts))return;
+    prefs=new Map(data.accounts.map(a=>[a.key,a]));
+    for(const a of ACC?.accounts||[]) {
+      const row=prefs.get(a.key);
+      if(a.kind==='demo'&&row?.day&&Math.round(row.day*100)!==a.dayBps){
+        a.dayBps=Math.round(row.day*100);P=null;
+      }
+    }
+    renderMonitor();
+    if(el&&!el.hidden&&!busy&&tab==='accounts'&&!el.querySelector('input:focus'))draw();
+  }
   function alias(key, ref) {
+    if(!ref&&prefs.get(key)?.label!=null)return prefs.get(key).label;
     try { return (localStorage.getItem(labelKey(key, ref)) || '').slice(0, 36); } catch { return ''; }
   }
-  function rename(ref) {
-    const a = snapshot?.accounts.find(x => x.key === viewKey);
+  async function rename(ref,account=viewKey) {
+    const a = snapshot?.accounts.find(x => x.key === account)||ACC?.accounts.find(x=>x.key===account);
     if (!a || (ref && !a.positions.some(p => p.ref === ref))) return;
-    const value = root.prompt((ref ? 'Trade' : 'Account') + ' label on this device (36 characters). Leave blank to remove.', alias(a.key, ref));
+    const value = root.prompt((ref ? 'Trade label on this device' : 'Account label across devices') + ' (36 characters). Leave blank to remove.', alias(a.key, ref));
     if (value === null) return;
     try {
       const key = labelKey(a.key, ref), clean = value.trim().slice(0, 36);
+      if(!ref){
+        try {await syncAccounts({account:a.key,label:clean});draw();}catch(e){root.alert(e.message);}
+        return;
+      }
       if (clean) localStorage.setItem(key, clean); else localStorage.removeItem(key);
     } catch { root.alert('Your browser could not save this label.'); return; }
     renderMonitor();
     draw();
   }
   function renderMonitor() {
+    if(window.CPSmart)window.CPSmart.budget=null;
     if (!monitor) return;
     const list = snapshot?.accounts || [];
     const a = viewKey ? list.find(x => x.key === viewKey) : list.find(x => x.key === boss()) || list[0];
@@ -111,10 +132,12 @@
     const daily = snapshot.at?.slice(0,10) === new Date(Date.now()).toISOString().slice(0,10) ? a.today?.net : null;
     const identity = (alias(a.key) || (a.kind === 'live' ? 'Live' : 'Demo')) + (a.tail ? ' · '+a.tail : '');
     const config = ACC?.accounts.find(x => x.key === a.key && x.kind === 'demo');
+    const tracking=prefs.get(a.key)?.day;
     const limit = config && !a.error && [daily,a.balance,a.floating].every(Number.isFinite) && a.balance > daily
       ? (a.balance-daily)*config.dayBps/10000 : null;
     const used = limit ? Math.max(0,-daily-a.floating)/limit*100 : null;
-    const blocked = used !== null && used >= 85 - 1e-9;
+    if(window.CPSmart&&config?.on&&limit&&used!==null)window.CPSmart.budget={left:Math.max(0,limit*(85-used)/100),currency:a.currency,at:Date.parse(snapshot.at)};
+    const blocked = config?.on===true && used !== null && used >= 85 - 1e-9;
     const tone = blocked ? 'blocked' : a.error || !Number.isFinite(a.floating) ? 'quiet' : a.floating > 0 ? 'gain' : a.floating < 0 ? 'loss' : 'flat';
     if (dock.dataset.tone !== tone) dock.dataset.tone = tone;
     const content = '<span class="ct-id"><b>'+esc(identity)+'</b></span>'+
@@ -129,9 +152,9 @@
     if (values.last !== figures) { values.innerHTML = figures; values.last = figures; }
     const meter = monitor.querySelector('.ct-meter');
     if (limit) {
-      const status = blocked ? 'Orders blocked' : 'Loss '+Math.floor(used)+'%';
+      const status = !config.on ? 'Tracking only' : blocked ? 'Orders blocked' : 'Loss '+Math.floor(used)+'%';
       meter.innerHTML = '<div><b>'+status+'</b><span>85% stop · '+esc(cash(limit*.85,a.currency))+'</span></div><div class="ct-bar"><i style="width:'+Math.min(100,used)+'%"></i></div><small>Daily limit '+esc(cash(limit,a.currency))+' · '+config.dayBps/100+'%</small>';
-    } else meter.textContent = config ? 'Daily loss unavailable' : '';
+    } else meter.textContent = config ? 'Daily loss unavailable' : tracking ? 'Daily limit '+tracking+'% · tracking only' : '';
     monitor.querySelector('summary').textContent = a.error ? 'Account unavailable' : positions.length+' open · '+(a.kind === 'live' ? 'Live account · view only' : 'Demo account')+(snapshot.more ? ' · '+snapshot.more+' accounts omitted' : '');
     const box = monitor.querySelector('.ct-list');
     if (!box.closest('details').open) {
@@ -203,7 +226,7 @@
           const stamp = Date.parse(data.at);
           if (!Number.isFinite(stamp) || stamp < latest) continue;
           latest = stamp; renew();
-          failures = 0; snapshot = data; message = 'No connected accounts.'; renderMonitor();
+          failures = 0; if(!snapshot)syncAccounts().catch(()=>{}); snapshot = data; message = 'No connected accounts.'; renderMonitor();
         }
       }
       throw Error();
@@ -310,9 +333,9 @@
   }
   function accounts() {
     if (!ACC) return `<p class="ct-n">${err || offline ? '' : 'Reading your accounts…'}</p>`; const L = ACC.limits, live = ACC.accounts.filter((a) => a.kind === 'live'), demo = ACC.accounts.filter((a) => a.kind === 'demo');
-    return `${copier()}${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${first(demo).map((a) => `<li data-acc="${esc(a.key)}"><div class="ct-role"><b>${esc(nameOf(a.key))}</b><span class="ct-seg" role="group" aria-label="What ${esc(nameOf(a.key))} does">${[['off', 'Off', !a.on], ['slave', 'Slave', a.on && a.key !== boss()], ['master', 'Master', a.key === boss()]].map(([k, w, v]) => `<button type="button" data-role="${k}" aria-pressed="${v}"${busy ? ' disabled' : ''}>${w}</button>`).join('')}</span></div>
+    return `${copier()}${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${first(demo).map((a) => `<li data-acc="${esc(a.key)}"><div class="ct-role"><b>${esc(nameOf(a.key))} <button type="button" data-label="" data-account="${esc(a.key)}" aria-label="Rename ${esc(nameOf(a.key))}">Rename</button></b><span class="ct-seg" role="group" aria-label="What ${esc(nameOf(a.key))} does">${[['off', 'Off', !a.on], ['slave', 'Slave', a.on && a.key !== boss()], ['master', 'Master', a.key === boss()]].map(([k, w, v]) => `<button type="button" data-role="${k}" aria-pressed="${v}"${busy ? ' disabled' : ''}>${w}</button>`).join('')}</span></div>
       <label>Risk a trade<span><input type="text" inputmode="decimal" data-r value="${a.riskBps / 100}" aria-label="Risk a trade in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label><label>Stop for the day at<span><input type="text" inputmode="decimal" data-d value="${a.dayBps / 100}" aria-label="Daily loss limit in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label></li>`).join('')}</ul>
-      <p class="ct-n">Risk ${L.risk.min / 100}% to ${L.risk.max / 100}%, daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. New orders stop at 85% of each daily limit. We check closed and open results, stops and pending orders, including bots. You can still close trades. The day starts at 00:00 UTC.</p>${live.length ? `<p class="ct-n">Real money (${live.map((a) => esc(a.tail || '')).join(', ')}) is not available here: demo accounts only.</p>` : ''}`;
+      <p class="ct-n">Risk ${L.risk.min / 100}% to ${L.risk.max / 100}%, daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. New orders stop at 85% of each daily limit. We check closed and open results, stops and pending orders, including bots. You can still close trades. The day starts at 00:00 UTC.</p>${live.length ? `<p class="ct-n">Real money (${live.map((a) => esc([alias(a.key),a.tail,prefs.get(a.key)?.day?prefs.get(a.key).day+'% tracking':''].filter(Boolean).join(' · '))).join(', ')}) is not available here: demo accounts only.</p>` : ''}`;
   }
   // over the watchlist when it is open, so the price scale stays free; else just left of the scale
   function seat() { const w = document.getElementById('cp-wl'); el.classList.toggle('on-wl', !!(w && w.offsetWidth)); }
@@ -336,7 +359,7 @@
     try {
       const accounts = await ask('chart-accounts');
       if (epoch !== networkEpoch) return;
-      ACC = accounts; renderMonitor(); err = '';
+      ACC = accounts; renderMonitor(); err = ''; syncAccounts().catch(()=>{});
     } catch (e) { if (epoch !== networkEpoch) return; err = e.message; }
     if (!el.hidden) draw();
   }
@@ -362,7 +385,7 @@
   }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-    if (d.label !== undefined) return rename(d.label);
+    if (d.label !== undefined) return rename(d.label,d.account);
     if (d.a === 'hide') return hide(); if (d.tab) { el.querySelector('.ct-b').scrollTop = 0; tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
     if (d.a === 'fold' && snapshot?.accounts.length) return hide();
     if (d.a === 'fold') { small = !small; draw(); return; }
@@ -380,7 +403,7 @@
     const f = e.target.dataset.f; if (f && D) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); if (f === 'target') delete D.r; else D.target = aim(D, last(), dec(D.k)); P = null; err = ''; draw(); return; }
     const li = e.target.closest('[data-acc]'); if (!li) return; const pc = (q) => Math.round(root.msNum(li.querySelector(q).value) * 100), riskBps = pc('[data-r]'), dayBps = pc('[data-d]'), L = ACC.limits;
     if (!(riskBps >= L.risk.min && riskBps <= L.risk.max && dayBps >= L.day.min && dayBps <= L.day.max)) { err = `Risk is ${L.risk.min / 100}% to ${L.risk.max / 100}%, the daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. Nothing was saved.`; draw(); return; }
-    run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; });
+    run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; settingsEpoch++; renderMonitor(); });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
   function hide() { el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
@@ -425,6 +448,9 @@
         connect();
         if (!el.hidden && !offline && !busy) { readBook(); if (!ACC || tab === 'accounts') readAcc(); }
       });
+      const refreshSettings=()=>{if(!document.hidden&&!offline&&!busy&&(snapshot||!el.hidden))syncAccounts().catch(()=>{});};
+      setInterval(refreshSettings,30000);
+      document.addEventListener('visibilitychange',refreshSettings);
       root.addEventListener('pagehide', suspend); root.addEventListener('pageshow', connect);
       el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', tradeKeys);
       root.addEventListener('pointerdown', onDown, true); root.addEventListener('pointermove', onMove, true); root.addEventListener('pointerup', onUp, true); root.addEventListener('pointercancel', onUp, true); } };

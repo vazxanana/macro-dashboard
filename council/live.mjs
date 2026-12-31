@@ -175,7 +175,7 @@ export async function fetchOriginal(env, get = fetch, strategy = 'original') {
     const j = await r.json().catch(() => null); if (!j || !Array.isArray(j[list])) { fetchOriginal.why = 'the site sent no list'; return null; }
     const token = j.box ? unseal(j.box, env).accessToken : null, seen = new Set();
     return j[list].filter((a) => a && name.test(a.ref) && /^[1-9][0-9]{0,15}$/.test(String(a.id)) && Number.isSafeInteger(a.at) && !seen.has(String(a.id)) && seen.add(String(a.id)))
-      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token, ...(a.risk >= 0.0005 && a.risk <= 0.005 ? { risk: +a.risk } : {}), ...(a.shared === true ? { shared: true } : {}) }));   // risk: the owner's own share for this account (Live page)
+      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token, ...(a.risk >= 0.0005 && a.risk <= 0.005 ? { risk: +a.risk } : {}), ...(a.shared === true ? { shared: true } : {}), ...(a.held === true ? { held: true } : {}) }));   // held: past the owner's daily loss limit (api/_bot-guard.js); risk: the owner's own share for this account (Live page)
   } catch (e) { fetchOriginal.why = 'the site could not be reached'; return null; }
 }
 export function originalConnectFor({ id, token }, taken = null) {   // taken: { accounts, why }, demo accounts another job of the same strategy already trades

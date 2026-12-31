@@ -2071,3 +2071,39 @@ Owner: "in profile we can change the background of the whole website, this is on
 - In a session three quiet minutes do not end the talk: the microphone goes off and he stays. It opens again when he speaks up, or with Unmute. A microphone the person muted stays muted.
 - **End**: "end my session" sums up the day and asks how it felt; the words go into the journal on each of the day's closed trades, below what is already written there.
 - Checks: `tests/companion-session.test.mjs`, `scripts/audit/companion-session.cjs` (CI).
+
+## Saturn V128: voice words, strategy documents, coaching, follow-ups and distress (29 Dec 2026, local only)
+Batch 125. Four modules beside Saturn: `assets/saturn-voice.js` (misheard trading words in live talk), `saturn-strategy.js` (rules from a Library document: a sentence is a rule only when every word is accounted for), `saturn-coach.js` (goals, habits and mistakes, saved only on a yes or an explicit "remember"), `saturn-talk.js` (follow-ups, tilt, distress); `api/_care.js` adds a crisis instruction to model calls.
+- **Measured on messages the builders never saw** (sets and grading differ between rounds): voice 39 of 86 mishearings repaired, no ordinary sentence changed; strategy reader 0 of 9 checks wrong but only 9 of 89 entry, filter and exit rules checked; coaching 84 of 132 turns, nothing saved without a yes; follow-ups 23 of 35 judged.
+- **Distress is NOT safe to rely on.** The on-device check caught 52 of 100 fresh messages (11 of 27 of immediate danger), 6 false alarms of 100. Phrase rules do not generalise: each round scored high on its own messages and low on new ones. The model instruction has only been tested against a mock model.
+- Not tried: real speech, a real model, signed-in members, phone voice.
+- **Coaching, 29 Dec follow-up** (`saturn-coach.js`): a line can be forgotten by number, order, topic, its own words or "I don't do that any more" (asked first; several lines at once are asked too). The member sets how often it speaks up (once a day, every 3 days, weekly) and one focus; anything only inferred from feedback (less often, a focus, muting a line) waits for a yes. The view lists these settings; "reset coaching style" restores them. Not re-measured by an independent tester.
+
+## Saturn V129-V131: the branches combined for testing (29 Dec 2026, local branch `saturn/integration-v131`, not deployed)
+Multi-timeframe reading (`saturn-mtf.js`), indicators from words (`saturn-indicators.js`), chart and screen control (`saturn-control.js`), drawing list/edit/remove (`saturn-planner.js`), proactive remarks (`saturn-proactive.js`), follow-ups and corrections (`saturn-recover.js`), coaching, strategy documents and voice fixes, faster chat.
+- **Phrase readers miss a lot of new wording** (independent tests understood roughly a quarter to a half of fresh requests in several parts). Treat every score in the builders' own tests as optimistic.
+- **The Samaritans text shows on ordinary messages**: 63 of 199 replies in the combined end-to-end test with the AI service unreachable. Owner decision pending; do not release like this.
+- Proactive "near your alert" remarks ignore alerts that existed before the page opened, so they rarely fire.
+- Not tried: real price feed, real speech, real AI model, signed-in members on the live site.
+
+## Privacy, terms, and a member deletes their own account (31 Dec 2026)
+Owner: two lists found online ("20 ways a stranger hacks your app", "8 ways your app is getting sued") and "We need this". All 28 points were read against the code.
+- **Security list**: nothing open. Edge (Cloudflare): request floods, smuggling. Not used here: SAML, GraphQL, XML, sign-in through another company. Held in code: usernames `a-z0-9-` only, scrypt
+  (no length cut), single-use codes, fixed signature algorithms, the visitor's address from the edge header, `private, no-store` answers, random tokens from `crypto`, equal-time comparisons,
+  authenticated encryption, no prototype keys, escaped text, sockets that check the origin and a signed ticket.
+- **`/privacy` and `/terms`** (`privacy.html`, `terms.html`): linked from the sign-in and sign-up cards, the guest page and the Profile. A new kind of data the site keeps, or a new outside company it goes to,
+  belongs on `/privacy` in the same change.
+- **`POST /api/account`** (`api/account.js`): a member deletes their account with their password and username. Data first, account last; a failure leaves the account and the round can be repeated.
+  `filesOf`, `foldersOf`, `SHARED` and `TABLES` list every per-member store: **a new store goes in there** (`tests/account-delete.test.mjs` reads `api/` for tables and files that are missing).
+  Refused: the owner and full-access accounts, and a member whose real cTrader account the bots may trade (the owner ends that first). A built-in member stays as a closed record without data.
+  Not reached: a lesson a teacher sent to a desk, and older versions of the member list in the safety copy until they age out.
+- **Safety copy** (`cloudflare/src/backup.mjs`): a file gone from the store for 30 days (`GONE_MS`) leaves the copy too. An empty listing, or one that lost most files, deletes nothing.
+- The answer to a person in distress was already there (`api/_care.js`, `assets/saturn-talk.js`).
+
+## Five signs of a generated look removed (31 Dec 2026)
+Owner: a list of "21 AI slop indicators", then "yes, fix all five". Seven pages were checked; five signs were there.
+- **Sign-in**: the headline has no italic word; the drawn planet is replaced by a real chart (`assets/gate-chart.webp`, gold H1, dated in its caption; take a new one from `/pro` when it looks old); the three
+  icon points are gone, their content is in the sentence under the headline.
+- **Sparkle icons**: Home's "Open the charts" has an arrow (`.hz-arrow`), Smart on Charts has a line with a target, and the ✦ before Smart names is gone.
+- **Macro desk**: the three groups have no numbers. Numbers stay where the order is real (ChronosTrade's first steps).
+- Not to bring back: cream backgrounds, emoji as icons, purple gradients, pulsing dots, made-up numbers, reviews or logos.

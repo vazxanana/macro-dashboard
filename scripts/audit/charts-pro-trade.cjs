@@ -1,6 +1,7 @@
 // The trade panel on X Charts (24 Dec 2026): the owner checks, sends and closes one ticket on two demo accounts; nobody else has the button.
 // out/ served on $PORT, made-up candles and accounts; the server's own checks are in tests/chart-trade.test.mjs.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SHOTS = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
 const bars = (q) => { const s = SEC[q.get('tf')] || 3600, n = 500, t1 = Math.floor(Date.now() / 1000 / s) * s; return Array.from({ length: n }, (_, i) => { const p = 4000 + 40 * Math.sin((i - n) / 9); return { time: t1 - (n - 1 - i) * s, open: p, high: p + 5, low: p - 5, close: p, volume: 1 }; }); };
@@ -23,8 +24,8 @@ const K = (c) => c.repeat(43), limits = { risk: { min: 5, max: 100 }, day: { min
     await p.goto(BASE + '/charts-pro.html'); await p.waitForFunction(() => window.cpState && cpState().cells[0]?.bars > 100, null, { timeout: 15000 }); p.sent = sent; return p;
   }
   const shot = (p, n) => (SHOTS ? p.screenshot({ path: `${SHOTS}/${n}.png` }) : null), has = (p, n) => p.sent.filter((x) => x.action === n);
-  const m = await page('macro', { width: 1366, height: 800 }); assert.equal(await m.isVisible('#cp-b-trade'), false); await m.click('#cp-b-shot'); assert.equal(await m.locator('[data-t="trade"]').count(), 0); assert.equal(m.sent.filter((x) => /^chart-/.test(x.action)).length, 0);
-  const p = await page('owner', { width: 1366, height: 800 }); await p.click('#cp-b-trade'); await p.waitForSelector('.cp-trade [data-side="buy"]'); await p.waitForFunction(() => /Accounts 3/.test(document.querySelector('.cp-trade .ct-tabs').textContent)); await p.click('.cp-trade [data-side="buy"]'); { const r = await p.evaluate(() => [document.querySelector('.cp-host').getBoundingClientRect().right, document.querySelector('.cp-trade').getBoundingClientRect().left]); assert.ok(r[1] >= r[0], 'the price scale stays free: ' + r); } await shot(p, 'ticket');
+  const m = await page('macro', { width: 1366, height: 800 }); assert.equal(await m.isVisible('#cp-b-trade'), false); await press(m, 'shot'); assert.equal(await m.locator('[data-t="trade"]').count(), 0); assert.equal(m.sent.filter((x) => /^chart-/.test(x.action)).length, 0);
+  const p = await page('owner', { width: 1366, height: 800 }); await p.click('#cp-b-trade'); await p.waitForSelector('.cp-trade [data-side="buy"]'); await p.waitForFunction(() => /Accounts 3/.test(document.querySelector('.cp-trade .ct-tabs').textContent)); await p.click('.cp-trade [data-side="buy"]'); { const r = await p.evaluate(() => [document.querySelector('.cp-trade').getBoundingClientRect().right, document.querySelector('.cp-host').getBoundingClientRect().right - msCharts.list[0].chart.priceScale('right').width()]); assert.ok(r[1] >= r[0], 'the price scale stays free: ' + r); } await shot(p, 'ticket');
   // the stop is dragged on the chart: the field follows, and the chart itself does not move
   const y = async (f) => p.evaluate((q) => { const c = msCharts.list[0], v = msNum(document.querySelector(`.cp-trade [data-f="${q}"]`).value); return c.series.priceToCoordinate(v) + document.querySelector('.cp-host').getBoundingClientRect().top; }, f);
   const v0 = await p.inputValue('[data-f="stop"]'), y0 = await y('stop'); await p.mouse.move(500, y0); await p.mouse.down(); await p.mouse.move(500, y0 + 25, { steps: 4 }); await p.mouse.up(); const v1 = await p.inputValue('[data-f="stop"]'); assert.ok(+v1.replace(/,/g, '') < +v0.replace(/,/g, ''), `${v0} -> ${v1}`); assert.ok(Math.abs(await y('stop') - y0 - 25) < 3);

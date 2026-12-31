@@ -79,13 +79,13 @@ test('the owner hears once of each trade, skip and lost connection, never of wha
   assert.equal(await look(T),null);assert.equal(told.length,0);                                      // the first look only remembers
   row(db,'new','confirmed');await saveSkipped(db,{...sig,createdAt:T},[{key:KEY,reason:'below-minimum-volume'},{key:'gone',reason:LOST}],T);
   assert.equal(await look(T+10*m),2);assert.equal(await look(T+20*m),null);
-  assert.equal(told[0].title,'Obsidian V3 opened a trade');assert.match(told[0].body,/Opened: Nasdaq 100 sell on 1 demo account\.\nSkipped: gold buy on 1 demo account/);
+  assert.equal(told[0].title,'Demo strategy opened a trade');assert.match(told[0].body,/Opened: Nasdaq 100 sell on 1 demo account\.\nSkipped: gold buy on 1 demo account/);
   done.run('77','old','5',T,'closed',-12.5);done.run('77','new','5',T,'closed',null);await look(T+30*m);
   assert.match(told[1].body,/^Closed: Nasdaq 100 sell on 2 demo accounts, the result is not known yet\.$/);
   await saveChecks(db,[{key:KEY,reason:LOST}],T+40*m);assert.equal(await look(T+40*m),null);          // one slow answer is no alarm
   await saveChecks(db,[{key:KEY,reason:LOST}],T+50*m);assert.equal(await look(T+50*m),1);assert.equal(await look(T+55*m),null);
   await saveChecks(db,[{key:KEY,reason:null},{key:'gone',reason:null}],T+60*m);assert.equal(await look(T+60*m),2);
-  assert.equal(told[2].title,'Obsidian V3 lost an account');assert.match(told[3].body,/back on 2 demo accounts/);assert.equal(told.length,4);
+  assert.equal(told[2].title,'Demo routing lost an account');assert.match(told[3].body,/back on 2 demo accounts/);assert.equal(told.length,4);
   assert.doesNotMatch(JSON.stringify(told),/"77"|77:|v3-x|below-minimum|kkk/);
   row(db,'late','confirmed');await assert.rejects(newEvents({db,now:T+70*m,tell:async()=>{throw Error('down');}}));assert.equal(await look(T+80*m),1);   // a notice that failed is sent at the next look
 });

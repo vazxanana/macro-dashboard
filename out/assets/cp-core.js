@@ -573,7 +573,7 @@
   // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
   const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
   function cleanSyn(v, old) { const o = { ...SYN_DEF }; if (old === false) o.cross = o.time = o.range = false; if (v && typeof v === 'object') for (const k of SYN_KEYS) if (typeof v[k] === 'boolean') o[k] = v[k]; return o; }
-  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, brk: true, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
+  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, brk: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'volc', 'hilo', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
@@ -671,7 +671,7 @@
     // open: the editor, the charts and the tester (22 Dec 2026). Any published script runs: request.security for every expression, tables,
     // fills, colours; what cannot be served (a market with no feed here) reads na and is named in the notes.
     const open=options?.open===true;
-    const ready=open?null:htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs);
+    const ready=open?null:htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs,options);
     const result=open?htf.runScript(script.code,bars,engine,baseSec,options.rows,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,versionedMarginDefaults:true,budget:6e7,...options,timeframeInputs}):engine.run('pine',ready.source,ready.bars,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,requireVerifiedStrategyCash:true,strictChartSyntax:true,...options,timeframeInputs,baseSec,externalSeries:ready.externalSeries});
     // The HTF binder rewrites a selected declaration to a literal to
     // prevent runtime and feed selections from disagreeing. Keep its field.

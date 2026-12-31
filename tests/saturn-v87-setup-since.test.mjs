@@ -68,3 +68,40 @@ test('a late comparison cannot overwrite a new setup',async()=>{
  assert.equal((await tasks.run(late,p.env)).ok,false);
  assert.match((await p.ask(hold)).text,/No new completed/);
 });
+test('inspect a demand break and follow later recovery without moving the chart',async()=>{
+ const p=await review();
+ for(const x of [5,4,3,5,7,4])close(p,x);
+ for(const [q,re] of [
+ ['how many times did it break',/2 closing breaks across 6/],
+ ['show first wick probe',/wick crossed.*close 5/],
+ ['show next break',/break 1.*close 4/],
+ ['why did that count',/First close below/],
+ ['how long did it take to recover',/2 candles later at 5/],
+ ['what happened next',/close 4 to 3/],
+ ['after three candles',/close 4 to 7.*High 8, low 2/],
+ ['show next break',/break 2/],
+ ['how long until it recovered',/No return in the next 0/],
+ ['show previous recovery',/return 1.*close 5/]
+ ])assert.match((await p.ask(q)).text,re,q);
+ assert.deepEqual(p.layers,[]);
+});
+test('supply probe and correction follow completed evidence only',async()=>{
+ const p=await review({high:13,open:11,close:10});
+ close(p,15);close(p,16);close(p,14);
+ assert.match((await p.ask('when did it break')).text,/supply edge 15.*above.*close 16/);
+ assert.match((await p.ask('did it recover')).text,/return 1.*close 14/);
+ assert.match((await p.ask('after 2 candles')).text,/Only 0 later/);
+ p.bars[60].high=19;
+ assert.match((await p.ask('what happened next')).text,/Earlier prices changed/);
+ assert.match((await p.ask('show first break')).text,/high 19/);
+});
+test('a late follow-up cannot change the event and a missing event preserves it',async()=>{
+ const p=await review();close(p,4);close(p,5);
+ await p.ask('show first break');
+ const delayed=tasks.planContext('show next return',p.env);
+ assert.match((await p.ask('show first return')).text,/return 1/);
+ assert.equal((await tasks.run(delayed,p.env)).ok,false);
+ assert.match((await p.ask('show next return')).text,/No matching return/);
+ assert.match((await p.ask('show that candle')).text,/return 1/);
+ assert.equal(tasks.setupReviewTurn('show next break then approve drawing',p.env),null);
+});

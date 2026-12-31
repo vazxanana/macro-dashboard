@@ -19,6 +19,7 @@ import { blobBackup } from './backup.mjs';
 import { storeMirror } from './store-mirror.mjs';
 import './store-blob.mjs';   // first: the @vercel/blob the handlers load (the D1 switch), its fetch for store URLs in place
 
+import { earlierFiles } from './store-blob.mjs';
 import bars from '../../api/bars.js';
 import battle from '../../api/battle.js';
 import battleTickets from '../../api/_battle.js';
@@ -55,6 +56,7 @@ import contact from '../../api/contact.js';
 import passkey from '../../api/passkey.js';
 import push from '../../api/push.js';
 import accounts from '../../api/_accounts.js';
+import account from '../../api/account.js';
 import password from '../../api/password.js';
 import profile from '../../api/profile.js';
 import tester from '../../api/tester.js';
@@ -74,6 +76,8 @@ import tradeJournal from '../../api/trade-journal.js';
 import aiTools from '../../api/ai-tools.js';
 import chartState from '../../api/chart-state.js';
 import copyMaster from '../../api/_copy-master.js';
+import botGuard from '../../api/_bot-guard.js';
+import botWeek from '../../api/_bot-week.js';
 import * as sharePreview from './share-preview.mjs';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
@@ -83,6 +87,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
+  account,
   'suite-ops': suiteOps, 'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
@@ -110,7 +115,7 @@ const SECURITY = headersFor(vercel.headers, new URL('https://x/'));
 // Guessing limit across every copy of the Worker (22 Dec 2026): api/_guard.js counts in one copy's memory, this one is
 // Cloudflare's own counter (wrangler.jsonc `ratelimits`), a client address at a time. Without the binding, or when it fails, the
 // handlers' own limit still holds.
-const GUARDED = new Set(['login', 'password', 'passkey', 'signup']);
+const GUARDED = new Set(['account', 'login', 'password', 'passkey', 'signup']);
 async function tooFast(name, request, env) {
   if (request.method !== 'POST' || !GUARDED.has(name) || !env.SIGNIN_LIMIT) return false;
   try { return !(await env.SIGNIN_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' })).success; } catch (e) { return false; }
@@ -127,6 +132,7 @@ async function api(name, request, url, env, ctx) {
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response', 'suite-circle', 'suite-ops', 'login', 'passkey', 'signup'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
+  if (name === 'account') return run((req, res) => account.handle(req, res, { db: env.STORE_DB, kv: env.BACKUP, earlier: earlierFiles(env) }), request, url, ctx);   // a member deletes their account
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')
@@ -313,11 +319,17 @@ async function dispatch(request, env, ctx) {
   return res;
 }
 
+// the risky-trade alert and the daily loss limit, for the owner and an account with full access (api/_bot-guard.js)
+const guard = (env, ctx) => Promise.all(['owner', ...accounts.FULL_ACCESS].map(async (u) => {
+  const db = env.STORE_DB, one = (n) => push.toOne(process.env, { db, io: pushIo(env, ctx), u, id: `risk:${u}:${Date.now()}:${n.title}`, msg: { ...n, url: n.link, tag: 'risk' } });
+  const r = await botGuard.run({ db, u, read: () => ctraderLink.readGuard({ env: process.env, u }), tell: (n) => (u === 'owner' ? notify.tellOwner(process.env, { ...n, risk: true }) : one(n)) }).catch(() => ({ error: true }));
+  if (r && (r.told || r.held || r.error)) console.log('guard', JSON.stringify(r));
+}));
 // what the phone notifications read (api/push.js `run`): candles through the site's own reader, the desk's notices, two council files, the member list
 const EVERY_MINUTE = '* * * * *';
 function pushIo(env, ctx) {
   const file = async (p) => { const r = await data.readFile(p, process.env); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; };
-  return {
+  return { file,
     bars: async (k, n, tf = '1m') => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=${tf}&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
     notices: () => notify.blobStore(process.env).get(), week: () => file('macro/week-ahead.json'), health: () => file('health.json'),
     users: () => accounts.userList({ blobUsers: () => accounts.blobUsers(process.env) }), tell: (n) => notify.tellOwner(process.env, n),
@@ -348,6 +360,7 @@ export default {
   async scheduled(event, env, ctx) {
     // the copier: the owner's trades on the master demo account to the slaves (api/_copy-master.js), connected for the minute; does nothing while no master is chosen
     // one copier each for the owner and an account with full access, on its own sign-in, accounts and tables (api/ctrader-link.js ownTables)
+    const guarding = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.CTRADER_CLIENT_SECRET && new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 5 === 3 ? guard(env, ctx) : null;   // two minutes before V3's next look at the markets
     const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : Promise.all(['owner', ...accounts.FULL_ACCESS].map((u) => copyMaster.run({ db: ctraderLink.ownTables(env.STORE_DB, u), env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env, undefined, u) })
       .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'))));
     if (event.cron === EVERY_MINUTE) {
@@ -355,7 +368,7 @@ export default {
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
       const told = await push.runScripts(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // the members' own scripts, last
       if (told && (told.sent || told.error)) console.log('scripts', JSON.stringify(told));
-      await copying; return;
+      await guarding; await copying; return;
     }
     const path = CRONS[event.cron];
     if (!path) return;
@@ -375,6 +388,8 @@ export default {
     signup.useMail(env && env.EMAIL);
     const wp = await weeklyPassword.run(process.env).catch(() => ({ error: true }));   // Sundays from 09:00 London
     if (wp) console.log('weekly password', JSON.stringify(wp));
+    const bw = await botWeek.run({ db: env.STORE_DB, file: pushIo(env, ctx).file, read: (days) => ctraderLink.readBotHistory({ env: process.env, days }), tell: (n) => notify.tellOwner(process.env, n) }).catch(() => ({ error: true }));   // Sundays from 17:00 London
+    if (bw) console.log('bots this week', JSON.stringify(bw));
     const news = await v3News(env).catch(() => 'error');
     if (news) console.log('v3 news', news);
     const sm = await storeMirror(env, { cron: event.cron }).catch((e) => ({ error: String(e && e.message || e) }));

@@ -1,5 +1,6 @@
 // The settings of a member's own Pine indicator on X Charts: times, colours, ticks, headings, dates (24 Dec 2026). out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+const { named } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100);
@@ -31,7 +32,7 @@ async function run(b, w, dark) {
   await c.route('**/*', async (r) => { const u = new URL(r.request().url()); if (u.origin !== BASE) return r.abort(); if (u.pathname === '/api/me') return r.fulfill({ json: { account: { u: 'ann', name: 'Ann', role: 'member', perms: {} } } });
     if (u.pathname === '/md/bars') { const s = SEC[u.searchParams.get('tf')] || 3600, z = Math.floor(Date.now() / 1000), n = +(u.searchParams.get('n') || 500), a = Math.max(+u.searchParams.get('from') || 0, z - n * s), L = []; for (let t = Math.ceil(a / s) * s; t < z; t += s) { const o = px(t), q = px(t + s); L.push({ time: t, open: o, high: Math.max(o, q) + 2, low: Math.min(o, q) - 2, close: q, volume: 100 }); } return r.fulfill({ json: { bars: L } }); }
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
-  const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(BASE + '/charts-pro.html'); await p.waitForSelector('.cp-il [data-ind="0"]', { timeout: 12000 }); await p.waitForTimeout(700);
+  const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(BASE + '/charts-pro.html'); await named(p, '.cp-il [data-ind="0"]'); await p.waitForTimeout(700);
   const kept = () => p.evaluate(() => JSON.parse(localStorage.getItem('cp-state')).ind[0].in || {}), at = (k, more = '') => p.locator(`.ind1 [data-in="${k}"]${more}`), said = (k) => at(k, '[data-ses="a"]').evaluate((n) => n.closest('.sp').querySelector('small').textContent);
   await p.locator('[data-ind="0"] span').first().click(); await p.waitForSelector('.ind1 .sp');
   if (SH) { await p.waitForTimeout(350); await p.screenshot({ path: `${SH}/inputs-${w}.png` }); }
@@ -44,7 +45,7 @@ async function run(b, w, dark) {
   await at('From').fill('2026-07-01T09:00'); assert.equal((await kept()).From, Date.UTC(2026, 6, 1, 8), 'typed on the chart\'s clock, summer time');
   await at('T2', '[data-ses="a"]').fill('25:00'); await p.keyboard.press('Tab'); assert.equal((await kept()).T2, undefined, 'a time that is none changes nothing'); assert.equal(await at('T2', '[data-ses="a"]').inputValue(), '02:00');
   await at('T2', '[data-ses="a"]').focus(); await p.keyboard.press('ArrowUp'); assert.equal((await kept()).T2, '0215-0800', 'the up arrow moves it by 15 minutes');
-  const il = await p.locator('.ind1 .il').evaluate((n) => [...n.children].map((q) => { const f = q.querySelector('input').getBoundingClientRect(); return Math.round(f.top + f.height / 2); })); assert.equal(il.length, 3); assert.ok(Math.max(...il) - Math.min(...il) <= 2, 'one row: ' + il); assert.equal(await p.locator('.ind1 .il .swi input').getAttribute('aria-label'), 'Input 14');
+  const il = await p.locator('.ind1 .il').evaluate((n) => [...n.children].map((q) => { const f = q.querySelector('input').getBoundingClientRect(); return Math.round(f.top + f.height / 2); })); assert.equal(il.length, 3); assert.ok(Math.max(...il) - Math.min(...il) <= 2, 'one row: ' + il); assert.equal(await p.locator('.ind1 .il .swi input').getAttribute('aria-label'), 'c3', 'an input with no title is called by its name in the script');
   const d = await p.evaluate(() => { const L = document.querySelector('.ind1'), g = (s) => [...new Set([...L.querySelectorAll(s)].map((n) => Math.round(n.getBoundingClientRect().left)))], t = L.querySelector('.ipane .tk'), i = t.querySelector('input').getBoundingClientRect(), n = t.querySelector('span').getBoundingClientRect();
     return { over: L.scrollWidth > L.clientWidth + 1, page: document.documentElement.scrollWidth > innerWidth, col: g('.ipane > label > :is(input[type="number"], input[type="color"], select), .ipane > .sp input[data-ses="a"]').length, near: n.left - i.right < 14, small: [...L.querySelectorAll('.ipane *')].filter((q) => q.childNodes.length && q.textContent && parseFloat(getComputedStyle(q).fontSize) < 12).length, low: matchMedia('(pointer: coarse)').matches ? [...L.querySelectorAll('.sp input, .swi input, .ipane .tk')].filter((q) => q.getBoundingClientRect().height < 43.5).length : 0 }; });
   assert.deepEqual(d, { over: false, page: false, col: 1, near: true, small: 0, low: 0 });

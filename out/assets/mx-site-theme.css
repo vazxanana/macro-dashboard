@@ -49,7 +49,7 @@ html[data-desk-skin=deep]{
   & body :is(.fwc-i,.ct-guide .gd-in,.st-set,.tb-f,.cp-wl-h,.glance>div,.card .tile,.pf-ic,.pf-edit,.u-av,.dl-wrap,.tb-ring,.setup-group,.plan-row,.mo-ls li,.ps-go a,.hz-chip,.ctl,.quick,.ps-x,.kv,.mk-tools .cmd-open):not(.live-hero *){
    background:var(--ds-tile)!important;border-color:var(--ds-line)!important
   }
-  & body :is(.pf-ic,.pf-edit,.u-av,.pf-grp-h,.grp-n,.gs-h em,.tb-big,.hs-card h2,.mo-t,.glance dt,.hz-ch-h h2,.h-ico,.hs-ch h2,.hz-mh b,.ps-k,.dl-card h3,.live-group-head h2,.grp-n,.pf-hero-t #ms-pf-role){color:var(--ds-highlight)!important}
+  & body :is(.pf-ic,.pf-edit,.u-av,.pf-grp-h,.tb-big,.hs-card h2,.mo-t,.glance dt,.hz-ch-h h2,.h-ico,.hs-ch h2,.hz-mh b,.ps-k,.dl-card h3,.live-group-head h2,.pf-hero-t #ms-pf-role){color:var(--ds-highlight)!important}
   & body :is(.head,.topbar,.v-head,.mo-top,.cd-h,.terminal-heading,.hs-head) h1{font-weight:565!important;letter-spacing:-.042em!important}
   & body :is(.hz-pill,.u-form .u-btn,.pw-act button.pri,.email .go,.tb-act .pri,.live-account-card[aria-pressed=true],.cp-bar .cp-primary){
    background:var(--ds-button)!important;color:var(--ds-on)!important;border:1px solid var(--ds-edge)!important;
@@ -77,7 +77,7 @@ html[data-desk-skin=deep]{
   & body .ps-need{padding-left:36px!important}
   & body .pf-hero{overflow:hidden!important}
   &:not([data-desk-skin=glass]) body .pf-ban:not([style*="background-image"]){background:var(--ds-canvas)!important}
-  &:not([data-desk-skin=glass]) body .pf-ban:not([style*="background-image"])::before{content:"";position:absolute;inset:0;pointer-events:none;background: url(/assets/profile-orbit.svg) 60% center/cover no-repeat,linear-gradient(145deg,#111723,#303a51)}
+  &:not([data-desk-skin=glass]) body .pf-ban:not([style*="background-image"])::before{content:"";position:absolute;inset:0;pointer-events:none;background: url(/assets/profile-orbit.svg?v=74f8b94508) 60% center/cover no-repeat,linear-gradient(145deg,#111723,#303a51)}
   & body .pf-tab{border-radius:16px!important}
   & body .pf-tabs{padding:7px!important}
   & body .pf-grid .pf-tabs .pf-tab .pf-ic{background:var(--ds-tile)!important}
@@ -101,22 +101,20 @@ html[data-desk-skin=deep]{
  }
  html[data-desk-skin][data-gate] #ms-gate{
   background:var(--ds-canvas)!important;color:var(--ds-text)!important;color-scheme:dark;
-  &::before{content:"";position:fixed;inset:0;background:url(/assets/desk-silk.svg) center/cover;opacity:.16;pointer-events:none}
+  &::before{content:"";position:fixed;inset:0;background:url(/assets/desk-silk.svg?v=dca8b8fb40) center/cover;opacity:.16;pointer-events:none}
   & .gate-bg{display:none!important}
   & .gate-wrap{position:relative;z-index:1}
-  & .gate-side::before{content:""!important;display:block!important;position:static!important;height:clamp(94px,16vh,160px);margin:0 0 24px;background:url(/assets/profile-orbit.svg) 70% center/cover,linear-gradient(135deg,#111521,#283449)!important;border-radius:var(--ds-radius);border:1px solid var(--ds-edge)}
+  & .gate-side::before{display:none!important}
   & .gate-card{background:var(--ds-panel)!important;border:1px solid var(--ds-line)!important;box-shadow:var(--ds-shadow)!important;border-radius:var(--ds-radius)!important;backdrop-filter:var(--ds-blur)!important}
-  & :is(.wm,.wm b,.gs-h,h1,h2,label,.gs-list b,.gate-guest b,.gate-note b){color:var(--ds-text)!important}
+  & :is(.wm,.wm b,.gs-h,h1,h2,label,.gate-guest b,.gate-note b){color:var(--ds-text)!important}
   & .gs-h{font-weight:510!important;letter-spacing:-.055em!important}
-  & .gs-h em{color:var(--ds-highlight)!important;font:italic 1.08em Georgia,serif!important}
-  & :is(.wm small,.gs-p,.gate-sub,.gate-note,.gate-guest small,.gate-foot,.gs-list,.gs-list li,.gate-or,.gs-sess,.gs-tf){color:var(--ds-secondary)!important}
-  & :is(.gs-i,.gs-live,.gate-pkb,.gate-guest,input:not([type=checkbox]),.desk-gate-theme){background:var(--ds-tile)!important;border:1px solid var(--ds-line)!important;color:var(--ds-text)!important;border-radius:13px!important}
-  & :is(.gs-i,.gate-lk,.gate-links a,.gate-links button,.gs-sym){color:var(--ds-highlight)!important}
+  & :is(.wm small,.gs-p,.gate-sub,.gate-note,.gate-guest small,.gate-foot,.gs-shot figcaption,.gate-or,.gs-sess,.gs-tf){color:var(--ds-secondary)!important}
+  & :is(.gs-live,.gate-pkb,.gate-guest,input:not([type=checkbox]),.desk-gate-theme){background:var(--ds-tile)!important;border:1px solid var(--ds-line)!important;color:var(--ds-text)!important;border-radius:13px!important}
+  & :is(.gate-lk,.gate-links a,.gate-links button,.gs-sym){color:var(--ds-highlight)!important}
   & :is(.gate-card,.gate-guest span,.gate-pkb span,.gate-guest strong,.gate-pkb svg,.gate-guest,.gate-pkb){color:var(--ds-text)!important}
   & .gate-brand{flex-direction:row!important;display:flex!important;align-items:center;gap:7px}
   & .desk-gate-theme{font:500 12px system-ui;margin-left:auto;padding:6px 8px;width:auto;max-width:46%;cursor:pointer}
   @media(max-width:760px){
-   & .gate-side::before{display:none!important}
    & .gate-brand{width:100%!important;height:auto!important;min-height:42px!important;margin:0 0 14px!important}
    & .gate-brand .ms-coin{width:30px!important;height:30px!important;margin:0!important}
    & .gate-brand .wm{font-size:14px!important;white-space:nowrap}
@@ -142,7 +140,6 @@ html[data-desk-skin=deep]{
 
 /* Confine motion to the decorative artwork. */
 @media(prefers-reduced-motion:no-preference){
- html[data-desk-skin][data-gate]:not([data-au-still]) #ms-gate .gate-side::before,
  html[data-desk-skin]:not([data-au-still]) #v-profile .pf-ban:not([style*="background-image"])::before{
   animation:auOrbitLight 16s ease-in-out infinite alternate
  }

@@ -1,6 +1,7 @@
 // Two browsers of one member, one of another, and a guest: the charts follow the account, nothing drawn is lost, a link shows one view and
 // changes nothing (22 Dec 2026). Uses out/ served on $PORT, the real handler (api/chart-state.js) with a store in memory, made-up candles.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), A = require('../../api/chart-state.js');
+const { press } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, m = new Map(), store = { get: async (p) => (m.has(p) ? JSON.parse(m.get(p)) : null), put: async (p, v) => { m.set(p, JSON.stringify(v)); }, del: async (p) => { m.delete(p); } };
 const SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
@@ -21,7 +22,7 @@ const bars = (q) => { const s = SEC[q.get('tf')] || 3600, n = 500, t1 = Math.flo
     p.synced = async (f, what) => { const end = Date.now() + 9000; while (Date.now() < end) { if (f(JSON.parse(m.get(`chart-state/${who}.json`) || '{"items":{}}').items)) return; await p.waitForTimeout(150); } assert.fail('not on the account: ' + what); };
     p.back = async () => { await p.reload(); await p.waitForFunction(() => window.cpState && cpState().cells[0]?.bars > 100); }; p.ctx = c; return p; };
   const lap = await device('ann'); await lap.go();
-  await lap.click('#cp-b-sync'); await lap.click('[data-ly="2x1"]'); await lap.click('[data-ln]'); await lap.fill('dialog.msd input', 'Morning'); await lap.keyboard.press('Enter'); await lap.waitForSelector('[data-lo]'); await lap.keyboard.press('Escape');
+  await press(lap, 'sync'); await lap.click('[data-ly="2x1"]'); await lap.click('[data-ln]'); await lap.fill('dialog.msd input', 'Morning'); await lap.keyboard.press('Enter'); await lap.waitForSelector('[data-lo]'); await lap.keyboard.press('Escape');
   await lap.line('xau', 3010); await lap.synced((i) => i.lays && i['d:xau'] && i.state && JSON.parse(i.state.v).lay === '2x1', 'layout, drawing');
   // a second screen of the same size opens the same charts; a phone keeps its one chart but has the drawings and the layouts
   const pc = await device('ann'); await pc.go(); assert.deepEqual(await pc.evaluate(() => [cpState().lay, CPSYNC.layouts().map((x) => x.name)]), ['2x1', ['Morning']]); assert.deepEqual(await pc.prices('xau'), [3010]);
@@ -36,9 +37,9 @@ const bars = (q) => { const s = SEC[q.get('tf')] || 3600, n = 500, t1 = Math.flo
   await lap.line('xau', 3030); await lap.synced((i) => /3030/.test(i['d:xau'].v), 'a new line'); const bob = await device('bob', null, false, lap.ctx); await bob.go(); assert.deepEqual(await bob.prices('xau'), []); assert.equal((await bob.evaluate(() => CPSYNC.layouts())).length, 0);
   await bob.waitForTimeout(3500); assert.ok(!/3030|Morning/.test(m.get('chart-state/bob.json') || '')); await lap.back(); assert.deepEqual(await lap.prices('xau'), [3030]);
   // a link: made in the page, opened by a guest and by bob; neither's own charts change
-  await lap.click('#cp-b-shot'); await lap.click('[data-t="link"]'); await lap.click('[data-sm2]'); const url = await lap.inputValue('.su input'), q = '?v=' + new URL(url).searchParams.get('v'); if (process.env.SHOTS) await lap.screenshot({ path: process.env.SHOTS + '/share.png' });
+  await press(lap, 'shot'); await lap.click('[data-t="link"]'); await lap.click('[data-sm2]'); const url = await lap.inputValue('.su input'), q = '?v=' + new URL(url).searchParams.get('v'); if (process.env.SHOTS) await lap.screenshot({ path: process.env.SHOTS + '/share.png' });
   const g = await device(null); await g.go(q); assert.deepEqual(await g.prices('xau'), [3030]); assert.equal(await g.evaluate(() => cpState().lay), '2x1'); assert.equal(await g.evaluate(() => localStorage.getItem('cp-state')), null); assert.match(await g.innerText('.cp-vw'), /Your own charts are not changed/);
-  if (process.env.SHOTS) { await g.screenshot({ path: process.env.SHOTS + '/view.png' }); const gm = await device(null, { width: 390, height: 844 }, true); await gm.go(q); await gm.screenshot({ path: process.env.SHOTS + '/view-m.png' }); await lap.keyboard.press('Escape'); await lap.click('#cp-b-sync'); await lap.waitForTimeout(200); await lap.screenshot({ path: process.env.SHOTS + '/lays.png' }); }
+  if (process.env.SHOTS) { await g.screenshot({ path: process.env.SHOTS + '/view.png' }); const gm = await device(null, { width: 390, height: 844 }, true); await gm.go(q); await gm.screenshot({ path: process.env.SHOTS + '/view-m.png' }); await lap.keyboard.press('Escape'); await press(lap, 'sync'); await lap.waitForTimeout(200); await lap.screenshot({ path: process.env.SHOTS + '/lays.png' }); }
   const b2 = await device('bob'); await b2.go(); const was = await b2.evaluate(() => localStorage.getItem('cp-state')); await b2.go(q); await b2.click('[data-vk]'); assert.equal(await b2.evaluate(() => localStorage.getItem('cp-state')), was);
   await b2.go(); assert.deepEqual(await b2.prices('xau'), [3030]); assert.equal((await b2.evaluate(() => CPSYNC.layouts())).length, 1);
   for (const p of [lap, ph, g]) assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');

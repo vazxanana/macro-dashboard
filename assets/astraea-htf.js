@@ -366,7 +366,13 @@ function fieldValue(b,expr){
   return expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:
     expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr];
 }
-function prepare(source,bars,parser,baseSec,external,inputValues){
+function confirmedEnd(bar,seconds){
+  if(bar.end==null)return bar.time+seconds;
+  if(!Number.isSafeInteger(bar.end)||bar.end<=bar.time||(seconds<86400&&bar.end>bar.time+seconds))
+    throw Error('Invalid comparison candle closing time.');
+  return bar.end;
+}
+function prepare(source,bars,parser,baseSec,external,inputValues,options){
 if(!baseSec&&bars.length>1)baseSec=bars.reduce((minimum,b,i)=>i?Math.min(minimum,b.time-bars[i-1].time):minimum,Infinity);
 var {calls,cache,needsVolume}=inspect(source,inputValues,baseSec),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
@@ -374,6 +380,8 @@ if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume
 }
 if(!calls.length)return {source,bars};
 if(!bars.length)throw Error('Load historical chart candles before requesting comparison data.');
+      const chartInfo=options?.syminfo||syminfoOf(options?.market);
+      const dayOpen=chartInfo.timezone==='America/New_York'?chartInfo.dayOpen:0;
       var contexts=new Map();
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
@@ -387,26 +395,44 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
       var independent=spec.array||lower||!!spec.symbol||sec%baseSec!==0,market=spec.symbol||'self';
       var contextKey=market+':'+sec+':'+independent,context=contexts.get(contextKey);
       if(!context){
-      var higher=[],ends=[],head=null,count=0;
+      var higher=[],ends=[],head=null,count=0,partialOpen=null;
       if(independent){
         var rows=external&&external[market+':'+sec];
         if(!Array.isArray(rows))throw Error('Load comparison candles for '+market+' at '+sec+' seconds first.');if(rows.length>100000)throw Error('Comparison candle limit exceeded (100,000 per series).');
-        higher=rows.filter(b=>b.time+sec<=bars[bars.length-1].time+baseSec);
+        const finalBar=bars[bars.length-1],cutoff=confirmedEnd(finalBar,baseSec);
+        higher=rows.filter(b=>b.time<cutoff&&confirmedEnd(b,sec)<=cutoff);
+        // A still-open source candle can release the previous value. Keep
+        // only its opening time, never its developing OHLC or volume.
+        if(sec>=baseSec){
+          const partial=rows.find(b=>b.time<=finalBar.time&&confirmedEnd(b,sec)>cutoff);
+          if(partial){
+            if(!Number.isSafeInteger(partial.time)||partial.time%sec)throw Error('Invalid comparison candle data.');
+            partialOpen=partial.time;
+          }
+        }
         if(higher.some((b,i)=>!Number.isSafeInteger(b.time)||b.time%sec||[b.open,b.high,b.low,b.close].some(v=>!Number.isFinite(v))||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||(i&&b.time<=higher[i-1].time)))throw Error('Invalid comparison candle data.');
       }else{
       bars.forEach(function(b,i){
-        if(!Number.isSafeInteger(b.time)||b.time%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
-        if(b.time%sec===0){
+        const anchor=sec<86400&&dayOpen>0&&dayOpen<24?parser.sessionStart(b.time,dayOpen):0;
+        if(!Number.isSafeInteger(b.time)||(b.time-anchor)%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
+        if((b.time-anchor)%sec===0){
           head={time:b.time,open:b.open,high:b.high,low:b.low,close:b.close};count=1;
         }else if(head&&b.time-bars[i-1].time===baseSec){
           head.high=Math.max(head.high,b.high);head.low=Math.min(head.low,b.low);head.close=b.close;count++;
         }else head=null;
-        if(head&&count===sec/baseSec){higher.push(head);ends.push(i);head=null;}
+        // A shorter final chart candle can close the intraday session.
+        // A missing chart row alone is not evidence of a session boundary.
+        if(head){
+          const shortEnd=sec<86400&&b.end!=null&&confirmedEnd(b,baseSec)<b.time+baseSec&&
+            (!bars[i+1]||bars[i+1].time>=head.time+sec);
+          if(shortEnd)head.end=b.end;
+          if(shortEnd||count===sec/baseSec){higher.push(head);ends.push(i);head=null;}
+        }
       });
       }
-      context={higher,ends};contexts.set(contextKey,context);
+      context={higher,ends,partialOpen};contexts.set(contextKey,context);
       }
-      var {higher,ends}=context;
+      var {higher,ends,partialOpen}=context;
       var change=spec.array&&/^ta\.change\((open|high|low|close|hl2|hlc3|ohlc4|time)(?:,([1-9]\d{0,2}))?\)$/.exec(expr);
       if(/^(open|high|low|close|hl2|hlc3|ohlc4|time)$/.test(expr)){var values=higher.map(b=>fieldValue(b,expr));}
       else if(change){
@@ -424,11 +450,38 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
         var values=higher.length?parser.run('pine',prefix+'indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec,allowShortProjection:spec.compound}).plots[0].v:[];
         if(!spec.compound&&!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
       }
-      if(spec.array){var cursor=0;series[spec.name]=bars.map(b=>{var arr=[];while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;while(cursor<higher.length&&higher[cursor].time+sec<=b.time+baseSec){var v=values[cursor++];arr.push(Number.isFinite(v)?v:null);if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');}return arr;});continue;}
+      if(spec.array){
+        var cursor=0;
+        series[spec.name]=bars.map(b=>{
+          const cutoff=confirmedEnd(b,baseSec),arr=[];
+          while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;
+          while(cursor<higher.length&&confirmedEnd(higher[cursor],sec)<=cutoff){
+            const v=values[cursor++];
+            arr.push(Number.isFinite(v)?v:null);
+            if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');
+          }
+          return arr;
+        });
+        continue;
+      }
       var index=-1;
       series[spec.name]=bars.map(function(b,i){
         var prior=index;
-        if(independent){var cutoff=spec.previous?b.time:b.time+baseSec;while(higher[index+1]&&higher[index+1].time+sec<=cutoff)index++;if(index<0||(lower?higher[index].time<b.time:cutoff-higher[index].time-sec>=sec))return null;}else if(spec.previous){while(ends[index+1]!==undefined&&ends[index+1]<i)index++;}else if(ends[index+1]===i)index++;
+        if(independent&&sec>=baseSec){
+          // A history offset counts actual source observations, not elapsed
+          // intervals. Without an offset, carry the last confirmation across
+          // missing source periods unless gaps_on requests a sparse series.
+          const cutoff=spec.previous?b.time:confirmedEnd(b,baseSec);
+          while(higher[index+1]){
+            const release=spec.previous?(higher[index+2]?.time??partialOpen):confirmedEnd(higher[index+1],sec);
+            if(release==null||release>cutoff)break;
+            index++;
+          }
+        }else if(independent){
+          const cutoff=confirmedEnd(b,baseSec);
+          while(higher[index+1]&&confirmedEnd(higher[index+1],sec)<=cutoff)index++;
+          if(index<0||higher[index].time<b.time)return null;
+        }else if(spec.previous){while(ends[index+1]!==undefined&&ends[index+1]<i)index++;}else if(ends[index+1]===i)index++;
         if(spec.gaps&&index===prior)return null;
         var v=values[index];return Number.isFinite(v)?v:null;
       });
@@ -458,7 +511,7 @@ function contract(bars,options){
   const o={...options},said=[];
   if(!(o.mintick>0)){let digits=0;for(const b of bars.slice(-400))for(const v of [b.open,b.high,b.low,b.close]){const t=String(+v.toFixed(6)),d=t.includes('.')?t.length-t.indexOf('.')-1:0;if(d>digits)digits=d;}o.mintick=Number('1e-'+Math.min(6,digits));said.push('tick '+o.mintick);}
   if(!(o.pointValue>0)){o.pointValue=1;said.push('point value 1');}
-  if(!(o.quantityStep>0))o.quantityStep=.0001;
+  if(!(o.quantityStep>0)){o.quantityStep=.0001;o.assumedQuantityStep=true;}
   o.assumed=said;return o;
 }
 // The indicator library most published scripts import (TradingView/ta), written here from its public description: the same names, the
@@ -1978,7 +2031,7 @@ function withLibraries(source,given){
 function openOptions(source,bars,baseSec,options){
   const libs=withLibraries(source,options?.librarySources),o=contract(bars,{...options,librarySources:libs.sources}),sym=o.syminfo||syminfoOf(o.market),inputs={...(o.inputs||{})};
   if(o.timeframeInputs)try{for(const spec of inputTimeframes(source)){const label=spec.title?.slice(0,40)||spec.name;if(Object.hasOwn(o.timeframeInputs,spec.name)&&!Object.hasOwn(inputs,label))inputs[label]=o.timeframeInputs[spec.name];}}catch(_){/* a script the field reader cannot follow has no fields to carry over */}
-  return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||7e8};
+  return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,syminfoOf,openScripts:true,strictChartSyntax:false,budget:o.budget||7e8};
 }
 // The settings a script declares (input.int(…), …), read by running it on a few made-up candles; a script that stops later still lists the ones above.
 function scriptInputs(source,parser,options){
@@ -1988,7 +2041,7 @@ function scriptInputs(source,parser,options){
 }
 // A mistake in the writing itself (a name that does not exist, a missing bracket), found on the same made-up candles while the script is typed. What depends
 // on the market, the settings or a library is not said here: the real run says it. null = nothing to say.
-const WRITING=/^(?:Unknown name |Expected |Unexpected |This line needs |"[^"]+" is not declared|(?:ta|math|str|color|input|array|line|label|box|table|strategy|plot)\.\w+ is not supported)/;
+const WRITING=/^(?:Unclosed |Unterminated string|Invalid exponent|Unknown name |Expected |Unexpected |This line needs |"[^"]+" is not declared|(?:ta|math|str|color|input|array|line|label|box|table|strategy|plot)\.\w+ is not supported)/;
 function writingFault(source,parser,options){
   const bars=Array.from({length:12},(_,i)=>({time:1704067200+i*3600,open:100+i%3,high:103,low:98,close:101-i%2,volume:10}));
   try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},budget:4e5});return null;}

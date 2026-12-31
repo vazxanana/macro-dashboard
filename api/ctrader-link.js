@@ -325,6 +325,22 @@ const S = require('./_session.js');
 // 9 Dec 2026 (security pass): a stream holds up to six broker connections for 270 s, and nothing limited how many one member could open.
 // At most LIVE_MAX at once a member (per server instance; a few tabs are normal, a script opening hundreds is not).
 const LIVE_OPEN = new Map(), LIVE_MAX = 3;
+// every linked account of the owner, or of an account with full access, once, for the timer (api/_bot-guard.js): the reading of the Live page's "All accounts",
+// closed as soon as each open trade has its figures. Read messages only. null = no usable connection
+async function readGuard({ env = process.env, u = 'owner', WS = globalThis.WebSocket, life = 12e3, deps = {} } = {}) {
+  const rec = await ownerLiveLink(deps.store || store(env), env, u).catch(() => null); if (!rec?.accessToken || (rec.exp && rec.exp <= Date.now())) return null;
+  const pick = selectableAccounts(await (deps.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true })).slice(0, ALL_MAX), of = new Map(pick.map((a) => [String(a.id), a])), ac = new AbortController(); let got = null;
+  await (deps.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: pick.map((a) => ({ ...a, id: String(a.id), live: linkedKind(a) === 'live' })), signal: ac.signal, detail: true, life, emitMs: 500, pnlMs: 3000,
+    write: (o) => { got = o.accounts; if (got.every((a) => a.error || (a.positions || []).every((p) => p.pnl != null && (p.sl == null || p.atStop != null)))) ac.abort(); } });
+  return got && got.map((a) => { const x = of.get(String(a.id)); return { ...a, id: String(a.id), key: linkedKey(env, x, u), kind: linkedKind(x) }; });
+}
+// the closed trades of the owner's linked demo accounts, for the Sunday message (api/_bot-week.js), one account after another; one that fails is given as { error }
+async function readBotHistory({ env = process.env, WS = globalThis.WebSocket, days = 90 } = {}) {
+  const rec = await ownerLiveLink(store(env), env); if (!rec?.accessToken || (rec.exp && rec.exp <= Date.now())) return null; const out = [];
+  for (const a of selectableAccounts(await readAccounts(WS, rec.accessToken, env, { resolveUnknown: true })).filter((x) => linkedKind(x) === 'demo').slice(0, ALL_MAX)) {
+    const r = await readAccount(env, WS, rec.accessToken, { ...a, id: String(a.id), live: false }, { days, reportCoverage: true }).catch(() => null); out.push(r && r.historyComplete !== false ? { currency: r.account.currency, history: r.history } : { error: true }); }
+  return out.some((x) => !x.error) ? out : null;
+}
 function liveSlot(u) {
   const n = LIVE_OPEN.get(u) || 0; if (n >= LIVE_MAX) return null; LIVE_OPEN.set(u, n + 1); let done = false;
   return () => { if (done) return; done = true; const m = (LIVE_OPEN.get(u) || 1) - 1; if (m > 0) LIVE_OPEN.set(u, m); else LIVE_OPEN.delete(u); };
@@ -816,12 +832,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET' && (req.query || {})['x-book'] != null) {
       if (!sameKey(String(req.headers['x-box-key'] || ''), xKey(env))) return res.status(403).json({ error: 'not allowed' });
       if (!demoDb) return res.status(503).json({ error: 'trades unavailable' });
-      const v3 = require('./_obsidian-v3-switches'); await v3.ensure(demoDb);
+      const v3 = require('./_xy-demo'); await v3.ensure(demoDb);
       const all = (await demoDb.prepare('SELECT id,t,doc FROM obsidian_v3_paper').all()).results || [], through = all.find((r) => r.id === 'through')?.t;
       if (!through) return res.status(503).json({ error: 'trades unavailable' });
       const rows = all.filter((r) => r.id !== 'through').map((r) => JSON.parse(r.doc)).filter((r) => r.status === 'open' || r.endT >= through - 7 * 86400)
         .map((r) => Object.fromEntries(['id', 'kind', 'market', 'side', 't', 'until', 'entry', 'stop', 'target', 'status', 'R', 'endT', 'exit', 'float'].filter((k) => r[k] !== undefined).map((k) => [k, r[k]])));
-      return res.status(200).json({ through, rows, v3On: (await v3.state(demoDb)).enabled.map((a) => String(a.accountId)) });
+      return res.status(200).json({ through, rows, v3On: (await v3.state(demoDb)).enabled.map((a) => String(a.accountId)), held: (await require('./_bot-guard').held(demoDb)).map((a) => a.id) });   // held: past the daily loss limit
     }
     // the loop asks which of the owner's DEMO accounts trade Obsidian Original (Live page switches). Demo accounts only: a live one is
     // never stored (obsidian-original-set). The approval goes out sealed with the council's key and without its refresh token, so
@@ -833,8 +849,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const grant = saved?.box ? unseal(env, saved.box) : null;
       const good = grant && grant.scope === 'trade' && typeof grant.accessToken === 'string' && grant.accessToken && Number.isSafeInteger(grant.exp) && grant.exp > Date.now();
       // shared: another strategy is (or was) on this account too, so a broker that keeps one net position a market is refused
-      const more = await SWO.breakouts.list(demoDb), v3 = require('./_obsidian-v3-switches'); await v3.ensure(demoDb); const v3on = new Set((await v3.state(demoDb)).enabled.map(a => a.key));
-      const row = (kind, others) => a => ({ ref:a.ref, id:a.accountId, on:a.on, at:a.at, risk: RK.of(risks, a.key, kind) / 10000, ...(v3on.has(a.key) || others.some(x => x.key === a.key) ? { shared: true } : {}) });
+      const more = await SWO.breakouts.list(demoDb), v3 = require('./_xy-demo'); await v3.ensure(demoDb); const v3on = new Set((await v3.state(demoDb)).enabled.map(a => a.key));
+      const held = new Set((await require('./_bot-guard').held(demoDb)).map(a => a.key));   // past the daily loss limit: nothing new today
+      const row = (kind, others) => a => ({ ref:a.ref, id:a.accountId, on:a.on, at:a.at, ...(held.has(a.key) ? { held: true } : {}), risk: RK.of(risks, a.key, kind) / 10000, ...(v3on.has(a.key) || others.some(x => x.key === a.key) ? { shared: true } : {}) });
       return res.status(200).json({ accounts: rows.map(row('original', more)), breakouts: more.map(row('breakouts', rows)), box: good ? councilSeal({ accessToken: grant.accessToken }, env) : null });
     }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
@@ -1026,13 +1043,19 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const who = await signedIn(req);
       if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
       if (who.u !== 'owner') return res.status(403).json({ error: NOT_YOURS });
-      if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
-      const switches = require('./_obsidian-v3-switches'), original = require('./_obsidian-original-switches'), breakouts = original.breakouts, RK = require('./_obsidian-risk');
+      if (!demoDb) return res.status(503).json({ error:'Demo controls are unavailable' });
+      const switches = require('./_xy-demo'), original = require('./_obsidian-original-switches'), breakouts = original.breakouts, RK = require('./_obsidian-risk');
       // an account can be turned on only while the V3 market job is running (cloudflare/src/obsidian-v3-feed.mjs)
       const up = typeof d.verifyV3OrderReadiness === 'function' && (!d.v3JobAlive || await d.v3JobAlive() === true);
+      const portfolioRisk=async state=>{
+        const risk=await RK.all(demoDb);
+        for(const row of Object.values(risk))delete row.v3;
+        for(const a of state.enabled)for(const p of ['x','y'])if(a[p])(risk[a.key]??={})[p]=a[p].riskBps;
+        return risk;
+      };
       const publicState = async x => ({ epoch:x.epoch, stopped:x.stopped,
-        enabled:x.enabled.map(a=>({key:a.key,kind:a.kind})), available:up,
-        original:(await original.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})), breakouts:(await breakouts.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})), risk:await RK.all(demoDb), riskLimits:RK.LIM, riskDefaults:RK.DEF });
+        enabled:x.enabled.map(a=>({key:a.key,kind:a.kind,x:!!a.x,y:!!a.y})), available:up,
+        original:(await original.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})), breakouts:(await breakouts.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})), risk:await portfolioRisk(x), riskLimits:RK.LIM, riskDefaults:{x:25,y:25,original:50,breakouts:25} });
       try {
         if (b.action === 'obsidian-auto-stop-all') {   // every strategy; one that fails never keeps another on
           const [v3,...rest] = await Promise.allSettled([switches.stopAll(demoDb),original.stopAll(demoDb,Date.now()),breakouts.stopAll(demoDb,Date.now())]);
@@ -1044,19 +1067,27 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           return res.status(200).json(await publicState(await switches.state(demoDb)));
         }
         if (b.action === 'obsidian-risk-set') {   // the risk a trade of one demo account, for each strategy; one or more
-          const want = ['v3','original','breakouts'].filter(k=>b[k]!=null);
+          const want = ['x','y','original','breakouts'].filter(k=>b[k]!=null);
           if (!RK.keyOk(b.account)||b.kind!=='demo'||!want.length||want.some(k=>!RK.ok(b[k])))
             return res.status(400).json({error:`Risk must be between ${RK.LIM.min/100}% and ${RK.LIM.max/100}% a trade, on a demo account`});
-          for (const k of want) await RK.set(demoDb,{key:b.account,strategy:k,bps:b[k],now:Date.now()});
-          let now = null;
-          if (b.v3!=null) for (let i=0;i<3&&!now;i++) now = await switches.setRisk(demoDb,{key:b.account,riskBps:b.v3});
-          else { await switches.ensure(demoDb); now = await switches.state(demoDb); }
+          await switches.ensure(demoDb);
+          let now=await switches.state(demoDb);
+          let epoch=b.epoch;
+          for(const k of want){
+            if(k==='x'||k==='y'){
+              if(epoch!==now.epoch)return res.status(409).json({error:'Settings changed. Refresh first.'});
+              now=await switches.setRisk(demoDb,{key:b.account,plan:k,riskBps:b[k],epoch:now.epoch});
+              if(!now)break;
+              epoch=now.epoch;
+            }
+            await RK.set(demoDb,{key:b.account,strategy:k,bps:b[k],now:Date.now()});
+          }
           if (!now) return res.status(409).json({error:'The switches were changing. Save the risk again.'});
           return res.status(200).json(await publicState(now));
         }
         if (!switches.keyOk(b.account)||!switches.kindOk(b.kind)||typeof b.enabled!=='boolean'||
             !Number.isSafeInteger(b.epoch)||b.epoch<0)
-          return res.status(400).json({error:'Select a V3 account'});
+          return res.status(400).json({error:'Select a demo account'});
         if (b.action === 'obsidian-original-set' || b.action === 'breakouts-set') {   // the same steps for both
           const isB = b.action === 'breakouts-set', plan = isB ? breakouts : original;
           if (!b.enabled) { await plan.set(demoDb,{key:b.account,enabled:false,now:Date.now()}); return res.status(200).json(await publicState(await switches.state(demoDb))); }
@@ -1079,14 +1110,15 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           if (after.epoch!==b.epoch) { await plan.set(demoDb,{key:b.account,enabled:false,now:Date.now()}); return res.status(409).json({error:'Switch state changed. Review it before trying again.'}); }
           return res.status(200).json(await publicState(after));
         }
+        if(!['x','y'].includes(b.plan)||b.kind!=='demo')return res.status(400).json({error:'Choose X or Y on a demo account.'});
         let riskBps, accountId, tooSmall=null;
         if (b.enabled) {
           // Production must wire a trusted verifier for the specific account's feed, execution and trade grant.
           // The current dashboard can turn accounts off, but cannot switch them on on its own.
-          if (typeof d.verifyV3OrderReadiness !== 'function') return res.status(409).json({error:'V3 order routing is not connected'});
+          if (typeof d.verifyV3OrderReadiness !== 'function') return res.status(409).json({error:'Demo routing is not connected'});
           if (b.confirmation !== (b.kind==='live'?'LIVE':'DEMO')) return res.status(400).json({error:'Confirm the account type'});
           const ownerView = await ownerLiveLink(deps.store, env);
-          if (!ownerView?.accessToken || (ownerView.exp && ownerView.exp <= Date.now()))
+          if (!ownerView?.accessToken || ownerView.scope!=='trade' || !(ownerView.exp>Date.now()))
             return res.status(409).json({error:'Reconnect the selected account first'});
           secrets.push(ownerView.accessToken,ownerView.refreshToken);
           const release=liveSlot(who.u); if (!release) return res.status(429).json({error:'Too many cTrader requests'});
@@ -1094,8 +1126,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
             const listed = selectableAccounts(await (d.readAccounts||readAccounts)(WS,ownerView.accessToken,env,{resolveUnknown:true}));
             const account = listed.find(a=>linkedKind(a)===b.kind && sameKey(linkedKey(env,a),b.account));
             if (!account) return res.status(404).json({error:'This account is not linked'});
-            const ready = await d.verifyV3OrderReadiness({account,key:b.account,kind:b.kind,owner:who.u,revision:switches.REVISION,riskBps:RK.of(await RK.all(demoDb),b.account,'v3')});
-            if (ready?.ready!==true || ready.kind!==b.kind || ready.key!==b.account ||
+            const ready = await d.verifyV3OrderReadiness({account,key:b.account,kind:b.kind,owner:who.u,revision:switches.REVISION,riskBps:RK.of(await RK.all(demoDb),b.account,b.plan)});
+            if (ready?.ready!==true || !up || ready.riskBps!==b.riskBps || ready.kind!==b.kind || ready.key!==b.account ||
                 !Number.isInteger(ready.riskBps)||ready.riskBps<1||ready.riskBps>50)
               return res.status(409).json({error:'Order routing is not ready for this account'});
             riskBps=ready.riskBps; accountId=String(account.id);
@@ -1103,10 +1135,49 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           } finally { release(); }
         }
         const updated = await switches.setAccount(demoDb,{key:b.account,kind:b.kind,enabled:b.enabled,
-          epoch:b.epoch,accountId,riskBps,now:Date.now()});
+          epoch:b.epoch,accountId,riskBps,plan:b.plan,now:Date.now()});
         if (!updated) return res.status(409).json({error:'Switch state changed. Review it before trying again.'});
         return res.status(200).json({...await publicState(updated),...(tooSmall?{tooSmall}:{})});
-      } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
+      } catch { return res.status(503).json({error:'Could not verify or save demo controls'}); }
+    }
+    if (b.action === 'account-prefs') {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({error:'not allowed'});
+      const who = await signedIn(req);
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({error:'owner only'});
+      if (!demoDb) return res.status(503).json({error:'Settings unavailable'});
+      const CT = require('./_chart-trade'), mine = ownTables(demoDb,who.u);
+      const change = b.account !== undefined;
+      if (change && (!CT.keyOk(b.account) || typeof b.label !== 'string' || b.label.length > 36 ||
+          /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(b.label) ||
+          (b.floor != null && (!Number.isFinite(b.floor) || b.floor <= 0 || b.floor > 1e15)) ||
+          (b.dayBps != null && (!Number.isInteger(b.dayBps) || b.dayBps < 1 || b.dayBps > 10000))))
+        return res.status(400).json({error:'Check the label and limits.'});
+      const release = change && liveSlot(who.u);
+      if (change && !release) return res.status(429).json({error:'Try saving again shortly.'});
+      try {
+        await demoDb.prepare('CREATE TABLE IF NOT EXISTS desk_account_prefs (username TEXT NOT NULL, account_key TEXT NOT NULL, label TEXT NOT NULL, floor REAL, day INTEGER, PRIMARY KEY(username,account_key))').run();
+        const configs = await CT.list(mine);
+        if (change) {
+          const rec = await ownerLiveLink(deps.store,env,who.u);
+          if (!rec?.accessToken || !(rec.exp > Date.now())) return res.status(403).json({error:'Reconnect cTrader first.'});
+          const a = selectableAccounts(await (d.readAccounts || readAccounts)(WS,rec.accessToken,env,{resolveUnknown:true})).find(a=>sameKey(linkedKey(env,a,who.u),b.account));
+          if (!a) return res.status(404).json({error:'Account no longer linked.'});
+          const demo = linkedKind(a)==='demo';
+          const writes = [demoDb.prepare('INSERT INTO desk_account_prefs(username,account_key,label,floor,day) VALUES(?,?,?,?,?) ON CONFLICT(username,account_key) DO UPDATE SET label=excluded.label'+
+            (b.floor===undefined?'':',floor=excluded.floor')+(b.dayBps===undefined?'':',day=excluded.day')).bind(who.u,b.account,b.label.trim(),b.floor??null,demo?null:b.dayBps??null)];
+          if (demo && b.dayBps !== undefined) {
+            if (rec.scope !== 'trade' || !CT.between(b.dayBps,CT.LIM.day)) return res.status(400).json({error:'Demo daily limits require trading access and 0.5% to 10%.'});
+            writes.push(mine.prepare('INSERT INTO chart_accounts(account_key,account_id,enabled,risk_bps,day_bps,changed_at) VALUES(?,?,0,?,?,?) ON CONFLICT(account_key) DO UPDATE SET day_bps=excluded.day_bps,changed_at=excluded.changed_at')
+              .bind(b.account,String(a.id),CT.LIM.risk.def,b.dayBps,Date.now()));
+          }
+          await demoDb.batch(writes);
+        }
+        const rows = (await demoDb.prepare('SELECT account_key,label,floor,day FROM desk_account_prefs WHERE username=?').bind(who.u).all()).results || [];
+        const prefs = new Map(rows.map(r=>[r.account_key,{key:r.account_key,label:r.label,floor:r.floor,day:r.day==null?null:r.day/100}]));
+        for (const c of change ? await CT.list(mine) : configs) prefs.set(c.key,{...prefs.get(c.key),key:c.key,day:c.dayBps/100,on:c.on});
+        return res.status(200).json({accounts:[...prefs.values()]});
+      } catch { return res.status(503).json({error:'Could not sync settings. Retry shortly.'}); }
+      finally { if (release) release(); }
     }
     if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from X Charts (api/_chart-trade.js): the owner, demo accounts only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
@@ -1158,6 +1229,14 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(mine, Date.now()), ...await CM.skipped(mine, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
       } catch (e) { return res.status(502).json({ error: e.say || 'cTrader could not be read' }); }
       finally { release(); }
+    }
+    if (b.action === 'guard-get' || b.action === 'guard-set') {   // the alert for risky trades, and the owner's daily loss limit for the demo bots (api/_bot-guard.js)
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await signedIn(req), G = require('./_bot-guard'); if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!demoDb) return res.status(503).json({ error: 'Alerts are unavailable' }); const boss = who.u === 'owner', o = { bigBps: b.bigBps, brakeBps: boss ? b.brakeBps : 0 };
+      if (b.action === 'guard-set' && !G.setOk(o)) return res.status(400).json({ error: `The alert is ${G.LIM.big.min / 100}% to ${G.LIM.big.max / 100}%, the daily limit ${G.LIM.brake.min / 100}% to ${G.LIM.brake.max / 100}%, or off` });
+      try { if (b.action === 'guard-set') await G.set(demoDb, who.u, o); return res.status(200).json({ ...await G.get(demoDb, who.u), brake: boss, limits: G.LIM, held: boss ? (await G.held(demoDb)).map(a => ({ key: a.key, lostBps: a.lostBps })) : [] }); }
+      catch (e) { return res.status(503).json({ error: 'Could not be saved. Try again.' }); }
     }
     if (b.action === 'obsidian-v3-all') {   // every linked account at once, as server-sent events (the Live page's "All accounts"); read messages only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
@@ -1369,6 +1448,8 @@ module.exports.handle = handle;
 module.exports.readOwnerV3DemoGrant = readOwnerV3DemoGrant;
 // the copier's approval (api/_copy-master.js, demo server only): the owner's own trade grant, or null
 module.exports.ownTables = ownTables;
+module.exports.readGuard = readGuard;
+module.exports.readBotHistory = readBotHistory;
 module.exports.readOwnerTradeToken = async (env = process.env, backend, u = 'owner') => { const g = await ownerLiveLink(backend || store(env), env, u); return g && g.accessToken && g.scope === 'trade' && g.exp > Date.now() ? g.accessToken : null; };
 module.exports.readOwnerDemoProbe = readOwnerDemoProbe;
 module.exports._t = { originalKey, settingsKey, v3BalanceNeeded, readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };

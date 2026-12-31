@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const { pulse } = require('./pro-ui.cjs');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const origin='https://monitor.fixture.invalid';
@@ -15,7 +16,7 @@ const days=(n,end,base)=>Array.from({length:n},(_,i)=>({time:end-(n-1-i)*day,ope
   await page.route('**/*',async r=>{
    const u=new URL(r.request().url()),path=u.pathname;
    if(u.origin!==origin)return r.abort();
-   if(r.request().method()==='POST')posts.push(path);
+   if(r.request().method()==='POST'&&!pulse(path))posts.push(path);
    if(path==='/markets')return r.fulfill({path:'out/markets.html'});
    if(path==='/api/me')return r.fulfill({json:{account:null}});
    if(path==='/md/bars'){

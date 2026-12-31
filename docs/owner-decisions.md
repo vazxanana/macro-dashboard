@@ -1509,3 +1509,11 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   whose page to copy the source from.
 - **Good to know**: the collection holds one version of each library, usually the newest. A script written for an older version can ask for something
   that is no longer in it; the message then names it.
+
+### [ ] 78. Check the privacy page and the terms (31 Dec 2026)
+
+- **Status (31 Dec 2026): built, your check is open.** Owner: "We need this", with two lists of security and legal gaps.
+- **What it is**: `/privacy` and `/terms` in plain words, and "Delete my account" on every member's Profile.
+- **Needs you**: read both pages. They are a draft, not legal advice. The name shown is Aureum Desk (your choice, 31 Dec 2026). If that is not a registered company, UK law may also want the legal name of the person behind it.
+- **Needs you**: say whether `help@aureumdesk.co.uk` receives mail. Both pages give it as the contact; the site only sends from it today, as far as the code shows.
+- **Changed with it**: a file deleted on the site now leaves the daily safety copy after 30 days. Before, it stayed there for good.
