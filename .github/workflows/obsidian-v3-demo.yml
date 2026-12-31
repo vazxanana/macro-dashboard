@@ -35,7 +35,7 @@ jobs:
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.go == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.CODE_REF }}
           persist-credentials: false
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: '22'
       - if: steps.gate.outputs.go == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: council-data
           path: v3-data
