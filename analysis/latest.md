@@ -8,30 +8,30 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-31 14:55 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-31 15:00 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **overlap**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
-| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | IN ORIGIN buy | 32 trades, 13% won, −0.63R a trade |
-| BTC/USD | down (Kraken) | no (not live) | WAIT RETRACE buy | 39 trades, 21% won, −0.00R a trade |
-| ETH/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 19 trades, 21% won, −0.45R a trade |
-| SOL/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 28 trades, 21% won, −0.33R a trade |
-| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 45 trades, 18% won, −0.34R a trade |
-| EUR/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 41 trades, 15% won, −0.69R a trade |
-| GBP/USD | down (OANDA) | no (not live) | READY buy | 36 trades, 17% won, −0.57R a trade |
-| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | READY buy | 30 trades, 27% won, −0.34R a trade |
-| USD/CAD | up (OANDA) | no (not live) | IN ORIGIN buy | 19 trades, 26% won, −0.39R a trade |
-| USD/CHF | up (OANDA) | no (not live) | IN ORIGIN buy | 34 trades, 18% won, −0.64R a trade |
+| XAU/USD | down (OANDA) | no (not live, trades the replica instead) | IN ORIGIN buy | 31 trades, 13% won, −0.63R a trade |
+| BTC/USD | down (Kraken) | no (not live) | WAIT RETRACE buy | 28 trades, 39% won, +0.59R a trade |
+| ETH/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 19 trades, 21% won, −0.36R a trade |
+| SOL/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 29 trades, 17% won, −0.52R a trade |
+| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 45 trades, 20% won, −0.22R a trade |
+| EUR/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 39 trades, 15% won, −0.65R a trade |
+| GBP/USD | down (OANDA) | no (not live) | READY buy | 36 trades, 17% won, −0.59R a trade |
+| AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | READY buy | 31 trades, 26% won, −0.36R a trade |
+| USD/CAD | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 17 trades, 18% won, −0.65R a trade |
+| USD/CHF | up (OANDA) | no (not live) | IN ORIGIN buy | 27 trades, 22% won, −0.50R a trade |
 
-Replay total on the markets it trades live: 261 trades, −0.43R a trade (−111.07R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
+Replay total on the markets it trades live: 240 trades, −0.36R a trade (−86.16R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
 <!-- live-rule:end -->
 
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-31 14:55 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-31 15:00 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -43,7 +43,7 @@ Built by the Trader at 2026-12-31 14:55 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-31 14:55 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-31 15:00 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 5 signals (1 open, 4 closed, −1.59R, 25% won); 11 other signals tracked, not A-setups.
 - open: Gold (GC) buy from 3583, stop 3519.2 (H1 iFVG reversal)
@@ -65,7 +65,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-31 14:55 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-31 15:00 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -165,24 +165,24 @@ Daily, for 2026-12-31 (UTC). Each setup's last 20 closed paper trades (live and 
 <!-- fidelity:start -->
 ## Replay fidelity
 
-Checked 2026-12-31 14:37 UTC; live signals 2026-12-01 to 2026-12-31.
+Checked 2026-12-31 14:58 UTC; live signals 2026-12-01 to 2026-12-31.
 
-- **Same price feed** (the fair test): the replay found 79% of 14 live signals; on 7 closed pairs the result had the same sign 100% of the time (live +1.14R vs replay +1.14R a trade before costs).
-- **All markets:** 83% of comparable live signals found (15 matched of 18); outcome sign agrees 100% on 8 closed pairs.
-- **Why live signals were missed:** replay gap 25, data feed 3 (of 28).
-- **Feeds (replay / live):** eurusd OANDA / live OANDA · gbpusd OANDA / live OANDA · btc Binance / live Kraken · eth Binance / live Kraken · usdchf OANDA / live OANDA · xrp Kraken / live Kraken · sol Binance / live Kraken · xau OANDA / live  · audusd OANDA / live  · usdcad OANDA / live .
+- **Same price feed** (the fair test): the replay found 63% of 16 live signals; on 7 closed pairs the result had the same sign 100% of the time (live +1.14R vs replay +1.14R a trade before costs).
+- **All markets:** 67% of comparable live signals found (12 matched of 18); outcome sign agrees 100% on 7 closed pairs.
+- **Why live signals were missed:** replay gap 25, data feed 6 (of 31).
+- **Feeds (replay / live):** eurusd OANDA / live OANDA · gbpusd OANDA / live OANDA · btc Kraken / live Kraken · eth Binance / live Kraken · usdchf OANDA / live OANDA · xrp Kraken / live Kraken · sol Kraken / live Kraken · xau OANDA / live  · audusd OANDA / live  · usdcad OANDA / live .
 - **Live loop gaps (48 h):** none.
 <!-- fidelity:end -->
 
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-31 14:55 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-31 15:00 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
 | Gold replica | live | gate closed: 1.97% average daily range under the 2.61% gate, so no new replica trade | nothing on |
-| Mosha BO | shadow (paper, owner 11 Nov) | H4 BO sell (12-29 16:00 UTC), H1 retracement BO (12-31 05:00 UTC); waiting for the M15 BO back sell. Weekly structure agrees. | nothing on |
+| Mosha BO | shadow (paper, owner 11 Nov) | H4 BO sell (12-29 16:00 UTC), H1 retracement BO (12-31 15:00 UTC); waiting for the M15 BO back sell. Weekly structure agrees. | nothing on |
 | Mosha cycle | shadow (paper, owner 11 Nov) | H1 ChoCh at 3572.89, the H4 move down is pulling back (target 50% 3566.67); M15 / M5 trade the pullback, then the ChoCh back with H4 (target 3509.16). | nothing on |
 | Gold trend | live | waiting for a daily close above the 20-day high 3854.38 (last close 3521.41) | nothing on |
 | Gold trend fast | shadow | waiting for a daily close above the 5-day high 3662.57 (last close 3521.41) | paper only |
