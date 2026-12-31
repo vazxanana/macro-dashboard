@@ -43,7 +43,7 @@ jobs:
           node-version: '20'
 
       - name: Restore history cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .duka-cache
           key: duka-${{ github.run_id }}-${{ github.run_attempt }}
@@ -67,7 +67,7 @@ jobs:
 
       - name: Restore the newest saved cache
         if: always() && steps.merge.outcome == 'success'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .duka-cache
           key: duka-${{ github.run_id }}-${{ github.run_attempt }}
@@ -79,7 +79,7 @@ jobs:
 
       - name: Save history cache
         if: always() && steps.merge.outcome == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .duka-cache
           key: duka-${{ github.run_id }}-${{ github.run_attempt }}

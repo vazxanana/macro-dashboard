@@ -71,7 +71,7 @@ jobs:
           echo "$RUNNER_TEMP/pw/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Cache Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ env.PW_VERSION }}-chromium-shell
