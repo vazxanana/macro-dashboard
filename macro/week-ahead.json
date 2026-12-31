@@ -1,89 +1,18 @@
 {
  "v": 1,
- "at": "2026-12-31T04:16:10Z",
- "from": "2026-12-30",
+ "at": "2026-12-31T05:20:14Z",
+ "from": "2026-12-31",
  "to": "2027-01-01",
  "next": false,
  "label": "Week ahead: a plan from the calendar, the Red folder record, the tested calendar rules and the desk's levels. Not advice, not a forecast; paper only.",
  "lines": [
   "A short week: US markets closed Friday. Expect thin trading around the holiday.",
   "Prediction markets on the 27 Jan Fed decision: Kalshi 88% on a 25 bp hike, Polymarket 89% on a 25 bp hike. What traders pay, not a forecast of ours.",
-  "The US data that move gold most: FOMC Meeting Minutes (Wednesday).",
-  "Calendar rules the desk has tested that passed their bar: Wednesday: a gotobi day; Thursday: the last trading day before a US market holiday. Paper only, each with its own forward record: not proven.",
-  "Rules tested and failed also fall on Wednesday, Thursday: listed there so they are not chased."
+  "No top-tier US release is scheduled on the files read so far.",
+  "Calendar rules the desk has tested that passed their bar: Thursday: the last trading day before a US market holiday. Paper only, each with its own forward record: not proven.",
+  "Rules tested and failed also fall on Thursday: listed there so they are not chased."
  ],
  "days": [
-  {
-   "day": "2026-12-30",
-   "dow": "Wednesday",
-   "market": null,
-   "releases": [
-    {
-     "day": "2026-12-30",
-     "t": 1798657200,
-     "title": "FOMC Meeting Minutes",
-     "country": "USD",
-     "impact": "high",
-     "type": "FOMC",
-     "exp": null,
-     "prev": null,
-     "src": "calendar",
-     "record": {
-      "name": "Fed decision",
-      "n": 71,
-      "absMed": 0.61,
-      "upShare": 0.61,
-      "lines": [
-       "Gold moved a median ±0.61% on the day of the last 71 (since 2018), up 61% of the time."
-      ],
-      "prep": []
-     },
-     "nowcast": null,
-     "prep": null
-    }
-   ],
-   "rules": [
-    {
-     "topic": "gotobi",
-     "when": "a gotobi day (a Tokyo settlement day: the 5th, 10th, 15th, 20th, 25th or 30th)",
-     "what": "Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (stopped on the demo account: nothing trades it now).",
-     "verdict": "pass",
-     "headline": "PASS (T2). T2 met all five pre-registered conditions.",
-     "link": "edge-lab.html#gotobi",
-     "forward": null
-    },
-    {
-     "topic": "gold-turn-of-month",
-     "when": "the last two and first three trading days of a month",
-     "what": "Long gold from two trading days before the month ends to three after.",
-     "verdict": "fail",
-     "headline": "FAIL: long gold TD-2 to TD+3 made +0.117R a trade net out of sample (n 118, month t 1.80, Holm p 0.11), +0.000R in sample, 36 of 40 placebos; 0 of 3 pass.",
-     "link": "edge-lab.html#gold-turn-of-month",
-     "forward": null
-    }
-   ],
-   "fed": [
-    {
-     "day": "2026-12-30",
-     "time": "2:00 p.m.",
-     "type": "FOMC",
-     "title": "FOMC Minutes",
-     "topic": "Meeting of December 8-9"
-    }
-   ],
-   "auctions": [],
-   "line": "FOMC Meeting Minutes",
-   "range": {
-    "normalPct": 1.29,
-    "normalUsd": 46.103826,
-    "eventPct": 0.61,
-    "eventUsd": 21.801033999999998,
-    "type": "FOMC",
-    "n": 71,
-    "text": "A typical day's move is about ±$46 (±1.3%), close to close. On past Fed decision days the median move was ±$22 (±0.6%, n 71), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
-   },
-   "focus": "Watch: after FOMC Meeting Minutes, the reaction against his own lines (10Y TIPS real yield above 3.04%, DXY above 108.6); all week, a daily close above $3,600 (Round number) or below $3,500 (Round number)."
-  },
   {
    "day": "2026-12-31",
    "dow": "Thursday",
@@ -134,10 +63,10 @@
    "line": "no major release scheduled",
    "range": {
     "normalPct": 1.29,
-    "normalUsd": 46.103826,
+    "normalUsd": 46.0744785,
     "text": "A typical day's move is about ±$46 (±1.3%), close to close. A size for planning, not a forecast of direction."
    },
-   "focus": "Due at this close: week calls, H1, H2."
+   "focus": "Watch: all week, a daily close above $3,600 (Round number) or below $3,500 (Round number). Due at this close: week calls, H1, H2."
   },
   {
    "day": "2027-01-01",
@@ -153,7 +82,7 @@
    "line": "US markets closed",
    "range": {
     "normalPct": 1.29,
-    "normalUsd": 46.103826,
+    "normalUsd": 46.0744785,
     "text": "A typical day's move is about ±$46 (±1.3%), close to close. US markets closed: the typical figure comes from full trading days. A size for planning, not a forecast of direction."
    },
    "focus": "A holiday session is thin: its close counts for the dated calls, but one thin day is weak evidence."
@@ -163,13 +92,13 @@
   "lines": [
    "Gold Macro Score -0.42: AUCTION (no macro edge). The tested score gives no buy lean; a negative score is not a sell (no short edge was found).",
    "Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility; VIX 15.55.",
-   "Gold near $3,574 now ($3,521 at the 2026-12-30 close); above, $3,600 (a round number); below, $3,500 (a round number).",
+   "Gold near $3,572 now ($3,521 at the 2026-12-30 close); above, $3,600 (a round number); below, $3,500 (a round number).",
    "The veteran's month call: 52% that gold closes above $3,637 on 2027-01-21 (set at the 2026-12-24 close) against a base rate of 56% (leans against gold, confidence low).",
    "Atlanta Fed GDPNow for 2026 Q4: 0.78% annualized (the quarter before: 3.27%).",
    "Kalshi odds of a 25 bp hike at the 27 Jan Fed meeting: 88% now, 87% a day ago, 88% a week ago. What traders pay, not a forecast of ours.",
    "Cleveland Fed PCE nowcast for December: +0.14% now, +0.15% a day ago, +0.15% a week ago (a model's estimate, month on month).",
    "Cleveland Fed CPI nowcast for December: 0.00% now, +0.02% a day ago, +0.02% a week ago (a model's estimate, month on month).",
-   "Kalshi's chance of a +0.2% print for core CPI (December 2026): 40% now, 40% a day ago, 40% a week ago. What traders pay, not a forecast of ours.",
+   "Kalshi's chance of a +0.2% print for core CPI (December 2026): 40% now, 40% a day ago, 39% a week ago. What traders pay, not a forecast of ours.",
    "Silver: Managed money crowded short (3rd percentile of 3 years); net −3,827 contracts, as of the 2026-12-28 report. Positioning, not a tested signal: the pre-registered COT test found no edge.",
    "EUR/USD: Leveraged funds crowded short (0th percentile of 3 years); net −84,354 contracts, as of the 2026-12-28 report. Positioning, not a tested signal: the pre-registered COT test found no edge."
   ],
@@ -186,17 +115,17 @@
     "price": 3600,
     "label": "Round number",
     "dist": 2.23,
-    "distNow": 0.73
+    "distNow": 0.79
    },
    "below": {
     "price": 3500,
     "label": "Round number",
     "dist": -0.61,
-    "distNow": -2.07
+    "distNow": -2.01
    },
    "mark": {
-    "px": 3573.94,
-    "at": "2026-12-31T04:15:34.000Z"
+    "px": 3571.665,
+    "at": "2026-12-31T05:19:40.000Z"
    }
   },
   "bias": {
@@ -207,7 +136,7 @@
    "confidence": "low",
    "level": 3637.035,
    "from": "2026-12-24",
-   "gapPct": -1.7
+   "gapPct": -1.8
   },
   "rulebook": [
    {
@@ -253,10 +182,10 @@
     "k": "nq",
     "name": "NQ",
     "pct": 1.57,
-    "move": 433,
+    "move": 432,
     "unit": "points",
     "ratio": 1.24,
-    "text": "NQ: about ±433 points (±1.6%)"
+    "text": "NQ: about ±432 points (±1.6%)"
    },
    {
     "k": "es",
@@ -274,17 +203,17 @@
     {
      "label": "Hike 25bps",
      "p": 0.88,
-     "oi": 1514568.3
+     "oi": 1514580.56
     },
     {
      "label": "Fed maintains rate",
      "p": 0.12,
-     "oi": 1156968.61
+     "oi": 1156993.21
     },
     {
      "label": "Hike >25bps",
      "p": 0.02,
-     "oi": 1048228.37
+     "oi": 1053230.24
     }
    ],
    "polymarket": [
@@ -301,7 +230,7 @@
      "p": 0.01
     }
    ],
-   "at": "2026-12-31T04:15:53Z"
+   "at": "2026-12-31T05:19:57Z"
   },
   "moves": [
    {
@@ -354,7 +283,7 @@
     "series": "coreCpi",
     "day": 0,
     "week": 0.01,
-    "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 40% now, 40% a day ago, 40% a week ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 40% now, 40% a day ago, 39% a week ago. What traders pay, not a forecast of ours."
    },
    {
     "kind": "priced",
@@ -366,16 +295,16 @@
    {
     "kind": "priced",
     "series": "corePce",
-    "day": 0,
+    "day": -0.02,
     "week": null,
-    "text": "Kalshi's chance of a +0.3% print for core PCE (December 2026): 46% now, 46% a day ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a +0.3% print for core PCE (December 2026): 44% now, 45% a day ago. What traders pay, not a forecast of ours."
    },
    {
     "kind": "priced",
     "series": "u3",
-    "day": -0.03,
+    "day": 0,
     "week": null,
-    "text": "Kalshi's chance of a 4.0% print for the unemployment rate (December 2026): 40% now, 43% a day ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a 4.0% print for the unemployment rate (December 2026): 42% now, 42% a day ago. What traders pay, not a forecast of ours."
    }
   ],
   "positioning": [
@@ -420,22 +349,22 @@
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2026-12-31 04:15 UTC",
+   "at": "2026-12-31 05:19 UTC",
    "lines": [
     "Core CPI for December 2026: most likely +0.2% (40%), then +0.1% (32%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
     "CPI for December 2026: most likely 0.0% (40%), then −0.1% (32%). The Cleveland Fed nowcast is 0.00%, which rounds to the same print.",
-    "Core PCE for December 2026: most likely +0.3% (46%), then +0.2% (39%). The Cleveland Fed nowcast is +0.28%, which rounds to the same print.",
+    "Core PCE for December 2026: most likely +0.3% (44%), then +0.2% (41%). The Cleveland Fed nowcast is +0.28%, which rounds to the same print.",
     "Payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 40% on more than 100,000.",
-    "The unemployment rate for December 2026: most likely 4.0% (40%), then 4.1% (34%).",
+    "The unemployment rate for December 2026: most likely 4.0% (42%), then 4.1% (33%).",
     "ADP private payrolls for December 2026: the middle of the ladder is about 25,000 jobs.",
     "Initial jobless claims for the week to 26 Dec 2026: the middle of the ladder is about 187,000.",
     "The ISM manufacturing index for December 2026: the middle of the ladder is about 54.8 (above 50 = growing).",
     "Real GDP growth for Q4 2026: the middle of the ladder is +1.2%.",
     "The Fed's target rate after 27 Jan 2027: most likely 4.50% upper bound (85%), then 4.25% (13%).",
     "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (56%), then 4.50% (36%).",
-    "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (37%), then 4.50% (27%).",
+    "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (38%), then 4.50% (27%).",
     "A US recession in 2027: 30%.",
-    "Gold on 31 Dec 2026: the middle of the ladder is about $3,577, a 60% chance priced between $3,536 and $3,616.",
+    "Gold on 31 Dec 2026: the middle of the ladder is about $3,578, a 60% chance priced between $3,536 and $3,620.",
     "The Bank of Japan's decision on 22 Jan 2027: most likely \"Maintain current rate\" (95%).",
     "What traders pay on a prediction market: not a consensus survey and not a forecast of ours."
    ]
@@ -444,7 +373,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2026-12-31 04:15 UTC",
+   "at": "2026-12-31 05:19 UTC",
    "lines": [
     "29 Dec 7-Year Note, $44bn: high yield 4.985%, bid-to-cover 2.30 (the 3 before averaged 2.44), indirect bidders took 51% (58% before), dealers took 16%. Softer demand than the earlier ones.",
     "28 Dec 2-Year Note, $69bn: high yield 4.864%, bid-to-cover 2.47 (the 3 before averaged 2.62), indirect bidders took 56% (52% before), dealers took 10%. Softer demand than the earlier ones.",
@@ -459,7 +388,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2026-12-31 04:15 UTC",
+   "at": "2026-12-31 05:19 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.88 trillion, up $76 billion over four weeks; the Treasury holds $914 billion at the Fed, reverse repo $0.6 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 4.21%, fed funds 4.14%, inside the Fed's 4.00-4.25% range (SOFR 6 bp over the rate on reserves). Funding is trading above the rate the Fed pays banks: a sign reserves are getting tighter."
@@ -469,7 +398,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2026-12-31 04:15 UTC",
+   "at": "2026-12-31 05:19 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 30 Dec): 27.2% implied volatility, higher than 56% of the last year's readings; 27.0% a week before. That prices a typical day of about ±1.7% (about $61): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 14.7 against 14.8 for nine days; SKEW 149 (higher than 74% of the last year's readings); the OFR Financial Stress Index -2.32 (below zero = calmer than usual)."
@@ -479,7 +408,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2026-12-31 04:15 UTC",
+   "at": "2026-12-31 05:19 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.4% (2.8% before) annualized in November; Cleveland Fed median CPI 3.5% (3.7% before) annualized in November; Atlanta Fed sticky core CPI 3.2% (3.1% before) over the year; wage growth 3.9% (3.9% before) (Atlanta Fed tracker, November). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 181,000 in the week to 19 Dec (181,000 the week before); the Weekly Economic Index 3.33% (2.57% before); the 10-year term premium 0.90% (0.90% before)."
@@ -489,7 +418,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2026-12-31 04:15 UTC",
+   "at": "2026-12-31 05:19 UTC",
    "lines": [
     "Tue 5 Jan, 15:00 UTC: Job openings (JOLTS) (BLS)",
     "Thu 7 Jan, 13:30 UTC: Trade in goods and services (BEA)",
@@ -535,34 +464,7 @@
     "where": "Edge lab → Forward records"
    }
   ],
-  "cards": [
-   {
-    "day": "2026-12-30",
-    "dow": "Wednesday",
-    "t": 1798657200,
-    "type": "FOMC",
-    "title": "FOMC Meeting Minutes",
-    "name": "Fed decision",
-    "sources": {
-     "consensus": null,
-     "nowcast": null,
-     "priced": null,
-     "pricedP": null
-    },
-    "before": [
-     "No expectation is on file yet: the consensus appears once the week's calendar is published (usually over the weekend).",
-     "Decide now which side you take if it prints above and if it prints below what is expected."
-    ],
-    "at": [
-     "Five seconds after past releases the demo broker's gold spread was about 18 times its normal size (n 93): a market order in the first minute pays it, and a tight stop can be hit by the spread alone. (study: gold-release-quotes)"
-    ],
-    "after": [
-     "Gold moved a median ±0.61% on the day of the last 71 (since 2018), up 61% of the time.",
-     "A typical day's move is about ±$46 (±1.3%), close to close.",
-     "Then write down the print beside what was expected: no scorecard is kept for this release yet."
-    ]
-   }
-  ],
+  "cards": [],
   "note": "A plan built from the desk's own files and tests. Not advice and not a forecast; paper and demo only."
  },
  "prepRecord": {
