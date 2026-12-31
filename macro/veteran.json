@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-31T00:58:09.000Z",
+ "at": "2026-12-31T01:57:54.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-31T00:57:34.000Z",
+ "strategistAt": "2026-12-31T01:57:21.000Z",
  "shock": {
   "shock": "Mixed / no dominant shock",
   "clues": [
@@ -66,7 +66,7 @@
   {
    "k": "pos",
    "name": "Investment flows and positioning",
-   "obs": "COT managed money 104k net, +12k over 4 weeks, 42nd percentile of the last 60 weeks (positions as of 2026-12-28)",
+   "obs": "COT managed money 104k net, +12k over 4 weeks, 24th percentile of 3 years (positions as of 2026-12-28)",
    "lean": 0,
    "asOf": "2026-12-28",
    "stale": false,
@@ -117,7 +117,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.60 pts in 5 sessions (vote down); score z (4-week fall) −0.91",
+   "macro": "+0.68 pts in 5 sessions (vote down); score z (4-week fall) −0.91",
    "veteran": "DXY 106.98, +0.84% on the week, +2.15% over 4 weeks · broad USD +1.02% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -136,7 +136,7 @@
   {
    "topic": "Positioning",
    "macro": "104k net, +12k in 4 weeks, 42th pct, week of 2026-12-28 (vote up)",
-   "veteran": "COT managed money 104k net, +12k over 4 weeks, 42nd percentile of the last 60 weeks (positions as of 2026-12-28)",
+   "veteran": "COT managed money 104k net, +12k over 4 weeks, 24th percentile of 3 years (positions as of 2026-12-28)",
    "stance": "qualify",
    "why": "COT is crowding and fragility context on a snapshot of reportable futures, days old when published; the 2007-26 test found no 4-week edge in positioning, so it sizes and times, it never directs.",
    "m": null,
@@ -367,36 +367,6 @@
    "event": "BOJ Gov Ueda Speaks",
    "country": "JPY",
    "scheduledUtc": "2026-12-24T04:35:00.000Z",
-   "consensus": null,
-   "previous": null,
-   "firstPrint": null,
-   "checks": [
-    {
-     "k": "expectation",
-     "ok": false,
-     "text": "no expectation captured: print minus previous is not a surprise"
-    },
-    {
-     "k": "clock",
-     "ok": null,
-     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
-    },
-    {
-     "k": "vintage",
-     "ok": null,
-     "text": "no print yet"
-    }
-   ],
-   "trusted": false,
-   "surprise": null,
-   "noNumber": true,
-   "surpriseNote": "no number is published at this event: there is no surprise to score",
-   "claim": "descriptive association"
-  },
-  {
-   "event": "BOJ Gov Ueda Speaks",
-   "country": "JPY",
-   "scheduledUtc": "2026-12-24T01:05:00.000Z",
    "consensus": null,
    "previous": null,
    "firstPrint": null,
@@ -725,7 +695,7 @@
    "list": [
     {
      "src": "CFTC Commitments of Traders",
-     "read": "COT managed money 104k net, +12k over 4 weeks, 42nd percentile of the last 60 weeks (positions as of 2026-12-28)",
+     "read": "COT managed money 104k net, +12k over 4 weeks, 24th percentile of 3 years (positions as of 2026-12-28)",
      "says": "neutral for gold. Not crowded either way",
      "limit": "COT is a snapshot of reportable futures, two days old when it is published (Wednesdays and Fridays): crowding and fragility context, not direction. ETF tonnage and options dealer positioning are not observed by the council."
     },
@@ -1302,7 +1272,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 47% on average, came true 38%."
  },
  "briefing": {
-  "at": "2026-12-31T00:58:09.000Z",
+  "at": "2026-12-31T01:57:54.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1393,12 +1363,12 @@
     "lean": 0,
     "fx": null,
     "k": "pos",
-    "score": 0.34,
-    "title": "Speculators' gold length is middle of its range (25th percentile of 3 years)",
+    "score": 0.36,
+    "title": "Speculators' gold length is middle of its range (24th percentile of 3 years)",
     "evidence": [
      {
-      "text": "managed money net 106k, −2.0k on the week (−0.27 sd), +4.2k over 4 weeks",
-      "asOf": "2026-12-21 (positions; published about 2026-12-23)",
+      "text": "managed money net 104k, −1.2k on the week (−0.16 sd), +12.2k over 4 weeks",
+      "asOf": "2026-12-28 (positions; published about 2026-12-30)",
       "source": "CFTC Disaggregated COT"
      }
     ],
@@ -1711,9 +1681,9 @@
      "text": "as of 2026-12-30 close"
     },
     "mark": {
-     "px": 3521.56,
-     "at": "2026-12-31T00:57:34.000Z",
-     "dist": 0
+     "px": 3532.655,
+     "at": "2026-12-31T01:57:21.000Z",
+     "dist": 0.32
     }
    },
    "dxy": {
@@ -3318,7 +3288,7 @@
     "also": "china-local-fiscal-pulse-2026-09.md",
     "asOf": "2026-09",
     "text": "China, Jan-Sep 2026 (your NBS and MOF briefs, year on year): property investment −20.6%, developer funds −21.6% (domestic loans the steepest fall); new-home sales area −13.2% while resale area +10.7%: a shift between channels, not proof of higher demand; local land-sale revenue −27.9% and government-fund revenue −22.3%, local spending +0.2%. The briefs read this as a strained property-linked local revenue base, not a measure of home demand.",
-    "watch": "2 newer releases should be out by now (Jan-Nov): these September figures may be stale; refresh the brief before relying on them. Next China release on the calendar: Manufacturing PMI, 2026-12-31 01:30 UTC.",
+    "watch": "2 newer releases should be out by now (Jan-Nov): these September figures may be stale; refresh the brief before relying on them. Next China release on the calendar: Bank Holiday, 2027-01-01 00:01 UTC.",
     "caveat": "Cumulative nominal figures, not seasonally adjusted; a land-transfer receipt is not a home sale, and sales value divided by area is not a price (your briefs' own limits)."
    },
    {
@@ -3444,7 +3414,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: the macro leans against gold (at the 24 Dec close he put 52% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 3.2% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,568 above and $3,500 below. Levels as of the 30 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+  "sentence": "This week: the macro leans against gold (at the 24 Dec close he put 52% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 2.9% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,568 above and $3,500 below. Levels as of the 30 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
   "bias": {
    "lean": "against",
    "p": 0.52,
@@ -3464,7 +3434,7 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -3.2
+   "gapPct": -2.9
   },
   "event": null,
   "levels": {
@@ -3474,13 +3444,13 @@
     "price": 3567.9,
     "label": "Last week's low",
     "dist": 1.32,
-    "distNow": 1.32
+    "distNow": 1
    },
    "below": {
     "price": 3500,
     "label": "Round number",
     "dist": -0.61,
-    "distNow": -0.61
+    "distNow": -0.92
    },
    "fresh": {
     "asOf": "2026-12-30",
@@ -3489,9 +3459,9 @@
     "text": "as of 2026-12-30 close"
    },
    "mark": {
-    "px": 3521.56,
-    "at": "2026-12-31T00:57:34.000Z",
-    "dist": 0
+    "px": 3532.655,
+    "at": "2026-12-31T01:57:21.000Z",
+    "dist": 0.32
    },
    "broken": null
   },
@@ -3516,7 +3486,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-31 00:58 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.04% (+15 bp from 2.89%) adds to the real-rate headwind; DXY above 108.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3788: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 4 resolved, Brier 0.2855 vs base 0.2874. Scoreboard over 4 resolved weeks: veteran 44% vs strategist 67% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.46; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t 0.08 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 2. Gold below its 10-week average (−7.0%); Gold Macro Score −0.42 (AUCTION) | 3. Dollar firmer over 4 weeks (DXY 106.98, +2.10%) | H1 (63%): If gold stays below $3,568 (last week's low), it closes at or below $3,500 (round number) by 2027-01-06 before any close above $3,568 | H2 (49%): Gold's daily closes stay between $3,427 (november low) and $3,568 (last week's low) every day through 2027-01-06 | H3 (59%): DXY closes 2027-01-27 below 106.98 (the 2026-12-30 close) At a glance: This week: the macro leans against gold (at the 24 Dec close he put 52% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 3.2% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,568 above and $3,500 below. Levels as of the 30 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+ "brief": "Macro veteran, 2026-12-31 01:57 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Direction for gold, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.04% (+15 bp from 2.89%) adds to the real-rate headwind; DXY above 108.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3788: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 4 resolved, Brier 0.2855 vs base 0.2874. Scoreboard over 4 resolved weeks: veteran 44% vs strategist 67% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.46; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t 0.08 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 2. Gold below its 10-week average (−7.0%); Gold Macro Score −0.42 (AUCTION) | 3. Dollar firmer over 4 weeks (DXY 106.98, +2.10%) | H1 (63%): If gold stays below $3,568 (last week's low), it closes at or below $3,500 (round number) by 2027-01-06 before any close above $3,568 | H2 (49%): Gold's daily closes stay between $3,427 (november low) and $3,568 (last week's low) every day through 2027-01-06 | H3 (59%): DXY closes 2027-01-27 below 106.98 (the 2026-12-30 close) At a glance: This week: the macro leans against gold (at the 24 Dec close he put 52% on gold closing above $3,637 on 21 Jan, base 56%; gold is now 2.9% below that level, so read the lean, not the odds). No major release is scheduled this week. Watch $3,568 above and $3,500 below. Levels as of the 30 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
