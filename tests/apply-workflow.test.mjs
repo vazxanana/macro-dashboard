@@ -76,7 +76,7 @@ test('ict-apply.yml: the checks job can only read, uses no secret, and runs main
   assert.deepEqual([...y.matchAll(/^\s*([a-z-]+): (read|write|none)\s*$/gm)].map((m) => `${m[1]}: ${m[2]}`), ['contents: read', 'contents: read'], 'contents: read for the file and the job, nothing else');
   assert.ok(!/\bwrite\b/.test(y), 'no write permission anywhere'); assert.ok(!/secrets\./.test(y), 'no secret'); assert.ok(!/github\.token|GITHUB_TOKEN|GH_TOKEN/.test(y), 'the token is never handed to a step');
   assert.deepEqual([...y.matchAll(/^  ([a-z_-]+):\n(?:    .*\n)*?    runs-on:/gm)].map((m) => m[1]), ['verify'], 'one job; the merge lives in ict-apply-merge.yml');
-  assert.equal((y.match(/uses: actions\/checkout@v4/g) || []).length, 2); assert.equal((y.match(/persist-credentials: false/g) || []).length, 2, 'no credentials left on disk');
+  assert.equal((y.match(/uses: actions\/checkout@v7/g) || []).length, 2); assert.equal((y.match(/persist-credentials: false/g) || []).length, 2, 'no credentials left on disk');
   assert.match(y, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}\n\s+path: base\n/); assert.match(y, /ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}\n\s+path: pr\n/);
   const R = runs(y), iVerify = R.findIndex((r) => r.includes('ict-apply-check.mjs')), iGuard = R.findIndex((r) => r.includes('desk-ict-guard.test.mjs'));
   assert.equal(iVerify, 0, 'the verifier is the first script of the job');
