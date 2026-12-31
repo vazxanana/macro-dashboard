@@ -5,6 +5,9 @@
 #v-profile .pw-form small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
 #v-profile .pw-user { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 #v-profile .pw-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; } #v-profile .pw-act button { min-height: 44px; } #v-profile .pw-act small { flex: 1 1 180px; font-size: 13px; }
+.gate-legal a, .legal-l a, #v-profile .pf-del a { color: inherit; text-decoration: underline; text-underline-offset: 3px; } .legal-l { text-align: center; margin: 18px 0 0; }
+#v-profile .pf-del summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; } #v-profile .pf-del form { display: grid; gap: 6px; }
+#v-profile .pf-del .del-w { margin: 0; font-size: 14px; line-height: 1.5; } #v-profile .pf-del .del-go { color: var(--bear, #c0392b); border-color: currentColor; }
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
 .gate-pkb:hover { border-color: rgba(157,180,211,.6); background: rgba(157,180,211,.08); }

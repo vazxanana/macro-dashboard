@@ -2882,6 +2882,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
     <button type="button" class="gate-guest" id="ms-gate-guest"><span>Continue as guest</span><small>Explore the public homepage</small></button>
     <p class="gate-links"><button type="button" class="gate-lk" id="ms-gate-su" aria-controls="ms-gp-su">Create an account</button><button type="button" class="gate-lk" id="ms-gate-fg" aria-controls="ms-gp-fg">Forgot password?</button></p>
     <p class="gate-note"><b>Want a seat at the desk?</b> Create an account and confirm your email: the owner approves every seat.</p>
+    <p class="gate-note gate-legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
     <!-- signed in (18 Nov 2026): the padlock opens, turns into a check, then the desk opens (msGateWelcome; display only) -->
     <div class="gate-ok" id="ms-gate-ok" hidden>
       <div class="go-art" aria-hidden="true">
@@ -2908,6 +2909,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
         <label for="ms-su-e">Email</label><input id="ms-su-e" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required>
         <label for="ms-su-p">Password</label><input id="ms-su-p" name="new-password" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="200" required aria-describedby="ms-su-msg">
         <div class="gate-msg" id="ms-su-msg"><p class="gate-help">At least 10 characters. Your password opens your account, so choose your own.</p><p class="gate-err" role="alert"></p></div>
+        <p class="gate-help gate-legal">By creating an account you accept the <a href="/terms" target="_blank" rel="noopener">terms</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy page</a>. You must be 18 or older.</p>
         <button type="submit" class="gate-go"><span class="gate-go-t">Create account</span></button>
       </form>
       <p class="gate-done" role="status" hidden></p>
@@ -3023,6 +3025,34 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
      button #ms-gate-pk in the sign-in form, the Profile row #ms-pf-pkrow, the card #ms-pf-pk and the one-time offer. The password
      stays the primary way in. Nothing secret is kept in the browser: the private key never leaves the device's authenticator,
      and the page stores only a credential id (public) per account so the Profile can say "On for this device". -->
+<style id="ms-del-css">
+.gate-legal a, .legal-l a, #v-profile .pf-del a { color: inherit; text-decoration: underline; text-underline-offset: 3px; } .legal-l { text-align: center; margin: 18px 0 0; }
+#v-profile .pf-del summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; } #v-profile .pf-del form { display: grid; gap: 6px; }
+#v-profile .pf-del .del-w { margin: 0; font-size: 14px; line-height: 1.5; } #v-profile .pf-del .del-go { color: var(--bear, #c0392b); border-color: currentColor; }
+</style>
+<script id="ms-del-js">
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, API = window.MS_API; if (!API) return;
+  function say(t, bad) { $('ms-pf-del-msg').textContent = t || ''; ['p', 'c'].forEach(function (k) { var i = $('ms-pf-del-' + k); if (k === bad) { i.setAttribute('aria-invalid', 'true'); i.focus(); } else i.removeAttribute('aria-invalid'); }); }
+  document.addEventListener('DOMContentLoaded', function () {
+    var A = window.MS_ACCT, card = $('ms-pf-del'), f = $('ms-pf-del-f'); if (!card || !A || typeof A.u !== 'string' || document.documentElement.dataset.role === 'public') return;
+    card.hidden = false; if (A.role === 'owner') { $('ms-pf-del-d').hidden = true; return; }   // the desk keeps its owner
+    $('ms-pf-del-u').textContent = A.u; $('ms-pf-del-n').value = A.u;
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault(); var p = $('ms-pf-del-p'), c = $('ms-pf-del-c'), go = $('ms-pf-del-go'); if (go.disabled) return;
+      if (!p.value) return say('Type your password.', 'p');
+      if (c.value.trim().toLowerCase() !== A.u) return say('Type your username, ' + A.u + ', to confirm.', 'c');
+      go.disabled = true; say('Deleting…');
+      try {
+        var r = await fetch(API + 'account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ remove: true, password: p.value, confirm: c.value }) }), j = await r.json().catch(function () { return {}; });
+        if (r.ok) { try { localStorage.clear(); sessionStorage.clear(); } catch (x) {} say('Your account is deleted.'); setTimeout(function () { location.replace('/'); }, 1200); return; }
+        say(r.status === 401 ? 'Your session has ended. Sign in again.' : j.error || 'Not deleted. Try again.', j.field === 'password' ? 'p' : j.field === 'confirm' ? 'c' : null);
+      } catch (x) { say('Not deleted: the desk could not be reached.'); }
+      go.disabled = false;
+    });
+  });
+})();
+</script>
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -3728,6 +3758,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
           <li><b>The desks</b>: ICT on index futures and gold, the Mosha desk, plus the macro desk with the strategist and the veteran.</li></ul></div>
       <div class="g-join-act"><button type="button" class="gate-go g-join-btn" id="g-join-btn">Sign in</button><p>No account yet? <button type="button" class="gate-lk" id="g-join-su">Create one</button>: the owner approves every seat.</p></div>
     </section>
+    <p class="ms-note legal-l"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
   </section>
   <!-- ─── Home: one card per section ─── -->
   <section class="view" id="v-home" aria-label="Home">
@@ -4758,6 +4789,18 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
         <div class="pf-list pf-in">
           <button class="pf-row" type="button" id="ms-pf-out" data-out><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></i><span class="pf-tx"><b>Log out</b><small>Sign out on this device</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
+      </section>
+      <section class="card pf-ct pf-del" id="ms-pf-del" aria-labelledby="ms-pf-del-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-del-t">Your data</h2><div class="ct-sub">What the desk keeps about you is on the <a href="/privacy">privacy page</a>. The rules are in the <a href="/terms">terms</a>.</div></div></div>
+        <details class="pw-form" id="ms-pf-del-d"><summary>Delete my account</summary>
+          <form id="ms-pf-del-f" novalidate>
+            <p class="del-w">This removes your account, photo, journal, charts, scripts, alerts and messages. It cannot be undone.</p>
+            <input type="text" name="username" id="ms-pf-del-n" autocomplete="username" tabindex="-1" aria-hidden="true" class="pw-user" readonly>
+            <label for="ms-pf-del-p">Password</label><input id="ms-pf-del-p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="ms-pf-del-msg" required>
+            <label for="ms-pf-del-c">Type your username, <b id="ms-pf-del-u"></b></label><input id="ms-pf-del-c" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" aria-describedby="ms-pf-del-msg" required>
+            <div class="pw-act"><button type="submit" class="ms-tbtn del-go" id="ms-pf-del-go">Delete my account for good</button><small id="ms-pf-del-msg" role="status"></small></div>
+          </form>
+        </details>
       </section>
       </div>
       <div class="pf-grp" id="ms-pf-s-look" role="tabpanel" aria-labelledby="ms-pf-tab-look" data-pf-sec="look">

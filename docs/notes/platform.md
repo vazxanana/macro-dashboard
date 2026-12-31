@@ -2086,3 +2086,16 @@ Multi-timeframe reading (`saturn-mtf.js`), indicators from words (`saturn-indica
 - Proactive "near your alert" remarks ignore alerts that existed before the page opened, so they rarely fire.
 - Not tried: real price feed, real speech, real AI model, signed-in members on the live site.
 
+## Privacy, terms, and a member deletes their own account (31 Dec 2026)
+Owner: two lists found online ("20 ways a stranger hacks your app", "8 ways your app is getting sued") and "We need this". All 28 points were read against the code.
+- **Security list**: nothing open. Edge (Cloudflare): request floods, smuggling. Not used here: SAML, GraphQL, XML, sign-in through another company. Held in code: usernames `a-z0-9-` only, scrypt
+  (no length cut), single-use codes, fixed signature algorithms, the visitor's address from the edge header, `private, no-store` answers, random tokens from `crypto`, equal-time comparisons,
+  authenticated encryption, no prototype keys, escaped text, sockets that check the origin and a signed ticket.
+- **`/privacy` and `/terms`** (`privacy.html`, `terms.html`): linked from the sign-in and sign-up cards, the guest page and the Profile. A new kind of data the site keeps, or a new outside company it goes to,
+  belongs on `/privacy` in the same change.
+- **`POST /api/account`** (`api/account.js`): a member deletes their account with their password and username. Data first, account last; a failure leaves the account and the round can be repeated.
+  `filesOf`, `foldersOf`, `SHARED` and `TABLES` list every per-member store: **a new store goes in there** (`tests/account-delete.test.mjs` reads `api/` for tables and files that are missing).
+  Refused: the owner and full-access accounts, and a member whose real cTrader account the bots may trade (the owner ends that first). A built-in member stays as a closed record without data.
+  Not reached: a lesson a teacher sent to a desk, and older versions of the member list in the safety copy until they age out.
+- **Safety copy** (`cloudflare/src/backup.mjs`): a file gone from the store for 30 days (`GONE_MS`) leaves the copy too. An empty listing, or one that lost most files, deletes nothing.
+- The answer to a person in distress was already there (`api/_care.js`, `assets/saturn-talk.js`).
