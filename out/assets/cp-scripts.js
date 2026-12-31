@@ -638,5 +638,8 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  // a script written by Saturn's planner: the same code is used again, a full library is said; the member can open and edit it like any other
+  function put(name, code) { const L = list(), old = L.find((q) => q.lang === 'pine' && q.code === code); if (old) return { id: old.id, own: false }; if (L.length >= MAX) return null;
+    const rec = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: String(name).slice(0, 40), lang: 'pine', code, osc: false, at: Date.now() }; save(L.concat(rec)); return get(rec.id) ? { id: rec.id, own: true } : null; }
+  window.CPS = { put, rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

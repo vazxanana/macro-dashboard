@@ -1,7 +1,8 @@
 'use strict';
 const ORIGIN='https://openrouter.ai/api/v1';
+const CARE=require('./_care.js');
 const MODEL='recursive/flint-v1.1:free',ROUTE='recursive/bf16',NAME='Recursive';
-const CHAT='You are Saturn, an Astraea research assistant. Answer the message directly and briefly in the user language. No tools or workspace actions. Do not claim access to charts, files, positions, personal data or live prices. Return one JSON object with a reply string. Do not include reasoning, markdown fences, or other fields.';
+const CHAT='You are Saturn, an Astraea research assistant. Answer the message directly and briefly in the user language. No tools or workspace actions. Do not claim access to charts, files, positions, personal data or live prices. Return one JSON object with a reply string. Do not include reasoning, markdown fences, or other fields.'+CARE.RULE+' Put that support in reply.';
 const stop=(message,status=503)=>Object.assign(Error(message+' Local commands remain available.'),{status});
 const zero=n=>n===0||typeof n==='string'&&/^0+(?:\.0+)?$/u.test(n);
 

@@ -61,7 +61,16 @@
   }
   // the summary while the JSON is still being written (shown at once; the checked answer replaces it)
   function partial(txt) { var m = /"summary"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(txt); if (!m) return ''; try { return JSON.parse('"' + m[1].replace(/\\$/, '') + '"'); } catch (e) { return m[1]; } }
+  // the check for a person at risk, loaded here when the companion has not (its fingerprinted address is in the page's template)
+  function careReady(then) {
+    if (window.AureumSaturnTalk) return false;
+    var t = document.querySelector('template[data-companion-module="saturn-talk"]'), src = t && t.content.querySelector('script');
+    if (!src || document.getElementById('mx-care-js')) return false;
+    var s = document.createElement('script'); s.id = 'mx-care-js'; s.src = src.getAttribute('src'); s.onload = s.onerror = then; document.head.appendChild(s); return true;
+  }
   function ask(question) {
+    if (question && careReady(function () { ask(question); })) return;
+    var T = window.AureumSaturnTalk; if (T && question && T.distress(question)) { out.textContent = ''; out.appendChild(el('p', '', T.create().support(question))); return; }
     if (ST.busy) return;
     if (ST.info && !ST.info.enabled) { setState('The assistant is off.', true); return; }
     var F0 = null; try { F0 = window.msStructFacts && window.msStructFacts(); } catch (e) { F0 = null; }

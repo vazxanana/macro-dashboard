@@ -20384,8 +20384,9 @@ function mount(H){
    }
    if(r.status===413)return {reason:'That recording was too large. Please split the request into shorter phrases.'};
    if(!r.ok)return {};
-   const j=await r.json().catch(()=>null);
-   return liveReading(j);
+   const j=await r.json().catch(()=>null),read=liveReading(j);
+   if(read.text&&root.AureumSaturnVoice)read.text=root.AureumSaturnVoice.fix(read.text);
+   return read;
   }
   try{return await Promise.race([send(),expired]);}
   catch{return {transient:true,reason:'The connection dropped. Please say that again.'};}
@@ -20418,6 +20419,8 @@ function mount(H){
     if(interrupted){carry();return;}
     asked='';thought=false;hearingNotice(r.reason);return;
    }
+   // a person at risk: the words go straight to the chat, past every draft, question and voice command
+   if(r.text&&H.care?.(r.text)){cancelHearing();hush();paused=null;held='';asked='';thought=false;caption('“'+r.text+'”');await H.ask(r.text);return;}
    // A single noise marker has no words to join. A gap inside speech
    // still invalidates the request, even for a brief period answer.
    const gap=r.text&&speechGap.exec(r.text);
@@ -26817,6 +26820,7 @@ function mount(H){
  }
  function decide(over,sure,timing,joinedGaps){
   const text=held;clearTimeout(more);
+  if(text&&H.care?.(text)){held='';hush();asked='';caption('“'+text+'”');H.ask(text);return;}
   // A clarification owns the complete next turn, including an unexpected
   // command or a transcript gap. Never retry that turn as an action.
   if(priceReview?.clarified){
@@ -27187,7 +27191,7 @@ function mount(H){
   // After a retest, “then” can refer to its time instead of joining two commands.
   const retestQuestion=/^what happened then[.!?]?$/i.test(normalized)&&!over&&!pendingStudy&&!pendingGoal&&!pendingEdit&&
    answerLines.some(line=>/\bretests?\b/i.test(line));
-  if(!sure&&!possibleEighty&&!completeReversed&&!spelledChoice&&!retestQuestion&&!spokenStudyChoice(text)&&!command(text)&&open(text)&&!completeConversation(normalized)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
+  if(!sure&&!possibleEighty&&!completeReversed&&!spelledChoice&&!retestQuestion&&!spokenStudyChoice(text)&&!command(text)&&open(text)&&!root.AureumSaturnVoice?.complete(normalized)&&!completeConversation(normalized)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
   if(sure&&setup&&!over&&heldSetup){
    const prompt=holdStudyList(normalized.toLowerCase(),heldSetup);
    if(prompt){

@@ -1,4 +1,5 @@
 'use strict';
+const CARE=require('./_care.js');
 const R=require('./_tester-reply.js');
 const {buildDraftPrompt,decodeDraft,parseCodeReply}=require('./_tester-code-draft.js');
 const LLM=require('./_academy-llm.js');
@@ -105,10 +106,10 @@ async function code(body,env,res,deps={}){
  try{
   const store=testerStore(env,deps);
   // a priced route keeps its place in front; the older no-charge route waits behind the free lane
-  const lane=async()=>{const f=await FREE.ask({system:groundedSystem,prompt:input,maxTokens:4000,check:text=>{const x=decodeDraft(text,operation,source);return {ok:x.ok,why:x.error};}},{...deps,env});return f.text?{...f,routedProvider:f.provider}:f;};
+  const lane=async()=>{const f=await FREE.ask({system:groundedSystem,prompt:input,maxTokens:4000,check:text=>{if(CARE.isCare(text))return {ok:true};const x=decodeDraft(text,operation,source);return {ok:x.ok,why:x.error};}},{...deps,env});return f.text?{...f,routedProvider:f.provider}:f;};
   const priced=routes.length&&!LLM.config(routes[0]).quota;
   if(free&&!priced)a=await lane();
-  if(!a?.text&&limits)a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,fetch:deps.fetch,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
+  if(!a?.text&&limits)a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>CARE.isCare(text)||decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,fetch:deps.fetch,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
   if(free&&priced&&a?.error&&!a.usage&&!a.costEstimated&&!a.costUsd)a=await lane();
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
@@ -125,6 +126,7 @@ async function code(body,env,res,deps={}){
   const reason=a?.guardUnavailable?'The shared AI credit guard is unavailable. No provider request was sent.':a?.status===401||a?.status===403?'A configured AI provider rejected authentication or access. Check its credentials and permissions.':a?.status===402?'A configured AI provider rejected the request for insufficient provider credits. Local Energy does not measure provider credit.':a?.status===404?'A configured AI provider could not find the endpoint or model. Check the model configuration.':a?.status===429?(a.quotaRateLimit==='upstream-capacity'?'The no-charge model is temporarily at capacity upstream. Try again later.':a.quotaRateLimit==='free-per-minute'?'OpenRouter’s free per-minute limit was reached. Wait a minute before trying again.':'AI provider rate or quota limit reached. Local Energy does not measure provider quota. Try again later.'):'AI provider did not return a usable response. Check the AI provider and allowance settings.';
   return fail(a?.status===429?429:503,reason);
  }
+ if(CARE.isCare(a.text))return fail(422,CARE.REPLY);
  const draft=decodeDraft(a.text,operation,source);
  if(!draft.ok)return fail(422,draft.error);
  const {candidate,explanation}=draft;

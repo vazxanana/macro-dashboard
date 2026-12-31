@@ -65,6 +65,15 @@
   api.reload = (mks) => { for (const mk of mks) { delete ST[mk]; delete SAVED[mk]; } UNDO.length = REDO.length = 0; SEL = HOV = GES = MULTI = null;
     try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) {} readTpl(); if (document.getElementById('ms-dr-bar')) { favMark(); favs(); } bar(); paintAll(); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
   api.saved = (mk) => load(mk).slice();
+  // Saturn's plans (batch 124): several drawings put on and taken off in one undo step. A drawing is taken off only while it is still
+  // exactly as it was put on and not locked; one the member changed stays and is counted. Returns what was stored, as text.
+  api.apply = (mk, add, drop) => { if (VIEW || !BT()) return null; const L = load(mk), text = (d) => JSON.stringify(d), added = []; let kept = 0;
+    for (const s of drop || []) { const at = L.findIndex((d) => !d.lock && text(d) === s); if (at >= 0) { L.splice(at, 1); continue; }
+      let was = null; try { was = JSON.parse(s); } catch (e) {} if (was && L.some((d) => d.type === was.type && (text({ ...d, lock: undefined }) === s || (was.type === 'h' || was.type === 'b' ? d.price === was.price : was.type === 'x' ? d.text === was.text && d.t1 === was.t1 : d.t1 === was.t1 || d.p1 === was.p1)))) kept++; }
+    for (const d of BT().drawNorm((add || []).map((d) => ({ ...d })))) { L.push(d); added.push(text(d)); }
+    SEL = HOV = MULTI = null; save(mk); bar(); paintAll(); let saved = []; try { saved = JSON.parse(ls.get(KEY(mk)) || '[]').map(text); } catch (e) {}
+    return { added: added.filter((s) => saved.includes(s)), kept }; };
+  api.hide = (on) => setHide(on);
   api.unselect = () => { SEL = HOV = MULTI = null; bar(); paintAll(); };
   api.view = (draws) => { VIEW = {}; for (const mk of Object.keys(draws || {})) VIEW[KEY(mk)] = JSON.stringify(Array.isArray(draws[mk]) ? draws[mk] : []); };
   // the page's own changes in the same undo list (25 Dec 2026: the indicators of X Charts). own[key] = { get: () => text now, set: (text) => void }; a run of changes within a second is one step
