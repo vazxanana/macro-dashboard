@@ -23,7 +23,7 @@ const SHARED = {
   'signups/pending.json': (u, email) => (list) => (Array.isArray(list) ? list.filter((x) => !(x && (x.username === u || (email && x.email === email)))) : list),
 };
 // rows of the site's database, by the column that holds the member's key
-const TABLES = { ai_member_use: 'u', push_subs: 'u', push_alerts: 'u', push_rules: 'u', push_scripts: 'u', push_log: 'u', suite_events: 'who', suite_recovery: 'member', suite_response: 'member', astraea_provider_keys_v1: 'actor' };
+const TABLES = { ai_member_use: 'u', guard_set: 'u', push_subs: 'u', push_alerts: 'u', push_rules: 'u', push_scripts: 'u', push_log: 'u', suite_events: 'who', suite_recovery: 'member', suite_response: 'member', astraea_provider_keys_v1: 'actor' };
 
 const F = (u, o) => fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...o });
 const fresh = (url) => { const u = new URL(url); u.searchParams.set('cache', '0'); return u.toString(); };   // never the copy at the edge

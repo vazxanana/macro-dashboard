@@ -15,7 +15,7 @@
   }
   const reg = async () => (await N.serviceWorker.getRegistration()) || Promise.race([N.serviceWorker.ready, new Promise((ok, no) => setTimeout(() => no(new Error('Reload the page and try again')), 8000))]);
   const current = async () => { const r = await N.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; };
-  const KINDS = [['prices', 'Price alerts', 'From Markets and your chart lines'], ['news', 'Big US news', 'About ten minutes before'], ['desk', 'Messages from the desk', 'Notices and the daily report'], ['trades', 'V3 trades and broker trouble', 'Opened, closed, connection lost', 'owner'], ['quiet', 'Quiet at night', '22:00 to 07:00, except price alerts']];
+  const KINDS = [['prices', 'Price alerts', 'From Markets and your chart lines'], ['news', 'Big US news', 'About ten minutes before'], ['desk', 'Messages from the desk', 'Notices and the daily report'], ['trades', 'V3 trades and broker trouble', 'Opened, closed, connection lost', 'owner'], ['risk', 'Risky trades', 'No stop, too big, or the daily loss limit', 'owner'], ['quiet', 'Quiet at night', '22:00 to 07:00, except price and risk alerts']];
   const prefs = () => { let p = {}; try { p = JSON.parse(ls('mxPushPrefs') || '{}') || {}; } catch (e) {} return Object.fromEntries(KINDS.map(([k]) => [k, p[k] !== false])); };
   const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ''; } };
   const tell = (sub) => api({ op: 'on', sub: sub.toJSON(), prefs: prefs(), tz: tz() }).then(() => ls('mxPushU', who()));

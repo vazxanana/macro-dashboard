@@ -171,3 +171,9 @@ test('the site hands V3\'s trades to the loop\'s key only', async () => {
   const r = await ask(xKey(env)); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.through, NOW); assert.deepEqual(r.body.rows.map((x) => x.id), ['v3-nas100:f1-1']); assert.equal(r.body.rows[0].label, undefined); assert.deepEqual(r.body.v3On, []);
   assert.equal(await v3Rows(env, async () => { throw new Error('down'); }), null);
 });
+
+test('X past the daily loss limit on its own account: nothing new', async () => {
+  const b = fake(), c = fake(), id = (await b.connect({})).ctid;
+  await goX(setup([], { councilObsidian: XCO }), b, V3([v3r()], { held: [String(id)] })); assert.equal(news(b).length, 0);
+  await goX(setup([], { councilObsidian: XCO }), c, V3([v3r()], { held: ['99'] })); assert.equal(news(c).length, 1);
+});

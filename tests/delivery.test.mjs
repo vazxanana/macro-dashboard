@@ -74,6 +74,8 @@ test('stamp-assets: src/href and url() in inline styles get ?v=<sha256 prefix>; 
   assert.ok(h.includes('/assets/s.css?v=' + crypto.createHash('sha256').update(c).digest('hex').slice(0, 10)), 'the page takes the hash of the stylesheet as it is served');
   assert.match(h, /src="\/assets\/a\.js\?v=2d711642b7"/);
   assert.match(h, /url\(\/assets\/fonts\/f\.woff2\?v=a1fce43638\)/);
+  fs.writeFileSync(path.join(d, 'assets/a.js'), 'z'); execFileSync(process.execPath, [path.join(ROOT, 'scripts/stamp-assets.mjs'), d]);
+  assert.match(fs.readFileSync(path.join(d, 'p.html'), 'utf8'), /src="\/assets\/a\.js\?v=594e519ae4"/, 'an old stamp is renewed');
   assert.match(h, /'\/assets\/sounds\/sl\.mp3'/); assert.match(h, /src="\/assets\/missing\.png"/);
   fs.rmSync(d, { recursive: true, force: true });
 });

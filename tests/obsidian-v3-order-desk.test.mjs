@@ -209,7 +209,13 @@ test('a lost answer beside the very same trade of another strategy: V3 takes onl
   const g=await setup({silent:true});await run(g);g.b.history=[{positionId:g.b.book[0].positionId,orderType:1}];g.b.now=EDGE+90000;assert.equal((await g.desk.keep()).failed,1);
   g.b.now=EDGE+86400000+90000;assert.equal((await g.desk.keep()).unfilled,1);assert.equal(g.b.closes.length,0);
 });
-
+test('past the owner\'s daily loss limit: no order that day, and one again the next',async()=>{
+  const guard=require('../api/_bot-guard.js'),f=await setup(),at=EDGE+36e5;await guard.ensure(f.db);
+  const hold=day=>f.db.raw.prepare('INSERT OR REPLACE INTO guard_held VALUES (?,?,?,?,?)').run(KEY,ACCOUNT,day,310,EDGE);
+  hold(new Date(EDGE).toISOString().slice(0,10));assert.equal((await run(f,sig({},at),at)).result.results[0].reason,'daily-loss-limit');assert.equal(f.b.orders.length,0);
+  const n=await setup();await guard.ensure(n.db);n.db.raw.prepare('INSERT INTO guard_held VALUES (?,?,?,?,?)').run(KEY,ACCOUNT,new Date(EDGE-864e5).toISOString().slice(0,10),310,EDGE-864e5);
+  assert.equal((await run(n,sig({},at),at)).result.results[0].state,'confirmed');
+});
 test('Y takes only protected Nasdaq L8, applies the Y bracket and holds at most five days',async()=>{
   const f=await setup({plan:'y'});
   const m=sig({signal:{id:'nas100:obsidian-l8-s1234567890',market:'nas100',side:'sell',entry:25000000000,stop:25050000000,target:24800000000}});

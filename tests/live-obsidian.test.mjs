@@ -442,3 +442,10 @@ test('Original beside V3 and the breakouts: their same-size orders are not taken
   const net = fake({ balance: 10000 }), c = net.connect; net.connect = async (x) => { const r = await c(x), send = r.s.send; r.s.send = async (t, p) => { const v = await send(t, p); return t === PT.TRADER_REQ ? { trader: { ...v.trader, accountType: 1 } } : v; }; return r; };
   const d = setup([rec()], {}); await goO(d, net, { shared: true }); assert.equal(news(net).length, 0); assert.match(JO(d).trades[0].why, /hedged/); const alone = setup([rec()], {}); await goO(alone, net); assert.equal(news(net).length, 1);
 });
+
+test('Original past the daily loss limit: no new trade, the open one is still looked after', async () => {
+  const none = fake({ balance: 10000 }), d0 = setup([rec()], {}); await goO(d0, none, { held: true }); assert.equal(news(none).length, 0);
+  const dir = setup([rec()], {}), b = fake({ balance: 10000 }); await goO(dir, b); assert.equal(b.positions.length, 1);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'stop', R: -1 }), rec({ id: 'obsidian-f1-b' + (NOW - 5), t: NOW - 5, side: -1, stop: 21025, target: 20925 })] }));
+  await goO(dir, b, { held: true }); assert.equal(news(b).length, 1); assert.equal(b.positions.length, 0);
+});

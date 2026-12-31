@@ -84,8 +84,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // what is there to do this minute? (an open record of an earlier day is still due its exit)
   const work = [];
   for (const k of Object.keys(MARKETS)) { const open = J.trades.filter((x) => x.market === k && (x.status === 'placed' || x.status === 'open' || x.status === 'placing'));
-    for (const r of open) work.push({ k, rec: r, what: r.status === 'placing' ? 'find' : linked && !linked.on && r.status === 'placed' && now < r.exitAt ? 'off' : due(r, now) });
-    if ((!linked || linked.on) && !J.trades.some((x) => x.market === k && x.day === day) && due(null, now) === 'place') work.push({ k, rec: null, what: 'place' }); }
+    for (const r of open) work.push({ k, rec: r, what: r.status === 'placing' ? 'find' : linked && (!linked.on || linked.held) && r.status === 'placed' && now < r.exitAt ? 'off' : due(r, now) });
+    if ((!linked || (linked.on && !linked.held)) && !J.trades.some((x) => x.market === k && x.day === day) && due(null, now) === 'place') work.push({ k, rec: null, what: 'place' }); }
   // a weekday whose first twenty minutes no pass looked at (the loop down or handing over) is written as missed, once, without
   // connecting (23 Nov 2026: such a day left no record, so the demo record could not be set beside the forward record day by day)
   const s0 = now - d0Of(now), late = (!linked || (linked.on && linked.at < d0Of(now))) && weekday(now) && s0 > PLACE_UNTIL && s0 < EXIT_S ? Object.keys(MARKETS).filter((k) => !J.trades.some((x) => x.market === k && x.day === day)) : [];
@@ -180,9 +180,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         }
         // switched off with its orders still resting: cancelled now; what became of them is read on the next look, never assumed
         if (w.what === 'off' && rec.status === 'placed') {
-          if (mineOf(M, rec).length) { await cancel(M, rec); rec.offAt = iso(); dirty = true; did.push(`${w.k} orders cancelled (switched off)`); }
+          if (mineOf(M, rec).length) { await cancel(M, rec); rec.offAt = iso(); dirty = true; did.push(`${w.k} orders cancelled (${linked && linked.on ? 'daily loss limit' : 'switched off'})`); }
           else if (linksOk && [...idsOf(rec)].some((id) => links && links.has(id))) { Object.assign(rec, { status: 'closed', how: 'an order filled and stopped before the switch-off was carried out', exit: rec.stop, R: -1, closedSeen: iso() }); dirty = true; did.push(`${w.k} filled and stopped`); }
-          else if (linksOk) { Object.assign(rec, { status: 'nofill', how: 'switched off before either level was reached', closedSeen: iso() }); dirty = true; did.push(`${w.k} off`); }
+          else if (linksOk) { Object.assign(rec, { status: 'nofill', how: linked && linked.on ? 'cancelled at your daily loss limit before either level was reached' : 'switched off before either level was reached', closedSeen: iso() }); dirty = true; did.push(`${w.k} off`); }
           continue;
         }
         if (w.what === 'exit' && rec.status === 'placed' && !linksOk) { await cancel(M, rec); continue; }   // the deal list did not answer: a fill may be there, looked at again next pass
