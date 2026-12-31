@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -59,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -71,7 +71,7 @@ jobs:
           echo "$RUNNER_TEMP/pw/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Cache Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ env.PW_VERSION }}-chromium-shell
@@ -236,7 +236,7 @@ jobs:
 
       - name: Audit screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: audit-screenshots-${{ matrix.audit }}
           path: ${{ runner.temp }}/audit/
