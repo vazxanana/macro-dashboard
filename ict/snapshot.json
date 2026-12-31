@@ -1,26 +1,6 @@
 {
- "at": "2026-12-31T22:25:20.275Z",
+ "at": "2026-12-31T22:53:51.300Z",
  "markets": {
-  "nq": {
-   "label": "Nasdaq 100",
-   "short": "NQ",
-   "src": "cnbc @ND.1",
-   "price": 27471,
-   "at": 1798754400,
-   "lastSignal": {
-    "side": "buy",
-    "at": 1798729200,
-    "entry": 27695.5,
-    "grade": "C"
-   },
-   "pdh": 28196,
-   "pdl": 27631,
-   "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 303.366
-   }
-  },
   "es": {
    "label": "S&P 500",
    "short": "ES",
@@ -39,6 +19,26 @@
    "d1Roll": {
     "day": "2026-12-14",
     "spread": 68.08
+   }
+  },
+  "ym": {
+   "label": "Dow Jones",
+   "short": "YM",
+   "src": "cnbc @DJ.1",
+   "price": 49730,
+   "at": 1798754400,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1798642800,
+    "entry": 50735,
+    "grade": "A+"
+   },
+   "pdh": 50883,
+   "pdl": 50205,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 423.12
    }
   },
   "gc": {
@@ -60,7 +60,7 @@
   }
  },
  "errors": {
-  "ym": "Yahoo YM=F 60m unreachable",
+  "nq": "Yahoo NQ=F 60m unreachable",
   "rty": "Yahoo RTY=F 60m unreachable"
  },
  "model": {
