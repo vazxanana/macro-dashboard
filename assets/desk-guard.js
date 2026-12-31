@@ -119,7 +119,7 @@ ${!(b.demo || b.live) ? '' : `<details${open ? ' open' : ''}><summary>How to fix
   const keyOf = (s) => { const t = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), k = KEY.find(([re]) => re.test(t)); return k ? (k[1] === 'crypto' ? t.slice(0, 3).toLowerCase() : k[1]) : t.slice(0, 6).toLowerCase(); };
   function hold() {
     try { const u = JSON.parse(localStorage.getItem('ms-acct') || 'null'), A = (last && last.accounts) || []; if (!u || !u.u || (A.length && A.every((a) => a.error))) return;
-      const L = new Map(); for (const a of A) for (const p of a.positions || []) if (p.side === 'buy' || p.side === 'sell') L.set(keyOf(p.symbol) + p.side, [keyOf(p.symbol), p.side]);
+      const L = new Map(); for (const a of A) if (!a.error) for (const p of a.positions || []) if (p.side === 'buy' || p.side === 'sell') L.set(keyOf(p.symbol) + p.side, [keyOf(p.symbol), p.side]);
       localStorage.setItem('mxHeld', JSON.stringify({ u: u.u, at: Date.now(), list: [...L.values()].slice(0, 30) })); } catch (e) {}
   }
   function drawRisk() {
@@ -139,13 +139,32 @@ ${g.bets.slice(0, 2).map((b) => `<p class="dg-b"><b>One bet:</b> ${b.trades.map(
   }
   // the owner's accounts are the ones the Live page reads (api/ctrader-link.js `obsidian-v3-all`, read only): one short look a minute while
   // Home is on screen, closed as soon as every open trade has its figures. Members' accounts come with the chips' stream (`ms:bal`).
-  const all = { ok: false, busy: false, at: 0 };
+  const all = { ok: false, busy: false, at: 0, active: null, expiry: 0 };
+  function expireRisk() {
+    clearTimeout(all.expiry);
+    if (!all.ok) return;
+    last = null;
+    const e = $('dg-risk');
+    if (e) {
+      html(e, '<h2 id="dg-r-t">Your open risk</h2><p role="status" class="dg-n">Account figures unavailable. Waiting for fresh prices and trades.</p>');
+      e.hidden = false;
+    }
+    try {
+      const held = JSON.parse(localStorage.getItem('mxHeld') || 'null');
+      if (held && held.u === root.MS_ACCT?.u) localStorage.removeItem('mxHeld');
+    } catch {}
+  }
+  function suspendRisk() {
+    if (all.active) { all.active.abort(); all.active = null; all.busy = false; }
+    all.at = 0;
+    if (all.ok) expireRisk();
+  }
   async function readAll() {
     if (!owner() || all.busy || D.visibilityState !== 'visible' || !$('v-home').getClientRects().length || Date.now() - all.at < 55e3) return;
-    all.busy = true; all.at = Date.now(); const ac = new AbortController(), stop = setTimeout(() => ac.abort(), 12e3); let got = null;
+    all.busy = true; all.at = Date.now(); const ac = new AbortController(), stop = setTimeout(() => ac.abort(), 12e3); let got = null; all.active = ac;
     try {
       const r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obsidian-v3-all' }), signal: ac.signal });
-      if (r.ok && !/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json(); link = j.state === 'reconnect' || j.state === 'not-linked' ? j.state : ''; warn(); }
+      if (r.ok && !/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json(); if (all.active !== ac) { clearTimeout(stop); return; } link = j.state === 'reconnect' || j.state === 'not-linked' ? j.state : ''; warn(); }
       else if (r.ok && r.body) {
         const rd = r.body.getReader(), dec = new TextDecoder(); let text = '';
         for (let end = false; !end;) {
@@ -153,13 +172,21 @@ ${g.bets.slice(0, 2).map((b) => `<p class="dg-b"><b>One bet:</b> ${b.trades.map(
           for (const p of parts) { const m = /^data: (\{.*)$/m.exec(p); if (!m) continue; const j = JSON.parse(m[1]); if (!Array.isArray(j.accounts)) continue; got = j; end = j.accounts.every((a) => !a.error && (a.positions || []).every((q) => q.pnl != null && (q.sl == null || q.atStop != null))); }
         }
       }
-    } catch (e) { /* the time ran out, or no answer: what came is used, else the last figures stay */ }
-    clearTimeout(stop); ac.abort(); all.busy = false;
+    } catch (e) { /* the time ran out, or no answer: what came is used, else old figures are invalidated */ }
+    clearTimeout(stop); ac.abort();
+    if (all.active !== ac) return;
+    all.active = null; all.busy = false;
+    clearTimeout(all.expiry);
+    if (!got || (got.accounts.length && got.accounts.every(a => a.error))) {
+      if (got) all.ok = true;
+      expireRisk(); return;
+    }
+    all.expiry = setTimeout(expireRisk, 85000);
     if (got) { all.ok = true; link = ''; warn(); last = { accounts: got.accounts.map((a) => ({ ...a, live: a.kind === 'live', login: a.tail, open: (a.positions || []).length })), at: Date.now() }; drawRisk(); }
   }
   root.addEventListener('ms:bal', (ev) => { if (all.ok) return; last = ev.detail; clearTimeout(timer); timer = setTimeout(drawRisk, Math.max(0, 1000 - (Date.now() - drawn))); });   // once a second is enough to read
   const small = root.matchMedia && root.matchMedia('(max-width: 640px)'); if (small && small.addEventListener) small.addEventListener('change', () => { const e = $('dg-risk'); if (e) placeRisk(e); });
-  const go = () => { if (D.visibilityState !== 'visible') return; if (Date.now() - warned > 110e3) { warned = Date.now(); loadWarn(); } readAll(); }; let warned = 0;
-  const start = () => { if (!root.MS_ACCT) return; setTimeout(go, 600); setInterval(go, 60e3); D.addEventListener('visibilitychange', go); root.addEventListener('hashchange', () => setTimeout(go, 200)); };
+  const go = () => { if (D.visibilityState !== 'visible') return suspendRisk(); if (Date.now() - warned > 110e3) { warned = Date.now(); loadWarn(); } readAll(); }; let warned = 0;
+  const start = () => { if (!root.MS_ACCT) return; setTimeout(go, 600); setInterval(go, 60e3); D.addEventListener('visibilitychange', go); root.addEventListener('pagehide', suspendRisk); root.addEventListener('pageshow', go); root.addEventListener('hashchange', () => setTimeout(go, 200)); };
   const gate = root.msBootGate; if (gate && typeof gate.then === 'function') gate.then(start); else start();
 })(typeof window !== 'undefined' ? window : globalThis);

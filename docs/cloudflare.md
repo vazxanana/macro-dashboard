@@ -240,3 +240,7 @@ starts the response at the first `res.write`, so the words reach the page as the
 invite inbox (`idFromName('__inbox__')`). No new secret: tickets are signed with a key derived from the session key. The first
 `cloudflare-deploy.yml` run after this change creates the class; until then `/api/battle` answers `{ open: false }` and the page
 says battles are not open. Billing: Durable Object requests and duration are included in the Workers plan in use.
+
+## Publishing leaves the Worker's settings alone (31 Dec 2026)
+`cloudflare-deploy.yml` on main is now the one the live releases have used since 28 Dec 2026: it uploads the site and changes no Worker secret or setting. The earlier steps that copied repository secrets
+onto the Worker, switched the AI model or made missing keys are gone, so a publish cannot put an older value over a newer one. Change a Worker secret in Cloudflare.

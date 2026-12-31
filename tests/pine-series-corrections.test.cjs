@@ -90,7 +90,11 @@ plot(ticks)
 plot(ta.ema(close, 10))
 plot(ta.cum(1))`;
   const r=MS.run('pine',src,bars,{baseSec:60,mintick:1,pointValue:1,executionModel:'tradingview-ohlc',scriptFirst:true});
-  assert.equal(r.strategy.trades.length,19996);
+  // The final synthetic marking trade is outside the Pine fill window.
+  assert.equal(r.strategy.trades.at(-1).why,'end');
+  assert.equal(r.strategy.trades.length,9001);
+  assert.equal(r.strategy.trimmedTrades.length,r.strategy.firstClosedIndex);
+  assert.equal(r.strategy.firstClosedIndex+r.strategy.trades.length,19996);
   let ema=0;
   for(let i=0;i<bars.length;i++){
     if(i<10)ema+=bars[i].close/10;else ema+=(bars[i].close-ema)*2/11;

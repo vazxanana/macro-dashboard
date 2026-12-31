@@ -38,7 +38,11 @@ test('licensed external chart-interval requests use exact supplied candles and p
  const values=run(src,bars,{'eurusd:300':comp});
  assert.deepEqual(values[0].slice(0,6),[202,203,204,null,205,206]);
  assert.deepEqual(values[1].slice(0,6),[from,from+300,from+600,null,from+1200,from+1500].map(t=>t===null?null:t*1000));
- assert.deepEqual(values[2].slice(0,6),[null,202,203,204,null,205]);
+ // The prior observation changes when the next foreign bar opens. The
+ // missing fourth bar carries the preceding offset value with default gaps.
+ assert.deepEqual(values[2].slice(0,6),[null,202,203,203,204,205]);
+ const editor=H.runScript(src,bars,MS,sec,{'eurusd:300':comp},{market:'btcusd',scriptFirst:true,executionModel:'tradingview-ohlc'});
+ assert.deepEqual(editor.plots.map(p=>p.v),values);
  const computed=H.prepare(src,bars,MS,undefined,{'eurusd:300':comp});
  assert.equal(Object.keys(computed.externalSeries).length,3);
  assert.throws(()=>H.prepare(src,bars.slice(0,1),MS,undefined,{'eurusd:300':comp}),/exact chart interval/);

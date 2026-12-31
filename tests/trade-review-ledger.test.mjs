@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import * as T from '../council/trade-review.mjs';
 
-const FX = new URL('./fixtures/trade-review/', import.meta.url).pathname, NOW = 1794700800;
+import { fileURLToPath } from 'node:url';
+const FX = fileURLToPath(new URL('./fixtures/trade-review/', import.meta.url)), NOW = 1794700800;
 const src = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const copy = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'trl-')); fs.cpSync(FX, d, { recursive: true }); return d; };
 const row = (t, o = {}) => ({ t, R: o.net ?? 0, net: o.net ?? 0, side: 'sell', session: 'asia', mfe: null, ...o });

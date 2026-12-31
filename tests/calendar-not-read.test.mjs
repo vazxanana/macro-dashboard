@@ -7,7 +7,7 @@ test('a calendar that did not come is not a calm day', () => {
   for (const c of [null, {}, { cache: null, wa: null }, { cache: { cal: [] }, wa: {} }]) { assert.equal(calOf(c), null); assert.equal(weekOf(c), null); }
   assert.equal(calOf({ cache: { cal: [1] } }).length, 1); assert.equal(weekOf({ wa: { days: [] } }).length, 0, 'a week with no days left was still read');
   const src = m.slice(m.indexOf('  function drawNow() {'), m.indexOf('  // ---- what stands out')), say = (cdat) => { const box = {};
-    new Function('$', 'BY', 'S', 'isCry', 'sessionNow', 'calOf', 'nextEvent', 'NOCAL', 'esc', 'inTxt', src + ' drawNow();')(() => box, { eur: { legs: ['EUR'] } }, { k: 'eur', cdat }, () => false, () => ({ word: 'open' }), calOf, () => null, 'NOCAL', String, String); return box.innerHTML; };
+    new Function('$', 'BY', 'S', 'isCry', 'sessionNow', 'calOf', 'nextEvent', 'NOCAL', 'esc', 'inTxt', 'document', src + ' drawNow();')(() => box, { eur: { legs: ['EUR'] } }, { k: 'eur', cdat }, () => false, () => ({ word: 'open' }), calOf, () => null, 'NOCAL', String, String, { hidden: false }); return box.innerHTML; };
   assert.match(say({ cache: null }), /NOCAL/); assert.doesNotMatch(say({ cache: null }), /No high-impact/); assert.match(say({ cache: { cal: [1] } }), /No high-impact release for EUR in the next 24 hours/); assert.doesNotMatch(say(null), /NOCAL|No high/);
 });
 test('every place that says "no release" asks first', () => {

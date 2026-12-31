@@ -28,13 +28,22 @@
  const liquid=was.look==='liquid',glass=()=>prefs.mode==='glass'||prefs.mode==='hydrogen';
  if(liquid)for(const o of mode.options){if(o.value==='glass')o.textContent='Liquid · the site theme';if(o.value==='hydrogen')o.hidden=o.disabled=true;}
  function apply(){
+  if(window.mxLook){
+   font();
+   document.body.dataset.astraeaMode=root.dataset.theme==='light'?'hydrogen':'glass';
+   if(!mode.disabled){
+    mode.add(new Option('Managed in Profile','profile'));
+    mode.disabled=true;
+   }
+  }else{
   if(liquid&&glass())document.body.dataset.astraeaMode=was.theme==='light'?'hydrogen':'glass';else document.body.dataset.astraeaMode=prefs.mode;
   // the light glass needs the light theme and no site-wide dark look, Smoked glass the dark one; the other looks get back what the page had
   const light=prefs.mode==='hydrogen'&&!liquid,smoke=prefs.mode==='glass'&&!liquid;if(light||smoke)font();
   if(light)put('look',undefined);put('theme',light?'light':smoke?'dark':was.theme);put('look',smoke?'deep':light?undefined:was.look);
+  }
   document.body.dataset.astraeaEffects=prefs.effects;
   document.body.style.setProperty('--astraea-inspector-width',prefs.width+'px');
-  mode.value=liquid&&glass()?'glass':prefs.mode;fx.value=prefs.effects;width.value=String(prefs.width);label.value=prefs.width+' px';
+  mode.value=window.mxLook?'profile':liquid&&glass()?'glass':prefs.mode;fx.value=prefs.effects;width.value=String(prefs.width);label.value=prefs.width+' px';
  }
  function save(){try{localStorage.setItem(key,JSON.stringify({...prefs,v:3}));}catch(e){}}
  mode.addEventListener('change',()=>{prefs=normalize({...prefs,mode:mode.value});apply();save();});
@@ -45,5 +54,5 @@
  const panel=document.getElementById('astraeaAppearance');
  document.addEventListener('pointerdown',e=>{if(panel.open&&!panel.contains(e.target))panel.open=false;});
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.open){panel.open=false;panel.querySelector('summary').focus();}});
- apply();
+ if(window.mxLookReady)window.mxLookReady.then(apply);else apply();
 })();

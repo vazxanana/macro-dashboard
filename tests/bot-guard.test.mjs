@@ -49,7 +49,7 @@ test('one line a bot: money, costs, trades in parts counted once, hand trades le
   assert.deepEqual(L, ['V3: +60.00 USD after 6.00 of costs, 2 trades. Too early to judge (2 of 30 trades).', 'Original: no trade closed. Too early to judge (1 of 30 trades).', 'Breakouts: no trade closed. Too early to judge (0 of 30 trades).']);
 });
 test('judged only from 30 trades, against the range its tests leave open', () => {
-  assert.equal(W.verdict('v3', Array(30).fill(0.4)), 'As its tests said'); assert.equal(W.verdict('v3', Array(30).fill(-0.5)), 'Worse than its tests said'); assert.equal(W.verdict('original', Array(100).fill(1)), 'Better than its tests said');
+  assert.equal(W.verdict('v3', Array(30).fill(0.4)), 'As its tests said'); assert.equal(W.verdict('xd', Array(40).fill(-1)), 'No test of this mix to compare with'); assert.equal(W.verdict('v3', Array(30).fill(-0.5)), 'Worse than its tests said'); assert.equal(W.verdict('original', Array(100).fill(1)), 'Better than its tests said');
   assert.equal(+W.v3R({ side: 'buy', entry: 4000, exit: 4020, gross: 200, net: 198 }, { entryReference: 400000, lossTicks: 1000 }).toFixed(2), 1.98);
 });
 test('accounts that cannot be read: no message, tried again; then sent once', async () => {
@@ -63,4 +63,13 @@ test('the reading closes as soon as every open trade has its figures, and names 
   const r = await L.readGuard({ env, deps: { store: { get: async () => ({ accessToken: 't', exp: Date.now() + 1e6, scope: 'trade' }) }, readAccounts: async () => [{ id: 77, live: false, demoEligible: true }, { id: 88, live: true }], liveStream: live } }).catch((e) => assert.fail(e));
   assert.deepEqual(r.map((a) => [a.id, a.kind, a.key]), [['77', 'demo', L._t.linkedKey(env, { id: 77, live: false, demoEligible: true })], ['88', 'live', L._t.linkedKey(env, { id: 88, live: true })]]);
   assert.equal(await L.readGuard({ env, deps: { store: { get: async () => null } } }), null);
+});
+test('Sunday: X and Y by the present switches, a trade without a plan stays V3', async () => {
+  const d = d1(), X = require('../api/_xy-demo.js'), now = Date.parse('2027-01-03T17:05:00Z'), key = 'K'.repeat(43); await X.ensure(d);
+  await X.setAccount(d, { key, kind: 'demo', accountId: '77', enabled: true, epoch: 0, riskBps: 25, now: now - 864e5, plan: 'y' });
+  await d.prepare('CREATE TABLE obsidian_v3_demo_journal (position_id TEXT, intent_json TEXT)').run();
+  for (const [id, o] of [['1', { plan: 'y' }], ['2', {}]]) await d.prepare('INSERT INTO obsidian_v3_demo_journal VALUES (?,?)').bind(id, JSON.stringify({ ...o, entryReference: 400000, lossTicks: 1000 })).run();
+  const deal = (positionId, net) => ({ positionId, net, gross: net, side: 'buy', entry: 4000, exit: 4010, closedAt: '2027-01-02T10:00:00.000Z' }); let said = null;
+  await W.run({ db: d, now, file: async () => null, read: async () => [{ currency: 'USD', history: [deal('1', 50), deal('2', 20)] }], tell: async (m) => { said = m.body; } });
+  assert.match(said, /V3: \+20\.00 USD.*\n.*Obsidian Y \(your accounts\): \+50\.00 USD.*No test of this mix/); assert.doesNotMatch(said, /Obsidian X/);
 });

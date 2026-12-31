@@ -32,11 +32,31 @@ async function handle(req, res, d = {}) {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     if (req.method === 'POST' && !S.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await S.fromRequest(req, env, deps); if (!acct) return res.status(401).json({ error: 'sign in first' });
-    const u = acct.u;
+    let u = acct.u;
+    // Only the primary owner can manage a member's portrait, never other fields.
+    async function activeMember(key) {
+      const A = require('./_accounts');
+      if (typeof key !== 'string' || !A.KEY_RE.test(key) || key === 'owner') return false;
+      const users = deps.users || await A.userList(deps);
+      return Object.hasOwn(users, key) && !!users[key] && !users[key].disabled;
+    }
+    if (req.method === 'GET' && req.query && Object.hasOwn(req.query, 'memberPhoto')) {
+      if (u !== 'owner') return res.status(403).json({ error: 'Owner only' });
+      if (!await activeMember(req.query.memberPhoto)) return res.status(404).json({ error: 'Member unavailable' });
+      const member = await store.get(req.query.memberPhoto);
+      return res.status(200).json({ photo: member?.photo || null });
+    }
     if (req.method === 'GET' && req.query && req.query.banner) { const b = await store.get('banners/' + u); return res.status(200).json(b && b.banner ? { banner: b.banner, at: b.at } : {}); }
     if (req.method === 'GET') return res.status(200).json((await store.get(u)) || {});
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     b = b == null ? {} : b; if (typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });   // 5, "x", [..] used to throw a 500
+    const editMember = Object.hasOwn(b, 'memberPhoto');
+    if (editMember) {
+      if (u !== 'owner') return res.status(403).json({ error: 'Owner only' });
+      if (Object.keys(b).length !== 2 || typeof b.photo !== 'string') return res.status(400).json({ error: 'Only a photo may be supplied' });
+      if (!await activeMember(b.memberPhoto)) return res.status(404).json({ error: 'Member unavailable' });
+      u = b.memberPhoto;
+    }
     const cur = (await store.get(u)) || {}, next = { ...cur };
     if ('photo' in b) { if (b.photo == null) delete next.photo; else if (typeof b.photo === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length <= 160e3) next.photo = b.photo; else return res.status(400).json({ error: 'photo must be a JPEG or PNG under 160 KB' }); }
     if ('name' in b) { const n = b.name == null ? '' : String(b.name).replace(/[<>\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim().slice(0, 24); if (n) next.name = n; else delete next.name; }
@@ -46,7 +66,7 @@ async function handle(req, res, d = {}) {
       if (b.banner == null) delete next.banner; else next.banner = at;
     }
     next.at = new Date().toISOString(); await store.put(u, next);
-    return res.status(200).json(next);
+    return res.status(200).json(editMember ? { saved: true } : next);
   } catch (e) { return res.status(e.status === 503 ? 503 : 500).json({ error: 'profile storage unavailable' }); }
 }
 module.exports = (req, res) => handle(req, res);

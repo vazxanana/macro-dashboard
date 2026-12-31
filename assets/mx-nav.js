@@ -246,7 +246,8 @@
       if (profile) links.push(profile);
       const result = [], seen = new Set();
       links.forEach(a => {
-        if (!(available(a) || (a.classList.contains('mx-v-desk') && !a.hidden))) return;
+        // the account page folds under Journal in the header, and Macro under Markets; both are still found here
+        if (!(available(a) || (a.matches('.mx-v-desk, .hdr-lv, .mx-context-child') && !a.hidden))) return;
         const url = new URL(a.href, location.href);
         if (url.origin !== location.origin || !permitted(url) || seen.has(url.href)) return;
         const label = a === profile ? 'Profile and accounts' : a.textContent.trim();
@@ -259,6 +260,10 @@
       if (account && ['owner', 'fred'].includes(account.u)) result.push({ label: 'Write an email', detail: path === '/email' ? 'Current page' : 'Page', terms: 'email mail send message write contact', href: new URL('/email', location.href).href, id: 'email' });   // api/email.js decides again
       result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
       if (!seen.has(new URL('/studio', location.href).href) && !(account && account.role === 'public')) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
+      const updates = document.getElementById('pl-open');
+      if (updates) result.push({label:'Update centre',detail:'App',terms:'version release update polaris',target:updates});
+      const twin = document.getElementById('pl-twin');
+      if (twin) result.push({label:'Aureum Twin',detail:'Paper research',terms:'parallel dna echo futures guardian evolution',target:twin});
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;
@@ -286,7 +291,7 @@
           if (!options().some(o => item.href ? o.href === item.href : o.target === item.target)) {
             e.preventDefault(); render(); query.focus(); return;
           }
-          if (item.target) { restore = false; dialog.close(); item.target.focus(); }
+          if (item.target) { restore = false; dialog.close(); item.target.focus(); if (item.target.id === "pl-open" || item.target.id === "pl-twin") item.target.click(); }
         });
         if (storageKey && item.id) {
           const pin = document.createElement('button');

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="250" viewBox="0 0 1600 250" fill="none">
+ <defs>
+  <radialGradient id="body" cx=".34" cy=".17" r=".84">
+   <stop stop-color="#050813"/><stop offset=".62" stop-color="#111726"/><stop offset=".83" stop-color="#353e50"/><stop offset=".96" stop-color="#a7a196"/><stop offset="1" stop-color="#ffebc2"/>
+  </radialGradient>
+  <linearGradient id="ring" x2="1" y2=".25">
+   <stop stop-color="#fff" stop-opacity="0"/><stop offset=".31" stop-color="#939fb8" stop-opacity=".35"/><stop offset=".63" stop-color="#ffdeb0"/><stop offset=".86" stop-color="#9db4db" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="aura"><stop stop-color="#ffeac8"/><stop offset=".15" stop-color="#e6be88" stop-opacity=".4"/><stop offset="1" stop-color="#ecc698" stop-opacity="0"/></radialGradient>
+  <pattern id="stars" width="367" height="157" patternUnits="userSpaceOnUse">
+   <path d="M8 40h1 M125 32h1 M196 146h1 M270 82h1 M51 110h1 M302 14h1 M158 79h1 M220 67h1 M75 5h1 M335 129h1" stroke="#fdf6e9" stroke-width="1.4" opacity=".65"/>
+   <circle cx="157" cy="115" r="1.6" fill="#ffe6be"/>
+  </pattern>
+ </defs>
+ <path fill="url(#stars)" d="M0 0h1600v250H0z"/>
+ <g transform="translate(996 37)">
+  <ellipse cx="74" cy="119" rx="292" ry="178" fill="url(#aura)"/>
+  <g stroke="url(#ring)" transform="rotate(-13)" opacity=".72">
+   <ellipse rx="923" ry="109"/><ellipse rx="861" ry="101"/><ellipse rx="542" ry="81"/><ellipse rx="410" ry="70"/><ellipse rx="326" ry="58"/>
+  </g>
+  <circle r="145" fill="url(#body)" stroke="#ffdeb0" stroke-width="1.8"/>
+  <g stroke="url(#ring)" transform="rotate(-13)">
+   <path d="M-493 0a493 76 0 0 0 986 0" stroke-width="9" opacity=".25"/>
+   <path d="M-493 0a493 76 0 0 0 986 0" stroke-width="2"/>
+   <path d="M-536 0a536 82 0 0 0 1072 0M-451 0a451 72 0 0 0 902 0M-432 0a432 66 0 0 0 864 0M-393 0a393 61 0 0 0 786 0"/>
+   <path d="M-808 0a808 97 0 0 0 1616 0" stroke-width="3" opacity=".52"/>
+  </g>
+  <circle cx="74" cy="124" r="57" fill="url(#aura)"/>
+  <path d="M12 124h125M74 108v32" stroke="#fff3d9" opacity=".85"/>
+ </g>
+</svg>

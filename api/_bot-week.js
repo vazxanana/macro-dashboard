@@ -5,10 +5,12 @@
 const NEED = 30, Z = 1.645, X_FROM = '2026-12-25';
 // what the tests said a trade makes, in R after costs, and its spread: V3 research/edge/v3-one-slot (book B), the desk's rules research/edge/systems-vs-random
 // (2025-07 on), the breakouts research/edge/usdjpy-vol-breakout-exec and gold-vol-breakout-forward (the lower of the two)
-const BOTS = { v3: { name: 'V3', mean: 0.417, sd: 1.94 }, original: { name: 'Original', mean: 0.135, sd: 0.91 }, x: { name: 'Obsidian X', mean: 0.135, sd: 0.91 }, breakouts: { name: 'Breakouts', mean: 0.105, sd: 1.13 } };
+const BOTS = { v3: { name: 'V3', mean: 0.417, sd: 1.94 }, original: { name: 'Original', mean: 0.135, sd: 0.91 }, x: { name: 'Obsidian X', mean: 0.135, sd: 0.91 }, breakouts: { name: 'Breakouts', mean: 0.105, sd: 1.13 },
+  // the two order lists since 29 Dec 2026 (api/_xy-demo.js): each is a new mix of rules that was never tested as one, so it is not judged
+  xd: { name: 'Obsidian X (your accounts)' }, yd: { name: 'Obsidian Y (your accounts)' } };
 const weekOf = (now) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(now)).map((x) => [x.type, x.value])); return p.weekday === 'Sun' && +p.hour >= 17 ? `${p.year}-${p.month}-${p.day}` : null; };
 function verdict(bot, Rs) {
-  const n = Rs.length, B = BOTS[bot]; if (n < NEED) return `Too early to judge (${n} of ${NEED} trades)`;
+  const n = Rs.length, B = BOTS[bot]; if (B.mean == null) return 'No test of this mix to compare with'; if (n < NEED) return `Too early to judge (${n} of ${NEED} trades)`;
   const m = Rs.reduce((a, b) => a + b, 0) / n, h = Z * B.sd / Math.sqrt(n); return m < B.mean - h ? 'Worse than its tests said' : m > B.mean + h ? 'Better than its tests said' : 'As its tests said';
 }
 // the R of a V3 trade from the broker's figures: its money per price step times the stop distance it opened with
@@ -29,9 +31,9 @@ function lines({ owns, accounts, on = [], now }) {
 async function run({ db, now = Date.now(), file, read, tell }) {
   const week = weekOf(now); if (!week || !db) return null; const G = require('./_bot-guard'); await G.ensure(db); const id = 'week:' + week;
   if (await db.prepare('SELECT 1 AS n FROM guard_told WHERE id=?').bind(id).first()) return null;
-  const S = require('./_obsidian-original-switches'), V = require('./_obsidian-v3-switches'), owns = new Map(), on = new Set(); await V.ensure(db);
-  const v = await V.state(db); if (!v.stopped && v.enabled.some((a) => a.kind === 'demo')) on.add('v3');
-  const J = await db.prepare("SELECT position_id,intent_json FROM obsidian_v3_demo_journal WHERE position_id IS NOT NULL").all().catch(() => null); for (const r of (J && J.results) || []) owns.set(String(r.position_id), { bot: 'v3', order: JSON.parse(r.intent_json) });
+  const S = require('./_obsidian-original-switches'), V = require('./_xy-demo'), owns = new Map(), on = new Set(); await V.ensure(db);
+  const v = await V.state(db); for (const k of ['x', 'y']) if (v.enabled.some((a) => a[k])) on.add(k + 'd');
+  const J = await db.prepare("SELECT position_id,intent_json FROM obsidian_v3_demo_journal WHERE position_id IS NOT NULL").all().catch(() => null); for (const r of (J && J.results) || []) { const o = JSON.parse(r.intent_json); owns.set(String(r.position_id), { bot: o.plan === 'x' || o.plan === 'y' ? o.plan + 'd' : 'v3', order: o }); }   // no plan: V3's own trades, before 29 Dec
   const take = (bot, f, from) => { for (const t of (f && f.trades) || []) if (t.positionId && !(from && String(t.openedAt || t.seenAt || '') < from)) owns.set(String(t.positionId), { bot, R: t.R == null ? NaN : +t.R }); };
   for (const [bot, list, name] of [['original', await S.list(db), 'obsidian.json'], ['breakouts', await S.breakouts.list(db), 'vb.json']]) for (const a of list) { if (a.on) on.add(bot); take(bot, await file(`live/${a.ref}/${name}`).catch(() => null)); }
   const c = await file('live/_council/obsidian.json').catch(() => null); if (c) { on.add('x'); take('x', c, X_FROM); }

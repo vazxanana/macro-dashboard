@@ -1,17 +1,81 @@
-/* The optional themes: "Deep water" and "Liquid" (below). "Deep water" (22 Dec 2026, owner: "Make a second theme for Aureum but I can turn on if I want on my profile").
-   Loaded in every page's head by scripts/pwa.mjs, after the page's own theme script and before the first paint. The choice is
-   mxLook in localStorage; nothing saved = the standard look, and this file then changes nothing. Deep water is a dark theme: while
-   it is on the page is held in the dark set, and picking Light (any page's own switch) turns it off. */
+// Desk theme selection is local to each account on this device.
+// The main desk has an account at boot. Side pages share the navigation's session check.
 (function () {
-  var R = document.documentElement, KEY = 'mxLook', touched = 0;
-  function saved() { try { var v = localStorage.getItem(KEY); return v === 'deep' || v === 'liquid' ? v : 'standard'; } catch (e) { return 'standard'; } }
-  function keep(v) { try { if (v === 'deep' || v === 'liquid') localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
-  // Liquid opens on its light side, the one it was made from; the reader's own switch turns it dark afterwards
-  function light() { try { var p = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {}; p.theme = 'light'; localStorage.setItem('msPrefs', JSON.stringify(p)); } catch (e) {} }
+  if ('MS_ACCT' in window) apply(window.MS_ACCT);
+  else {
+    window.mxLookReady = new Promise(function (resolve) {
+      function ready() { resolve(window.MX_ME || null); }
+      if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ready, { once: true });
+      else ready();
+    }).then(apply);
+  }
+
+function apply(account) {
+  if (!account || !account.u || !['owner','viewer','reviewer'].includes(account.role)) return;
+  var R = document.documentElement, KEY = 'mxLook:' + account.u, touched = 0;
+  // Carry over the former device-wide choice once. Standard must now be explicit.
+  try {
+    var legacy = localStorage.getItem('mxLook');
+    if (['standard','deep','liquid'].includes(legacy)) {
+      if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, legacy);
+      localStorage.removeItem('mxLook');
+    }
+  } catch (e) {}
+  function saved() {
+    try {
+      var v = localStorage.getItem(KEY);
+      if (v === 'deep' || v === 'liquid') return v;
+    } catch (e) {}
+    return 'standard';
+  }
+  function keep(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  // The old device-wide preference belongs to the first member who uses this device.
+  // Keep msPrefs in sync for chart code that reads it at startup.
+  var modeKey = 'mxMode:' + account.u;
+  function validMode(v) { return ['dark','light','midnight','pro'].includes(v); }
+  function loadMode() {
+    var mode = 'dark';
+    try {
+      var prefs = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {};
+      var choice = localStorage.getItem(modeKey);
+      if (validMode(choice)) mode = choice;
+      else if (!localStorage.getItem('mxModeMigrated') && validMode(prefs.theme)) mode = prefs.theme;
+      localStorage.setItem('mxModeMigrated', '1');
+      localStorage.setItem(modeKey, mode);
+      if (validMode(prefs.theme) && prefs.theme !== mode) {
+        prefs.theme = mode;
+        localStorage.setItem('msPrefs', JSON.stringify(prefs));
+      }
+    } catch (e) {}
+    R.dataset.theme = mode;
+    delete R.dataset.themeAuto;
+    if (R.style) R.style.colorScheme = mode === 'light' ? 'light' : 'dark';
+  }
+  loadMode();
+  if (typeof MutationObserver === 'function') new MutationObserver(function () {
+    var mode = R.dataset.theme;
+    if (!validMode(mode)) return;
+    R.style.colorScheme = mode === 'light' ? 'light' : 'dark';
+    // Deep water imposes dark while active. Keep the member's underlying choice.
+    if (R.dataset.look === 'deep' && mode !== 'light') return;
+    try { localStorage.setItem(modeKey, mode); } catch (e) {}
+  }).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
+  // Standard uses solid surfaces. Set its colour and look together before the next paint.
+  function chooseSolid(mode) {
+    if (mode !== 'light' && mode !== 'dark') return;
+    keep('standard');
+    try {
+      localStorage.setItem(modeKey, mode);
+      var prefs = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {};
+      prefs.theme = mode;
+      localStorage.setItem('msPrefs', JSON.stringify(prefs));
+    } catch (e) {}
+    location.reload();
+  }
   // the pages read their colours once, so a switch loads the page again
-  window.mxLook = { get: saved, set: function (v) { if (v === saved()) return; keep(v); if (v === 'liquid') light(); location.reload(); } };
+  window.mxLook = { solid: chooseSolid, get: saved, set: function (v) { if (!['standard','liquid','deep'].includes(v) || v === saved()) return; keep(v); location.reload(); } };
   var own = R.dataset.glass !== undefined;   // a page made in this look (the Toolbox: <html data-glass>) wears it unless Liquid is on
-  if (saved() === 'standard' && !own) return;
+  if (saved() === 'standard') return;
   // each theme's typeface (OFL, self-hosted), fetched only when the theme is on
   function face(name, weight, ext, latin) {
     if (!window.FontFace || !document.fonts) return;
@@ -84,4 +148,5 @@
   }).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
   hold();
   addEventListener('DOMContentLoaded', hold);
+}
 })();

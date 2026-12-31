@@ -8,7 +8,7 @@ vm.runInNewContext(src.replace('Object.freeze({make,attach,','Object.freeze({spo
 const {spokenBrief,nextIdea,asksForIdea}=ctx.window.AureumCompanionAvatar;
 test('brief preserves percentages and skips code, links and long tails',()=>{
  const line=spokenBrief('XAUUSD M15 · -1.25%. [Details](https://secret.invalid). '+String.fromCharCode(96).repeat(3)+'pine\nstrategy.entry("secret")');
- assert.match(line,/gold against the dollar 15 minute, -1.25 percent/);
+ assert.match(line,/gold against the dollar 15 minutes, -1\.25 percent/);
  assert.doesNotMatch(line,/secret/);
  assert.ok(spokenBrief('word '.repeat(400)).length<400);
 });
@@ -120,4 +120,10 @@ test('uses configured cutoff rather than learning from the later period',()=>{
  assert.equal(report.topic,'holdout');
  assert.match(report.angles.find(a=>a.topic==='split').detail,/longs 1.00 R \(10\)/);
  assert.match(report.angles.find(a=>a.topic==='split').detail,/configured cutoff/);
+});
+
+test('spoken labels preserve names inside paths and distinguish time from chart modifiers',()=>{
+ const {pronounceMarkets,spokenFrames}=ctx.window.AureumCompanionAvatar;
+ assert.equal(pronounceMarkets('XAUUSD, NQ, /NQ and @DXY'),'gold against the dollar, N Q, /NQ and @DXY');
+ assert.equal(spokenFrames('M15 chart, 15m, @M15, H1/H4'),'15 minute chart, 15 minutes, @M15, 1 hour and 4 hours');
 });

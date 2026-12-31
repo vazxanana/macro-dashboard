@@ -2,6 +2,7 @@
 // Built /pro with a signed-in fixture. Every write remains in this Chromium
 // context; all candles are deterministic, and requests off the fixture are blocked.
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const { pulse } = require('./pro-ui.cjs');
 const {chromium}=require('playwright');
 const html=fs.readFileSync('out/charts-pro.html','utf8'), origin='https://drawing-matrix.fixture.invalid';
 const start=Date.UTC(2026,2,1)/1000;
@@ -23,7 +24,7 @@ const rows=Array.from({length:360},(_,i)=>{
    await p.route('**/*',r=>{
      const {origin:o,pathname:n}=new URL(r.request().url());
      if(o!==origin)return r.abort();
-     if(r.request().method()!=='GET')writes.push(n);
+     if(r.request().method()!=='GET'&&!pulse(n))writes.push(n);
      if(n==='/pro')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('charts-pro.html',html)}});
      if(n==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
      if(n==='/api/tester')return r.fulfill({json:{strategies:[],pine:[]}});
@@ -73,7 +74,7 @@ const rows=Array.from({length:360},(_,i)=>{
     if(await dlg.isVisible()) await dlg.locator('[data-x]').click();
     await rail.click();
     const file=type==='img'?p.waitForEvent('filechooser'):null;await q('#cp-pop [data-draw-pick="'+type+'"]').click();
-    if(file){await (await file).setFiles({name:'fixture.png',mimeType:'image/png',buffer:PNG});await q('#ms-dhint').getByText('top left corner').waitFor();}
+    if(file){await (await file).setFiles({name:'fixture.png',mimeType:'image/png',buffer:PNG});await q('#ms-dhint').getByText('where its top left corner goes').waitFor();}
     const plot=await plots(),xy=(rx,ry)=>[Math.round(plot.x+plot.width*rx),Math.round(plot.y+plot.height*ry)];
     const prior=await read();
     if(type==='brush'||type==='highlighter'){

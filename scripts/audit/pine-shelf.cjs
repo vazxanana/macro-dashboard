@@ -1,6 +1,7 @@
 // A script that imports an open-source library the site ships (pine-lib/) runs at the first try, on X Charts and in Astraea (25 Dec 2026).
 // out/ on $PORT, made-up candles.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000), CODE = '//@version=5\nindicator("Shelf")\nimport boitoki/RCI/1 as rci\nplot(rci.calc(close, 9))', NONE = CODE.replace('boitoki/RCI', 'who/Nobody');
 async function open(b, path) {
@@ -14,7 +15,7 @@ async function open(b, path) {
 (async () => {
   const b = await chromium.launch();
   try {
-    const X = await open(b, '/charts-pro.html'); await X.p.waitForTimeout(2500); await X.p.locator('#cp-b-pine').click(); const ta = X.p.locator('#cp-sc-code'), msg = X.p.locator('#cp-sc-msg');
+    const X = await open(b, '/charts-pro.html'); await X.p.waitForTimeout(2500); await press(X.p, 'pine'); const ta = X.p.locator('#cp-sc-code'), msg = X.p.locator('#cp-sc-msg');
     assert.deepEqual(X.got, [], 'nothing is fetched before a script asks'); await ta.fill(CODE); await X.p.locator('#cp-sc-name').fill('Shelf'); await X.p.locator('.sc-top-actions [data-sc=add]').click();
     await msg.filter({ hasText: 'Saved and added' }).waitFor(); assert.deepEqual([...new Set(X.got)], ['index.json', 'boitoki/RCI.pine']); assert.equal(X.got.length, 2);
     await X.p.locator('[data-sc=run]').click(); await msg.filter({ hasText: 'Open-source library used: boitoki/RCI' }).waitFor();

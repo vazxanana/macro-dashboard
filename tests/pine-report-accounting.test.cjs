@@ -73,3 +73,40 @@ test('monetary drawdown is measured from the real peak, not estimated from start
   assert.equal(ST.report(run).summary.worstFallMoney,3000);
   assert.match(ST.executionCostText({spec}),/17% and slippage of 13% of the stop/);
 });
+test('mixed stop coverage retains the broker sequence for a shared exit time',()=>{
+ const fills=[-100,200,-50].map((pnl,i)=>({i,j:4,t0:bars[i].time,t1:bars[4].time,dir:1,entry:100,exit:100+pnl,risk:i===1?1:null,qty:1,pnl}));
+ const run=ST.fromScript(bars,spec,{strategy:{scriptFirst:true,initialCapital:start,pointValue:1,trades:fills}});
+ assert.deepEqual(ST.report(run).rows.map(t=>t.equity),[24900,25100,25050]);
+ assert.equal(run.account.money,100);
+});
+for(const version of [5,6])for(const rule of ['ANY','FIFO']){
+ test('Pine '+version+' '+rule+' exports actual ticket IDs and groups by UTC entry session and exit month',()=>{
+  const candles=[100,100,105,110,90,90].map((open,i)=>({time:Date.UTC(2026,0,31,i*6)/1000,open,high:open+1,low:open-1,close:open}));
+  const src=['//@version='+version,'strategy("Attribution",initial_capital=25000,pyramiding=2,close_entries_rule="'+rule+'",commission_type=strategy.commission.cash_per_contract,commission_value=0.5)',
+   'if bar_index==0','    strategy.entry("A",strategy.long,qty=1,comment="Old <lot>")',
+   'if bar_index==1','    strategy.entry("B",strategy.long,qty=1,comment="New, lot")',
+   '    strategy.exit("Take","B",stop=50,limit=110,comment_profit="Target, hit")',
+   'if bar_index==3','    strategy.close_all(comment="=flat")','plot(strategy.netprofit)',
+   'plot(strategy.closedtrades.entry_id(0)=="B"?1:0)',
+   'plot(strategy.closedtrades.entry_comment(0)=="New, lot"?1:0)',
+   'plot(strategy.closedtrades.exit_id(0)=="Take"?1:0)',
+   'plot(strategy.closedtrades.exit_comment(0)=="Target, hit"?1:0)',
+   'plot(strategy.closedtrades.commission(0))'].join('\n');
+  const broker=MS.run('pine',src,candles,{...options,pointValue:1,baseSec:21600,preserveOpenPositions:true});
+  const rep=ST.report(ST.fromScript(candles,spec,broker)),any=rule==='ANY';
+  assert.deepEqual(broker.plots.map(p=>p.v.at(-1)),[-7,any?1:0,any?1:0,1,1,1]);
+  assert.deepEqual(rep.months.map(m=>[m.key,m.money]),[['2026-01',any?4:9],['2026-02',any?-11:-16]]);
+  assert.deepEqual(rep.sessions.map(s=>s.money),any?[-11,4,0,0]:[9,-16,0,0]);
+  assert.equal(rep.summary.endEquity,24993);
+  assert.deepEqual(rep.rows.map(t=>[t.entryId,t.exitId,t.fees,t.entryComment,t.exitComment]),[
+   [any?'B':'A','Take',1,any?'New, lot':'Old <lot>','Target, hit'],
+   [any?'A':'B','Close position order',1,any?'Old <lot>':'New, lot','=flat']]);
+  const csv=ST.reportCsv(rep),html=ST.reportHtml(rep);
+  assert.match(csv,/entry ID,exit ID,entry comment,exit comment,fees/);
+  assert.ok(csv.includes('"Target, hit"'));
+  assert.ok(csv.includes("'=flat"));
+  assert.match(html,/Old &lt;lot&gt;/);
+  assert.doesNotMatch(html,/Old <lot>/);
+  assert.match(html,/Close position order/);
+ });
+}

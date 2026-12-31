@@ -2,7 +2,7 @@
 // Every five minutes the Worker's timer reads every linked account (read messages only) and:
 //   1. tells its owner, once a trade, when an open trade has no stop or could lose more than the share of the balance they set;
 //   2. works out how much each DEMO account has lost today (UTC: closed today plus open now) and, past the owner's limit, holds it until the next
-//      UTC day: V3, the Original, the breakouts and the council's demo book open nothing new there. Open trades keep their stop and target.
+//      UTC day: Obsidian X and Y (the order desk), the Original, the breakouts and the council's demo book open nothing new there. Open trades keep their stop and target.
 // Nothing here sends, changes or closes an order. An account that could not be read changes nothing: a hold already set stays until its day is over.
 'use strict';
 const DEF = { bigBps: 200, brakeBps: 0 }, LIM = { big: { min: 25, max: 1000 }, brake: { min: 50, max: 1000 } }, GRACE = 90e3;

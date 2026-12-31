@@ -1,9 +1,9 @@
 (()=>{
 const link=(k,t)=>'<button class="outline" data-open="'+k+'">'+t+'</button>';
 const show=(title,html)=>modal('<h2>'+title+'</h2>'+html);
-let pending=null,play,seconds=0,auto=false;
+let play,seconds=0,auto=false;
 window.stopTour=()=>{clearInterval(play);auto=false};
-$('modal').addEventListener('close',()=>{stopTour();pending=null});
+$('modal').addEventListener('close',()=>{stopTour()});
 window.tourControls=i=>{
  const panel=document.createElement('div');panel.className='mini';
  panel.innerHTML='<div class="row"><button id="pauseTour">Pause</button><span id="tourTime"></span></div><progress class="meter" max="60"></progress>';
@@ -14,6 +14,7 @@ window.tourControls=i=>{
 };
 
 const faq=[
+ ['Can I subscribe to Pro or Elite?','The Free tools are open now. Pro and Elite are coming soon. Paid subscriptions and trials are closed.'],
  ['How do I sign in?','Use Sign in or Open the desk to reach the existing Aureum sign-in screen.'],
  ['Are the charts live?','TradingView supplies real market data. Some instruments can be delayed or closed. Market clocks use local time zones.'],
  ['Can I save a journal entry?','Entries stay in memory in this tab and clear when you reload.'],

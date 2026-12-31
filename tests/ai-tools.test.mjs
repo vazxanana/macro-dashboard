@@ -89,3 +89,20 @@ test('a member asks an ordinary question: the free lane only, the current messag
   assert.equal((await ask({ ...talk, allowHostedChat: undefined })).code, 400); const n = s.sent.length; assert.equal((await ask(talk, member({ ai: false }))).code, 404); assert.equal((await ask({ ...talk, action: 'generate' })).code, 404); assert.equal((await ask(talk, me, 'https://evil.example')).code, 403); assert.equal(s.sent.length, n);
   for (let i = 0; i < 20; i++) await T.spend(me, s.d); assert.equal((await ask(talk)).code, 429); assert.equal(s.sent.length, n);
 });
+
+test('private study only uses the desk free model, explicit consent and member allowance',async()=>{
+ const s=setup(()=>say('Example for a paper review. Record the sample size and observations.'))
+ const a=member(),q={do:'study',mode:'tutor',context:'How do mean returns work?',consent:true}
+ assert.equal((await s.call(member({}),q)).code,403)
+ assert.equal((await s.call(a,{...q,consent:false})).code,400)
+ assert.equal((await s.call(a,{...q,mode:'other'})).code,400)
+ assert.equal(s.sent.length,0)
+ for(const mode of ['weekly','sentiment','debate','tutor']){
+  const r=await s.call(a,{...q,mode})
+  assert.equal(r.code,200,r.error)
+  assert.match(r.text,/sample size/)
+ }
+ assert.equal(s.sent.length,4)
+ assert.equal((await s.call(a,q,{env:{FREE_AI:'off'}})).code,503)
+ assert.equal(s.sent.length,4)
+})

@@ -182,7 +182,7 @@ test('injectHead: adds the missing app tags once, normalises manifest and Apple 
   assert.doesNotMatch(t, /manifest\.json/);
   assert.match(t, /<meta name="theme-color" content="#030607">/, 'a page keeps its own theme colour');
   assert.equal((t.match(/theme-color/g) || []).length, 1);
-  assert.match(t, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/);
+  assert.match(t, /<link rel="apple-touch-icon" href="\/icons\/polaris-v1-apple-touch-icon\.png">/);
   for (const re of [/apple-mobile-web-app-capable" content="yes"/, /name="mobile-web-app-capable" content="yes"/, /apple-mobile-web-app-title" content="Aureum Desk"/,
     /apple-mobile-web-app-status-bar-style" content="black"/, /<script src="\/assets\/pwa\.js" defer><\/script>/]) assert.match(t, re);
   assert.ok(t.indexOf('pwa.js') < t.indexOf('</head>'));
@@ -222,7 +222,7 @@ test('built site: every page carries the app tags; the worker is stamped and not
     const head = fs.readFileSync(path.join(out, p), 'utf8').split(/<\/head>/i)[0];
     assert.match(head, /<link rel="manifest" href="\/app\.webmanifest">/, p);
     assert.match(head, /<script src="\/assets\/pwa\.js\?v=[0-9a-f]{10}" defer><\/script>/, p);
-    assert.match(head, /apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/, p);
+    assert.match(head, /apple-touch-icon" href="\/icons\/polaris-v1-apple-touch-icon\.png"/, p);
   }
   const sw = fs.readFileSync(path.join(out, 'sw.js'), 'utf8');
   assert.match(sw, /^const VERSION = '[0-9a-f]{12}';$/m);
@@ -344,10 +344,21 @@ test('?sw-reset: unregisters, deletes every cache, drops the flag from the addre
   assert.deepEqual(later.s.posted, [], 'an ordinary load posts nothing');
 });
 
-test('built site: every page has each app tag exactly once, and every manifest shortcut and icon is a built file', () => {
+test('built site: only desk pages have private suite tags and each app tag exactly once, and every manifest shortcut and icon is a built file', () => {
   const out = path.join(ROOT, 'out');
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === 'assets' ? [] : walk(path.join(d, e.name))) : /\.html$/.test(e.name) ? [path.join(d, e.name)] : []);
-  const pages = walk(out).filter((f) => !/^(offline|404|embed)\.html$/.test(path.relative(out, f)));   // self-contained: no app tags (6 Dec 2026: the not-found page too; 23 Dec: the framed chart)
+  const all = walk(out);
+  const publicFile = (f) => path.relative(out,f).split(path.sep)[0] === 'welcome';
+  const publicPages = all.filter(publicFile);
+  assert.ok(publicPages.length > 0, 'public pages included in boundary check');
+  for (const f of publicPages) {
+    assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /aureum-suite\.mjs|mx-site-theme\.js/i, f);
+  }
+  const pages = all.filter((f) => !publicFile(f) && !/^(offline|404|embed)\.html$/.test(path.relative(out, f)));   // self-contained: no app tags (6 Dec 2026: the not-found page too; 23 Dec: the framed chart)
+  for (const f of pages) {
+    const tags = fs.readFileSync(f, 'utf8').match(/<script[^>]+src=["']\/assets\/aureum-suite\.mjs(?:\?v=[a-f0-9]+)?["'][^>]*>/gi) || [];
+    assert.equal(tags.length, 1, f);
+  }
   assert.ok(pages.length >= 8, 'pages found: ' + pages.length);   // 8 since the /macro landing went (17 Nov 2026)
   const once = [/<link\b[^>]*\brel=["']manifest["'][^>]*>/gi, /<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*>/gi, /<meta\b[^>]*\bname=["']apple-mobile-web-app-capable["'][^>]*>/gi, /<meta\b[^>]*\bname=["']mobile-web-app-capable["'][^>]*>/gi,
     /<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/gi, /<meta\b[^>]*\bname=["']apple-mobile-web-app-status-bar-style["'][^>]*>/gi, /<script\b[^>]*\bsrc=["'][^"']*\/assets\/pwa\.js[^"']*["'][^>]*>/gi];
@@ -355,7 +366,7 @@ test('built site: every page has each app tag exactly once, and every manifest s
     const rel = path.relative(out, f), head = fs.readFileSync(f, 'utf8').split(/<\/head>/i)[0];
     for (const re of once) assert.equal((head.match(re) || []).length, 1, `${rel}: ${re.source}`);
     assert.match(head, rel === 'charts-pro.html' ? /<link rel="manifest" href="\/pro\.webmanifest">/ : /<link rel="manifest" href="\/app\.webmanifest">/, rel);   // /pro installs as an app of its own
-    assert.match(head, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/, rel);
+    assert.match(head, rel === 'charts-pro.html' ? /<link rel="apple-touch-icon" href="\/icons\/charts\/polaris-v1-apple-touch-icon\.png">/ : /<link rel="apple-touch-icon" href="\/icons\/polaris-v1-apple-touch-icon\.png">/, rel);
     // one theme colour, or one per colour scheme
     const themes = head.match(/<meta\b[^>]*\bname=["']theme-color["'][^>]*>/gi) || [];
     assert.ok(themes.length === 1 || (themes.length === 2 && themes.every((t) => /\bmedia=/.test(t))), `${rel}: theme-color x${themes.length}`);
@@ -387,5 +398,19 @@ test('static routes (23 Dec 2026): only pages and versioned assets reach the wor
   assert.equal(at(ORIGIN + '/pro', 'navigate'), 'fetch-event');
   if (has) for (const [u, want] of [['/assets/a.js?v=0123456789', 'fetch-event'], ['/assets/a.js', 'network'], ['/cdata/macro/events.json', 'network'], ['/api/me', 'network'], ['/md/bars?sym=xau', 'network'], ['/icons/icon-192.png', 'network']]) assert.equal(at(ORIGIN + u, 'cors'), want, u);
   if (has) assert.equal(at('https://example.com/x.js', 'no-cors'), 'network');
-  assert.match(sw, /addEventListener\('install', \(e\) => \{\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
+  assert.match(sw, /addEventListener\('install', \(e\) => \{\r?\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
+});
+
+test('X Charts skips immutable refetches only for its own stamped assets', async () => {
+  const w = loadSw(SRC, async () => ok('asset', {headers:{'Cache-Control':'public, max-age=31536000, immutable'}}));
+  await w.ctx.prime();
+  const file = new w.Req('/assets/chart.js?v=0123456789', {referrer:ORIGIN+'/pro?startup=frames'});
+  const before = w.fetched.length;
+  await fire(w,file);
+  await fire(w,file);
+  assert.equal(w.fetched.length, before+1);
+  await fire(w,{...file,cache:'reload'});
+  await fire(w,{...file,referrer:ORIGIN+'/'});
+  await fire(w,{...file,referrer:'https://example.org/pro'});
+  assert.equal(w.fetched.length, before+4);
 });

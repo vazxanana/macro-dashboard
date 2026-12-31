@@ -39,8 +39,9 @@ ta.wma(source, length)|Weighted moving average
 ta.vwma(source, length)|Moving average weighted by volume
 ta.hma(source, length)|Hull moving average
 ta.swma(source)|Weighted average of the last 4 candles
-ta.alma(series, length, offset, sigma)|Arnaud Legoux moving average
+ta.alma(series, length, offset, sigma, [floor])|Arnaud Legoux moving average
 ta.linreg(source, length, offset)|The end of the best straight line through the last candles
+ta.rci(source, length)|Rank correlation index from -100 to 100. Tied prices share their average rank.
 ta.rsi(source, length)|Relative strength index, 0 to 100
 ta.atr(length)|Average true range: how far price usually moves in a candle
 ta.tr([handle_na])|True range of the candle, gaps included
@@ -58,12 +59,12 @@ ta.supertrend(factor, atrPeriod)|Supertrend: gives [line, direction]; -1 is up
 ta.sar(start, inc, max)|Parabolic SAR
 ta.bb(series, length, mult)|Bollinger bands: gives [middle, upper, lower]
 ta.bbw(series, length, mult)|Width of the Bollinger bands
-ta.kc(series, length, mult)|Keltner channels: gives [middle, upper, lower]
-ta.kcw(series, length, mult)|Width of the Keltner channels
-ta.vwap(source)|Average price weighted by volume since the day began
+ta.kc(series, length, mult, [useTrueRange])|Keltner channels: gives [middle, upper, lower]
+ta.kcw(series, length, mult, [useTrueRange])|Width of the Keltner channels
+ta.vwap(source, [anchor], [stdev_mult])|Volume-weighted price since session open or a custom reset. A multiplier adds upper and lower bands.
 ta.cog(source, length)|Centre of gravity
-ta.stdev(source, length)|Standard deviation
-ta.variance(source, length)|Variance
+ta.stdev(source, length, [biased])|Standard deviation
+ta.variance(source, length, [biased])|Variance
 ta.dev(source, length)|Average distance from the mean
 ta.correlation(source1, source2, length)|How alike two series move, -1 to 1
 ta.median(source, length)|The middle value
@@ -88,6 +89,7 @@ ta.falling(source, length)|True when it has fallen for this many candles
 ta.barssince(condition)|Candles since the condition was last true
 ta.valuewhen(condition, source, occurrence)|The value when the condition was true; 0 is the latest time
 ta.pivothigh(source, leftbars, rightbars)|A swing high, known only after the right candles have closed
+ta.pivot_point_levels(type, anchor, [developing])|Returns an array of 11 pivot, resistance and support levels. Woodie requires developing=false.
 ta.pivotlow(source, leftbars, rightbars)|A swing low, known only after the right candles have closed
 math.abs(number)|The number without its sign
 math.max(number0, number1, …)|The largest
@@ -116,6 +118,11 @@ str.length(string)|How many characters
 str.contains(source, str)|True when the text holds the other
 str.startswith(source, str)|True when the text begins with the other
 str.endswith(source, str)|True when the text ends with the other
+str.pos(source, str)|Position of the first match, starting at zero
+str.trim(source)|Removes spaces at both ends
+str.match(source, regex)|First match for a regular expression
+str.repeat(source, repeat, [separator])|Repeats text with an optional separator
+str.replace(source, target, replacement, [occurrence])|Replaces one match, starting at occurrence zero
 str.replace_all(source, target, replacement)|Replaces every match
 str.split(string, separator)|Cuts text into an array
 str.substring(source, begin_pos, [end_pos])|A part of the text
@@ -134,8 +141,9 @@ input.time(defval, [title], [tooltip], [inline], [group])|A date in the settings
 input.price(defval, [title], [tooltip], [inline], [group])|A price in the settings
 input.text_area(defval, [title], [tooltip], [group])|A long text in the settings
 request.security(symbol, timeframe, expression, [gaps], [lookahead])|A value from another market or timeframe
-request.security_lower_tf(symbol, timeframe, expression)|An array of values from a smaller timeframe inside each candle
+request.security_lower_tf(symbol, timeframe, expression)|Intrabars from the same or a smaller timeframe. Use ignore_invalid_timeframe=true to return na for higher timeframes.
 timeframe.change(timeframe)|True on the first candle of a new period
+timeframe.from_seconds(seconds)|Converts seconds into a supported timeframe string, rounding up when needed.
 timeframe.in_seconds([timeframe])|The length of a timeframe in seconds
 ticker.heikinashi(symbol)|The market in Heikin Ashi candles, for request.security
 color.new(color, transp)|A colour with transparency, 0 solid to 100 unseen
@@ -176,11 +184,18 @@ array.max(id)|The largest
 array.min(id)|The smallest
 array.sort(id, [order])|Puts the list in order
 array.join(id, [separator])|The list as one text
-strategy.entry(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message])|Opens a trade, or turns the one that is open
-strategy.order(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message])|Sends an order that adds or takes away
-strategy.exit(id, [from_entry], [qty], [qty_percent], [profit], [limit], [loss], [stop], [trail_price], [trail_points], [trail_offset])|Sets the stop, target or trailing stop of a trade
-strategy.close(id, [comment], [qty], [qty_percent])|Closes the trade of this name
-strategy.close_all([comment])|Closes everything
+strategy.risk.allow_entry_in(value)|Restricts strategy.entry to a direction. An opposite entry can still close a position.
+strategy.risk.max_position_size(contracts)|Caps total position size from strategy.entry, including additional entries
+strategy.risk.max_drawdown(value, type, [alert_message])|Stops trading at a cash or percentage drawdown from peak equity. Historical OHLC replay checks modeled prices and requests liquidation at candle close.
+strategy.risk.max_intraday_loss(value, type, [alert_message])|Stops trading for the session at a cash or percentage loss limit. Historical OHLC replay checks modeled prices and requests liquidation at candle close.
+strategy.risk.max_cons_loss_days(count, [alert_message])|Stops trading after the specified number of consecutive losing days. Use a positive integer.
+strategy.risk.max_intraday_filled_orders(count, [alert_message])|Limits filled orders per session. Use a positive integer. Historical OHLC replay cancels pending orders when the limit is reached.
+strategy.default_entry_qty(fill_price)|Default entry quantity at a proposed fill price, excluding existing exposure
+strategy.entry(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message], [disable_alert])|Opens a trade, or turns the one that is open
+strategy.order(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message], [disable_alert])|Sends an order that adds or takes away
+strategy.exit(id, [from_entry], [qty], [qty_percent], [profit], [limit], [loss], [stop], [trail_price], [trail_points], [trail_offset], [oca_name], [comment], [comment_profit], [comment_loss], [comment_trailing], [alert_message], [alert_profit], [alert_loss], [alert_trailing], [disable_alert])|Sets the stop, target or trailing stop of a trade
+strategy.close(id, [comment], [qty], [qty_percent], [alert_message], [immediately], [disable_alert])|Closes the trade of this name
+strategy.close_all([comment], [alert_message], [immediately], [disable_alert])|Closes everything
 strategy.cancel(id)|Cancels a waiting order
 strategy.cancel_all()|Cancels every waiting order
 log.info(message)|Writes a line in the console
@@ -191,10 +206,25 @@ runtime.error(message)|Stops the script with your message`;
   const V = `
 open|Opening price|high|Highest price|low|Lowest price|close|Closing price, or the latest price of the candle still forming|volume|Volume
 hl2|(high + low) / 2|hlc3|(high + low + close) / 3|ohlc4|(open + high + low + close) / 4|hlcc4|(high + low + close + close) / 4
+ta.obv|On-balance volume|ta.accdist|Accumulation and distribution line|ta.pvt|Price volume trend
+ta.nvi|Negative volume index|ta.pvi|Positive volume index|ta.iii|Intraday intensity index
+ta.wad|Williams accumulation and distribution|ta.wvad|Williams variable accumulation and distribution
 bar_index|The candle's number, from 0|time|The candle's opening time|time_close|The candle's closing time|timenow|The time now|last_bar_index|The last candle's number
 barstate.isfirst|True on the first candle|barstate.islast|True on the last candle|barstate.isconfirmed|True once the candle has closed|barstate.isnew|True at the first look at a candle|barstate.isrealtime|True on live candles|barstate.ishistory|True on past candles
-syminfo.ticker|The market's name|syminfo.tickerid|The market's full name|syminfo.mintick|The smallest price step|syminfo.pointvalue|Money for one point|syminfo.currency|The currency of the price
-timeframe.period|The chart's timeframe, as text|timeframe.multiplier|The number in the timeframe|timeframe.isintraday|True under a day|timeframe.isdaily|True on the daily chart
+syminfo.ticker|The market's name|syminfo.tickerid|The current feed's full symbol ID, including inside requests|syminfo.main_tickerid|The main chart symbol ID, unchanged inside requests|syminfo.mintick|The smallest price step|syminfo.minmove|Divide by syminfo.pricescale to get the tick size|syminfo.pricescale|Price units per point used with syminfo.minmove|syminfo.pointvalue|Money for one point|syminfo.currency|The currency of the price
+timeframe.period|The current calculation timeframe, including inside requests|timeframe.main_period|The main script timeframe, unchanged inside requests|timeframe.multiplier|The number in the timeframe|timeframe.isintraday|True under a day|timeframe.isdaily|True for day intervals|timeframe.isweekly|True for week intervals|timeframe.ismonthly|True for calendar month intervals|timeframe.isdwm|True for day, week or month intervals|timeframe.isminutes|True for minute intervals|timeframe.isseconds|True for second intervals
+strategy.commission.percent|Fee as a percentage of the transaction value|strategy.commission.cash_per_contract|Fixed fee for each unit filled|strategy.commission.cash_per_order|Fixed fee for each filled order, even when it closes multiple lots
+strategy.oca.none|Leave other orders unchanged|strategy.oca.cancel|Cancel the other orders in this group after a fill|strategy.oca.reduce|Subtract the filled quantity from other orders in this group
+strategy.direction.all|Allow both entry directions|strategy.direction.long|Allow long entries only|strategy.direction.short|Allow short entries only|strategy.cash|Amount in account currency
+strategy.initial_capital|Starting account balance|strategy.account_currency|Account currency code|strategy.position_entry_name|Entry ID of the first open trade|strategy.margin_liquidation_price|Estimated price that triggers a margin call
+strategy.max_contracts_held_long|Largest long position size|strategy.max_contracts_held_short|Largest short position size|strategy.max_contracts_held_all|Largest position size in either direction
+strategy.wintrades|Number of profitable closed trades|strategy.losstrades|Number of losing closed trades|strategy.eventrades|Number of break-even closed trades
+strategy.grossprofit|Total gains from profitable trades|strategy.grossloss|Total losses as a positive amount|strategy.grossprofit_percent|Gross gains as a percentage of starting capital|strategy.grossloss_percent|Gross losses as a percentage of starting capital
+strategy.netprofit_percent|Net profit as a percentage of starting capital|strategy.openprofit_percent|Open profit as a percentage of realized equity
+strategy.max_drawdown|Largest equity decline from a peak|strategy.max_drawdown_percent|Largest equity decline as a percentage|strategy.max_runup|Largest equity rise from a low|strategy.max_runup_percent|Largest equity rise as a percentage
+strategy.avg_trade|Average profit or loss per closed trade|strategy.avg_trade_percent|Average percentage return per closed trade
+strategy.avg_winning_trade|Average gain per winning trade|strategy.avg_winning_trade_percent|Average percentage gain per winning trade|strategy.avg_losing_trade|Average loss per losing trade|strategy.avg_losing_trade_percent|Average percentage loss per losing trade
+strategy.closedtrades.first_index|Index of the first available closed trade|strategy.opentrades.capital_held|Capital held by open trades
 strategy.long|Buy|strategy.short|Sell|strategy.position_size|Size of the open trade: above 0 a buy, below 0 a sell|strategy.position_avg_price|Average entry price|strategy.equity|Account value|strategy.netprofit|Profit of the closed trades|strategy.openprofit|Profit of the open trade|strategy.closedtrades|How many trades have closed|strategy.opentrades|How many trades are open|strategy.percent_of_equity|Size as a share of the account|strategy.fixed|Size as a number of units
 color.red|A colour|color.green|A colour|color.blue|A colour|color.orange|A colour|color.yellow|A colour|color.purple|A colour|color.teal|A colour|color.aqua|A colour|color.lime|A colour|color.white|A colour|color.black|A colour|color.gray|A colour|color.silver|A colour|color.navy|A colour|color.maroon|A colour|color.olive|A colour|color.fuchsia|A colour
 plot.style_line|A line|plot.style_linebr|A line with gaps|plot.style_stepline|Steps|plot.style_histogram|Thin columns from zero|plot.style_columns|Columns from zero|plot.style_area|A filled line|plot.style_circles|Dots|plot.style_cross|Crosses
@@ -206,21 +236,57 @@ label.style_label_up|Label shape|label.style_label_down|Label shape|label.style_
 extend.none|No extension|extend.left|To the left|extend.right|To the right|extend.both|Both ways|xloc.bar_index|Placed by candle number|xloc.bar_time|Placed by time|yloc.price|At the price|yloc.abovebar|Above the candle|yloc.belowbar|Below the candle
 position.top_left|Corner|position.top_center|Top|position.top_right|Corner|position.middle_left|Side|position.middle_center|Middle|position.middle_right|Side|position.bottom_left|Corner|position.bottom_center|Bottom|position.bottom_right|Corner
 display.all|Shown everywhere|display.none|Hidden|alert.freq_once_per_bar|At most once a candle|alert.freq_once_per_bar_close|When the candle closes|alert.freq_all|Every time
-math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barmerge.gaps_on|Leaves gaps|barmerge.lookahead_off|Never reads ahead (safe)|format.price|Price format|format.percent|Percent format|format.volume|Volume format`;
+math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barmerge.gaps_on|Leaves gaps|barmerge.lookahead_off|Use the confirmed higher-timeframe value at the end of its period|barmerge.lookahead_on|Use a previous higher-timeframe value such as close[1] to avoid future data|format.mintick|Round to the symbol tick size and keep trailing zeros|format.price|Price format|format.percent|Percent format|format.volume|Volume format`;
   const W = 'if|else|for|to|by|while|switch|and|or|not|true|false|na|var|varip|import|export|method|type|enum|int|float|bool|string|break|continue|series|simple|const'.split('|');
   const FN = new Map(), LIST = [];
   for (const l of F.trim().split('\n')) { const m = /^([\w.]+)\((.*)\)\|(.*)$/.exec(l), q = { n: m[1], k: 'fn', params: m[2] ? m[2].split(', ') : [], d: m[3] }; FN.set(q.n, q); LIST.push(q); }
+  // Each function takes a zero-based trade index. Only closed trades have exits.
+  const tradeInfo = {
+    entry_id: 'Entry order ID',
+    entry_comment: 'Entry comment or order ID',
+    entry_price: 'Entry fill price',
+    entry_bar_index: 'Chart bar where the entry filled',
+    entry_time: 'Entry time in Unix milliseconds',
+    size: 'Signed quantity, negative for shorts',
+    commission: 'Commission allocated to this trade',
+    profit: 'Profit or loss in account currency',
+    profit_percent: 'Profit or loss as a percentage',
+    max_runup: 'Largest favorable move in account currency',
+    max_runup_percent: 'Largest favorable move as a percentage',
+    max_drawdown: 'Largest adverse move in account currency',
+    max_drawdown_percent: 'Largest adverse move as a percentage'
+  };
+  const exitInfo = {
+    exit_id: 'Exit order ID',
+    exit_comment: 'Exit comment or order ID',
+    exit_price: 'Exit fill price',
+    exit_bar_index: 'Chart bar where the exit filled',
+    exit_time: 'Exit time in Unix milliseconds'
+  };
+  for (const kind of ['opentrades', 'closedtrades']) {
+    const fields = kind === 'opentrades' ? tradeInfo : { ...tradeInfo, ...exitInfo };
+    for (const [field, description] of Object.entries(fields)) {
+      const n = 'strategy.' + kind + '.' + field;
+      const q = { n, k: 'fn', params: ['trade_num'], d: description + '. Trade numbers start at 0.' };
+      FN.set(n, q);
+      LIST.push(q);
+    }
+  }
   for (const l of V.trim().split('\n')) { const p = l.split('|'); for (let i = 0; i < p.length; i += 2) LIST.push({ n: p[i], k: 'val', d: p[i + 1] }); }
   for (const n of W) LIST.push({ n, k: 'word', d: 'Pine word' });
   const bare = (p) => p.replace(/[[\]]/g, '');
   // the code before the caret with strings and comments blanked; `inside` when the caret is in one
   function blank(src) {
-    let out = '', q = null, inside = false;
-    for (let i = 0; i < src.length; i++) { const c = src[i];
-      if (q) { if (c === '\\') { out += '  '; i++; continue; } if (c === q || c === '\n') { q = null; out += c === '\n' ? c : ' '; } else out += ' '; }
-      else if (c === '/' && src[i + 1] === '/') { const e = src.indexOf('\n', i); if (e < 0) { out += ' '.repeat(src.length - i); inside = true; break; } out += ' '.repeat(e - i); i = e - 1; }
-      else if (c === '"' || c === "'") { q = c; out += ' '; } else out += c; }
-    return { text: out, inside: inside || !!q };
+    // Preserve UTF-16 positions and newlines so caret ranges still index the draft.
+    let inside = false;
+    const text = src.replace(/\/\/[^\n]*|\/\*[\s\S]*?(\*\/|$)|("""|''')[\s\S]*?(\2|$)|(["'])(?:\\[^\n]|\n(?=[ \t])|(?!\4)[^\\\n])*(\4|\\?(?=\n|$))/g,
+      (part, blockEnd, triple, tripleEnd, quote, quoteEnd, offset) => {
+        if (offset + part.length === src.length) {
+          inside = part.startsWith('//') || blockEnd === '' || tripleEnd === '' || !!quote && quoteEnd !== quote;
+        }
+        return part.replace(/[^\n]/g, ' ');
+      });
+    return {text, inside};
   }
   // names the script itself makes: variables, and its own functions with their parameters
   function own(src) {
@@ -230,33 +296,159 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
     for (const line of t.split('\n')) { v.lastIndex = 0; if (/^\s/.test(line) && /\(/.test(line.split('=')[0])) continue; if ((m = v.exec(line)) && !M.has(m[1]) && !W.includes(m[1])) M.set(m[1], { n: m[1], k: 'val', own: 1, d: 'Yours' }); }
     return M;
   }
+  // Map keys and values return arrays. The dot supplies the array argument.
+  const snapshotMethods = ['get','size','includes','indexof'].map(n => {
+    const q = FN.get('array.' + n);
+    return { ...q, n, params: q.params.slice(1) };
+  });
+  function snapshotTail(text) {
+    const tail = /\)\s*\.\s*(\w*)$/.exec(text);
+    if (!tail) return null;
+    let depth = 1;
+    for (let i = tail.index - 1; i >= 0; i--) {
+      if (text[i] === ')') depth++;
+      if (text[i] !== '(' || --depth) continue;
+      const prefix = text.slice(0,i);
+      const named = /(?:^|[^\w.])map\.(keys|values)\s*$/.test(prefix);
+      if (!named && (!/\.(keys|values)\s*$/.test(prefix) || text.slice(i+1,tail.index).trim())) return null;
+      return tail[1];
+    }
+    return null;
+  }
   // the call the caret stands in: { n, params, at (the parameter being written, -1 when past the end), d }
+  function scriptVersion(src) {
+    const match = /^[ \t]*\/\/@version\s*=\s*(\d+)/m.exec(src);
+    return match ? Number(match[1]) : 6;
+  }
+  function orderSignature(q, version) {
+    if (version >= 6) return q;
+    const params = q.params.slice();
+    if (version === 5) return { ...q, namedOnly: ['when'] };
+    else {
+      if (q.n === 'strategy.entry' || q.n === 'strategy.order') {
+        params[1] = 'long';
+        params.splice(8, params.length, '[when]', '[alert_message]');
+      } else if (q.n === 'strategy.exit') params.splice(13, params.length, '[when]', '[alert_message]');
+      else if (q.n === 'strategy.close') params.splice(1, params.length, '[when]', '[comment]', '[qty]', '[qty_percent]', '[alert_message]');
+      else if (q.n === 'strategy.close_all') params.splice(0, params.length, '[when]', '[comment]', '[alert_message]');
+      else params.push('[when]');
+    }
+    return { ...q, params };
+  }
   function signature(src, pos, mine) {
-    const from = Math.max(0, pos - 4000), t = blank(src.slice(from, pos)).text; let depth = 0, commas = 0, i = t.length - 1, start = -1;
-    for (; i >= 0; i--) { const c = t[i]; if (c === ')' || c === ']') depth++; else if (c === '[') { if (!depth) commas = 0; else depth--; } else if (c === '(') { if (depth) { depth--; continue; } const m = /([A-Za-z_][\w.]*)\s*$/.exec(t.slice(0, i)); if (!m) { commas = 0; continue; } start = i; const q = FN.get(m[1]) || (mine || own(src)).get(m[1]); if (!q || !q.params) return null;
-      const arg = /(?:^|[,(])\s*([A-Za-z_]\w*)\s*=(?!=)[^,]*$/.exec(t.slice(start)); let at = arg ? q.params.findIndex((p) => bare(p) === arg[1]) : -1; if (at < 0) at = q.params[q.params.length - 1] === '…' ? Math.min(commas, q.params.length - 1) : commas < q.params.length ? commas : -1; return { ...q, at, open: start + from }; }
-      else if (c === ',' && !depth) commas++; }
+    const from = Math.max(0, pos - 4000), t = blank(src.slice(0, pos)).text.slice(from);
+    let depth = 0;
+    for (let i = t.length - 1; i >= 0; i--) {
+      const c = t[i];
+      if (c === ')' || c === ']') { depth++; continue; }
+      if (c !== '(' && c !== '[') continue;
+      if (depth) { depth--; continue; }
+      if (c === '[') continue;
+      const m = /([A-Za-z_][\w.]*)\s*$/.exec(t.slice(0, i));
+      if (!m) continue;
+      const method = snapshotTail(t.slice(0,i).trimEnd());
+      let q = method !== null ? snapshotMethods.find(q => q.n === method) : FN.get(m[1]) || (mine || own(src)).get(m[1]);
+      if (!q || !q.params) return null;
+      if (/^strategy\.(entry|order|exit|close|close_all|cancel|cancel_all)$/.test(q.n)) q = orderSignature(q, scriptVersion(src));
+      // Only top-level commas separate arguments. A nested call may have
+      // its own named parameters, and a tuple can contain several commas.
+      const params = q.params.map(bare), used = new Set();
+      const named = /^\s*([A-Za-z_]\w*)\s*=(?!=|>)/;
+      let start = i + 1, ordinal = 0;
+      for (let j = start; j < t.length; j++) {
+        const ch = t[j];
+        if (ch === '(' || ch === '[') depth++;
+        else if (ch === ')' || ch === ']') depth--;
+        else if (ch === ',' && !depth) {
+          const arg = named.exec(t.slice(start, j));
+          used.add(arg ? arg[1] : params[ordinal]);
+          ordinal++;
+          start = j + 1;
+        }
+      }
+      const current = t.slice(start), arg = named.exec(current);
+      let at = arg ? params.indexOf(arg[1]) : -1;
+      if (at < 0) at = params.findIndex(p => !used.has(p) || p === '…');
+      const canName = /^\s*\w*$/.test(current) && !/^\s*=(?!=)/.test(src.slice(pos));
+      // While editing an earlier slot, exclude names already supplied later
+      // in this call. Never borrow arguments from the next statement.
+      if (canName && pos < src.length) {
+        const tail = blank(src.slice(pos, pos + 4000)).text;
+        for (let j = 0; j < tail.length; j++) {
+          const ch = tail[j];
+          if (ch === '(' || ch === '[') depth++;
+          else if (ch === ')' || ch === ']') { if (!depth) break; depth--; }
+          else if (ch === ',' && !depth) {
+            const later = named.exec(tail.slice(j + 1));
+            if (later) used.add(later[1]);
+          }
+        }
+      }
+      return { ...q, at, open: i + from, used, canName };
+    }
     return null;
   }
   // what could be meant at the caret: { from, items } or null. `all`: asked for with the keyboard, so an empty word is fine
+  const beforeV6 = LIST.filter(q => q.n !== 'strategy.closedtrades.first_index');
+  function availableNames(src) { return scriptVersion(src) < 6 ? beforeV6 : LIST; }
   function suggest(src, pos, all) {
-    const b = blank(src.slice(Math.max(0, src.lastIndexOf('\n', pos - 1) + 1), pos)); if (b.inside) return null; if (/[\w]/.test(src[pos] || '')) return null;
+    const b = blank(src.slice(0, pos)); if (b.inside) return null; if (/[\w]/.test(src[pos] || '')) return null;
+    const method = snapshotTail(b.text.slice(-4000));
+    if (method !== null) {
+      const items = snapshotMethods.filter(q => q.n.startsWith(method.toLowerCase()));
+      if (!items.length || (!all && items.some(q => q.n === method))) return null;
+      return { from: pos - method.length, items };
+    }
     const m = /(?:^|[^\w.])([A-Za-z_][\w.]*)$/.exec(' ' + b.text), w = m ? m[1] : ''; if (!w && !all) return null; if (/[\d)\]"']\s*\.\w*$/.test(b.text)) return null;
     const low = w.toLowerCase(), dot = low.includes('.'), mine = own(src.slice(0, Math.max(0, pos - w.length)) + src.slice(pos)), sig = signature(src, pos, mine), out = [], had = new Set(), add = (q, s) => { if (had.has(q.n + q.k)) return; had.add(q.n + q.k); out.push([s, q]); };
-    if (sig && !dot) for (const p of sig.params) { const n = bare(p); if (n !== '…' && !sig.own && n.toLowerCase().startsWith(low)) add({ n: n + '=', k: 'arg', d: 'Parameter of ' + sig.n }, 3); }
-    for (const q of [...mine.values(), ...LIST]) { const n = q.n.toLowerCase(), tail = n.slice(n.lastIndexOf('.') + 1); const s = n.startsWith(low) ? (q.own ? 0 : n.includes('.') && !dot ? 2 : 1) : !dot && low.length > 1 && tail.startsWith(low) ? 2.5 : 9; if (s < 9) add(q, s); }
+    if (sig?.canName && !dot) for (const p of sig.params.concat(sig.namedOnly || [])) { const n = bare(p); if (n !== '…' && !sig.used.has(n) && n.toLowerCase().startsWith(low)) add({ n: n + '=', k: 'arg', d: 'Parameter of ' + sig.n }, 0.5); }
+    for (const q of [...mine.values(), ...availableNames(src)]) { const n = q.n.toLowerCase(), tail = n.slice(n.lastIndexOf('.') + 1); const s = n.startsWith(low) ? (q.own ? 0 : n.includes('.') && !dot ? 2 : 1) : !dot && low.length > 1 && tail.startsWith(low) ? 2.5 : 9; if (s < 9) add(q, q.n === 'barmerge.lookahead_on' ? s + 0.1 : s); }
     if (!all && w.length < 2 && !dot) return null; if (out.some(([, q]) => q.n === w)) { if (!all) return null; }
     out.sort((x, y) => x[0] - y[0] || x[1].n.length - y[1].n.length || (x[1].n < y[1].n ? -1 : 1)); return out.length ? { from: pos - w.length, items: out.slice(0, 40).map((x) => x[1]) } : null;
   }
   // the nearest known name to a mistyped one, or null (one or two letters off)
   function nearest(word, src) {
     const w = word.toLowerCase(), max = w.length < 4 ? 1 : 2; let best = null, bd = max + 1; if (w.length < 3) return null;
-    for (const q of [...own(src).values(), ...LIST]) { const n = q.n.toLowerCase(); if (q.n === word || Math.abs(n.length - w.length) > max) continue; let a = Array.from({ length: n.length + 1 }, (_, i) => i), z = null;
+    for (const q of [...own(src).values(), ...availableNames(src)]) { const n = q.n.toLowerCase(); if (q.n === word || Math.abs(n.length - w.length) > max) continue; let a = Array.from({ length: n.length + 1 }, (_, i) => i), z = null;
       for (let i = 1; i <= w.length; i++) { const r = [i]; for (let j = 1; j <= n.length; j++) { let v = Math.min(a[j] + 1, r[j - 1] + 1, a[j - 1] + (w[i - 1] === n[j - 1] ? 0 : 1)); if (z && i > 1 && j > 1 && w[i - 1] === n[j - 2] && w[i - 2] === n[j - 1]) v = Math.min(v, z[j - 2] + 1); r.push(v); } z = a; a = r; }
       if (a[n.length] < bd) { bd = a[n.length]; best = q.n; } }
     return best;
   }
   // a mistake from the engine as the page shows it: { line, message, word, to } (`to`: the name that was probably meant)
+  // A deliberate, undoable edit for pasted statements. Never rewrite source on Run.
+  function splitStatements(src) {
+    const masked = blank(src).text, eol = src.includes('\r\n') ? '\r\n' : '\n';
+    let out = '', from = 0, depth = 0, indent = '';
+    for (let i = 0; i < src.length; i++) {
+      if (i === 0 || src[i-1] === '\n') indent = /^[ \t]*/.exec(src.slice(i))[0];
+      const ch = masked[i];
+      if (ch === '(' || ch === '[') depth++;
+      else if (ch === ')' || ch === ']') depth = Math.max(0, depth-1);
+      else if (ch === ';' && !depth) {
+        out += src.slice(from, i);
+        let next = i+1;
+        while (src[next] === ' ' || src[next] === '\t') next++;
+        if (next < src.length && !/[\r\n]/.test(src[next]) && !src.startsWith('//',next)) {
+          out += eol + indent;
+          from = next;
+        } else from = i+1;
+      }
+    }
+    return out + src.slice(from);
+  }
+  // Restrict inline-block repairs to unambiguous na guards and known statement forms.
+  function expandGuards(src) {
+    const eol = src.includes('\r\n') ? '\r\n' : '\n';
+    const guard = /^([ \t]*)(if[ \t]+(?:not[ \t]+)?na\([ \t]*\w+[ \t]*\))([ \t]*:[ \t]*|[ \t]+)(?=\w+[ \t]*:=|(?:box|label|line)\.delete\()/gm;
+    let out = '', from = 0;
+    for (const m of blank(src).text.matchAll(guard)) {
+      const at = m.index + m[1].length + m[2].length, next = at + m[3].length;
+      if (src.slice(m.index,next) !== m[0]) continue;
+      out += src.slice(from, at) + eol + m[1] + '    ';
+      from = next;
+    }
+    return out + src.slice(from);
+  }
   function fault(src, f) { if (!f) return null; const m = /^Unknown name "([^"]+)"|^([\w.]+) is not supported|^"([^"]+)" is not declared/.exec(f.message), word = m && (m[1] || m[2] || m[3]), l = src.split('\n')[f.line - 1]; const to = word && l != null && where(l, word) >= 0 ? nearest(word, src) : null; return { ...f, word: to ? word : null, to }; }
   const where = (line, word) => { for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + 1)) if (!/[\w.]/.test(line[i - 1] || '') && !/\w/.test(line[i + word.length] || '')) return i; return -1; };
   // code keys. Each gives { from, to, put, a, b }: replace from..to with `put`, then select a..b
@@ -264,7 +456,7 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
   function lines(s, a, b, fn) { const [f, t] = span(s, a, b), old = s.slice(f, t).split('\n'), now = fn(old), put = now.join('\n'); return { from: f, to: t, put, a: a === b ? Math.max(f, a + now[0].length - old[0].length) : f, b: a === b ? Math.max(f, a + now[0].length - old[0].length) : f + put.length }; }
   const comment = (s, a, b) => lines(s, a, b, (L) => { const full = L.filter((l) => l.trim()), off = full.length > 0 && full.every((l) => /^\s*\/\/(?!@)/.test(l)); return L.map((l) => (!l.trim() ? l : off ? l.replace(/^(\s*)\/\/ ?/, '$1') : '// ' + l)); });
   const indent = (s, a, b, back) => lines(s, a, b, (L) => L.map((l) => (back ? l.replace(/^(?: {1,4}|\t)/, '') : l.trim() ? '    ' + l : l)));
-  function newline(s, a, b) { const f = s.lastIndexOf('\n', a - 1) + 1, l = s.slice(f, a), had = /^[ \t]*/.exec(l)[0], c = blank(l).text.trim(), opens = /=>$/.test(c) || /^(?:(?:var|varip)\s+)?(?:[\w.<>\[\], ]+\s*:?=\s*)?(?:if|for|while|switch)\b/.test(c) || /^else\b/.test(c) || /^(?:export\s+)?type\s+\w+$/.test(c), put = '\n' + had + (opens ? '    ' : ''); return { from: a, to: b, put, a: a + put.length, b: a + put.length }; }
+  function newline(s, a, b) { const f = s.lastIndexOf('\n', a - 1) + 1, l = s.slice(f, a), had = /^[ \t]*/.exec(l)[0], c = blank(s.slice(0, a)).text.slice(f).trim(), opens = /=>$/.test(c) || /^(?:(?:var|varip)\s+)?(?:[\w.<>\[\], ]+\s*:?=\s*)?(?:if|for|while|switch)\b/.test(c) || /^else\b/.test(c) || /^(?:export\s+)?type\s+\w+$/.test(c), put = '\n' + had + (opens ? '    ' : ''); return { from: a, to: b, put, a: a + put.length, b: a + put.length }; }
   // find and replace: where `q` stands in the source ({ cs: match case, word: whole words })
   function finds(s, q, o = {}) { if (!q) return []; const e = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp(o.word ? `(?<![\\w])${e}(?![\\w])` : e, o.cs ? 'g' : 'gi'), out = []; let m; while ((m = re.exec(s))) out.push([m.index, m.index + m[0].length]); return out; }
   // every place in one edit, from the first to the last
@@ -305,6 +497,20 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
     function say(f) { wrong = null; later(); if (!f) { err.replaceChildren(); return; } const go = D.createElement('button'), t = D.createElement('span'), start = ta.value.split('\n').slice(0, f.line - 1).reduce((n, l) => n + l.length + 1, 0), line = ta.value.split('\n')[f.line - 1] || ''; go.type = 'button'; go.textContent = 'Line ' + f.line; go.setAttribute('aria-label', 'Go to line ' + f.line); t.textContent = f.message + '.';
       { const i = f.word ? where(line, f.word) : -1, k = i < 0 ? line.length - line.trimStart().length : i; wrong = [start + k, start + (i < 0 ? Math.max(k + 1, blank(line).text.trimEnd().length) : i + f.word.length)]; }
       go.onclick = () => { ta.focus(); ta.setSelectionRange(start, start + line.length); ta.scrollTop = Math.max(0, (f.line - 1) * (parseFloat(getComputedStyle(ta).lineHeight) || 19) - ta.clientHeight / 3); }; err.replaceChildren(go, t);
+      if (f.message.startsWith('Unexpected ')) {
+        const source = ta.value, split = f.message.startsWith('Unexpected ";"');
+        const put = split ? splitStatements(source) : expandGuards(source);
+        if (put !== source) {
+          const fix = D.createElement('button');
+          fix.type = 'button'; fix.textContent = split ? 'Split statements' : 'Indent if bodies';
+          fix.title = split ? 'Split semicolon-separated statements throughout this draft' : 'Indent assignments and drawing deletions after inline na checks';
+          fix.onclick = () => {
+            if (ta.value !== source || !on()) return;
+            edit({from:0,to:source.length,put,a:start,b:start}); look(true);
+          };
+          err.append(fix);
+        }
+      }
       if (f.to) { const fix = D.createElement('button'); fix.type = 'button'; fix.textContent = 'Change to ' + f.to; fix.onclick = () => { const i = where(line, f.word); if (i >= 0) edit({ from: start + i, to: start + i + f.word.length, put: f.to, a: start + i + f.to.length, b: start + i + f.to.length }); look(true); }; err.append(fix); } }
     // find and replace: Ctrl+F, Ctrl+H, F2 on a name, F3 and Shift+F3
     const bar = D.createElement('div'); bar.className = 'pine-find'; bar.hidden = true; bar.setAttribute('role', 'search'); bar.setAttribute('aria-label', 'Find in the code');
@@ -353,5 +559,5 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
       e.preventDefault(); e.stopPropagation(); });
     return { find, close, help: () => { close(); help(); wrong = null; later(); err.replaceChildren(); look(true); } };
   }
-  return { suggest, signature, nearest, fault, comment, indent, newline, finds, swap, nameAt, pair, attach, LIST, FN };
+  return { expandGuards, splitStatements, suggest, signature, nearest, fault, comment, indent, newline, finds, swap, nameAt, pair, attach, LIST, FN };
 }));

@@ -390,6 +390,9 @@
   function lum(hex) { if (!hexOk(hex)) return 0; const f = (i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(1) + 0.7152 * f(3) + 0.0722 * f(5); }
   const PRESETS = [
     { id: 'theme', name: 'Theme', col: {} },
+    { id:'lagoon', name:'Lagoon', col:{bg:'#f8fafc',up:'#0c9387',dn:'#29384f',bUp:'#087b73',bDn:'#202f44',wUp:'#176e67',wDn:'#334761'} },
+    { id:'eclipse', name:'Eclipse', col:{bg:'#0e1624',up:'#46d5be',dn:'#f1837e',bUp:'#50d7bf',bDn:'#f58f88',wUp:'#79dccc',wDn:'#f0a6a2'} },
+    { id:'amber', name:'Amber', col:{bg:'#14171f',up:'#edc074',dn:'#8f9dba',bUp:'#f2ce91',bDn:'#a3b1cb',wUp:'#dabc87',wDn:'#b4c2d9'} },
     { id: 'classic', name: 'Green / red', col: { up: '#26a69a', dn: '#ef5350' } },
     { id: 'paper', name: 'Paper', col: { up: '#9aa0a8', dn: '#16181b', bUp: '#16181b', bDn: '#16181b', wUp: '#16181b', wDn: '#16181b', bg: '#f7f8fa' } },
     { id: 'blue', name: 'Blue / orange', col: { up: '#4c9be8', dn: '#f08a3c' } },
@@ -570,7 +573,7 @@
   // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
   const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
   function cleanSyn(v, old) { const o = { ...SYN_DEF }; if (old === false) o.cross = o.time = o.range = false; if (v && typeof v === 'object') for (const k of SYN_KEYS) if (typeof v[k] === 'boolean') o[k] = v[k]; return o; }
-  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, brk: true, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
+  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, brk: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'volc', 'hilo', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
@@ -668,7 +671,7 @@
     // open: the editor, the charts and the tester (22 Dec 2026). Any published script runs: request.security for every expression, tables,
     // fills, colours; what cannot be served (a market with no feed here) reads na and is named in the notes.
     const open=options?.open===true;
-    const ready=open?null:htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs);
+    const ready=open?null:htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs,options);
     const result=open?htf.runScript(script.code,bars,engine,baseSec,options.rows,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,versionedMarginDefaults:true,budget:6e7,...options,timeframeInputs}):engine.run('pine',ready.source,ready.bars,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,requireVerifiedStrategyCash:true,strictChartSyntax:true,...options,timeframeInputs,baseSec,externalSeries:ready.externalSeries});
     // The HTF binder rewrites a selected declaration to a literal to
     // prevent runtime and feed selections from disagreeing. Keep its field.

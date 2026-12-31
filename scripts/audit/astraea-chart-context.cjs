@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const origin='https://chart-context.fixture.invalid';
@@ -39,7 +40,7 @@ const bars=Array.from({length:180},(_,i)=>({time:t+i*900,open:100+i/10,high:101+
   const owner={u:'owner',role:'owner',name:'Owner'}, {p,audit}=await fixture(owner);
   await p.goto(origin+'/pro');
   await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
-  await p.locator('#cp-b-shot').click();
+  await press(p, 'shot');
   await p.getByRole('button',{name:/Open this chart in Astraea/}).click();
   await p.getByRole('region',{name:'Chart setup from X Charts'}).waitFor();
   assert.equal(new URL(p.url()).hash,'');

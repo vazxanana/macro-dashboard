@@ -980,6 +980,10 @@ Owner: "nice, council will be replaced by Obsidian X"; chose "Page and demo acco
 - **Way back**: `councilObsidian.book: 'original'` in config.json. Live, members' and the Original's own demo accounts are unchanged.
 - **The page**: `docs/notes/desk.md` "Obsidian X took the council's place". Tests: `tests/council-obsidian.test.mjs`.
 
+## V3 and the Original are back in the Obsidian menu (31 Dec 2026)
+Owner: "Put v3 back and original aswell in obsidian". The owner's menu on the Obsidian page is X, Y, V3, Original (`menu` in `assets/desk-trades.js`), the same four links on each; X still opens first. True Obsidian and Evolution
+stay in X's strategy log. Page only: no record, order job, demo switch or account changed, and a member's lists are as they were. Test: `scripts/obsidian-x-browser.cjs` (CI).
+
 ## Risky trades, a daily loss limit and a Sunday message for the demo bots (26 Dec 2026, owner: "do all")
 `api/_bot-guard.js`, run by the Worker's every-minute timer at minutes 3, 8, 13… (two minutes before V3's next look): one read-only pass over every linked account
 (`readGuard` in `api/ctrader-link.js`, the Live page's "All accounts" reading, closed once each trade has its figures).
@@ -993,4 +997,6 @@ Owner: "nice, council will be replaced by Obsidian X"; chose "Page and demo acco
   It is looked at every five minutes, so a fast loss can pass the limit before the bots stop.
 - **Sunday message** (`api/_bot-week.js`, from 17:00 London, once): for each bot the week's money after costs, the costs, the trades, and whether the last 90 days sit in the
   range its tests leave open (90 % band, from 30 trades). A trade belongs to a bot by its position number, so trades by hand are not counted.
+- **X and Y** (merged 31 Dec 2026): the order desk's switches are `api/_xy-demo.js` since 29 Dec; "V3" above means that desk. The Sunday message lists its X and Y trades
+  apart, with money and costs but no verdict (each is a mix of rules never tested as one); V3's older trades keep their own line.
 - The settings are the "Safety" card of the Live page's Accounts & orders. Tests: `tests/bot-guard.test.mjs`.

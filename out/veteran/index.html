@@ -3,33 +3,48 @@
 <script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Veteran library · Aureum Desk</title><meta http-equiv="refresh" content="0; url=/macro-desk#tab-library">
 <script>location.replace('/macro-desk#tab-library');</script><!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=1422a474e3">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=2ceb657d2c">
+<link rel="stylesheet" href="/assets/mx-desk-glass.css?v=46f15722cb">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
+<script src="/assets/mx-desk-glass.js?v=eb89ec001d" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/icons/polaris-v1-apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aureum Desk">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script src="/assets/pwa.js?v=9cf723945c" defer></script>
+<script src="/assets/pwa.js?v=912ae6a87f" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
+<script src="/assets/desk-chat.js?v=f5fcb298d1" defer></script>
 <link rel="stylesheet" href="/assets/companion.css?v=a7301f27e9">
-<script src="/assets/companion-neural.js?v=1dcb2cc087" defer></script>
-<script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
-<script src="/assets/companion-avatar.js?v=c04c7b5a6e" defer></script>
+<script src="/assets/companion-neural.js?v=13d059b85d" defer></script>
+<script src="/assets/companion-research.js?v=86b63ab669" defer></script>
+<script src="/assets/companion-avatar.js?v=476483c9e4" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
 <script src="/assets/pet-desk.js?v=7d849421d5" defer></script>
-<script src="/assets/pet-tasks.js?v=3736179c35" defer></script>
-<script src="/assets/companion-more.js?v=b6f8a51a97" defer></script>
-<script src="/assets/companion-live.js?v=70f94dcf28" defer></script>
-<script src="/assets/companion-session.js?v=ca7d0f3648" defer></script>
-<script src="/assets/global-companion.js?v=48a3cb70c5" defer></script>
+<template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=1b11bc53cc" defer></script></template>
+<template data-companion-module="companion-more"><script src="/assets/companion-more.js?v=ef370fe0ae" defer></script></template>
+<script src="/assets/saturn-voice.js?v=901297542c" defer></script>
+<template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=5f078db747" defer></script></template>
+<template data-companion-module="companion-session"><script src="/assets/companion-session.js?v=af10dc25f2" defer></script></template>
+<template data-companion-module="saturn-planner"><script src="/assets/saturn-planner.js?v=e46e71fb84" defer></script></template>
+<template data-companion-module="saturn-mtf"><script src="/assets/saturn-mtf.js?v=ce9445ea80" defer></script></template>
+<template data-companion-module="saturn-talk"><script src="/assets/saturn-talk.js?v=6927140758" defer></script></template>
+<template data-companion-module="saturn-recover"><script src="/assets/saturn-recover.js?v=3be023faea" defer></script></template>
+<template data-companion-module="saturn-coach"><script src="/assets/saturn-coach.js?v=7be9125f4a" defer></script></template>
+<template data-companion-module="saturn-strategy"><script src="/assets/saturn-strategy.js?v=eb913ac263" defer></script></template>
+<template data-companion-module="saturn-indicators"><script src="/assets/saturn-indicators.js?v=9a81fc206d" defer></script></template>
+<template data-companion-module="saturn-control"><script src="/assets/saturn-control.js?v=7fa662dcf0" defer></script></template>
+<template data-companion-module="saturn-proactive"><script src="/assets/saturn-proactive.js?v=6a0aaa3446" defer></script></template>
+<script src="/assets/global-companion.js?v=2d8f1541ab" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
 <link rel="stylesheet" href="/assets/mx-liquid.css?v=1337c58c63">
-<script src="/assets/mx-look.js?v=37983f27ea"></script>
-</head>
-<body><p>The veteran's library is on the <a href="/macro-desk#tab-library">Macro desk, Library tab</a>.</p></body></html>
+<script src="/assets/mx-look.js?v=997b4d4f98"></script>
+<link rel="stylesheet" href="/assets/mx-site-theme.css?v=3dbc3727cd">
+<script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
+<script type="module" src="/assets/aureum-suite.mjs?v=67d667c16c"></script>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="6d94a2345db7" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<body><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/aureum-gold.svg?v=3f1b10ffad"></div><strong>Aureum Desk</strong><span></span></div><script>(function(){try{var k="pl-launch-aureum-gold";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-aureum-gold")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script><p>The veteran's library is on the <a href="/macro-desk#tab-library">Macro desk, Library tab</a>.</p></body></html>

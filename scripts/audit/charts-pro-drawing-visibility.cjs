@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const { frame, pulse } = require('./pro-ui.cjs');
 const {chromium}=require('playwright');
 const html=fs.readFileSync('out/charts-pro.html','utf8'), origin='https://drawing-visibility.fixture.invalid';
 const start=Date.UTC(2026,2,1)/1000;
@@ -15,7 +16,7 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   });
   await p.route('**/*',r=>{
    const {origin:o,pathname:n}=new URL(r.request().url());if(o!==origin)return r.abort();
-   if(r.request().method()!=='GET')writes.push(n);
+   if(r.request().method()!=='GET'&&!pulse(n))writes.push(n);
    if(n==='/pro')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('charts-pro.html',html)}});
    if(n==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
    if(n==='/api/tester')return r.fulfill({json:{strategies:[],pine:[]}});
@@ -52,7 +53,7 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   assert.deepEqual((await read())[0].hideOnIntervals,['1h']);
   await p.keyboard.press('Alt+l');await hidden().waitFor();
   await drawList.getByRole('button',{name:'Close',exact:true}).click();
-  await q('.cp-tf').first().click();await q('#cp-pop [data-tf="2h"]').click();
+  await frame(p, '2h');
   await p.getByRole('region',{name:/2h chart, last price/}).waitFor();
   await p.keyboard.press('Alt+l');
   const visible=drawList.getByRole('button',{name:/^Horizontal line/}).first();

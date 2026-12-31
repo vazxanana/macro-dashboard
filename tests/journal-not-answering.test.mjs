@@ -12,6 +12,6 @@ test('a first read that fails is said, and old figures carry their time', () => 
 });
 test('a number that cannot be read is said, never saved as empty', () => { assert.match(js, /const bad = \[\['lots'[^\n]*'entry'[^\n]*'exit'[^\n]*'net'[^\n]*'stop'/); });
 test('no lookbehind in the pages\' own scripts: a Safari before 16.4 drops the whole script', () => {
-  const dir = new URL('../', import.meta.url), files = fs.readdirSync(new URL('assets/', dir)).filter((f) => /^(ms|cp|mx|studio|markets|mosha|desk|companion|global|challenge|soft|pwa|bt|charts)[\w-]*\.js$/.test(f)).map((f) => 'assets/' + f).concat(['market-structure.html', 'macro-desk.html', 'markets.html', 'studio.html', 'charts-pro.html', 'live.html']);
+  const dir = new URL('../', import.meta.url), files = fs.readdirSync(new URL('assets/', dir)).filter((f) => /^(ms|cp|mx|studio|markets|mosha|desk|companion|pet-tasks|global|challenge|soft|pwa|bt|charts)[\w-]*\.js$/.test(f)).map((f) => 'assets/' + f).concat(['market-structure.html', 'macro-desk.html', 'markets.html', 'studio.html', 'charts-pro.html', 'live.html']);
   for (const f of files) assert.doesNotMatch(fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\/ [^\n]*/g, ''), /\(\?<[!=]/, f);
 });

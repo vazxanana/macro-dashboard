@@ -1,5 +1,6 @@
 // Suggestions and the help line in both Pine editors: Charts Pro and Astraea (24 Dec 2026). out/ on $PORT, made-up candles. SHOTS=dir keeps a picture.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs');
+const { press } = require('./pro-ui.cjs');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100);
 const CODE = 'plot(close)';
@@ -33,7 +34,7 @@ async function run(b, w, dark) {
     const m = await ta.evaluate((t) => { const q = t.parentElement.querySelector('.pine-syntax-mirror'), c = getComputedStyle(q), a = q.getBoundingClientRect(), b = t.getBoundingClientRect(); let g = q; while (g && /, 0\)$/.test(getComputedStyle(g).backgroundColor)) g = g.parentElement; const lum = (x) => x.match(/[\d.]+/g).slice(0, 3).reduce((n, v) => n + +v, 0); return { ground: lum(getComputedStyle(g).backgroundColor) < 90, ink: lum(c.color) > 600, on: c.display, dx: Math.abs(a.left - b.left), dy: Math.abs(a.top - b.top), clear: /, 0\)$/.test(getComputedStyle(t).color) && /, 0\)$/.test(getComputedStyle(t).webkitTextFillColor), same: q.textContent === t.value, fam: c.fontFamily === getComputedStyle(t).fontFamily && c.fontSize === getComputedStyle(t).fontSize && c.lineHeight === getComputedStyle(t).lineHeight, kinds: new Set([...q.querySelectorAll('span')].map((x) => getComputedStyle(x).color)).size }; });
     assert.deepEqual({ ...m, kinds: m.kinds > 4 }, { ground: true, ink: true, on: 'block', dx: 0, dy: 0, clear: true, same: true, fam: true, kinds: true }, name + ': code colours');
   };
-  await p.locator('#cp-b-pine').click(); await go(p.locator('#cp-sc-code'), 'charts');
+  await press(p, 'pine'); await go(p.locator('#cp-sc-code'), 'charts');
   assert.deepEqual(errs, []); await c.close();
   // Astraea
   const html = fs.readFileSync('out/tester.html', 'utf8'), q = await b.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), bad = []; q.on('pageerror', (e) => bad.push(e.message));

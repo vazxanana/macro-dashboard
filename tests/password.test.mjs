@@ -74,5 +74,5 @@ test('ten wrong present passwords from one address, then a wait', async () => {
 });
 test('the Worker counts sign-in posts across its copies, before the handler', () => {
   const w = fs.readFileSync('cloudflare/src/worker.mjs', 'utf8'), c = fs.readFileSync('cloudflare/wrangler.jsonc', 'utf8');
-  assert.match(w, /GUARDED = new Set\(\['login', 'password', 'passkey', 'signup'\]\)/); assert.match(w, /if \(h && await tooFast\(name, request, env\)\) return/); assert.match(c, /"name": "SIGNIN_LIMIT"/);
+  assert.match(w, /GUARDED = new Set\(\['account', 'login', 'password', 'passkey', 'signup'\]\)/); assert.match(w, /if \(h && await tooFast\(name, request, env\)\) return/); assert.match(c, /"name": "SIGNIN_LIMIT"/);
 });
