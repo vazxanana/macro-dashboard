@@ -51,9 +51,9 @@
     "t": -2.186
    },
    "now": {
-    "n": 7,
+    "n": 8,
     "days": 4,
-    "saved": 0.532,
+    "saved": 0.594,
     "t": null,
     "need": 60
    }
@@ -73,10 +73,10 @@
     "t": -1.477
    },
    "now": {
-    "n": 9,
-    "days": 5,
-    "saved": 0.762,
-    "t": 1.59,
+    "n": 10,
+    "days": 6,
+    "saved": 0.789,
+    "t": 1.86,
     "need": 60
    }
   }
@@ -130,15 +130,15 @@
  ],
  "learn": {},
  "on": true,
- "at": "2026-12-31T15:18:51.000Z",
- "logged": 498,
+ "at": "2026-12-31T15:50:49.000Z",
+ "logged": 499,
  "read": {
   "all": {
-   "n": 366,
+   "n": 367,
    "days": 23,
-   "mean": -0.145,
-   "total": -53.12,
-   "t": -1.714
+   "mean": -0.148,
+   "total": -54.15,
+   "t": -1.759
   },
   "slices": [
    {
@@ -165,11 +165,11 @@
     "market": "nas100",
     "by": "crowd",
     "value": "alone",
-    "n": 27,
+    "n": 28,
     "days": 17,
-    "mean": -0.586,
-    "total": -15.821,
-    "t": -2.84
+    "mean": -0.602,
+    "total": -16.851,
+    "t": -2.959
    },
    {
     "market": "nas100",
@@ -196,11 +196,11 @@
     "market": "nas100",
     "by": "session",
     "value": "newyork",
-    "n": 40,
-    "days": 19,
-    "mean": -0.508,
-    "total": -20.318,
-    "t": -2.056
+    "n": 41,
+    "days": 20,
+    "mean": -0.521,
+    "total": -21.348,
+    "t": -2.163
    },
    {
     "market": "usdcad",
@@ -234,6 +234,27 @@
     "readOnly": true
    },
    {
+    "market": "nas100",
+    "by": "cost",
+    "value": "cheap",
+    "n": 173,
+    "days": 23,
+    "mean": -0.204,
+    "total": -35.326,
+    "t": -1.389
+   },
+   {
+    "market": "nas100",
+    "by": "vol",
+    "value": "high",
+    "n": 220,
+    "days": 23,
+    "mean": -0.19,
+    "total": -41.702,
+    "t": -1.37,
+    "readOnly": true
+   },
+   {
     "market": "usdcad",
     "by": "rule",
     "value": "c1",
@@ -242,27 +263,6 @@
     "mean": -0.323,
     "total": -9.355,
     "t": -1.361
-   },
-   {
-    "market": "nas100",
-    "by": "cost",
-    "value": "cheap",
-    "n": 172,
-    "days": 23,
-    "mean": -0.199,
-    "total": -34.296,
-    "t": -1.327
-   },
-   {
-    "market": "nas100",
-    "by": "vol",
-    "value": "high",
-    "n": 219,
-    "days": 23,
-    "mean": -0.186,
-    "total": -40.672,
-    "t": -1.323,
-    "readOnly": true
    },
    {
     "market": "nas100",
@@ -278,11 +278,11 @@
     "market": "nas100",
     "by": "vix",
     "value": "under 20",
-    "n": 112,
+    "n": 113,
     "days": 11,
-    "mean": -0.241,
-    "total": -27.001,
-    "t": -1.174,
+    "mean": -0.248,
+    "total": -28.031,
+    "t": -1.245,
     "readOnly": true
    },
    {
@@ -299,21 +299,21 @@
     "market": "nas100",
     "by": "news",
     "value": "clear",
-    "n": 212,
+    "n": 213,
     "days": 23,
-    "mean": -0.158,
-    "total": -33.468,
-    "t": -1.106
+    "mean": -0.162,
+    "total": -34.498,
+    "t": -1.152
    },
    {
     "market": "nas100",
     "by": "rule",
     "value": "q1",
-    "n": 34,
+    "n": 35,
     "days": 15,
-    "mean": -0.417,
-    "total": -14.162,
-    "t": -0.899
+    "mean": -0.434,
+    "total": -15.192,
+    "t": -0.957
    },
    {
     "market": "xau",
@@ -647,6 +647,27 @@
    },
    {
     "market": "nas100",
+    "by": "side",
+    "value": "buy",
+    "n": 106,
+    "days": 23,
+    "mean": 0.044,
+    "total": 4.68,
+    "t": 0.174
+   },
+   {
+    "market": "nas100",
+    "by": "trend",
+    "value": "against",
+    "n": 106,
+    "days": 23,
+    "mean": 0.044,
+    "total": 4.68,
+    "t": 0.174,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
     "by": "rule",
     "value": "f1",
     "n": 18,
@@ -654,27 +675,6 @@
     "mean": 0.079,
     "total": 1.416,
     "t": 0.174
-   },
-   {
-    "market": "nas100",
-    "by": "side",
-    "value": "buy",
-    "n": 105,
-    "days": 23,
-    "mean": 0.054,
-    "total": 5.71,
-    "t": 0.214
-   },
-   {
-    "market": "nas100",
-    "by": "trend",
-    "value": "against",
-    "n": 105,
-    "days": 23,
-    "mean": 0.054,
-    "total": 5.71,
-    "t": 0.214,
-    "readOnly": true
    },
    {
     "market": "xau",
