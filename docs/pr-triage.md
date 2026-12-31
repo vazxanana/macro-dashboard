@@ -1,6 +1,6 @@
 # Pull request triage, 31 Dec 2026
 
-138 open, each test-merged against main. A report only: nothing was merged or closed.
+138 open, each test-merged against main. The three "Close" groups (104) were then closed with the owner's approval. Nothing was merged.
 "Merge" means it merges without conflicts in source files and its checks passed; the code was not reviewed.
 
 ## Close: already in main (7)
