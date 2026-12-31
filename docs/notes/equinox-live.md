@@ -979,3 +979,7 @@ Owner: "nice, council will be replaced by Obsidian X"; chose "Page and demo acco
 - **Evolution** applies to nothing on this account now: its versions are about the Original's rules. It goes on testing on paper.
 - **Way back**: `councilObsidian.book: 'original'` in config.json. Live, members' and the Original's own demo accounts are unchanged.
 - **The page**: `docs/notes/desk.md` "Obsidian X took the council's place". Tests: `tests/council-obsidian.test.mjs`.
+
+## V3 and the Original are back in the Obsidian menu (31 Dec 2026)
+Owner: "Put v3 back and original aswell in obsidian". The owner's menu on the Obsidian page is X, Y, V3, Original (`menu` in `assets/desk-trades.js`), the same four links on each; X still opens first. True Obsidian and Evolution
+stay in X's strategy log. Page only: no record, order job, demo switch or account changed, and a member's lists are as they were. Test: `scripts/obsidian-x-browser.cjs` (CI).
