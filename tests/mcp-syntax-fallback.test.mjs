@@ -29,7 +29,7 @@ test('without a child process the module is parsed instead, and a parse error st
 test('the Worker bundles the parser and allows its own address on the connector', () => {
   const w = fs.readFileSync(new URL('../cloudflare/wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(w, /"acorn": "\.\/node_modules\/acorn"/);
-  assert.equal(JSON.parse(fs.readFileSync(new URL('../cloudflare/package.json', import.meta.url), 'utf8')).dependencies.acorn, '8.15.0');
+  assert.equal(JSON.parse(fs.readFileSync(new URL('../cloudflare/package.json', import.meta.url), 'utf8')).dependencies.acorn, '8.19.2');
   const { originOk } = require('../api/mcp.js').lib;
   assert.equal(originOk('https://meridianx.meridianx-cloudflare.workers.dev', {}), true);
   assert.equal(originOk('https://aureumdesk.co.uk', {}), true);
