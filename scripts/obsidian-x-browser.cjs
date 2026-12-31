@@ -21,7 +21,7 @@ const server=role=>http.createServer((q,r)=>{const u=new URL(q.url,'http://x'),p
     if(p==='/api/evolve'&&['x','true-picks'].includes(q1)){if(u.searchParams.get('chart'))return send({candles:zlib.gzipSync(JSON.stringify(Array.from({length:90},(_,i)=>[i,2000,2004,1996,2001]))).toString('base64')});return send({at,trades:true,records:q1==='x'?O.xTrades(records,'k',true):O.xTrades([pick],'k')});}
     if(p==='/cdata/obsidian/v3-new.json')return cut({v:3,at,records:[{...trade,id:'v1',kind:'obsidian-g1',label:'Secret rule'}]});if(/^\/cdata\/obsidian\/desk(-new)?\.json$/.test(p))return cut({at,records:[{...trade,kind:'obsidian-g1',label:'Secret rule'}]});}
   if(p==='/cdata/obsidian/flow.json'){asked.push(role);return role==='owner'?send(flow):send({error:'not found'},undefined,404);}
-  if(p==='/cdata/obsidian/v3-new.json')return send({v:3,at,records:[{...trade,id:'v1'}]});if(p==='/cdata/obsidian/desk-new.json')return send({at,records:[trade]});if(p==='/cdata/obsidian/desk.json')return send({at,records:[trade]});
+  if(/^\/cdata\/obsidian\/v3(-new)?\.json$/.test(p))return send({v:3,at,records:[{...trade,id:'v1'}]});if(p==='/cdata/obsidian/desk-new.json')return send({at,records:[trade]});if(p==='/cdata/obsidian/desk.json')return send({at,records:[trade]});
   if(p==='/md/bars'){const S=({'5m':300,'15m':900})[u.searchParams.get('tf')]||3600,to=+u.searchParams.get('to')||Date.UTC(2026,11,15,18)/1000,n=300;return send({bars:Array.from({length:n},(_,i)=>({time:Math.floor(to/S)*S-(n-1-i)*S,open:2000,high:2004,low:1996,close:2001}))});}
   if(/^\/(api|cdata|md)\//.test(p))return send({error:'off'},undefined,404);
   let f=path.join(OUT,p==='/'?'market-structure.html':p);if(!fs.existsSync(f))f+='.html';if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return send('','text/plain',404);send(fs.readFileSync(f),T[f.split('.').pop()]||'application/octet-stream');});
@@ -82,7 +82,15 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
     const log=x.locator('[data-x-log]');await log.locator('summary').click();const text=await log.innerText();for(const n of ['Obsidian X','Original','Obsidian V3','True Obsidian (V5)','Evolution','Obsidian V4','Obsidian V2','USD/CHF','S&P 500','EUR/USD','GBP/USD','USD/CAD','AUD/USD'])assert.ok(text.includes(n),n);
     assert.match(text,/15 · 0 in profit/);if(process.env.SHOTS)await log.screenshot({path:process.env.SHOTS+'/log-'+w+'.png'});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll');
-    for(const [to,id] of [['original','#ov-desk'],['v3','#v-obsidian3'],['v5','#v-obsidian5'],['evolve','#v-obsidian-evolve']]){
+    // V3 and the Original are back in the menu (31 Dec 2026): on each of the four, the same four links, the current one marked, its trades and its chart
+    const names=['X','Y','V3','Original'];for(const [n,to,id] of [['V3','/v3','#v-obsidian3'],['Original','/original','#ov-desk'],['Y','/y','#v-obsidiany'],['V3','/v3','#v-obsidian3'],['X','','#v-obsidianx']]){
+      await p.locator('#v-obsidian .desk-sw:visible a',{hasText:new RegExp('^'+n+'$')}).click();await p.locator(id).waitFor();assert.equal(await hash(),'#obsidian'+to);
+      const m=p.locator('#v-obsidian .desk-sw:visible');assert.equal(await m.count(),1,n+': one menu');assert.deepEqual(await m.locator('a').allInnerTexts(),names);assert.equal(await m.locator('[aria-current="page"]').innerText(),n);assert.equal(await shown('#ov-back'),false);
+      if(n==='V3'||n==='Original'){assert.match(await p.locator('#v-obsidian h1:visible').first().innerText(),new RegExp('^Obsidian '+n));await p.locator(id+' .mo-sop-tiles').first().waitFor();assert.doesNotMatch(await p.locator(id).innerText(),/undefined|NaN/);await chartOpens(p,id);if(process.env.SHOTS){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.SHOTS+'/'+n+'-'+w+'.png'});}}
+      if(w<700)for(const a of await m.locator('a').all())assert.ok((await a.boundingBox()).height>=44,'tap size');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll: '+n);}
+    for(const to of ['original','v3']){await log.locator('a[href="#obsidian/'+to+'"]').click();await p.locator(to==='v3'?'#v-obsidian3':'#ov-desk').waitFor();await p.locator('#v-obsidian .desk-sw:visible a',{hasText:/^X$/}).click();await x.waitFor();assert.equal(await log.evaluate(n=>n.open),true);}
+    for(const [to,id] of [['v5','#v-obsidian5'],['evolve','#v-obsidian-evolve']]){
       await log.locator('a[href="#obsidian/'+to+'"]').click();await p.locator(id).waitFor();assert.equal(await hash(),'#obsidian/'+to);assert.equal(await shown('#v-obsidianx'),false);
       if(w<700)assert.ok((await p.locator('#ov-back a').boundingBox()).height>=44);
       await p.locator('#ov-back a').click();await x.waitFor();assert.equal(await shown(id),false);assert.equal(await hash(),'#obsidian');assert.equal(await log.evaluate(n=>n.open),true);}

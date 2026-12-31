@@ -67,10 +67,13 @@ const setup=async(browser,opts={})=>{
   assert.equal(await f.page.evaluate(()=>navigator.clipboard.readText()),'Chart indicators: ema, sma');
   const log=f.page.getByRole('log');
   for(let i=0;i<6;i++)await f.ask('chart layout');
-  await log.evaluate(el=>el.scrollTop=0);
+  // every answer in, and its move to the newest message done, before the reader scrolls up
+  await f.page.waitForFunction(()=>[...document.querySelectorAll('.ac-log .ac-message')].filter(m=>/Chart layout: 4 charts/.test(m.textContent)).length>=7);
+  await log.evaluate(el=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{el.scrollTop=0;r();}))));
   await f.page.getByRole('button',{name:'Jump to latest'}).waitFor();
   await f.page.getByRole('button',{name:'Jump to latest'}).click();
-  assert.equal(await log.evaluate(el=>el===document.activeElement&&el.scrollHeight-el.scrollTop-el.clientHeight<45),true);
+  // the move to the newest message happens on the next frame, by design: wait for it, briefly
+  await f.page.waitForFunction(()=>{const el=document.querySelector('.ac-log');return el===document.activeElement&&el.scrollHeight-el.scrollTop-el.clientHeight<45;},null,{timeout:2000});
   const chats=f.page.getByRole('button',{name:'Chats',exact:true});await chats.click();
   assert.equal(await chats.getAttribute('aria-pressed'),'true');
   const filter=f.page.getByRole('searchbox',{name:'Search private workspace'});
@@ -96,7 +99,7 @@ const setup=async(browser,opts={})=>{
   await f.ask('Explain the current setup in detail');
   await f.page.getByText(/No local action matches/).waitFor();
   await f.ask('submit a live order');await f.page.getByText(/I cannot place, cancel or change orders/).waitFor();
-  await f.ask('open Macro Desk');await f.page.getByText(/That destination is not available/).waitFor();
+  await f.ask('open Macro Desk');await f.page.getByText(/^Page unavailable here\./).waitFor();
   await f.ask('open Astraea');await f.page.waitForURL(host+'/tester');
   assert.deepEqual(f.requests.map(x=>x.action),['companionList']);f.releaseList();await f.cx.close();
 

@@ -1,6 +1,7 @@
 // Explore on X Charts, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
 // (LIVE_BARS=1 reads the site's own); the live room runs on the real room code (cloudflare/src/live-room.mjs). SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), http = require('node:http'), path = require('node:path');
+const { press } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 }, now = () => Math.floor(Date.now() / 1000);
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100) + 3 * Math.sin(t / 1300), bars = (sec, a, z) => { const L = []; for (let t = Math.ceil(a / sec) * sec; t < z; t += sec) { const o = px(t), c = px(t + sec), w = 1 + Math.abs(Math.sin(t)) * 2; L.push({ time: t, open: o, high: Math.max(o, c) + w, low: Math.min(o, c) - w, close: c, volume: 100 }); } return L; };
@@ -15,7 +16,7 @@ async function open(b, w, who, at, o = {}) {
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
   p.ph = ph; p.shot = async (n) => { if (SH) { await p.waitForTimeout(400); await p.screenshot({ path: `${SH}/${n}-${w}.png` }); } }; await p.goto(BASE + at); if (/charts-pro/.test(at)) { await p.waitForFunction(() => document.querySelector('.cp-lg b')); await p.waitForTimeout(500); const x = await p.$('.cp-new [data-x]'); if (x) await x.click(); } return p;
 }
-const ex = async (p) => { if (p.ph) { await p.click('.cp-tabs button:last-child'); await p.click('.cp-pop button:has-text("Explore")'); } else { await p.click('#cp-b-shot'); await p.click('.cp-pop button:has-text("Explore")'); } await p.waitForSelector('.cp-pop.exp h3:has-text("Explore")'); await p.waitForSelector('.cp-pop.exp [role=switch]'); };
+const ex = async (p) => { if (p.ph) { await p.click('.cp-tabs button:last-child'); await p.click('.cp-pop button:has-text("Explore")'); } else { await press(p, 'shot'); await p.click('.cp-pop button:has-text("Explore")'); } await p.waitForSelector('.cp-pop.exp h3:has-text("Explore")'); await p.waitForSelector('.cp-pop.exp [role=switch]'); };
 const fits = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), end = async (p) => { assert.deepEqual(p.errs, []); assert.ok(await fits(p), 'no sideways scroll'); await p.context().close(); };
 const cell = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('cp-state')); return s.cells[s.act].k + s.cells[s.act].tf; });
 async function explore(b, w, who, dark) {

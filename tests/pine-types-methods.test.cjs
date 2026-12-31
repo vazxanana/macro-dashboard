@@ -13,5 +13,6 @@ test('function parameter declarations preserve names, defaults and explicit type
 });
 test('enum members have stable identity, display titles and distinct types',()=>{
  const source='//@version=6\nindicator("Enum")\nenum Side\n    bull = "Buy"\n    bear = "Sell"\nenum Other\n    bull = "Buy"\nvar Side old = Side.bull\nside=bar_index%2==0?Side.bull:Side.bear\nplot(side==old?1:0)\nplot(str.tostring(side)=="Buy"?1:0)\nplot(Side.bull==Other.bull?1:0)';
- assert.deepEqual(MS.run('pine',source,B).plots.map(p=>p.v),[[1,0,1,0,1,0],[1,0,1,0,1,0],[0,0,0,0,0,0]]);
+ assert.throws(()=>MS.run('pine',source,B),/different enum types.*line 12/);
+ assert.deepEqual(MS.run('pine',source.slice(0,source.lastIndexOf('plot(')),B).plots.map(p=>p.v),[[1,0,1,0,1,0],[1,0,1,0,1,0]]);
 });

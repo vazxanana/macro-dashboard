@@ -141,7 +141,8 @@ test('page: under the first-load sign-in card the app sleeps, and the card never
   assert.match(PAGE, /if \(!MD\.base \|\| MD\.on === false \|\| window\.msBootGate\) return Promise\.resolve\(\{\}\);/);
   // leaving that card always reloads: the close button and Escape only work for a visitor who already chose the guest view
   assert.match(PAGE, /html\[data-gate\]\[data-guest\] \.gate-x \{ display: inline-block; \}/);
-  assert.match(PAGE, /if \(was\) msGate\(false\); else location\.reload\(\);/);
+  const guest = PAGE.slice(PAGE.indexOf("if (gb) gb.addEventListener('click'"), PAGE.indexOf("if (x) x.addEventListener('click'", PAGE.indexOf("if (gb) gb.addEventListener('click'")));
+  assert.ok(guest.includes("localStorage.removeItem('ms-guest')") && guest.includes("location.assign('/')"), 'Continue as guest returns to the public homepage');
   const proof = PAGE.slice(PAGE.indexOf('function proof() {'), PAGE.indexOf('sess(); px(); proof();'));
   assert.ok(!/replay\.json|ictProof/.test(proof), 'no backtest record on the sign-in card (23 Dec 2026)');
   assert.ok(PAGE.indexOf('// Login 2: caps-lock hint') < PAGE.indexOf('id="ms-live"'), 'the card\'s script sits under the card, not at the end of the page');

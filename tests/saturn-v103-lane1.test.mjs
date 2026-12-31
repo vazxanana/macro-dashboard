@@ -98,7 +98,7 @@ test('browser exercises production Library rendering, form submission and citati
  "const reading=element('section'),form=element('form'),input=element('textarea'),status=element('span'),localOnly={checked:false},panel={hidden:false},identityReady=true,disposed=false,reader=null,pet={},close={},busy=false,live=null,ask=()=>{throw Error('forwarded')};form.append(input);document.body.append(form,reading);"+
  submit+'\nconst paint=function '+code+';\npaint('+JSON.stringify({status:'Results',rows:[source('Guide.pdf',both,10)],controls:[{label:'Reading help'}]})+');'+
  "input.value='Does this rule apply if count is 2 and load is 6 kg?';form.requestSubmit();const cite=[...reading.querySelectorAll('button')].find(b=>b.textContent==='Go to cited quote');cite.click();if(reading.textContent.includes('Your example meets')&&document.activeElement.tagName==='MARK'&&!input.value)document.title='passed';</script>");
- const html=execFileSync(chrome,['--headless','--disable-gpu','--no-first-run','--disable-background-networking','--user-data-dir='+join(dir,'profile'),'--dump-dom',pathToFileURL(page).href],{encoding:'utf8',windowsHide:true,timeout:30000,stdio:['ignore','pipe','pipe']});
+ const html=execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--no-first-run','--disable-background-networking','--user-data-dir='+join(dir,'profile'),'--dump-dom',pathToFileURL(page).href],{encoding:'utf8',windowsHide:true,timeout:30000,stdio:['ignore','pipe','pipe']});
  assert.ok(html.includes('<title>passed</title>'),html.slice(0,250));
  }finally{rmSync(dir,{recursive:true,force:true,maxRetries:4});}
 });

@@ -1,0 +1,20 @@
+//@version=6
+strategy("Five minute scale and reverse", pyramiding=2, close_entries_rule="ANY", initial_capital=100000, commission_type=strategy.commission.cash_per_order, commission_value=2)
+[o,c]=request.security(syminfo.tickerid,"5",[open,close])
+var int bias=0
+if bar_index==4
+    bias:=c>o?1:-1
+    strategy.entry("A",bias>0?strategy.long:strategy.short,qty=5)
+if bar_index==5
+    strategy.entry("B",bias>0?strategy.long:strategy.short,qty=3)
+if bar_index==6
+    strategy.exit("trim","A",qty_percent=50,profit=6,loss=7)
+    strategy.exit("runner","A",trail_points=8,trail_offset=4)
+    strategy.exit("guard","B",profit=12,loss=10)
+if bar_index==10
+    strategy.cancel_all()
+    strategy.order("flip",bias>0?strategy.short:strategy.long,qty=10)
+if bar_index==11
+    strategy.close_all()
+plot(strategy.netprofit)
+plot(strategy.position_size)

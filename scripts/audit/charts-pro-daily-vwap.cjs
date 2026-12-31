@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const { named, pulse } = require('./pro-ui.cjs');
 const {chromium}=require('playwright');
 const html=fs.readFileSync('out/charts-pro.html','utf8'), origin='https://daily-vwap.fixture.invalid';
 const start=Date.UTC(2026,2,1)/1000;
@@ -16,7 +17,7 @@ const candles=Array.from({length:478},(_,i)=>{const close=i<456?400:100+(i-456);
    });
    await p.route('**/*',r=>{
     const {origin:o,pathname:n}=new URL(r.request().url());if(o!==origin)return r.abort();
-    if(r.request().method()!=='GET')writes.push(n);
+    if(r.request().method()!=='GET'&&!pulse(n))writes.push(n);
     if(n==='/pro')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('charts-pro.html',html)}});
     if(n==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
     if(n==='/api/tester')return r.fulfill({json:{strategies:[],pine:[]}});
@@ -28,7 +29,7 @@ const candles=Array.from({length:478},(_,i)=>{const close=i<456?400:100+(i-456);
    const q=s=>p.locator(s);
    await p.goto(origin+'/pro');await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
    await q('#cp-b-ind').click();await q('#cp-pop [data-add="vwap"]').click();
-   const legend=q('[data-ind]').filter({hasText:/VWAP/}).first();
+   await named(p, '[data-ind]');const legend=q('[data-ind]').filter({hasText:/VWAP/}).first();
    await legend.waitFor();
    const actual=(await legend.locator('b').first().innerText()).trim();
    if(omitLast)assert.equal(actual,'—');else assert.equal(Number(actual),120.75);

@@ -17,8 +17,17 @@
     if (extra && extra.sources && extra.sources.length) m.appendChild(el('small', '', 'From: ' + extra.sources.map(function (s) { return s.ref; }).join(' · ')));
     log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
   }
+  // the check for a person at risk, loaded here when the companion has not (its fingerprinted address is in the page's template)
+  function careReady(then) {
+    if (window.AureumSaturnTalk) return false;
+    var t = document.querySelector('template[data-companion-module="saturn-talk"]'), src = t && t.content.querySelector('script');
+    if (!src || document.getElementById('mx-care-js')) return false;
+    var s = document.createElement('script'); s.id = 'mx-care-js'; s.src = src.getAttribute('src'); s.onload = s.onerror = then; document.head.appendChild(s); return true;
+  }
   function ask() {
-    var q = input.value.trim(); if (busy || q.length < 3) return;
+    var q = input.value.trim(); if (busy || q.length < 3 || careReady(ask)) return;
+    // a person at risk is answered here and nothing is sent (assets/saturn-talk.js, when the companion has loaded it)
+    var T = window.AureumSaturnTalk; if (T && T.distress(q)) { input.value = ''; add('q', q); add('a', T.create().support(q)); return; }
     busy = true; btn.disabled = true; input.value = ''; add('q', q); var wait = add('a', 'Reading the desk…');
     fetch('/api/desk-chat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, market: market() }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })

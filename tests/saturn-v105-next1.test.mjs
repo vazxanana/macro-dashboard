@@ -117,7 +117,7 @@ test('browser blocks a step, selects a reason and jumps to independent work',{sk
  "const reading=element('section'),form=element('form'),input=element('textarea'),status=element('span'),localOnly={checked:false},panel={hidden:false},identityReady=true,disposed=false,reader=null,pet={},close={},busy=false,live=null,ask=()=>{throw Error('forwarded')};form.append(input);document.body.append(form,reading);"+
  submit+'\nconst paint=function '+code+';\npaint('+JSON.stringify({status:'Results',rows:[source('Guide.pdf',both,10)],controls:[{label:'Reading help'}]})+');'+
  "const click=label=>[...reading.querySelectorAll('button')].find(b=>b.textContent===label).click();click('Open quoted checklist');click('I’m stuck on step 1');click('Waiting for access');click('Go to ready step 4');click('Go to cited quote');if(reading.textContent.includes('Personal blocker • step 1 • Waiting for access')&&reading.textContent.includes('entry 4 of 4')&&document.activeElement.tagName==='MARK')document.title='passed';</script>");
- const html=execFileSync(chrome,['--headless','--disable-gpu','--no-first-run','--disable-background-networking','--user-data-dir='+join(dir,'profile'),'--dump-dom',pathToFileURL(page).href],{encoding:'utf8',windowsHide:true,timeout:30000,stdio:['ignore','pipe','pipe']});
+ const html=execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--no-first-run','--disable-background-networking','--user-data-dir='+join(dir,'profile'),'--dump-dom',pathToFileURL(page).href],{encoding:'utf8',windowsHide:true,timeout:30000,stdio:['ignore','pipe','pipe']});
  assert.ok(html.includes('<title>passed</title>'),html.slice(0,250));
  }finally{rmSync(dir,{recursive:true,force:true,maxRetries:4});}
 });

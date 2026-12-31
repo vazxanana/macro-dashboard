@@ -35,8 +35,18 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/pet-desk\.js[^"']*["'][^>]*>/i, '<script src="/assets/pet-desk.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/pet-tasks\.js[^"']*["'][^>]*>/i, '<script src="/assets/pet-tasks.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-more\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-more.js" defer></script>', false],   // speak, show a picture, search (25 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-voice\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-voice.js" defer></script>', false],   // accented trading words in live talk (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-live\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-live.js" defer></script>', false],   // live talk (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-session\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-session.js" defer></script>', false],   // a trading session with the pet (25 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-planner\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-planner.js" defer></script>', false],   // several chart parts in one message (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-mtf\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-mtf.js" defer></script>', false],   // a reading across timeframes (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-talk\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-talk.js" defer></script>', false],   // follow-ups and bad moments (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-recover\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-recover.js" defer></script>', false],   // "not that one", "why did that fail", "try again" (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-coach\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-coach.js" defer></script>', false],   // goals, habits and mistakes the person confirmed (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-strategy\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-strategy.js" defer></script>', false],   // rules from a Library document (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-indicators\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-indicators.js" defer></script>', false],   // indicators made from plain words (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-control\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-control.js" defer></script>', false],   // the chart and screen by words (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-proactive\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-proactive.js" defer></script>', false],   // what the companion says unasked, from the reader's own context (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/global-companion\.js[^"']*["'][^>]*>/i, '<script src="/assets/global-companion.js" defer></script>', false],
   // Haze look: the reader's colour (Profile â†’ Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
   [/<script\b[^>]*\bid=["']mx-tint["'][^>]*>/i, '<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>', false],
@@ -64,7 +74,7 @@ export const NET = '<script id="mx-net">(function(){var F=window.fetch;if(!F||!w
 export function deferCompanion(html) {
   if (html.includes('data-companion-module')) return html;
   return html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, head =>
-    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more)\.js" defer><\/script>/g,
+    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more|saturn-planner|saturn-mtf|saturn-talk|saturn-coach|saturn-strategy|saturn-indicators|saturn-control|saturn-proactive|saturn-recover)\.js" defer><\/script>/g,
       (tag, name) => '<template data-companion-module="' + name + '">' + tag + '</template>'));
 }
 export function injectHead(html) {

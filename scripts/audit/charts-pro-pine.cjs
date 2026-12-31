@@ -2,6 +2,7 @@
 // Run after scripts/build.sh with out/ served locally. Uses only synthetic candles and account responses.
 
 const assert=require('node:assert/strict');
+const { named } = require('./pro-ui.cjs');
 const fs=require('node:fs/promises');
 const {chromium}=require('playwright');
 const planner=require('../../api/_hyperion');
@@ -79,7 +80,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.getByRole('button',{name:'Check',exact:true}).click();
   assert.match(await p.locator('#cp-sc-msg').textContent(),/It runs: 2 lines/);
   await p.getByRole('button',{name:'Add to chart',exact:true}).click();
-  await p.locator('.cp-il').getByText(/Confirmed hourly test/).first().waitFor();
+  await named(p, '.cp-il [data-ind]');await p.locator('.cp-il').getByText(/Confirmed hourly test/).first().waitFor();
   console.log('PASS editor check and rendered confirmed HTF indicator');
   await p.locator('#cp-b-ind').click(); await p.locator('[data-cat=mine]').click();
   await p.locator('.sc').filter({hasText:'Confirmed hourly test'}).getByRole('button',{name:'Backtest',exact:true}).click();

@@ -246,7 +246,8 @@
       if (profile) links.push(profile);
       const result = [], seen = new Set();
       links.forEach(a => {
-        if (!(available(a) || (a.classList.contains('mx-v-desk') && !a.hidden))) return;
+        // the account page folds under Journal in the header, and Macro under Markets; both are still found here
+        if (!(available(a) || (a.matches('.mx-v-desk, .hdr-lv, .mx-context-child') && !a.hidden))) return;
         const url = new URL(a.href, location.href);
         if (url.origin !== location.origin || !permitted(url) || seen.has(url.href)) return;
         const label = a === profile ? 'Profile and accounts' : a.textContent.trim();

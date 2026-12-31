@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const host='http://127.0.0.1:'+(process.env.PORT||8766),t=Date.parse('2026-03-02T00:00:00Z')/1000;
@@ -35,7 +36,7 @@ const strategy=['//@version=6','strategy("Magnifier fixture")','if bar_index == 
   await p.goto(host+'/charts-pro.html',{waitUntil:'domcontentloaded'});
   await p.getByRole('region',{name:new RegExp(baseId+' chart, last price')}).waitFor();
   if(width<=600){await p.locator('#cp-tabs [data-tab=more]').click();await p.locator('#cp-pop [data-m=strat]').click();}
-  else{await p.locator('#cp-b-shot').click();await p.locator('#cp-pop [data-t=strat]').click();}
+  else{await press(p, 'shot');await p.locator('#cp-pop [data-t=strat]').click();}
   const openSetup=async()=>{const el=p.locator('details.st-setup');if(await el.getAttribute('open')===null)await el.locator('summary').click();};
   await openSetup();
   await p.getByRole('radio',{name:'My strategy',exact:true}).click();

@@ -12,12 +12,18 @@ const v = (rel) => { if (!hash.has(rel)) { const f = path.join(out, 'assets', re
 const pages = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'assets') walk(p); } else if (/\.html$/.test(e.name)) pages.push(p); } })(out);
 let n = 0;
+const urls = (s) => s.replace(/(url\(\s*["']?)(\/(?:macro-dashboard\/)?assets\/)([^"')?#\s]+)(["']?\s*\))/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; });
+// the pictures a stylesheet names, before any page takes that stylesheet's own hash (29 Dec 2026)
+const sheets = path.join(out, 'assets');
+for (const f of fs.existsSync(sheets) ? fs.readdirSync(sheets) : []) if (/\.css$/.test(f)) {
+  const p = path.join(sheets, f), s = fs.readFileSync(p, 'utf8'), t = urls(s);
+  if (t !== s) fs.writeFileSync(p, t);
+}
 for (const p of pages) {
   const s = fs.readFileSync(p, 'utf8');
   // /macro-dashboard/assets/ too (the /macro page: the same path works on GitHub Pages and, rewritten, on Vercel)
-  const t = s.replace(/((?:src|href)=["'])(\/(?:macro-dashboard\/)?assets\/|(?:\.\.?\/)?assets\/)([^"'?#]+)(["'])/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; })
-    // url(/assets/...) in inline styles too (the self-hosted @font-face rules from self-host-fonts.mjs)
-    .replace(/(url\(\s*["']?)(\/(?:macro-dashboard\/)?assets\/)([^"')?#\s]+)(["']?\s*\))/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; });
+  // url(/assets/...) in inline styles too (the self-hosted @font-face rules from self-host-fonts.mjs)
+  const t = urls(s.replace(/((?:src|href)=["'])(\/(?:macro-dashboard\/)?assets\/|(?:\.\.?\/)?assets\/)([^"'?#]+)(["'])/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; }));
   if (t !== s) fs.writeFileSync(p, t);
 }
 console.log(`stamp-assets: ${n} asset links versioned in ${pages.length} pages`);

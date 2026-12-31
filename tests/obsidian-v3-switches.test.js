@@ -46,17 +46,17 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
     r.status=n=>{r.code=n;return r;};
     r.json=d=>{r.body=d;return r;};
     await handle({method:'POST',headers:{host:'x.test',origin},body:{action,...params}},r,{env,demoDb:d,deps:{
-      who:async()=>user?{u:user}:null,store:{get:async()=>({accessToken:'view-only'})},
+      who:async()=>user?{u:user}:null,store:{get:async()=>({accessToken:'view-only',scope:'trade',exp:Date.now()+100000})},
       readAccounts:async()=>linked,verifyV3OrderReadiness:verifier
     }});
     return r;
   }
   const keys=(await act('obsidian-v3-check')).body.accounts;
   const a=keys[0],b=keys[1];
-  const payload=(v,epoch,confirmation)=>({account:v.key,kind:v.kind,epoch,confirmation,enabled:true});
+  const payload=(v,epoch,confirmation)=>({plan:'x',riskBps:25,account:v.key,kind:v.kind,epoch,confirmation,enabled:true});
   assert.equal((await act('obsidian-auto-set',payload(a,0,'DEMO'))).code,409);
   const s=await act('obsidian-auto-status');
-  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50,breakouts:25}});
+  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{x:25,y:25,original:50,breakouts:25}});
   assert.equal((await act('obsidian-auto-stop-all',{},'https://elsewhere.test')).code,403);
   user='fred';assert.equal((await act('obsidian-auto-stop-all')).code,403);user=null;
   assert.equal((await act('obsidian-auto-status')).code,401);user='owner';
@@ -66,12 +66,15 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   const d1=await act('obsidian-auto-set',payload(a,0,'DEMO'));assert.equal(d1.code,200);
   assert.deepEqual(d1.body.tooSmall,{gold:18000,nasdaq:null});
   verifier=async x=>{verifies++;return {ready:true,key:x.key,kind:x.kind,riskBps:25};};
-  const l1=await act('obsidian-auto-set',payload(b,1,'LIVE'));assert.equal(l1.code,200);
-  assert.deepEqual(l1.body.enabled.map(x=>x.kind),['demo','live']);
+  assert.equal((await act('obsidian-auto-set',{...payload(a,1,'DEMO'),plan:'v3'})).code,400);
+  assert.equal((await act('obsidian-auto-set',{...payload(a,1,'DEMO'),plan:'y',riskBps:45})).code,409);
+  const l1=await act('obsidian-auto-set',payload(b,1,'LIVE'));assert.equal(l1.code,400);
+  const second=await act('obsidian-auto-set',{...payload(a,1,'DEMO'),plan:'y'});
+  assert.deepEqual(second.body.enabled,[{key:a.key,kind:'demo',x:true,y:true}]);
   assert.doesNotMatch(JSON.stringify(l1.body),/7777|8888|riskBps|armedAt|view-only/);
   const stopped=await act('obsidian-auto-stop-all');assert.equal(stopped.code,200);
-  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50,breakouts:25}});
-  assert.equal((await act('obsidian-auto-set',payload(b,2,'LIVE'))).code,409);
+  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{x:25,y:25,original:50,breakouts:25}});
+  assert.equal((await act('obsidian-auto-set',payload(b,2,'LIVE'))).code,400);
   let release, seen;
   const waiting=new Promise(ok=>{release=ok;}), entered=new Promise(ok=>{seen=ok;});
   verifier=async x=>{seen();await waiting;return {ready:true,key:x.key,kind:x.kind,riskBps:25};};
@@ -110,7 +113,7 @@ test('Original and the breakouts: demo accounts only, beside V3 or not, Stop All
   assert.equal((await on(demoAcc,0)).code,409,'a confirmation from before Stop All');
   during=async()=>{during=null;await act('obsidian-auto-stop-all');};
   assert.equal((await on(demoAcc,1)).code,409);assert.equal((await original.list(d))[0].on,false,'Stop All pressed meanwhile wins');
-  await act('obsidian-auto-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:2,confirmation:'DEMO'});
+  await act('obsidian-auto-set',{plan:'x',riskBps:25,account:demoAcc.key,kind:'demo',enabled:true,epoch:2,confirmation:'DEMO'});
   r=await on(demoAcc,3);assert.equal(r.code,200,'V3 and Original together');assert.equal(r.body.enabled.length,1);assert.equal(r.body.original[0].on,true);
   grant={...grant,exp:1};assert.equal((await get(L._t.originalKey(env))).body.box,null);
 });

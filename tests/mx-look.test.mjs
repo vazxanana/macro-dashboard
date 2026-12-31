@@ -14,25 +14,39 @@ test('every style rule of the second theme needs data-look="deep"', () => {
   for (const s of selectors) assert.match(s, /^html[^ ,]*\[data-look="deep"\]/, s);
 });
 
-function run(saved) {
-  const store = new Map(saved ? [['mxLook', saved]] : []), R = { dataset: { theme: 'light' }, style: {} }, ctx = {
+// the look belongs to the account on this device (26 Dec 2026): mxLook:<account>, dark until the member chooses otherwise
+const ME = { u: 'ann', role: 'viewer' };
+function run(saved = {}, acct = ME) {
+  const store = new Map(Object.entries(saved)), R = { dataset: { theme: 'light' }, style: {} }, ctx = {
     document: { documentElement: R, querySelector: () => null }, location: { reload: () => {} }, addEventListener: () => {},
-    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, window: {} };
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, window: { MS_ACCT: acct } };
   vm.runInNewContext(read('assets/mx-look.js'), ctx);
   return { R, store, look: ctx.window.mxLook };
 }
 
-test('nothing saved: the page is left as it was', () => {
-  const { R, look } = run(null);
+test('a guest: the page is left as it was, and no look can be chosen', () => {
+  const { R, look } = run({ 'mxLook:ann': 'deep' }, null);
   assert.deepEqual(R.dataset, { theme: 'light' });
-  assert.equal(look.get(), 'standard');
+  assert.equal(look, undefined);
 });
 
-test('chosen: data-look is set and the dark set held; choosing standard forgets it', () => {
-  const { R, look, store } = run('deep');
+test('a member who saved nothing: the standard look, dark; a light side chosen before is kept', () => {
+  const { R, look } = run();
+  assert.deepEqual(R.dataset, { theme: 'dark' });
+  assert.equal(look.get(), 'standard');
+  assert.equal(run({ msPrefs: '{"theme":"light"}' }).R.dataset.theme, 'light');
+});
+
+test('chosen: data-look is set and the dark set held; standard is remembered, for this account only', () => {
+  const { R, look, store } = run({ 'mxLook:ann': 'deep', 'mxLook:bob': 'liquid' });
   assert.deepEqual(R.dataset, { theme: 'dark', look: 'deep' });
   look.set('standard');
-  assert.equal(store.has('mxLook'), false);
+  assert.equal(store.get('mxLook:ann'), 'standard'); assert.equal(store.get('mxLook:bob'), 'liquid');
+});
+
+test('the choice made before looks belonged to accounts passes once to the member who signs in', () => {
+  const { look, store } = run({ mxLook: 'deep' });
+  assert.equal(look.get(), 'deep'); assert.equal(store.has('mxLook'), false); assert.equal(store.get('mxLook:ann'), 'deep');
 });
 
 test('the build adds the theme to a page once, and the Profile offers it', () => {

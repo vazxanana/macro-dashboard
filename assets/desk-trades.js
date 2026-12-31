@@ -585,10 +585,10 @@
   // The strategy log (25 Dec 2026, owner: "just keep obsidian X, keep a log of the strategies"): what stood on this page before, and the markets taken
   // out of X. A line with a record opens it; X itself still reads the Original's, V3's and True Obsidian's paper trades. Versions only, never a rule.
   const X_LOG = [
-    ['Obsidian X','Now','The one strategy on this page. Six markets removed on 25 Dec 2026.'],
+    ['Obsidian X','Now','Opens first on this page. Six markets removed on 25 Dec 2026.'],
     ['The council','Replaced 25 Dec 2026','X took its place on this site and on its demo account. Its trades and systems are kept as a record.','../council/systems'],
-    ['Original','Feeds X','Paper record still running. Its gold trades count in X.','original'],
-    ['Obsidian V3','Feeds X','Gold and Nasdaq 100, one position at a time, history since 1 Jan 2021. Paper record still running. Its trades count in X.','v3'],
+    ['Original','In the menu','Paper record still running. Its gold trades count in X.','original'],
+    ['Obsidian V3','In the menu','Gold and Nasdaq 100, one position at a time, history since 1 Jan 2021. Paper record still running. Its trades count in X.','v3'],
     ['True Obsidian (V5)','Feeds X','28-rule replay through 23 Dec 2026. Four of its rules count in X.','v5'],
     ['Evolution','Off this page','How the Original tests changes to itself. On paper: the demo account follows X.','evolve'],
     ['Obsidian V4','Archived 24 Dec 2026','Six markets, seven rules, replay 1 Jan 2024 to 30 Oct 2026: +1.25% a month compounded, 25 of 34 months positive.'],
@@ -633,6 +633,8 @@
       js.onerror = () => { delete vy.dataset.loading; vy.querySelector('p').textContent = 'Y could not load. Reopen this desk to retry.'; };
       document.head.append(js);
     }
+    // The owner's menu on each version (31 Dec 2026, owner: "Put v3 back and original aswell in obsidian"): X, Y, V3 and Original, one press apart.
+    const menu = cur => '<nav class="desk-sw own" aria-label="Obsidian">'+[['X',''],['Y','/y'],['V3','/v3'],['Original','/original']].map(([n,to])=>'<a href="#obsidian'+to+'"'+(n===cur?' aria-current="page"':'')+'>'+n+'</a>').join('')+'</nav>';
     if (document.documentElement.dataset.role === 'owner' && $('ms-evolve-src')) {
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v5" aria-controls="v-obsidian5">True Obsidian</button>');
       v5 = v3.cloneNode(true);
@@ -645,7 +647,7 @@
       vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
-      vx.insertAdjacentHTML('afterbegin','<nav class="desk-sw own" aria-label="Obsidian"><a href="#obsidian" aria-current="page">X</a><a href="#obsidian/y">Y</a></nav>');
+      vx.insertAdjacentHTML('afterbegin',menu('X'));
       vx.querySelector('h1').innerHTML='Obsidian X <span class="mo-tag">Gold paper tracker</span>';
       vx.querySelector('.ms-note').textContent='Original gold, V3 and four True picks update every minute while visible · Paper only';
       panels.push(vx);
@@ -657,8 +659,12 @@
       vy.setAttribute('role','tabpanel');
       vy.setAttribute('aria-labelledby','ov-y');
       vy.innerHTML = '<p class="ms-note">Loading Y paper replay…</p>';
-      vy.insertAdjacentHTML('afterbegin','<nav class="desk-sw own" aria-label="Obsidian"><a href="#obsidian">X</a><a href="#obsidian/y" aria-current="page">Y</a></nav>');
+      vy.insertAdjacentHTML('afterbegin',menu('Y'));
       panels.push(vy);
+      // the last two of the menu: V3 (after the copies of it above are made) and the Original, whose heading stands on the page itself
+      v3.insertAdjacentHTML('afterbegin',menu('V3'));
+      heading.insertAdjacentHTML('beforebegin',menu('Original'));
+      heading.querySelector('h1').innerHTML='Obsidian Original <span class="mo-tag">Paper record</span>';   // the council's account has followed X since 25 Dec
 
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
       evolve = document.createElement('section');
@@ -684,7 +690,7 @@
       evolveReady.then(() => root.renderEvolve(evolve), () => { evolveReady = null; evolve.querySelector('.ev-body').textContent = 'This page could not load. Open the tab again to retry.'; }); };
     const style = document.createElement('style');
     style.textContent = `
-      #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)[hidden],
+      #v-obsidian.ov-active > :is(.mo-grid,.v-head,.desk-sw),:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)[hidden],
       html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)){display:none!important}
       /* The copied Mosha sheet hides replay on its own desk. Restore only Obsidian. */
       #v-obsidian #mo-rp-dlg[open],#v-obsidian #mo-rp-dlg[open] #mo-replay{display:block!important}
@@ -707,7 +713,7 @@
       #ov-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     `;
     const tabs = Array.from(controls.children);
-    // The owner sees Obsidian X alone; the others open from its strategy log, with one way back. A member keeps the two trade lists (three with the X switch).
+    // The owner's menu holds X, Y, V3 and the Original; True Obsidian and Evolution open from X's strategy log, with one way back. A member keeps the two trade lists (three with the X switch).
     const back = document.createElement('p');
     if(vx && !memberX) { controls.hidden = true; back.id = 'ov-back'; back.hidden = true; back.innerHTML = '<a class="mo-sop-b" href="#obsidian">Back to Obsidian X</a>'; }
     function select(i){
@@ -720,7 +726,7 @@
       if(isY) openY(); else if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2)); else if(changed) root.renderEdgeDesk('obsidian');
       const at = isY ? '#obsidian/y' : replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
-      back.hidden = !vx || memberX || isY || panels[i-1] === vx;
+      back.hidden = !vx || memberX || !(panels[i-1] === v5 || panels[i-1] === evolve);   // the four of the menu need no way back
       if(changed || (first && i)) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
         root.dispatchEvent(new Event('resize'));

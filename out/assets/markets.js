@@ -395,7 +395,10 @@
     $('live-dot').classList.toggle('on', on);
     $('live-t').textContent = on ? 'Live prices' : S.tick ? 'Quiet since ' + clock(S.tick) : (S.D ? 'Market closed or quiet' : 'Connecting…');
   }
-  setInterval(paintLive, 5000);
+  setInterval(function () { if (!document.hidden) paintLive(); }, 5000);
+  document.addEventListener('visibilitychange',function () {
+    if (!document.hidden && S.k) { paintLive(); drawNow(); }
+  });
 
   // ---- hero
   function paintQuote() {
@@ -1750,6 +1753,7 @@
   }
   function inTxt(sec) { var m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
   function drawNow() {
+    if (document.hidden) return;
     var box = $('now'), m = BY[S.k], c = S.cdat; if (!box || !m) return;
     var d = new Date(), t = d.getTime() / 1000, bits = [];
     if (isCry(S.k)) bits.push('Crypto trades around the clock, weekends included.');
