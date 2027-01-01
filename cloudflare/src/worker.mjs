@@ -2,6 +2,8 @@
 // - out/ (the committed build) is served as static assets, with vercel.json's rewrites and headers.
 // - /api/<name> runs the unchanged handler api/<name>.js through ./adapter.mjs.
 // - Scheduled jobs call the same handlers as Vercel's crons did, with the cron secret.
+import zScript from './obsidian-z/replay.txt';
+import zData from './obsidian-z/data.txt';
 import yPage from './obsidian-y/page.txt';
 import yScript from './obsidian-y/replay.txt';
 import yBook from './obsidian-y/book.bin';
@@ -262,7 +264,7 @@ async function dispatch(request, env, ctx) {
   if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && !orig.pathname.startsWith('/api/'))
     return new Response('Method not allowed', { status: 405 });
   // Keep Y and its archived fills outside the public assets. Recheck the owner on every request.
-  if (['/y','/y/replay.js','/y/book.json'].includes(orig.pathname)) {
+  if (['/z/replay.js','/y','/y/replay.js','/y/book.json'].includes(orig.pathname)) {
     const headers = new Headers(SECURITY);
     headers.set('Cache-Control', 'private, no-store');
     headers.set('Content-Security-Policy', pagePolicy(SECURITY['Content-Security-Policy'], {}, '/y', 200));
@@ -271,6 +273,10 @@ async function dispatch(request, env, ctx) {
     if ((await check.json()).account?.role !== 'owner') {
       if (orig.pathname === '/y') headers.set('Location', '/#home');
       return new Response(null, {status:orig.pathname === '/y' ? 302 : 403, headers});
+    }
+    if (orig.pathname === '/z/replay.js') {
+      headers.set('Content-Type', 'text/javascript; charset=utf-8');
+      return new Response(request.method === 'HEAD' ? null : zScript + '(' + zData + ');', {headers});
     }
     const data = orig.pathname === '/y/book.json';
     const page = orig.pathname === '/y';
