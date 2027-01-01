@@ -53641,10 +53641,47 @@
   }
   // Parse every clause before loading a chart. Split only at action verbs so
   // "support and resistance" and "EMA 20 and RSI 14" stay intact.
+  // Batch studies carry only the parameters the user named. Never forward
+  // free-form indicator text or script source to a chart on another page.
+  function batchStudy(words){
+    const q=chartStudyPhrase(words).replace(/^(?:an? |the )/,'')
+      .replace(/^average true range\b/,'atr').replace(/^weighted moving average\b/,'wma')
+      .replace(/^hull moving average\b/,'hma').replace(/^commodity channel index\b/,'cci')
+      .replace(/^money flow index\b/,'mfi').replace(/^average directional index\b/,'adx')
+      .replace(/^williams (?:%r|percent r)\b/,'willr').replace(/^donchian(?: channel)?\b/,'donch')
+      .replace(/^m a c d\b/,'macd').replace(/\bv w a p\b/,'vwap');
+    const anchor=/^(?:(daily|weekly|monthly) vwap|vwap(?: (daily|weekly|monthly))?)$/.exec(q);
+    if(anchor)return [{t:'vwap',a:['daily','weekly','monthly'].indexOf(anchor[1]||anchor[2]||'daily')}];
+    const macd=/^macd(?: ([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2}))?$/.exec(q);
+    if(macd){
+      const [f,s,g]=macd[1]?macd.slice(1).map(Number):[12,26,9];
+      if(f>=2&&f<s&&s<=500&&g>=2&&g<=500)return [{t:'macd',f,s,g}];
+      return;
+    }
+    const bands=/^(?:bb|bollinger bands?)(?: ([1-9]\d{0,2})(?:(?: |\/|, |,| x | with )([1-9]|10)(?: (?:standard deviations?|deviations?))?)?)?$/.exec(q);
+    if(bands){
+      const n=Number(bands[1]||20),k=Number(bands[2]||2);
+      if(n>=2&&n<=500)return [{t:'bb',n,k}];
+      return;
+    }
+    const period=/^(wma|hma|smma|dema|tema|atr|adx|cci|willr|mfi|donch) (?:period |length )?([a-z -]+|[1-9]\d{0,2})$/.exec(q);
+    if(period){
+      const n=setupAlertNumber(period[2]);
+      if(Number.isInteger(n)&&n>=2&&n<=500)return [{t:period[1],n}];
+      return;
+    }
+    if(/\b(?:ema|sma|rsi)\b/.test(q)){
+      const add=chartStudyAddition('add '+q.replace(/, */g,', ').replace(/ & /g,' and '));
+      if(add&&add[0].list.every(({t,n})=>['ema','sma','rsi'].includes(t)&&Number.isInteger(n)&&n>=2&&n<=500))
+        return add[0].list.map(({t,n})=>({t,n}));
+    }
+  }
   function chartBatchIntent(text){
     let q=workspaceText(text).toLowerCase();
     if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(!q||/[?？]/.test(q))return null;
+    // Join spelled-out studies before an initial "A" is mistaken for an article.
+    q=q.replace(/\ba\.? t\.? r\b\.?/g,'atr').replace(/\ba\.? d\.? x\b\.?/g,'adx');
     const parts=q.split(/(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:please )?(?:set|change|switch|use|draw|plot|mark|map|highlight|show|add|apply|put) )/);
     if(parts.length>10)return null;
     const steps=[],studies=new Set(),drawings=new Set();
@@ -53657,25 +53694,22 @@
         if(tf||steps.length)return null;
         tf=value;continue;
       }
-      const addition=phrase=>chartStudyAddition(phrase.replace(/, */g,', ').replace(/ & /g,' and '))?.[0].list;
-      const add=addition(part);
       const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
-      const list=add?[add]:mark&&markupList(mark[1],words=>markupDrawing(words)||
-        (/\b(?:ema|sma|rsi|e m a|s m a|r s i)\b/.test(words)&&addition('add '+words)));
+      const list=mark&&markupList(mark[1],words=>markupDrawing(words)||batchStudy(words));
       if(list){
+        let group;
         for(const item of list){
           if(typeof item==='string'){
             if(drawings.has(item))return null;
             drawings.add(item);
-            steps.push({drawing:item});
+            steps.push({drawing:item});group=null;
           }else{
-            const indicators=[];
-            for(const {t,n} of item){
-              if(!['ema','sma','rsi'].includes(t)||!Number.isInteger(n)||n<2||n>500||studies.size>=8||studies.has(t+n))return null;
-              studies.add(t+n);
-              indicators.push({t,n});
+            if(!group){group=[];steps.push({indicators:group});}
+            for(const study of item){
+              const key=JSON.stringify(study);
+              if(studies.size>=8||studies.has(key))return null;
+              studies.add(key);group.push(study);
             }
-            steps.push({indicators});
           }
         }
         continue;
@@ -53685,7 +53719,12 @@
       if(!target)return null;
       market=target.market;tf=target.frame;
     }
-    if(!steps.length||steps.length>8||(!market&&!tf&&(!drawings.size||steps.length<2)))return null;
+    if(!steps.length||steps.length>8)return null;
+    if(!market&&!tf){
+      if(drawings.size&&steps.length<2)return null;
+      if(!drawings.size&&(!/^(?:add|apply|put|plot) /.test(q)||
+        !steps.some(step=>step.indicators.some(x=>!['ema','sma','rsi'].includes(x.t)))))return null;
+    }
     // Preserve the established single-drawing handoff.
     if(market&&parts.length===2&&steps.length===1&&drawings.size===1)return null;
     return {market,frame:tf,steps};

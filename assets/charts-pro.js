@@ -4381,6 +4381,92 @@
         return bad(charts?'I could not verify the market change. Check your chart panels.':'I could not update the watchlist. Check it before trying again.');
       }
     }
+    // Only the local chart batch accepts multi-input studies. Normalize once
+    // so confirmation, matching and rendering use exactly the same parameters.
+    function studyGroup(list,extended){
+      if(!Array.isArray(list)||!list.length||list.length>8)return null;
+      const specs=[],period=n=>Number.isInteger(n)&&n>=2&&n<=500;
+      for(const item of list){
+        if(!item||typeof item!=='object'||Array.isArray(item))return null;
+        const keys=Reflect.ownKeys(item);
+        const exact=(...params)=>keys.length===params.length+1&&params.every(k=>Object.hasOwn(item,k));
+        if(!Object.hasOwn(item,'t')||keys.some(k=>!Object.getOwnPropertyDescriptor(item,k)?.enumerable||
+            !Object.hasOwn(Object.getOwnPropertyDescriptor(item,k),'value')))return null;
+        const t=item.t;
+        if(['rsi','ema','sma'].includes(t)&&exact('n')&&(item.n===1||period(item.n))){
+          specs.push({t,p:{n:item.n},lines:1,label:t.toUpperCase()+' '+item.n});
+        }else if(!extended)return null;
+        else if(['wma','hma','smma','dema','tema','atr','adx','cci','willr','mfi','donch'].includes(t)&&exact('n')&&period(item.n)){
+          specs.push({t,p:{n:item.n},lines:t==='adx'?3:t==='donch'?2:1,label:(t==='donch'?'Donchian':t.toUpperCase())+' '+item.n});
+        }else if(t==='macd'&&exact('f','s','g')&&[item.f,item.s,item.g].every(period)&&item.f<item.s){
+          const {f,s,g}=item;
+          specs.push({t,p:{f,s,g},lines:3,label:'MACD '+[f,s,g].join('/')});
+        }else if(t==='bb'&&exact('n','k')&&period(item.n)&&Number.isInteger(item.k)&&item.k>=1&&item.k<=10){
+          const {n,k}=item;
+          specs.push({t,p:{n,k},lines:3,label:'Bollinger Bands '+n+'/'+k});
+        }else if(t==='vwap'&&exact('a')&&[0,1,2].includes(item.a)){
+          // The optional band width and visibility remain the member's own.
+          specs.push({t,p:{a:item.a},lines:1,label:'VWAP '+['day','week','month'][item.a]});
+        }else return null;
+      }
+      return specs;
+    }
+    // Indicator changes affect every panel, so restore only a matching snapshot.
+    function applyStudyGroup(specs,state,attach){
+      const reject=text=>({ok:false,text});
+      try{
+        const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
+        const current=()=>cell&&S.act===i&&CELLS[i]===cell&&cell.token===token&&!cell.replay&&
+          i+1===activeChart&&S.n===layout&&S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
+          cell.key===market+'|'+frame&&cell.studyKey===cell.key&&cell.bars.length>=5;
+        if(state?.ready===false||!current())return reject('Open the original ready chart and exit replay first.');
+        const before=JSON.stringify(S.ind),next=JSON.parse(before),wanted=[];
+        for(const {t,p,lines} of specs){
+          const same=x=>x?.t===t&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
+          let index=next.findIndex(x=>same(x)&&!x.off);
+          if(index<0)index=next.findIndex(same);
+          if(index<0){
+            if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
+            const base=S.indDef?.[t]||{};
+            const study=C.cleanInd([{...base,t,p:{...base.p,...p}}])[0];
+            if(!same(study))return reject('I could not preserve the requested indicator settings.');
+            index=next.push(study)-1;
+          }else delete next[index].off;
+          wanted.push({index,same,lines});
+        }
+        const after=JSON.stringify(C.cleanInd(next));
+        if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
+        function swap(expected,replacement,complete){
+          if(!current()||JSON.stringify(S.ind)!==expected)return false;
+          let committed=false;
+          try{
+            if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
+            if(current()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
+            return committed;
+          }finally{
+            if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
+              S.ind=JSON.parse(expected);redo();
+            }
+          }
+        }
+        const visible=()=>wanted.every(({index,same,lines})=>{
+          const x=S.ind[index],row=cell.rows?.find(r=>r.x===x);
+          if(!same(x)||x.off||!row||row.bad||!row.vals)return false;
+          for(let k=0;k<lines;k++){
+            const line=row.vals[k];
+            if(!line||line.hid||!C.lineOn(x,k,line)||!line.v?.some(Number.isFinite))return false;
+          }
+          return true;
+        });
+        if(!swap(before,after,()=>visible()&&attach()))
+          return reject('I could not verify both the indicators and drawing. Check the chart.');
+        let done=false;
+        return {ok:true,undo(detach){
+          if(done||typeof detach!=='function')return false;
+          try{done=swap(after,before,detach);return done;}catch{return false;}
+        }};
+      }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
+    }
     const localDriver=Object.freeze({
       chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
       chartStudy,
@@ -4606,10 +4692,8 @@
       // Keep the same visibility checks and rollback as a combined drawing.
       chartBatchStudies(list,state){
         const reject=text=>({ok:false,text});
-        if(!Array.isArray(list)||!list.length||list.length>8||!Array.from(list).every(w=>
-          w&&Object.hasOwn(w,'t')&&Object.hasOwn(w,'n')&&Object.keys(w).length===2&&
-          ['rsi','ema','sma'].includes(w.t)&&Number.isInteger(w.n)&&w.n>=1&&w.n<=500))
-          return reject('Choose up to eight EMA, SMA or RSI indicators with periods from 1 to 500.');
+        const specs=studyGroup(list,true);
+        if(!specs)return reject('Choose up to eight supported studies with exact settings.');
         const i=S.act,c=CELLS[i],slot=S.cells[i],token=c?.token;
         const current=()=>c&&slot&&i>=0&&i<S.n&&c.i===i&&CELLS[i]===c&&S.cells[i]===slot&&
           c.token===token&&c.fresh===true&&!c.stale&&!c.past&&!c.replay&&
@@ -4617,64 +4701,16 @@
           state.market===slot.k&&state.frame===slot.tf&&c.key===slot.k+'|'+slot.tf&&
           c.studyKey===c.key&&Array.isArray(c.bars)&&c.bars.length>=5;
         if(!current())return reject('Wait for fresh candles on the requested panel and exit replay first.');
-        const result=localDriver.withStudies(list,state,current);
+        const result=applyStudyGroup(specs,state,current);
         if(!result.ok)return reject(result.text.includes('indicator slots')?result.text:
           'I could not verify every indicator. Check the available candles, chart and line visibility.');
-        const labels=[...new Set(list.map(({t,n})=>t.toUpperCase()+' '+n))];
+        const labels=[...new Set(specs.map(spec=>spec.label))];
         return {ok:true,text:'Showing '+labels.join(', ')+'.'};
       },
-      // Local-only transaction. Provider actions cannot supply the two callbacks.
-      // Indicator changes affect every panel, so restore only a matching snapshot.
       withStudies(list,state,attach){
-        const reject=text=>({ok:false,text});
-        try{
-          if(!Array.isArray(list)||!list.length||list.length>8||typeof attach!=='function'||
-             !Array.from(list).every(w=>w&&['rsi','ema','sma'].includes(w.t)&&Number.isInteger(w.n)&&w.n>=1&&w.n<=500))
-            return reject('Choose RSI, EMA or SMA with a period from 1 to 500.');
-          const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
-          const current=()=>cell&&S.act===i&&CELLS[i]===cell&&cell.token===token&&!cell.replay&&
-            i+1===activeChart&&S.n===layout&&S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
-            cell.key===market+'|'+frame&&cell.studyKey===cell.key&&cell.bars.length>=5;
-          if(state?.ready===false||!current())return reject('Open the original ready chart and exit replay first.');
-          const before=JSON.stringify(S.ind),next=JSON.parse(before),wanted=[];
-          for(const {t,n} of list){
-            const same=x=>x.t===t&&x.p?.n===n;
-            let index=next.findIndex(x=>same(x)&&!x.off);
-            if(index<0)index=next.findIndex(same);
-            if(index<0){
-              if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
-              index=next.push(newStudy(t,n))-1;
-            }else delete next[index].off;
-            wanted.push({index,t,n});
-          }
-          const after=JSON.stringify(C.cleanInd(next));
-          if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
-          function swap(expected,replacement,complete){
-            if(!current()||JSON.stringify(S.ind)!==expected)return false;
-            let committed=false;
-            try{
-              if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
-              if(current()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
-              return committed;
-            }finally{
-              if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
-                S.ind=JSON.parse(expected);redo();
-              }
-            }
-          }
-          const visible=()=>wanted.every(({index,t,n})=>{
-            const x=S.ind[index];
-            return x?.t===t&&x.p.n===n&&!x.off&&C.lineOn(x,0)&&cell.rows?.some(row=>row.x===x&&!row.bad&&
-              row.vals?.some(line=>!line.hid&&line.v?.some(Number.isFinite)));
-          });
-          if(!swap(before,after,()=>visible()&&attach()))
-            return reject('I could not verify both the indicators and drawing. Check the chart.');
-          let done=false;
-          return {ok:true,undo(detach){
-            if(done||typeof detach!=='function')return false;
-            try{done=swap(after,before,detach);return done;}catch{return false;}
-          }};
-        }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
+        const specs=studyGroup(list,false);
+        if(!specs||typeof attach!=='function')return {ok:false,text:'Choose RSI, EMA or SMA with a period from 1 to 500.'};
+        return applyStudyGroup(specs,state,attach);
       },
       snap:()=>({s:JSON.stringify(S),lines:drawn.map((x)=>x.slice()),x:switches()}),
       async put(b){clearLines(b.lines.map((x)=>x.slice()));for(const [k,p,colour] of b.lines)paint(k,p,colour);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}

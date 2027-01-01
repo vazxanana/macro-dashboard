@@ -9140,7 +9140,9 @@ async function start(){
       active.state.activeChart===verified.state.activeChart&&active.cx.market()===market&&!active.cx.replay()&&
       (!active.cx.interval||active.cx.interval()===verified.state.frame);
     };
-    const caption=task=>task.drawing||task.indicators.map(x=>x.t.toUpperCase()+' '+x.n).join(' + ');
+    const caption=task=>task.drawing||task.indicators.map(x=>
+      x.t==='macd'?'MACD '+[x.f,x.s,x.g].join('/'):x.t==='bb'?'Bollinger Bands '+x.n+'/'+x.k:
+      x.t==='vwap'?'VWAP '+['day','week','month'][x.a]:(x.t==='donch'?'Donchian':x.t.toUpperCase())+' '+x.n).join(' + ');
     let reason='';
     window.AureumSaturnPlanner?.release?.(petWorld);
     for(const task of batch){
