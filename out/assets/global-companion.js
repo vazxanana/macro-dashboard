@@ -8962,26 +8962,68 @@ async function start(){
   const compare=names.length>1?' Say “'+(index===names.length-1?'previous':'next')+'” to compare.':'';
   return 'Previewing '+names[index]+'.'+compare+' Say “remove that one” to remove only this drawing, or “done” to close.';
  }
+ function drawingColourRequest(q){
+  const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'').replace(/^(?:hey )?saturn[, ]+/,'').replace(/^please /,'').replace(/,? please$/,'');
+  const paint=/^(?:make|turn|(?:re)?colou?r|paint|change|set) (.+?) (?:to )?(blue|red|green|purple|orange|gold|yellow|pink|teal|white|black|gr[ae]y)$/.exec(text);
+  const reset=/^(?:reset|restore) (.+?)(?: original)? colou?r$/.exec(text);
+  if(!paint&&!reset)return null;
+  const target=(paint||reset)[1].replace(/^its colou?r$/,'it').replace(/^(?:the )?colou?r of /,'');
+  const colour=paint?paint[2].replace('gray','grey'):'reset';
+  if(/^(?:it|its|that|this|that one|this one|the highlighted (?:one|drawing)|the selected (?:one|drawing))$/.test(target))
+   return {colour,reference:null};
+  if(/^(?:your|(?:my )?saturn(?:['’]s)?) [a-z /-]+$/.test(target))
+   return {colour,reference:'find '+target};
+  if(/^(?:number |#)?[1-9]\d?$/.test(target)||/^(?:the )?(?:first|second|third|fourth|fifth|last|newest|oldest|middle|older|newer) one$/.test(target)||
+     /^(?:the )?[1-9]\d*[ -]candles? (?:range )?box$/.test(target))return {colour,reference:target};
+  return null;
+ }
+ function drawingColourReply(q,names,pinned,pending){
+  const edit=drawingColourRequest(q);
+  if(edit?.reference?.startsWith('find '))return null;
+  if(!edit&&!pending)return null;
+  const choice=edit?edit.reference:q;
+  if(!edit&&(/[?？]/.test(q)||/^(?:please )?(?:remove|show|preview|highlight|point out)\b/i.test(q)))return null;
+  const index=choice===null?pinned:removalAnswer(choice,names,-2);
+  if(choice!==null&&(index===null||index===-1))return null;
+  return {action:'colour',index:index>=0?index:null,colour:edit?.colour||pending};
+ }
+ function colourDrawingTurn(api,receipt,names,index,colour){
+  const instruction=colour==='reset'?'reset to its original colour':'make '+colour;
+  if(index===null){
+   message('assistant','Which drawing should I '+instruction+'? Pick a number or say “cancel”.',false);
+   showRemovalChoices(log.lastElementChild,receipt,null,null,true,colour);
+  }else{
+   let result;
+   try{result=api.styleBrowsedDrawing(receipt,petWorld,index,colour);}catch{}
+   const release=result?.ok&&api.previewNamedRemoval(receipt,petWorld,index);
+   message('assistant',result?.text||'I couldn’t verify that drawing. Open the drawing list again.',false);
+   if(release)showRemovalChoices(log.lastElementChild,receipt,index,release,true);
+  }
+  status.textContent='Ready';return true;
+ }
  function browseDrawingTurn(q,api){
   if(!api?.browseDrawings||!chartPage||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return false;
-  const result=api.browseDrawings(q,petWorld);
+  const edit=drawingColourRequest(q);
+  const named=edit?.reference?.startsWith('find ');
+  const result=api.browseDrawings(named?edit.reference:q,petWorld);
   if(!result)return false;
   const {receipt,text}=result;
   const names=receipt&&api.namedRemovalChoices(receipt,petWorld);
   clearRecovery();input.value='';message('user',q,false);
+  if(named&&names?.length)return colourDrawingTurn(api,receipt,names,names.length===1?0:null,edit.colour);
   const release=names?.length===1&&api.previewNamedRemoval(receipt,petWorld,0);
   const index=release?0:null;
   message('assistant',release?browseDrawingText(names,index):text,false);
   if(names?.length)showRemovalChoices(log.lastElementChild,receipt,index,release||null,true);
   status.textContent='Ready';return true;
  }
- function showRemovalChoices(row,receipt,pinned=null,initialRelease=null,browsing=false){
+ function showRemovalChoices(row,receipt,pinned=null,initialRelease=null,browsing=false,pending=null){
   const names=window.AureumPetTasks?.namedRemovalChoices?.(receipt,petWorld);
   if(!row?.isConnected||!names?.length){initialRelease?.();return;}
   const follow=nearLatest(),group=element('div','ac-shortcuts');
   group.style.flexWrap='wrap';
   group.setAttribute('role','group');
-  group.setAttribute('aria-label',browsing?'Choose a drawing to preview.':'Choose a drawing to remove. Hover or focus to highlight it.');
+  group.setAttribute('aria-label',pending?'Choose a drawing to change its colour.':browsing?'Choose a drawing to preview.':'Choose a drawing to remove. Hover or focus to highlight it.');
   let active=null,release=null,watch;
   const stop=()=>{
    clearInterval(watch);
@@ -9013,7 +9055,7 @@ async function start(){
    const button=element('button','',name);
    button.type='button';
    if(i<names.length){
-    button.title='Highlight this drawing on the chart';
+    button.title=pending?'Apply the requested colour change':'Highlight this drawing on the chart';
     button.onmouseenter=button.onfocus=()=>preview(button);
     if(i===pinned)button.setAttribute('aria-current','true');
     button.onmouseleave=button.onblur=()=>leave(button);
@@ -9021,13 +9063,13 @@ async function start(){
    button.onclick=()=>{
     if(busy||button.disabled||panel.hidden||disposed||!identityReady||!row.isConnected||log.lastElementChild!==row)return;
     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
-    ask(i===names.length?'Cancel':(browsing?'Preview number ':'Number ')+(i+1));
+    ask(i===names.length?'Cancel':(browsing&&!pending?'Preview number ':'Number ')+(i+1));
    };
    group.append(button);
   });
   // A pointer hovering over a different choice must not redirect “remove that one”.
   const selected=()=>pinned!==null&&active===group.children[pinned]?pinned:null;
-  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop,selected,browsing});
+  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop,selected,browsing,pending});
   if(pinned!==null)preview(group.children[pinned],initialRelease);
   row.append(group);if(follow)scrollLatest();else refreshJump();
  }
@@ -12074,8 +12116,9 @@ async function start(){
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
    if(typeof showRemovalChoices==='function'&&showRemovalChoices.actions?.has(log.lastElementChild)){
-    const row=log.lastElementChild,{receipt,group,names,stop,selected,browsing}=showRemovalChoices.actions.get(row);
-    const reply=removalReply(q,names,selected(),browsing);
+    const row=log.lastElementChild,{receipt,group,names,stop,selected,browsing,pending}=showRemovalChoices.actions.get(row);
+    const pinned=selected();
+    const reply=(browsing&&drawingColourReply(q,names,pinned,pending))||removalReply(q,names,pinned,browsing);
     stop();
     showRemovalChoices.actions.delete(row);
     group.remove();
@@ -12084,6 +12127,8 @@ async function start(){
      const current=row.isConnected&&!localOnly.checked&&!document.hidden&&!panel.hidden&&!document.querySelector('dialog[open]');
      clearRecovery();input.value='';message('user',q,false);
      let steps;
+     if(current&&action==='colour'&&api?.namedRemovalChoices?.(receipt,petWorld)?.length===names.length)
+      return colourDrawingTurn(api,receipt,names,index,reply.colour);
      if(current&&action==='remove'){
       try{steps=api?.selectNamedRemoval?.(receipt,petWorld,index);}catch{}
      }
