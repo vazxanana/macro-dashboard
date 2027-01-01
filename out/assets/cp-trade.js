@@ -372,6 +372,7 @@
       throw Error('Some accounts could not be verified. Refresh Open first.');
     const rows = [], seen = new Set();
     for (const t of book.trades) {
+      if (q.stopTickets && !q.stopTickets.has(t.ticket)) continue;
       if (q.scope === 'chart' && t.market !== q.market) continue;
       if (!H.C.BY[t.market] || !['buy','sell'].includes(t.side) || !/^[A-Za-z0-9_-]{16}$/.test(t.ticket) ||
           seen.has(t.ticket) || !t.copies?.length || t.copies.length > 12)
@@ -437,7 +438,7 @@
       }
       if (!current()) throw Error(expired);
       const fresh = await ask('chart-book');
-      if(g.mode==='halfProtect'&&!g.sameAccounts(await ask('chart-accounts')))throw Error(expired);
+      if((g.mode==='halfProtect'||g.stopTickets)&&!g.sameAccounts(await ask('chart-accounts')))throw Error(expired);
       if (!current()) throw Error(expired);
       BK = fresh;
       if (JSON.stringify(groupRows(fresh,g)) !== JSON.stringify(g.rows)) throw Error('The order list changed. Nothing sent. Review it again.');
@@ -445,7 +446,7 @@
       await readBook(true);
     });
   }
-  async function submitGroup(g,current) {
+  async function submitGroup(g,current,onUnfinished) {
     const paired=g.mode==='halfProtect', remaining=paired?[]:null;
     const done=await runGroupPass(g,current,remaining);
     const total=g.rows.length;
@@ -464,6 +465,7 @@
       }catch{return stale;}
       finally{clearTimeout(timer);}
       const moved=await runGroupPass({...g,mode:'breakeven',rows:remaining},current);
+      if(moved<total&&current())onUnfinished?.(remaining.slice(moved));
       return moved===total?reduced+' Moved the remaining stops to entry on all '+total+' tickets.':
         reduced+' Stopped. Verified stops at entry on '+moved+' of '+total+' tickets.'+check;
     }
@@ -516,7 +518,7 @@
       const latest=accounts(book);
       return !!latest&&keys.every(k=>latest.get(k)===original.get(k));
     };
-    if(g.mode==='halfProtect')g.sameAccounts=sameAccounts;
+    if(g.mode==='halfProtect'||g.stopTickets)g.sameAccounts=sameAccounts;
     const current=()=>g.current()&&!el.hidden&&!small&&tab==='open'&&!offline&&!document.hidden&&
       !drag&&!P&&!E&&!accountReview&&!el.querySelector('input:focus')&&H.allowed?.()!==false&&
       !H.act().replay&&!H.act().past&&!H.act().stale&&(!ACC||sameAccounts(ACC));
@@ -550,13 +552,56 @@
         if(controller.signal.aborted||version!==seq||!current()||!connected()||!sameAccounts(latest))return;
         BK=book;
         if(!sameGroup(g))return;
-        result=await submitGroup(g,()=>current()&&connected()&&seq===version);
+        result=await submitGroup(g,()=>current()&&connected()&&seq===version,rows=>{unfinished=rows;});
         groupNotice=result;
         if(g.current())void readBook(true);
       });
       return result;
     };
-    return attachDemoReview(outcome,{title:'Review demo changes',button:['combined','halfProtect'].includes(g.mode)?'Confirm '+g.rows.length+' demo tickets':'Confirm demo · '+groupLabel(g),lines,valid,execute});
+    const review={title:g.stopTickets?'Review remaining demo stops':'Review demo changes',
+      button:g.stopTickets?'Confirm stop changes only':['combined','halfProtect'].includes(g.mode)?'Confirm '+g.rows.length+' demo tickets':'Confirm demo · '+groupLabel(g),
+      lines,valid,execute};
+    // Keep only verified remainders from an interrupted stop pass. A new
+    // review cannot select a different ticket or invoke the reduction again.
+    let unfinished=null;
+    if(g.mode==='halfProtect'){
+      review.canRecover=()=>!!unfinished&&!busy&&!group&&current();
+      review.recover=async connected=>{
+        const denied={ok:false,text:'The positions changed or the review expired. Check Open. No additional changes sent.'};
+        if(!review.canRecover()||!connected())return denied;
+        const pending=unfinished;
+        unfinished=null;
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000),version=++seq;
+        try{
+          const [book,latest]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
+          if(controller.signal.aborted||version!==seq||busy||group||!current()||!connected()||!sameAccounts(latest))return denied;
+          const stopTickets=new Set(pending.map(t=>t.ticket));
+          const scope={mode:'breakeven',scope:g.scope,market:g.market,side:g.side,stopTickets};
+          // A lost acknowledgement can mask a successful move. Drop tickets
+          // already protected, but never substitute a changed size or account.
+          const observed=groupRows(book,{...scope,mode:'positions'});
+          if(observed.length!==pending.length)return denied;
+          const unchanged=pending.every((t,i)=>{
+            const fresh=observed[i];
+            if(JSON.stringify(t)===JSON.stringify(fresh))return true;
+            return JSON.stringify({...t,copies:t.copies.map(c=>({...c,stop:c.price}))})===JSON.stringify(fresh);
+          });
+          if(!unchanged)return denied;
+          const rows=groupRows(book,scope);
+          if(!rows.length)return {ok:false,text:'The remaining stops are already at entry. No additional changes sent.'};
+          const summary='Move stops to entry only · '+rows.length+' demo ticket'+(rows.length===1?'':'s')+'. No further reductions.';
+          BK=book;
+          groupNotice='';
+          const next={...scope,summary,rows,current:g.current};
+          group=next;
+          draw();
+          if(group!==next)return denied;
+          return reviewDemoGroup({ok:true,text:summary},next,latest);
+        }catch{return denied;}
+        finally{clearTimeout(timer);}
+      };
+    }
+    return attachDemoReview(outcome,review);
   }
   function openTab() {
     if (busy === 'group') return '<p role="status" class="ct-n">Reviewing demo changes…</p>';
@@ -1201,6 +1246,23 @@
         try{result=await review.execute(live);}catch{}
         clearTimeout(slow);
         finish(result||'Outcome unverified. Check Trade and cTrader before retrying.');
+        if(!live()||!review.canRecover?.())return;
+        const recover=add(card,'button','Review remaining stops',style+'color:inherit;border:1px solid #88969e88;background:transparent');
+        recover.type='button';recover.dataset.demoRecover='true';
+        recover.addEventListener('click',async e=>{
+          if(!e.isTrusted||e.currentTarget!==recover||recover.disabled||!live()||
+             !card.getClientRects().length||!recover.getClientRects().length||recover.parentElement!==card)return;
+          recover.disabled=true;
+          if(!review.canRecover()){recover.textContent='Review expired. Check Open.';return;}
+          recover.textContent='Checking remaining stops…';
+          let next;
+          try{next=await review.recover(live);}catch{}
+          if(!live())return;
+          recover.remove();
+          if(next?.ok&&next.mountDemoReview?.(row,current)){
+            row.lastElementChild?.scrollIntoView?.({block:'nearest'});
+          }else status.textContent+=' '+(next?.text||'Could not verify the remaining stops. Check Open.');
+        });
       });
       return true;
     };

@@ -5,7 +5,7 @@ import test from 'node:test';
 
 // Capture the private review instead of mounting the trusted browser UI.
 const source=readFileSync(new URL('../assets/cp-trade.js',import.meta.url),'utf8')
-  .replace('return attachDemoReview(outcome,review);','return captureReview(outcome,review);');
+  .replace('if (review) return attachDemoReview(outcome,review);','if (review) return captureReview(outcome,review);');
 const draft={action:'draft',market:'nq',side:'buy',kind:'market',stop:90,target:120,lots:0.25};
 const preview={action:'preview',market:'nq'};
 const key='a'.repeat(43),other='b'.repeat(43);

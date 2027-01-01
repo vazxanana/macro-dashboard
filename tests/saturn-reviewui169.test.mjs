@@ -10,14 +10,15 @@ function node(){
     setAttribute(){},append(child){child.parentElement=this;this.children.push(child);this.lastElementChild=child},
     addEventListener(k,fn){this[k]=fn},remove(){this.isConnected=false;this.parentElement=null}};
 }
-function setup(){
+function setup(reviewOptions=()=>({})){
   const state={calls:0,current:true,valid:true};
   const attach=runInNewContext(src.slice(start,src.indexOf('  async function saturn(',start))+';attachDemoReview',{
     document:{createElement:node,hidden:false},setInterval(fn){state.tick=fn;return 1},clearInterval(){},setTimeout(){},clearTimeout(){}
   });
   const row=node(),log=node();log.append(row);
   const out=attach({ok:true},{title:'Demo',lines:['Test account'],button:'Send',valid:()=>state.valid,
-    execute:async live=>{assert.ok(live());state.calls++;if(state.error)throw Error();return 'Received'}});
+    execute:async live=>{assert.ok(live());state.calls++;if(state.error)throw Error();return 'Received'},
+    ...reviewOptions(state,attach)});
   assert.equal(JSON.stringify(out),'{"ok":true}');
   assert.ok(out.mountDemoReview(row,()=>state.current));
   assert.equal(out.mountDemoReview(row,()=>true),false);
@@ -187,4 +188,86 @@ test('a group half close always identifies the fraction in the private message a
  const missing=bulkConversation(command);
  await missing.open();
  assert.equal(missing.log.lastElementChild.children.length,0);
+});
+
+async function failedProtection(){
+ const s=setup((state,attach)=>{
+  state.lookups=0;state.stopChanges=0;
+  return {
+   execute:async()=>{state.calls++;return 'Reduced two tickets. One stop still needs review.'},
+   canRecover:()=>state.calls===1&&state.valid,
+   recover:async live=>{
+    assert.ok(live());
+    state.lookups++;
+    await state.wait;
+    return attach({ok:true},{
+     title:'Review the remaining stop',lines:['Open ticket 2'],button:'Move stop to entry',valid:()=>true,
+     execute:async current=>{
+      assert.ok(current());
+      state.stopChanges++;
+      return 'Stop moved to entry.';
+     }
+    });
+   }
+  };
+ });
+ await s.click();
+ assert.equal(s.card.dataset.demoReceipt,'true');
+ const button=s.card.children.find(item=>item.dataset.demoRecover==='true');
+ assert.equal(button?.textContent,'Review remaining stops');
+ s.recover=(isTrusted=true,currentTarget=button)=>button.click({isTrusted,currentTarget});
+ s.button=button;
+ return s;
+}
+
+test('recovery only opens a fresh review and never repeats the original reductions',async()=>{
+ const s=await failedProtection();
+ await s.recover(false);
+ await s.recover(true,node());
+ assert.equal(s.lookups,0);
+ await Promise.all([s.recover(),s.recover()]);
+ assert.equal(s.lookups,1);
+ assert.equal(s.calls,1);
+ assert.equal(s.stopChanges,0);
+ const second=s.row.lastElementChild;
+ assert.equal(second.dataset.demoReview,'true');
+ assert.equal(second.children[1].textContent,'Open ticket 2');
+ const confirm=second.lastElementChild.children[0];
+ await confirm.click({isTrusted:false,currentTarget:confirm});
+ assert.equal(s.stopChanges,0);
+ await confirm.click({isTrusted:true,currentTarget:confirm});
+ assert.equal(s.stopChanges,1);
+ await s.recover();await s.click();
+ assert.equal(s.lookups,1);assert.equal(s.calls,1);
+});
+
+test('hidden, expired, stale and disconnected recovery controls cannot request a new review',async()=>{
+ for(const change of [
+  s=>s.current=false,s=>s.valid=false,s=>s.row.remove(),s=>s.log.append(node()),
+  s=>s.button.getClientRects=()=>[],s=>s.card.getClientRects=()=>[]
+ ]){
+  const s=await failedProtection();
+  change(s);await s.recover();
+  assert.equal(s.lookups,0,String(change));
+  assert.equal(s.stopChanges,0);assert.equal(s.calls,1);
+ }
+});
+
+test('switching away during a recovery read leaves no actionable stop confirmation',async()=>{
+ const s=await failedProtection();
+ let release;
+ s.wait=new Promise(resolve=>{release=resolve});
+ const pending=s.recover();
+ s.log.append(node());
+ release();await pending;
+ assert.equal(s.lookups,1);
+ assert.equal(s.row.lastElementChild,s.card);
+ assert.equal(s.stopChanges,0);
+});
+
+test('a completed stop move cannot display a recovery action',async()=>{
+ const s=setup(()=>({canRecover:()=>false,recover:async()=>assert.fail('unexpected recovery')}));
+ await s.click();
+ assert.equal(s.card.dataset.demoReceipt,'true');
+ assert.equal(s.card.children.some(el=>el.dataset.demoRecover==='true'),false);
 });
