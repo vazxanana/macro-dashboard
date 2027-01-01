@@ -1946,10 +1946,10 @@
   // the form: up to three conditions; each side is the price, a number (right side) or a line of an indicator, those on this chart first
   // With `scan` the same form is the screener (24 Dec 2026): which markets meet the conditions on their last finished candle. Its candles are read once, at the press of the button
   let SCAN = null;
-  function openCond(anchor, scan) {
+  function openCond(anchor, scan, prefill) {
     const R = window.CPR, c = act(), cell = S.cells[c.i]; if (!R) { note('Reload the page and try again.'); return; }
     const mine = S.ind.filter((x) => R.INDS.includes(x.t) && !x.off && !x.src && !x.htf).map((x) => ({ i: x.t, p: x.p })), osc = mine.find((x) => C.IND[x.i].lv), first = osc || { i: 'rsi', p: { n: 14 } };
-    const F = scan && SCAN ? SCAN.F : { k: scan ? 'xau' : cell.k, tf: R.tfsOf(cell.k).includes(cell.tf) ? cell.tf : '1h', every: false, g: 'all', all: [{ a: { t: 'ind', i: first.i, p: { ...first.p }, o: 0 }, op: scan ? 'below' : 'down', b: { t: 'num', v: String(((C.IND[first.i].lv || [])[0]) ?? 0) } }] };
+    const F = prefill || (scan && SCAN ? SCAN.F : { k: scan ? 'xau' : cell.k, tf: R.tfsOf(cell.k).includes(cell.tf) ? cell.tf : '1h', every: false, g: 'all', all: [{ a: { t: 'ind', i: first.i, p: { ...first.p }, o: 0 }, op: scan ? 'below' : 'down', b: { t: 'num', v: String(((C.IND[first.i].lv || [])[0]) ?? 0) } }] });
     const val = (x) => (x.t === 'ind' ? `ind:${x.i}:${x.o}` : x.t), opt = (v, l, x) => `<option value="${v}"${val(x) === v ? ' selected' : ''}>${esc(l)}</option>`, onChart = new Set(mine.map((x) => x.i));
     const list = (x, right) => { const line = (i) => { const p = x.t === 'ind' && x.i === i ? x.p : (mine.find((q) => q.i === i) || {}).p, L = R.outs(i, C.cleanInd([{ t: i, p }])[0].p); return L.map((t, o) => opt(`ind:${i}:${o}`, L.length > 1 && !t.toLowerCase().includes(i) ? `${C.IND[i].name.split(' (')[0]}: ${t}` : t, x)).join(''); };
       return `${right ? opt('num', 'A number', x) : ''}${opt('px', 'Price', x)}${onChart.size ? `<optgroup label="On this chart">${[...onChart].map(line).join('')}</optgroup>` : ''}<optgroup label="Indicators">${R.INDS.filter((i) => !onChart.has(i)).map(line).join('')}</optgroup>`; };
@@ -1957,7 +1957,7 @@
     // how long it is watched: `till` days, or the end of a day picked here (this device's clock)
     const endOf = () => { if (scan || !F.till) return 0; if (F.till !== 'day') return Math.floor(Date.now() / 1000) + 86400 * +F.till; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(F.day || ''); return m ? Math.floor(new Date(+m[1], m[2] - 1, +m[3], 23, 59, 59).getTime() / 1000) : NaN; };
     const read = () => { const end = endOf(); return end !== end || (end && end <= Date.now() / 1000) ? null : R.clean(end ? { ...F, end } : F); };
-    if (scan && !SCAN) SCAN = { F, res: null };
+    if (scan && (!SCAN || prefill)) SCAN = { F, res: null };
     const inG = () => C.MARKETS.filter((m) => (F.g === 'all' || (F.g === 'wl' ? S.watch.includes(m.k) : m.group === F.g)) && R.tfsOf(m.k).includes(F.tf));
     const results = () => { const X = SCAN.res; if (!X) return ''; if (X.busy) return `<p class="cnow">Reading ${X.done} of ${X.of} markets…</p>`;
       return `<div class="cres"><h4>${X.L.length ? `${X.L.length} of ${X.of - X.bad} markets` : 'No market meets this now'}</h4><p class="fine">${esc(X.said)}, on ${C.TF[X.tf].l === 'D' ? 'daily' : C.TF[X.tf].l} candles.${X.bad ? ` ${X.bad} could not be read.` : ''}</p>${X.L.length ? `<ul>${X.L.map((m) => `<li><button type="button" data-open="${esc(m.k)}"><b>${esc(C.labelOf(m.k))}</b><small>${esc(C.BY[m.k].name || '')}</small><span>${C.fmtPx(m.close, C.BY[m.k].dec)}</span><em>${m.n === 1 ? 'just now' : m.n > 100 ? 'over 100 candles' : `for ${m.n} candles`}</em></button></li>`).join('')}</ul>` : ''}</div>`; };
@@ -1987,6 +1987,7 @@
       else if (e.target.closest('[data-back]')) { if (scan) openTools(anchor); else openAlerts(anchor); }
       else if (scan && e.target.closest('[data-make]')) search();
       else if (e.target.closest('[data-make]')) { const r = read(), b = e.target.closest('[data-make]'); if (!r) { now(); return; } b.disabled = true; try { await condSend({ op: 'rule', rule: r }); note('Alert created.'); if (!pop.hidden && pop.contains(b)) openAlerts(anchor); } catch (err) { b.disabled = false; const el = pop.querySelector('.cnow'); if (el) el.textContent = err.message; } } };
+    if (scan && prefill) search();
   }
   // more history for a test or a search, up to n candles
   const loadHistory = async (c, n) => { for (let q = 0; q < 12 && c.bars.length < n && !c.noOld && !c.replay; q++) { const before = c.bars.length; if (c.busyOld) { await new Promise((ok) => setTimeout(ok, 500)); continue; } await older(c); if (c.bars.length === before) break; } };
@@ -3598,6 +3599,143 @@
       if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('indp'))closePop();
       return done(text,action==='up'?i-1:action==='down'?i+1:i);
     }
+    // Keep the reviewed rule and the exact numbered list in this driver, never in a chat transcript.
+    let ruleVersion=0,ruleView,ruleBusy=false;
+    async function chartRules(command,signal){
+      const bad=text=>({ok:false,text}),good=text=>({ok:true,text});
+      const invalid=()=>bad('Check the condition, indicator settings and alert timeframe.');
+      const stale=()=>bad('The chart or condition alerts changed. Review them again.');
+      const uncertain=()=>bad('I could not verify the change. Check your condition alerts before retrying.');
+      const action=command?.action,options=['all','tf','every','days'],row=['index','revision'];
+      const fields={list:[],history:[],editor:options,screener:['all','tf'],preview:options,create:[...options,'revision'],pause:row,resume:row,delete:row};
+      if(typeof action!=='string'||!Object.hasOwn(fields,action)||
+        Object.keys(command).some(k=>k!=='action'&&!fields[action].includes(k)))return invalid();
+      const R=window.CPR,c=act(),i=S.act,cell=S.cells[i],user=ACCT_U;
+      const hint=()=>{
+        try{return JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u||null;}catch{return null;}
+      };
+      const scope=()=>JSON.stringify([user,hint(),i,cell?.k,cell?.tf,c?.token]);
+      const key=scope(),current=()=>!signal?.aborted&&user&&user===ACCT_U&&!GUEST&&!VT&&!POP&&!VIEW&&
+        c&&cell&&S.act===i&&i<S.n&&c.i===i&&act()===c&&S.cells[i]===cell&&!c.replay&&!c.past&&key===scope();
+      if(!R||!current()||hint()&&hint()!==user)return bad('Open your signed-in X Charts workspace outside replay to manage condition alerts.');
+      if(ruleBusy)return bad('Wait for the current condition alert action to finish.');
+      const has=k=>Object.hasOwn(command,k),now=()=>Math.floor(Date.now()/1000);
+      const expired=r=>!!r.end&&r.end<=now();
+      const label=r=>C.labelOf(r.k)+' '+r.tf+' · '+R.words(r);
+      const remember=data=>{
+        ruleView={...data,revision:String(++ruleVersion),key,c,cell};
+        return ruleView.revision;
+      };
+      const reviewed=()=>ruleView&&ruleView.c===c&&ruleView.cell===cell&&ruleView.key===key&&command.revision===ruleView.revision;
+      const fingerprint=rows=>JSON.stringify(rows.map(r=>[r.id,R.clean(r),r.on,r.fired,expired(r)]));
+      const show=(rows,text)=>{
+        const items=rows.map((r,j)=>({index:j+1,label:label(r)+(r.every?' · repeating':' · once')+
+          (r.end?' · ends '+new Date(r.end*1000).toISOString().slice(0,10)+' UTC':''),on:r.on&&!expired(r),expired:expired(r)}));
+        CONDS=rows;
+        return {ok:true,text:text||(items.length?'Choose a condition alert.':'No condition alerts yet.'),items,revision:remember({list:fingerprint(rows)})};
+      };
+      // A timeout after POST is ambiguous. Never retry automatically or reuse the review token.
+      let sent=false;
+      const request=async body=>{
+        let timer,abort;
+        try{
+          if(!current())throw Error();
+          if(body)sent=true;
+          const deadline=new Promise((_,reject)=>{
+            abort=()=>reject(Error());
+            timer=setTimeout(abort,6500);
+            signal?.addEventListener?.('abort',abort,{once:true});
+          });
+          const rows=await Promise.race([condApi(body),deadline]);
+          if(!Array.isArray(rows)||new Set(rows.map(r=>r.id)).size!==rows.length||
+            !rows.every(r=>typeof r.id==='string'&&r.id&&typeof r.on==='boolean'&&R.clean(r)))throw Error();
+          return rows;
+        }finally{clearTimeout(timer);signal?.removeEventListener?.('abort',abort);}
+      };
+      ruleBusy=true;
+      try{
+        if(action==='history'){
+          openLog($('#cp-b-shot'));
+          return good('Opened alert history.');
+        }
+        let rule;
+        const scan=action==='screener';
+        if(action==='preview'||action==='create'||has('all')){
+          const tf=command.tf===undefined?cell.tf:command.tf,days=command.days;
+          if(has('days')&&![1,7,30,90].includes(days)||has('every')&&typeof command.every!=='boolean')return invalid();
+          rule=R.clean({k:scan?'xau':cell.k,tf,all:command.all,every:command.every});
+          if(!rule)return invalid();
+          // CPR.clean also supplies defaults and clamps chart inputs. Reject altered explicit parameters.
+          const same=(x,y)=>{
+            if(!x||!y||x.t!==y.t||Object.keys(x).some(k=>!Object.hasOwn(y,k)))return false;
+            if(x.t==='num')return x.v===y.v;
+            if(x.t==='px')return true;
+            return x.i===y.i&&(!Object.hasOwn(x,'o')||x.o===y.o)&&(!Object.hasOwn(x,'p')||
+              x.p&&typeof x.p==='object'&&!Array.isArray(x.p)&&Object.keys(x.p).every(k=>Object.hasOwn(y.p,k)&&x.p[k]===y.p[k]));
+          };
+          if(!command.all.every((q,j)=>Object.keys(q).every(k=>['a','op','b'].includes(k))&&
+            q.op===rule.all[j].op&&same(q.a,rule.all[j].a)&&same(q.b,rule.all[j].b)))return invalid();
+          const spec=JSON.stringify([rule,days]);
+          if(action==='preview'){
+            const text='Review '+label(rule)+(rule.every?' · each time':' · once')+
+              (days?' · for '+days+(days===1?' day':' days'):' · no expiry')+'. Checked on closed candles. Nothing created yet.';
+            return {ok:true,text,revision:remember({spec})};
+          }
+          if(action==='create'){
+            if(!reviewed()||ruleView.spec!==spec)return stale();
+            if(days)rule.end=now()+86400*days;
+          }
+        }
+        if(action==='editor'||scan){
+          if(!rule&&Object.keys(command).length!==1)return invalid();
+          const prefill=rule?{...rule,g:'all',till:command.days?String(command.days):''}:undefined;
+          openCond($('#cp-b-shot'),scan,prefill);
+          return good(scan?'Opened the market screener'+(rule?' and started the scan.':'.'):'Opened the condition alert editor. Nothing created yet.');
+        }
+        if(action!=='list'&&action!=='create'&&(!reviewed()||!ruleView.list||!Number.isSafeInteger(command.index)||command.index<1))return stale();
+        const before=await request();
+        if(!current())return stale();
+        if(action==='list')return show(before);
+        let body,verify,text;
+        if(action==='create'){
+          const identical=r=>JSON.stringify(R.clean(r))===JSON.stringify(rule);
+          if(before.some(r=>identical(r)||rule.end&&r.end&&Math.abs(r.end-rule.end)<60&&identical({...r,end:rule.end})))
+            return show(before,'This condition alert already exists. Check its status below.');
+          if(before.length>=R.MAX_RULES)return bad('Remove a condition alert before creating another.');
+          body={op:'rule',rule};
+          verify=rows=>rows.some(r=>identical(r)&&r.on);
+          text='Created condition alert for '+label(rule)+'.';
+        }else{
+          const r=before[command.index-1],remove=action==='delete',enable=action==='resume';
+          if(!r||!reviewed()||fingerprint(before)!==ruleView.list)return stale();
+          if(!remove&&enable===(r.on&&!expired(r)))return show(before,'That condition alert is already '+(enable?'active.':'inactive.'));
+          if(remove||expired(r)){
+            if(!window.msConfirm)return bad('The confirmation is unavailable. No changes made.');
+            let abort,approved;
+            try{
+              const cancelled=new Promise(resolve=>{
+                abort=()=>resolve(false);
+                signal?.addEventListener?.('abort',abort,{once:true});
+              });
+              const ask=window.msConfirm((remove?'Delete this condition alert? ':'Resume without an expiry date? ')+label(r),
+                {title:remove?'Delete condition alert':'Resume expired alert',ok:remove?'Delete':'Resume',danger:remove});
+              approved=await Promise.race([ask,cancelled]);
+            }finally{signal?.removeEventListener?.('abort',abort);}
+            if(!current())return stale();
+            if(approved!==true)return show(before,'No changes made.');
+            const fresh=await request();
+            if(!current()||fingerprint(fresh)!==ruleView.list)return stale();
+          }
+          body=remove?{op:'rule-off',id:r.id}:{op:'rule-on',id:r.id,on:enable};
+          verify=rows=>remove?!rows.some(x=>x.id===r.id):rows.some(x=>x.id===r.id&&x.on===enable&&(!enable||!expired(x)));
+          text=(remove?'Deleted':enable?'Resumed':'Paused')+' condition alert for '+label(r)+'.';
+        }
+        ruleView=null;
+        const rows=await request(body);
+        return current()&&verify(rows)?show(rows,text):uncertain();
+      }catch{return sent?uncertain():bad('I could not open or read the condition alerts. Try again.');}
+      finally{ruleBusy=false;}
+    }
     // Row buttons belong to one ordered view. A quote can change the order even when membership is unchanged.
     let listView,listRevision=0,confirmingList=false;
     // Fetch first so a late or empty response cannot replace the current comparison.
@@ -3809,7 +3947,7 @@
       }
     }
     return Object.freeze({
-      chartLists,chartData,
+      chartLists,chartData,chartRules,
       chartStudy,
       chartSetup,
       chartLook,

@@ -8255,7 +8255,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
+ function resetConversation(){if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
  stop.onclick=stopActive;
  // Short, complete social turns in a live call don't need a planner, a
  // market snapshot or a saved conversation. Never match an extra request.
@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,110 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ // An alert number belongs to one displayed list. Never apply that number
+ // to a list fetched later, even when the new list has the same length.
+ async function chartRulesTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  const previous=log.querySelector('[data-rule-buttons]');
+  const indexed=['pause','resume','delete'].includes(command.action);
+  let choose=false;
+  if(indexed&&!command.revision){
+   if(previous?.ruleDriver===driver&&previous?.ruleRevision&&previous.parentElement===log.lastElementChild){
+    command={...command,revision:previous.ruleRevision};
+   }else{
+    choose=true;command={action:'list'};
+   }
+  }
+  previous?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  const request=log.lastElementChild,controller=new AbortController();
+  const current=()=>!disposed&&identityReady&&request?.isConnected&&log.lastElementChild===request&&driver===window.AureumPageCompanion?.pet;
+  const action=command.action,write=['create','pause','resume','delete'].includes(action);
+  let result,timer;
+  if(action==='invalid'){
+   result={ok:false,text:'Use up to three conditions joined by “and”. Try “alert me when RSI 14 crosses below 30 on 1h”.'};
+  }else{
+   working(true);
+   chartRulesTurn.pending=controller;
+   try{
+    const timeout=new Promise(resolve=>{
+     timer=setTimeout(()=>{
+      controller.abort();
+      resolve({ok:false,text:write?'I couldn’t verify that change. Check the condition alerts before retrying.':'The alert service took too long. Please try again.'});
+     },['delete','resume'].includes(action)?90000:15000);
+    });
+    const task=driver?.chartRules?.(command,controller.signal);
+    if(action==='list'){
+     const read=await interruptibleRead(task,14000,()=>controller.abort());
+     result=read.reason?{ok:false,text:read.reason==='stop'?'Stopped reading alerts.':'I couldn’t read your alerts in time.'}:read.value;
+    }else result=await Promise.race([task,timeout]);
+   }catch{}finally{
+    clearTimeout(timer);controller.abort();
+    if(chartRulesTurn.pending===controller)chartRulesTurn.pending=null;
+    if(!disposed&&identityReady)working(false);
+   }
+  }
+  if(!current())return;
+  const panel=['editor','history','screener'].includes(action);
+  const hint=choose&&result?.items?.length?' Choose the alert below to apply your change.':'';
+  const answer=(result?.text||'I couldn’t verify that action. Check your condition alerts.')+hint;
+  const spoken=result?.ok?({list:'Your condition alerts are on screen.',preview:'Check the conditions before creating this alert.',
+   create:'Check the saved alert on screen.',editor:'The condition editor is open.',history:'Alert history is open.',
+   screener:'The market screener is open.'})[action]:null;
+  message('assistant',answer,false,false,true,false,null,spoken||'Check the alert details on screen.',{private:true});
+  status.textContent='Ready';
+  if(panel&&result?.ok){
+   if(window.matchMedia?.('(max-width: 600px)').matches)toggle(false);
+   return;
+  }
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||!driver?.chartRules)return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.ruleButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Condition alerts');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,full=false)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.ruleAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 8px;min-height:34px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(full)b.style.gridColumn='1 / -1';
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartRulesTurn(label,next);
+   };
+   controls.append(b);
+  };
+  if(result?.ok&&result.revision&&action==='preview'){
+   add('Create alert',{...command,action:'create',revision:result.revision},true);
+   add('Screen markets',{action:'screener',all:command.all,...(command.tf?{tf:command.tf}:{})},true);
+  }else if(result?.ok&&result.revision&&Array.isArray(result.items)){
+   controls.ruleRevision=result.revision;
+   controls.ruleDriver=driver;
+   for(const item of result.items){
+    const state=item.expired?'Expired':item.on?'Active':'Off';
+    const line=element('div','',item.index+'. '+state+' · '+item.label);
+    line.style.cssText='grid-column:1 / -1;margin-top:5px;font-size:12px;overflow-wrap:anywhere';
+    controls.append(line);
+    const key={index:item.index,revision:result.revision};
+    const active=item.on&&!item.expired;
+    add((active?'Pause':'Resume')+' #'+item.index,{...key,action:active?'pause':'resume'});
+    add('Delete #'+item.index,{...key,action:'delete'});
+   }
+  }
+  add('My condition alerts',{action:'list'},true);
+  add('New alert',{action:'editor'});
+  add('Alert history',{action:'history'});
+  add('Market screener',{action:'screener'},true);
+  row.append(controls);
+  if(row.offsetHeight>log.clientHeight){
+   endDue=false;
+   log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
+   refreshJump();
+  }else scrollLatest();
+ }
  // The local paper account never shares a command or ticket with the broker panel.
  function chartPaperTurn(q,command){
   const run=window.msPaperCommand;
@@ -10734,6 +10838,10 @@ async function start(){
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
   }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartRulesTurn==='function'){
+    const rules=window.AureumPetTasks?.chartRulesIntent?.(q);
+    if(rules)return chartRulesTurn(q,rules);
+   }
    if(typeof chartDataTurn==='function'){
     const data=window.AureumPetTasks?.chartDataIntent?.(q);
     if(data)return chartDataTurn(q,data);
@@ -12047,8 +12155,9 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
+  if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
   clearTrendHelp();leaveStrategy(true);
   live?.stopDictation?.();pendingDeparture?.();handoffGeneration++;reader?.reset();stopActive();clearBacktest();
   if(e.persisted){clearPageRun();identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);}
