@@ -79,6 +79,7 @@
   api.saved = (mk) => load(mk).slice();
   // Saturn's plans (batch 124): several drawings put on and taken off in one undo step. A drawing is taken off only while it is still
   // exactly as it was put on and not locked; one the member changed stays and is counted. Returns what was stored, as text.
+  api.copyRoomZone=(mk,z)=>{if(VIEW)return false;load(mk).push({type:"r",t1:z.t1,t2:z.t2,p1:z.p1,p2:z.p2,col:"draw"});save(mk);paintAll();return true};
   api.apply = (mk, add, drop) => { if (VIEW || !BT()) return null; const L = load(mk), text = (d) => JSON.stringify(d), added = []; let kept = 0;
     for (const s of drop || []) { const at = L.findIndex((d) => !d.lock && unchangedSaturn(d) && text(d) === s); if (at >= 0) { L.splice(at, 1); continue; }
       let was = null; try { was = JSON.parse(s); } catch (e) {} if (was && L.some((d) => d.type === was.type && (text({ ...d, lock: undefined }) === s || (was.type === 'h' || was.type === 'b' ? d.price === was.price : was.type === 'x' ? d.text === was.text && d.t1 === was.t1 : d.t1 === was.t1 || d.p1 === was.p1)))) kept++; }
@@ -721,6 +722,7 @@
       if(smart){if(smart.dead)x.restore();window.CPSmart.paint(x,g,smart,W,d,cx);}
       if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, (sel ? 5 : 4) * upZ(), 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
       if (d.lock && sel) { x.font = '12px system-ui'; x.fillStyle = col; x.fillText('🔒', g.x1 + 6, g.y1 - 6); } }
+    window.XRZones?.paint(cx,x,d=>geo(cx,d),W,H);
     if (TOOL && cx.ring) { x.beginPath(); x.arc(cx.ring.x, cx.ring.y, 4, 0, Math.PI * 2); x.strokeStyle = css('--accent') || '#2962ff'; x.lineWidth = 1.5; x.stroke(); }
     x.restore(); positionAxis(x,cx,w,H,axis); }
   const paintAll = () => CX.forEach(paint);
@@ -928,6 +930,7 @@
     if (GES && GES.cx === cx && GES.kind === 'many') { ev.preventDefault(); if (!MULTI || a.t == null) return; const L = load(MULTI.mk), dx = a.x - GES.a.x, dy = a.y - GES.a.y; if (!GES.moved && Math.hypot(dx, dy) < 3) return; GES.moved = true;
       for (const [i, d0] of GES.was) { const d = slid(cx, d0, dx, dy); if (!d || !L[i]) continue; d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; MULTI.s.delete(L[i]); L[i] = d; MULTI.s.add(d); } paintAll(); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
+      const beforeMove=L[i];
       if(GES.d0.type==='frvp'){
         const d=GES.d0;
         if(GES.kind==='size'){
@@ -949,13 +952,13 @@
         const fT = (t) => { const xx = X(cx, t); const r = xx == null ? null : T(cx, xx + dx); return r == null ? t : r; }, fP = (p) => { const yy = Y(cx, p), r = yy == null ? null : P(cx, yy + dy); return r == null ? p : r; };
         let m = BT().drawMove(d0, fT, fP); if (MAG && fin(m.t1)) { const k = fin(m.p1) ? 'p1' : 'price', sp = fin(m[k]) ? snap(cx, m.t1, m[k]) : null; if (sp != null && fin(m[k])) { const dp = sp - m[k]; for (const kk of ['p1', 'p2', 'p3', 'p4', 'price', 'sl']) if (fin(m[kk])) m[kk] += dp; } }
         L[i] = toUTC(m, cx.TZ); }
-      L[i].editedAt = Math.floor(Date.now() / 1000); paintAll(); return; }
+      window.XRZones?.changed(mkOf(cx),L[i],true,beforeMove); L[i].editedAt = Math.floor(Date.now() / 1000); paintAll(); return; }
     const h = hitAt(cx, a.x, a.y), was = HOV ? HOV.mk + ':' + HOV.i : ''; HOV = h ? { mk: h.mk, i: h.i } : null; cx.el.dataset.dcur = h ? (load(h.mk)[h.i].lock ? 'lock' : h.part === 'body' ? 'move' : 'size') : '';
     if ((HOV ? HOV.mk + ':' + HOV.i : '') !== was) paintAll(); }
   function up(cx) { if (!GES || GES.cx !== cx) return; const g = GES; GES = null; lock(cx, false);
     if (g.kind === 'many') { if (g.moved && MULTI) save(MULTI.mk); bar(); return; }
     if (g.kind === 'draft') { const d = DRAFT && DRAFT.d; if (d && (d.type==='info'?g.dragged:(Math.abs(X(cx, d.t2 + cx.TZ) - g.x0) > 6 || Math.abs(Y(cx, d.p2) - g.y0) > 6))) commit(DRAFT.mk, d); return; }   // press and drag = done; a click waits for the second click
-    save(mkOf(cx)); bar(); }
+    if(SEL)window.XRZones?.changed(mkOf(cx),load(mkOf(cx))[SEL.i],false);save(mkOf(cx)); bar(); }
 
   // ---- the strip of tools (in the charts toolbar) and the style bar ----
   const ICON = { cyc:'<path d="M3 4v16M9 4v16M15 4v16M21 4v16"/><path d="M3 12a3 3 0 0 1 6 0a3 3 0 0 0 6 0a3 3 0 0 1 6 0"/>', call:'<path d="M9 3h11v9h-6l-9 8 5-8H9z"/>', img:'<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9" r="1.4"/>', fbt:'<path d="M3 19L10 8M12 3V21M17 3V21M22 3V21"/><circle cx="3" cy="19" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="12" cy="14" r="1"/>', frvp:'<path d="M3 3V21M21 3V21M5 7H16M5 12H19M5 17H13"/>', avp:'<path d="M4 3v18m3-15h10M7 10h13M7 14h8M7 18h5"/>',  fibchannel:'<path d="M3 17L21 5M3 21L21 9M3 13L21 1"/>', info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
@@ -1287,6 +1290,7 @@
       + `<span class="sep"></span><span class="acts">`
       + `<button type="button" class="ib" data-set title="Settings: the exact date, time and price of each point, colour, width and dash" aria-label="Settings">${ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button>`
       + `<button type="button" class="ib" data-lock title="${d.lock ? 'Unlock' : 'Lock'}" aria-label="${d.lock ? 'Unlock' : 'Lock'}"${on(d.lock)}>${ic(d.lock ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>')}</button>`
+      + (d.type==='r'&&window.XRZones?.ready()?'<button type="button" data-room-share>Share with room</button>':'')
       + `<button type="button" class="ib" data-clone title="Clone" aria-label="Clone">${ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>')}</button>`
       + `<button type="button" class="ib del" data-del title="Delete (Del)" aria-label="Delete">${ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>')}</button></span>`
       + `<button type="button" class="tpb" data-tpl title="Templates: save this style, or save the drawings of this market and use them later" aria-haspopup="dialog">${ic('<path d="M5 4h14v16l-7-4-7 4z"/>')}<span>Templates</span></button>`;
@@ -1340,7 +1344,7 @@
       save(mk);paintAll();bar();
     });
   }
-  function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
+  function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return; if(b.hasAttribute('data-room-share')){window.XRZones?.share(mk,d);return;}
     if(b.hasAttribute('data-smart'))return smartOpen(SELC?.visible()&&mkOf(SELC)===mk?SELC:CX.find(c=>c.visible()&&mkOf(c)===mk),mk,d);
     if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
     if (b.hasAttribute('data-tpl')) { openTpl(b); return; }
