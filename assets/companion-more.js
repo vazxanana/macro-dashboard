@@ -107,10 +107,11 @@ function mount(H){
  const LM=()=>(typeof LanguageModel!=='undefined'?LanguageModel:null),OPT={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
  const SYS='You are a friendly companion on a trading desk website. Answer in two or three short plain sentences. You have no market data: never state a price, a date, a figure or news, and say so when asked for one. Never advise buying or selling. If the message suggests any risk of suicide or self-harm, however indirect, reply only with warm support and crisis help: Samaritans 116 123 (UK and Ireland), otherwise the local emergency number or a crisis line, and nothing about trading.';
  async function ready(){try{return LM()?await LM().availability(OPT):'unavailable';}catch{return 'unavailable';}}
- async function fallback(q){
-  if(await ready()!=='available')return '';
-  try{const s=await LM().create({...OPT,initialPrompts:[{role:'system',content:SYS}]});const t=String(await s.prompt(String(q).slice(0,1000),{signal:AbortSignal.timeout(30000)})).replace(/\s+/g,' ').trim();s.destroy();
-   if(/116 ?123/.test(t))return t.slice(0,700);return !t||/\d/.test(t)||/\b(?:buy|sell) (?:now|here|it)\b/i.test(t)?'':t.slice(0,700)+'\nAnswered by this computer’s own AI, without the desk’s data.';}catch{return '';}
+ async function fallback(q,signal){
+  if(await ready()!=='available'||signal?.aborted)return '';
+  let s;
+  try{s=await LM().create({...OPT,signal,initialPrompts:[{role:'system',content:SYS}]});if(signal?.aborted)return '';const t=String(await s.prompt(String(q).slice(0,1000),{signal:signal||AbortSignal.timeout(3500)})).replace(/\s+/g,' ').trim();
+   if(/116 ?123/.test(t))return t.slice(0,700);return !t||/\d/.test(t)||/\b(?:buy|sell) (?:now|here|it)\b/i.test(t)?'':t.slice(0,700)+'\nAnswered by this computer’s own AI, without the desk’s data.';}catch{return '';}finally{try{s?.destroy();}catch{}}
  }
  async function localRow(){
   const a=await ready();if(!H.alive()||a==='unavailable')return;local=el('div','ac-local-ai');const b=el('button','',a==='available'?'This computer’s AI is ready as a backup':'Set up this computer’s own AI as a backup'),n=el('small','',a==='available'?'It answers small talk when the desk’s AI is resting. Nothing leaves this computer.':'Your browser downloads it once, several gigabytes. Nothing you type to it leaves this computer.');

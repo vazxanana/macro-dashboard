@@ -1651,10 +1651,38 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  function setActive(c,restoring=false){if(!allowed())return; clearEvidence();active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[],{restoring});}
  function apply(j){if(!allowed())return;clearEvidence();clearPDF();if(Array.isArray(j.files)){files=j.files;populateScope();}if(Array.isArray(j.chats))chats=j.chats;draw();}
  async function refresh(){apply(await api({action:'companionList'}));}
- async function openChat(id,restoring=false){await writing;const j=await api({action:'companionChatRead',id});setActive(j.chat,restoring);draw();}
- async function ensure(){
+ function cancelled(signal){
+  if(signal?.aborted)throw signal.reason??Object.assign(Error('Conversation cancelled'),{name:'AbortError'});
+ }
+ // Stop waiting even when another view owns the load or the transport ignores cancellation.
+ function waitFor(task,signal){
+  if(!signal)return task;
+  return new Promise((resolve,reject)=>{
+   const abort=()=>{try{cancelled(signal);}catch(error){reject(error);}};
+   signal.addEventListener('abort',abort,{once:true});
+   Promise.resolve(task).then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
+   if(signal.aborted)abort();
+  });
+ }
+ async function openChat(id,restoring=false,signal){
+  await waitFor(writing,signal);cancelled(signal);
+  const j=await waitFor(api({action:'companionChatRead',id},signal),signal);
+  cancelled(signal);setActive(j.chat,restoring);draw();
+ }
+ let loadOwner;
+ async function ensure(signal){
+  cancelled(signal);
   if(loaded)return;
-  if(loading)return loading;
+  if(loading){
+   const owner=loadOwner;
+   try{return await waitFor(loading,signal);}
+   catch(error){
+    if(!owner?.aborted)throw error;
+    // The previous message owned the cancelled read. Retry the read only.
+    return ensure(signal);
+   }
+  }
+  loadOwner=signal;
   loading=(async()=>{
    if(filesOnly){
     say('Loading your private documents…');
@@ -1664,22 +1692,34 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
     apply(j);loaded=true;list.hidden=false;say(files.length+' private '+(files.length===1?'document':'documents'));return;
    }
    let resume;try{resume=sessionStorage.getItem(key);}catch{}
-   const j=await api({action:'companionList',resume});
+   const j=await waitFor(api({action:'companionList',resume},signal),signal);
+   cancelled(signal);
    if(!allowed())return;
    apply(j);
    if(resume&&j.resumed?.id===resume)setActive(j.resumed,true);
-   else if(resume&&chats.some(c=>c.id===resume))await openChat(resume,true);
+   else if(resume&&chats.some(c=>c.id===resume))await openChat(resume,true,signal);
    else setActive(null,true);
+   cancelled(signal);
    loaded=true;say('Private · '+files.length+' documents · '+chats.length+' conversations');
   })();
-  try{await loading;}finally{loading=null;}
+  try{await loading;}finally{loading=null;loadOwner=null;}
  }
- async function create(initialMessage){await ensure();await writing;const j=await api(initialMessage?{action:'companionChatNew',initialMessage}:{action:'companionChatNew'});apply(j);
+ async function create(initialMessage,signal){
+  await ensure(signal);cancelled(signal);
+  await waitFor(writing,signal);cancelled(signal);
+  if(!allowed())return false;
+  const j=await waitFor(api(initialMessage?{action:'companionChatNew',initialMessage}:{action:'companionChatNew'},signal),signal);
+  cancelled(signal);apply(j);
   const saved=Boolean(initialMessage&&j.chat?.revision===1&&j.chat.messages?.length===1&&j.chat.messages[0].role==='user');
   // The caller renders this first message once; keep the server revision for later appends.
   setActive(saved?{...j.chat,messages:[]}:j.chat);say('New conversation','chat');return saved;
  }
- async function begin(initialMessage){if(busy)throw Error('Wait for the current library operation to finish');await ensure();return active?false:create(initialMessage);}
+ async function begin(initialMessage,signal){
+  cancelled(signal);
+  if(busy)throw Error('Wait for the current library operation to finish');
+  await ensure(signal);cancelled(signal);
+  return active?false:create(initialMessage,signal);
+ }
  // Coalesce synchronous messages. Serialise batches with the revision from the previous write.
  let pending=null;
  function record(role,text){

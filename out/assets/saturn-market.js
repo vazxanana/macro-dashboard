@@ -484,7 +484,7 @@
     },3000);
     return item.pending;
   }
-  const defaults={instant:false,history:false,labels:'column',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
+  const defaults={instant:true,history:false,labels:'column',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
   const styles=new WeakMap(),maps=new WeakMap(),hover=new WeakMap();
   function bindMap(cx,g,valid,remove,update){
     const set=maps.get(cx)||new Set(),item={g,valid,remove};
@@ -545,7 +545,7 @@
     add('p','Key levels and liquidity maps on this chart').style.color='#adbfba';
     const inputs={};
     for(const [key,name,values] of [['labels','Labels',[['shape','On shape'],['column','Column'],['none','None']]],
-      ['instant','Draw maps immediately'],['history','Include liquidation history'],['dim','Dim other marks on hover'],['bull','Bullish'],['bear','Bearish'],['liquidity','Liquidity'],['level','Levels'],['width','Line width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]]]){
+      ['instant','Draw immediately'],['history','Include liquidation history'],['dim','Dim other marks on hover'],['bull','Bullish'],['bear','Bearish'],['liquidity','Liquidity'],['level','Levels'],['width','Line width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]]]){
       const row=add('label',name);row.style.cssText='display:flex;align-items:center;justify-content:space-between;min-height:39px';
       const input=inputs[key]=add(values?'select':'input','',row);
       if(values)for(const [v,t] of values)add('option',t,input).value=v;
@@ -555,7 +555,7 @@
     function fill(s){for(const [k,el] of Object.entries(inputs))el[el.type==='checkbox'?'checked':'value']=s[k];}
     fill(styles.get(cx)||defaults);
     const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,el])=>[k,el.type==='checkbox'?el.checked:k==='width'?+el.value:el.value]));
-    add('p','Instant maps are temporary. Exchange history requests public BTC or ETH data from this site and, if needed, Deribit.').style.cssText='font-size:12px;color:#adbfba';
+    add('p','Direct drawings are temporary and can be undone. Exchange history requests public BTC or ETH data from this site and, if needed, Deribit.').style.cssText='font-size:12px;color:#adbfba';
     const note=add('p','Conversion saves the latest map as editable chart drawings. Live depth and projections stay out of the saved copy. Use chart Undo to remove it.');
     note.style.cssText='font-size:12px;color:#adbfba';note.setAttribute('role','status');
     const button=(parent,name,run)=>{

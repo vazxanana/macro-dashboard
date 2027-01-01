@@ -1959,7 +1959,7 @@
       const out=recover(q,answer,question);
       return out===undefined?talk.rewrite(raw,answer,options):out;
     }
-    return Object.freeze({hear,did,outcome,unsupported,reset,rewrite,reply:talk.reply,support,needs:talk.needs,caring:talk.caring});
+    return Object.freeze({hear,instant:talk.instant,did,outcome,unsupported,reset,rewrite,reply:talk.reply,support,needs:talk.needs,caring:talk.caring});
   }
 
   // the desk says in words that a figure could not be had: that answer is a failure, with its first sentence as the reason

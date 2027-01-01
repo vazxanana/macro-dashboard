@@ -8283,13 +8283,21 @@ async function start(){
    new Promise(resolve=>{timer=setTimeout(()=>resolve(''),180);}),interrupted
   ]):'';
   try{
-   const firstSaved=await vault?.begin(q);
+   let deadline;
+   const saving=vault?.begin(q,controller.signal);
+   const firstSaved=await Promise.race([saving,interrupted,new Promise((_,reject)=>{
+    Promise.resolve().then(()=>{deadline=setTimeout(()=>reject(Error('Chat storage took too long.')),8000);});
+   })]).catch(error=>{
+    if(!controller.signal.aborted)throw error;
+    return false;
+   }).finally(()=>clearTimeout(deadline));
+   if(controller.signal.aborted||disposed||!identityReady)return null;
    const now=await optional;
    if(controller.signal.aborted||disposed||!identityReady)return null;
    return {firstSaved,now:typeof now==='string'?now:''};
   }catch(error){
    if(controller.signal.aborted||disposed||!identityReady)return null;
-   throw error;
+   controller.abort();throw error;
   }finally{
    clearTimeout(timer);
    if(planning===controller){planning=null;stop.hidden=true;}
@@ -8298,7 +8306,7 @@ async function start(){
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
   let timedOut=false;
-  const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+  const timer=setTimeout(()=>{timedOut=true;controller.abort();},payload?.talk?12000:30000);
   try{
    const cancelled=new Promise(resolve=>controller.signal.addEventListener('abort',()=>resolve(null),{once:true}));
    const plan=await Promise.race([api(payload,controller.signal),cancelled]);
@@ -8937,7 +8945,7 @@ async function start(){
     (done?.text===reply&&typeof done.ok==='boolean'&&['jointStudy','atrTurn','spreadTurn','timedWickTurn','opportunitySwitch','setup','setupAnswer','setupDiagnostics','approve'].includes(steps[0].kind))||
     window.AureumPetTasks.drawingFailure?.(done)||window.AureumPetTasks.drawingPreviewMatches?.(done)||window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:null):
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
-  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics'].includes(steps[0].kind)&&routeStatus?.ok===true?
+  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve'].includes(steps[0].kind)&&routeStatus?.ok===true?
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
   message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
@@ -10197,6 +10205,22 @@ async function start(){
     return;
    }
   }
+  if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof localOnly!=='undefined'&&!localOnly.checked){
+   const drawing=window.AureumPetTasks?.directDrawing?.(q,petWorld);
+   if(drawing){
+    window.AureumSaturnPlanner?.release?.(petWorld);
+    clearRecovery();message('user',q,false);input.value='';working(true);
+    try{await doSteps(drawing);}finally{if(!disposed&&busy)working(false);}
+    return;
+   }
+  }
+  if(!voiceCheck&&!trendToken&&typeof talk!=='undefined'&&talk&&!talk.caring?.()&&
+     /^(?:hello|hey|hi)(?: there)?(?:,? saturn)?[!.? ]*$/i.test(q)&&!session?.waiting?.()&&!coach?.asking?.()){
+   talk.hear?.();
+   const greeting=talk.instant?.(q)||'Hi, I’m here. What would you like to look at?';
+   clearRecovery();message('user',q,false);input.value='';message('assistant',greeting,false);
+   status.textContent='Ready';return;
+  }
   const timingReply=!voiceCheck&&!trendToken&&(message.delivery?.answer(q)||moods?.voice?.timing?.(q));
   if(timingReply){
    if(typeof talk!=='undefined')talk?.hear();
@@ -10620,7 +10644,21 @@ async function start(){
   }catch(e){
    if(disposed||!identityReady)return;
    if(small&&!planReady){plain();return;}
-   const own=!planReady&&!localOnly.checked&&extra?await extra.fallback(q):'';if(disposed||!identityReady)return;
+   let own='';
+   if(!planReady&&!localOnly.checked&&extra&&!stale()){
+    const controller=new AbortController();
+    planning=controller;stop.hidden=false;status.textContent='Trying a local reply…';
+    const limit=setTimeout(()=>controller.abort(),3500);
+    try{
+     const interrupted=new Promise(resolve=>controller.signal.addEventListener('abort',()=>resolve(''),{once:true}));
+     own=await Promise.race([interrupted,extra.fallback(q,controller.signal)]);
+    }catch{/* A missing local model must not block chat. */}
+    finally{
+     clearTimeout(limit);
+     if(planning===controller){planning=null;stop.hidden=true;}
+    }
+   }
+   if(disposed||!identityReady||stale())return;
    if(own){clearRecovery();lastTask=own;message('assistant',own,false);status.textContent='Ready';return;}   // this computer's own AI, when it has one
    lastTask='Request failed: '+String(e.message||e);const unread=!planReady&&window.AureumSaturnTalk?.unread(q);
    message('assistant',unread&&window.AureumSaturnTalk.troubled(q)?window.AureumSaturnTalk.fallback(q):lastTask,false);status.textContent='Request failed';
@@ -10642,10 +10680,18 @@ async function start(){
  }
  ask=(answer=>async(...args)=>{
   asking++;
-  const clock=message.delivery;
+  const clock=message.delivery,ownTurn=!busy&&identityReady&&!disposed;
   const token=asking===1&&!busy&&identityReady&&!disposed&&!args[1]&&!args[2]?clock?.begin():null;
   if(clock){if(!token)clock.end(message.clockToken);message.clockToken=token;}
   try{return await answer(...args);}
+  catch{
+   if(ownTurn&&!disposed&&identityReady&&!careMute){
+    // Never replay a failed turn. A tool may have completed before its reply failed.
+    try{if(busy)working(false);}catch{busy=false;root.dataset.working='false';submit.disabled=false;}
+    status.textContent='Ready for another question';
+    try{message('assistant','I couldn’t finish that reply. Check the chart before repeating an action. You can ask me another question now.',false,false,true,true);}catch{}
+   }
+  }
   finally{
    clock?.end(token);
    if(message.clockToken===token)message.clockToken=null;
