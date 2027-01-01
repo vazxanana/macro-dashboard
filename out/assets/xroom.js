@@ -1,6 +1,6 @@
 (()=>{
 const root=document.createElement('aside');root.id='xr';document.body.append(root);
-root.innerHTML='<section hidden><header><strong>Chart room</strong><button data-a="close" aria-label="Close room controls">×</button></header><div class="xr-start"><button data-a="create">Create private room</button><label>Invitation<input class="xr-code" placeholder="Paste invite link or code"></label><button data-a="join">Join room</button></div><div class="xr-live" hidden><div class="xr-actions"><button data-a="invite">Copy invite</button><button data-a="lock">Lock</button><button data-a="leave">Leave</button></div><div class="xr-members"></div><div class="xr-log" aria-live="polite"></div><form><input maxlength="800" placeholder="Message room" aria-label="Message room"><button>Send</button></form></div><small role="status"></small></section><div class="xr-call" hidden><span class="xr-faces"></span><button data-a="mic">Mic off</button><button data-a="chat">Chat</button><button data-a="pin">Pin candle</button><button data-a="unfollow" hidden>Leave view</button></div>';
+root.innerHTML='<section hidden><header><div class="xr-headline"><span class="xr-instrument" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div><strong>Chart room</strong><span class="xr-count"></span></div></div><div class="xr-seats" aria-hidden="true"></div><button data-a="close" aria-label="Close room controls">×</button></header><div class="xr-start"><button data-a="create">Create private room</button><label>Invitation<input class="xr-code" placeholder="Paste invite link or code"></label><button data-a="join">Join room</button></div><div class="xr-live" hidden><div class="xr-actions"><button data-a="invite">Copy invite</button><button data-a="lock">Lock</button><button data-a="leave">Leave</button></div><div class="xr-members"></div><div class="xr-log" aria-live="polite"></div><form><input maxlength="800" placeholder="Message room" aria-label="Message room"><button>Send</button></form></div><small role="status"></small></section><div class="xr-call" hidden><span class="xr-faces"></span><button data-a="mic">Mic off</button><button data-a="chat">Chat</button><button data-a="pin">Pin candle</button><button data-a="unfollow" hidden>Leave view</button></div>';
 const q=s=>root.querySelector(s),panel=q('section'),call=q('.xr-call'),log=q('.xr-log'),status=text=>q('small').textContent=text;
 let socket,code='',me='',host='',people=[],follow='',mic=null,muted=true,desired=false,retry=0,seq=0,focused=null,armed=false,lastView='',recent=new Map(),pointMode=false,lastPoint=0;
 const peers=new Map(),audioEls=new Map(),wired=new WeakSet(),cx=()=>window.XRoomCharts?.active(),send=m=>{if(socket?.readyState===1)socket.send(JSON.stringify(m))};
@@ -35,7 +35,10 @@ function wire(){const c=cx();if(!c||wired.has(c))return;wired.add(c);function po
  for(const evt of ['pointerup','pointercancel','pointerleave'])c.el.addEventListener(evt,()=>{clearTimeout(hold);if(touch)pointMode=false;touch=null});
  c.el.addEventListener('wheel',explore,{passive:true})}
 function unfollow(){exploring=false;seq++;follow='';q('[data-a=unfollow]').hidden=true;render()}
-function render(){tabs.get('People').textContent='People · '+people.length;document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
+function render(){
+ const seats=q('.xr-seats');seats.replaceChildren();seats.hidden=!me;
+ for(const p of people){const seat=document.createElement('span');seat.dataset.member=p.id;seat.title=p.name;seat.textContent=p.name.slice(0,1).toUpperCase();seats.append(seat)}
+ q('.xr-count').textContent=me?people.length+' of 5 connected':'Private voice room';tabs.get('People').textContent='People · '+people.length;document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
  for(const p of people){const b=btn((p.mic?'● ':'○ ')+p.name+(p.id===host?' · host':'')+(p.id===me?' · you':follow===p.id?' · following':' · follow'),()=>{if(p.id===me)return;exploring=false;follow=p.id;q('[data-a=unfollow]').hidden=false;q('[data-a=unfollow]').textContent='Following '+p.name+' ×';apply(recent.get(follow));render()});const group=document.createElement('div');group.append(b);if(p.id!==me){const compare=btn('Hold compare',()=>{});let original;
  const finish=()=>{if(!original)return;const restore=original;original=null;compared=false;apply(restore)};
  compare.onpointerdown=e=>{const v=recent.get(p.id);if(!v||!(original=view()))return;compare.setPointerCapture(e.pointerId);compared=true;apply(v)};
@@ -49,7 +52,7 @@ function item(m){const row=document.createElement('div'),name=document.createEle
 let audioContext;const meters=new Map();
 function meter(id,stream){try{audioContext||=new AudioContext();const source=audioContext.createMediaStreamSource(stream),node=audioContext.createAnalyser();node.fftSize=256;source.connect(node);meters.set(id,{node,source,buf:new Uint8Array(256)})}catch{}}
 function unmeter(id){const m=meters.get(id);if(m)m.source.disconnect();meters.delete(id)}
-setInterval(()=>{for(const [id,{node,buf}] of meters){node.getByteTimeDomainData(buf);const loud=buf.some(v=>Math.abs(v-128)>7);const face=[...q('.xr-faces').children].find(e=>e.dataset.member===id);face?.classList.toggle('xr-speaking',loud)}},180);
+setInterval(()=>{let peak=0;for(const [id,{node,buf}] of meters){node.getByteTimeDomainData(buf);if(me&&id!=='test:local')for(const sample of buf)peak=Math.max(peak,Math.abs(sample-128));const loud=buf.some(v=>Math.abs(v-128)>7);const face=[...q('.xr-faces').children].find(e=>e.dataset.member===id);face?.classList.toggle('xr-speaking',loud);[...q('.xr-seats').children].find(e=>e.dataset.member===id)?.classList.toggle('xr-speaking',loud)}if(me)q('.xr-instrument').style.setProperty('--signal',Math.min(1,peak/40))},180);
 const zones=new Map(),localLinks=new WeakMap(),hiddenLayers=new Set();
 const layers=document.createElement('details');layers.className='xr-layers';q('.xr-live').prepend(layers);
 const layerColor=id=>['#68c9ba','#ad98ed','#f0ad71','#70a9df','#d987a8'][Array.from(id).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%5];
@@ -188,14 +191,28 @@ const nav=document.createElement('nav');nav.className='xr-nav';nav.setAttribute(
 const desk=document.createElement('div');desk.className='xr-decisions';nav.after(desk);let bias=null;
 function toolsPane(){
  const previousNote=desk.querySelector('input')?.value||'';
- const title=t=>{const h=document.createElement('strong');h.textContent=t;desk.append(h)};
- desk.replaceChildren();title('Blind bias check');
- if(!bias||bias.results){if(bias)desk.append(document.createTextNode(['Long','Short','Wait'].map(k=>k+' '+bias.results.filter(x=>x===k).length).join(' · ')));if(me===host)desk.append(btn('Start blind vote',()=>send({type:'bias',action:'start'})));else desk.append(document.createTextNode('The host can start a vote.'))}
- else{desk.append(document.createTextNode(bias.count+' voted'));for(const vote of ['Long','Short','Wait'])desk.append(btn(vote,()=>send({type:'bias',vote})));if(me===host)desk.append(btn('Reveal votes',()=>send({type:'bias',action:'reveal'})))}
- title('My invalidation');const note=document.createElement('input');note.placeholder='What would change your mind?';note.maxLength=160;note.value=previousNote;desk.append(note,btn('Pick price',()=>{levelNote=note.value.trim()||'Invalidation';armed=false;panel.hidden=true;status('Click your invalidation price.')}));
- desk.append(btn(mutedCue?'Unmute zone cues':'Mute zone cues',()=>{mutedCue=!mutedCue;toolsPane()}));title('Catch me up');
- if(!activity.length)desk.append(document.createTextNode('Room activity appears here.'));
- for(const a of activity.slice(-5).reverse())desk.append(btn(a.text,()=>{explore();apply(a.view)}))
+ let card;const title=(t,style)=>{card=document.createElement('div');card.className='xr-module '+style;desk.append(card);const h=document.createElement('strong');h.textContent=t;card.append(h)};
+ desk.replaceChildren();title('Blind bias check','xr-bias');
+ if(!bias||bias.results){if(bias){const results=document.createElement('div');results.className='xr-votes';
+ const choices=['Long','Short','Wait'],counts=choices.map(choice=>bias.results.filter(x=>x===choice).length),total=bias.results.length;
+ const ring=document.createElement('div');ring.className='xr-vote-ring';ring.style.setProperty('--long-end',(total?100*counts[0]/total:0)+'%');ring.style.setProperty('--short-end',(total?100*(counts[0]+counts[1])/total:0)+'%');
+ const number=document.createElement('b'),caption=document.createElement('small');number.textContent=total;caption.textContent=total===1?'vote':'votes';ring.append(number,caption);card.append(ring);
+ for(const [index,choice] of choices.entries()){const cell=document.createElement('span'),value=document.createElement('b');value.textContent=counts[index];cell.append(choice,' ',value);results.append(cell)}
+ card.append(results);}if(me===host)card.append(btn('Start blind vote',()=>send({type:'bias',action:'start'})));else if(!bias)card.append(document.createTextNode('The host can start a vote.'))}
+ else{card.append(document.createTextNode(bias.count+' voted'));for(const vote of ['Long','Short','Wait'])card.append(btn(vote,()=>send({type:'bias',vote})));if(me===host)card.append(btn('Reveal votes',()=>send({type:'bias',action:'reveal'})))}
+ title('My invalidation','xr-level');const note=document.createElement('input');note.placeholder='What would change your mind?';note.maxLength=160;note.value=previousNote;card.append(note,btn('Pick price',()=>{levelNote=note.value.trim()||'Invalidation';armed=false;panel.hidden=true;status('Click your invalidation price.')}));
+ card.append(btn(mutedCue?'Unmute zone cues':'Mute zone cues',()=>{mutedCue=!mutedCue;toolsPane()}));title('Catch me up','xr-feed');
+ if(!activity.length)card.append(document.createTextNode('Room activity appears here.'));
+ const timeline=document.createElement('div');timeline.className='xr-timeline';
+ const entries=activity.slice(-5).reverse(),older=document.createElement('details'),summary=document.createElement('summary');
+ summary.textContent='Earlier activity ('+Math.max(0,entries.length-3)+')';older.append(summary);
+ older.open=!!desk.dataset.expanded;older.ontoggle=()=>{if(older.isConnected){if(older.open)desk.dataset.expanded='1';else delete desk.dataset.expanded}};
+ for(const [index,a] of entries.entries()){
+   const row=btn('',()=>{explore();apply(a.view)}),time=document.createElement('time'),label=document.createElement('span');
+   time.textContent=new Date(a.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+   label.textContent=a.text;row.append(time,label);(index<3?timeline:older).append(row)
+ }
+ if(entries.length>3)timeline.append(older);if(timeline.childElementCount)card.append(timeline)
 }
 const tabs=new Map(),panes={Chat:[log,q('form')],People:[q('.xr-members'),health],Layers:[layers],Brief:[desk]};
 let activePane='Chat';
@@ -208,7 +225,16 @@ function showPane(name){
  if(name==='Layers')layers.open=true;
  if(name==='Chat')log.scrollTop=log.scrollHeight;
 }
-for(const name of Object.keys(panes)){const tab=btn(name,()=>showPane(name));tabs.set(name,tab);nav.append(tab)}
+for(const name of Object.keys(panes)){const tab=btn(name,()=>showPane(name));tab.dataset.pane=name;tabs.set(name,tab);nav.append(tab)}
+const glyphs={
+ Chat:'M3 4h14v10H8l-4 3v-3H3z',
+ People:'M8 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 7c0-6 12-6 12 0m0-12c4 0 4 5 1 6m1 2q3 1 3 4',
+ Layers:'M2 7l8-4 8 4-8 4zm0 4 8 4 8-4m-16 4 8 4 8-4',
+ Brief:'M4 3h12v14H4zm3 4h6m-6 3h6m-6 3h3'
+};
+for(const [name,path] of Object.entries(glyphs)){
+ const tab=tabs.get(name);tab.style.setProperty('--glyph','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="'+path+'" stroke="black" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')+'")')
+}
 showPane('Chat');
 q('.xr-actions').append(btn('Enable audio',enableAudio));
 root.addEventListener('click',async e=>{switch(e.target.dataset.a){case 'create':connect(crypto.randomUUID().replaceAll('-',''));break;case 'join':connect(roomCode(q('.xr-code').value));break;

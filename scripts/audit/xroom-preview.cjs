@@ -9,7 +9,8 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
    if(p==='/md/bars'){const sec=({'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400})[u.searchParams.get('tf')]||3600,t=Math.floor(Date.now()/1000/sec)*sec;
      return json({bars:Array.from({length:300},(_,i)=>{const price=3400+60*Math.sin(i/14),close=price+6*Math.cos(i/3);return {time:t-(299-i)*sec,open:price,high:Math.max(price,close)+3,low:Math.min(price,close)-3,close,volume:250+i}})})}
    if(p.startsWith('/api/')||p.startsWith('/md/')){res.writeHead(404);return res.end('{}')}
-   const file=path.resolve('.'+p);if(!file.startsWith(process.cwd()+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
+   const packaged=process.env.XR_RELEASE && ['/assets/xroom.js','/assets/xroom.css'].includes(p);
+   const file=path.resolve((packaged?'out':'.')+p);if(!file.startsWith(process.cwd()+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
    res.writeHead(200,{'Content-Type':({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
  });
  const wss=new wsServer({server:srv});wss.on('connection',(ws,req)=>{const code=new URL(req.url,'http://localhost').searchParams.get('room');let r=rooms.get(code);if(!r)rooms.set(code,r=new ChartRoom());
@@ -78,6 +79,19 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
   await sam.getByRole('button',{name:'Reveal votes'}).click();
   await jo.waitForFunction(()=>document.querySelector('.xr-decisions').textContent.includes('Long 1'));
   await jo.screenshot({path:'../../outputs/xcharts-room-brief.png'});
+  await jo.locator('#xr section').screenshot({path:'../../outputs/xroom-hydrogen-detail.png'});await jo.screenshot({path:'../../outputs/xroom-hydrogen-chart.png'});
+  const surfaces=[];
+  for(const mode of ['light','dark']){
+    await jo.evaluate(mode=>{document.documentElement.dataset.theme=mode},mode);
+    await jo.waitForTimeout(150);
+    if(mode==='light'){
+      const earlier=jo.locator('.xr-timeline details');await earlier.locator('summary').click();assert(await earlier.locator('button').first().isVisible());await earlier.locator('summary').click();
+      await jo.screenshot({path:'../../outputs/xroom-light-chart.png'});
+    }
+    surfaces.push(await jo.locator('.xr-bias').evaluate(el=>getComputedStyle(el).color));
+    await jo.locator('#xr section').screenshot({path:'../../outputs/xroom-main-'+mode+'.png'});
+  }
+  assert.notEqual(surfaces[0],surfaces[1],'Room text follows the active Desk palette');
   links.get('Jo').terminate();await jo.waitForFunction(()=>document.querySelector('.xr-launch').textContent.includes('5/5')&&document.querySelector('.xr-log button'));
   console.log('Voice playback, chat, pin navigation, cross-market follow, cap and reconnect passed');
  }finally{await browser.close();wss.close();srv.close()}
