@@ -34135,6 +34135,8 @@
         selection=(baseline?'View '+baseline.slot+' saved #'+baseline.from+' • '+baseline.field+'. ':'')+(copy?'Keep and copy':'Replace')+' drawing '+index+' ('+presetLabel(recipe)+') with '+presetLabel(studyEdit.next)+'. ';
       }
       const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
+      if(!approve&&!mark&&Object.hasOwn(drawingPalette,steps[0].initialColour))
+        request.initialColour=steps[0].initialColour;
       if(pairEdit){
         const {source,index,copy}=pairEdit;
         if(request.kind!=='averagePair'||source&&(!index||local[index-1]!==source||source.visibility.hidden||source.kind!=='averagePair'))
@@ -35145,6 +35147,21 @@
       }
       const visibility={hidden:false,update:null};
       const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid());
+      // Set the new geometry's paint before the first attachment and animation.
+      // Never search the stack by kind, which could change an older drawing.
+      if(Object.hasOwn(drawingPalette,request.initialColour)){
+        const ink=drawingPalette[request.initialColour];
+        const paint=geometry=>{
+          if(geometry.supply||geometry.demand){
+            const sides={};
+            if(geometry.supply)sides.supply=ink;
+            if(geometry.demand)sides.demand=ink;
+            drawingColours.set(geometry,sides);
+          }else drawingColours.set(geometry,{ink});
+        };
+        if(g.parts)g.parts.forEach(part=>paint(part.geometry));
+        else paint(g);
+      }
       layerGeometry.set(layer,g);
       // Include projections beyond candle extremes in the automatic price scale.
       const extensions=kind==='fibExtension'?[g]:kind==='presetBundle'||kind==='tradeSketch'?
@@ -53929,8 +53946,21 @@
     const drawing=markupDrawing(command[2]),dest=markupDestination(command[1]);
     return drawing&&dest?{...dest,drawing}:null;
   }
+  function markupDrawingKey(drawing){
+    return drawing.replace(/^(\w+ (?:an? )?)([a-z]+) /,(whole,verb,word)=>
+      Object.hasOwn(drawingPalette,word)?verb.replace(/ an $/,' a '):whole);
+  }
   function markupDrawing(words){
-    const phrase=words.replace(/ (?:there|on it|on (?:the |this |my )?chart)$/,'');
+    let phrase=words.replace(/\bgray\b/g,'grey').replace(/ (?:there|on it|on (?:the |this |my )?chart)$/,'');
+    const first=phrase.split(' ',1)[0],suffix=/ in ([a-z]+)$/.exec(phrase);
+    const colour=Object.hasOwn(drawingPalette,first)?first:suffix&&Object.hasOwn(drawingPalette,suffix[1])?suffix[1]:null;
+    if(colour)phrase=colour===first?phrase.slice(first.length+1):phrase.slice(0,suffix.index);
+    const drawing=plainMarkupDrawing(phrase);
+    if(!colour||!drawing)return drawing;
+    if(!/^(?:draw (?:a (?:box|(?:swing (?:high|low) )?trend line)|trend lines|fibonacci(?: extensions)?|key levels)|mark (?:highs and lows|high|low|supply(?: and demand)?|demand|support and resistance|fair value gaps|liquidity))(?: over the last \d+ candles)?$/.test(drawing))return;
+    return drawing.replace(/^draw an orange /,'draw a orange ').replace(/^(\w+ (?:a )?)/,'$1'+colour+' ').replace(/^draw a orange /,'draw an orange ');
+  }
+  function plainMarkupDrawing(phrase){
     const span=/^(.+?) (?:over|for|using|across|of|around) (?:the )?(?:last |past )?([1-9]\d{0,2}|[a-z -]{1,42}) (?:bars|candles)$/.exec(phrase);
     const subject=span?span[1]:phrase;
     const drawing=[
@@ -53977,7 +54007,7 @@
     const items=[];
     let rest=words;
     while(rest&&items.length<8){
-      const cuts=[...rest.matchAll(/\s*,\s*(?:and )?| (?:and|plus|&) /g)];
+      const cuts=[...rest.matchAll(/\s*,\s*(?:(?:and then|and|then) )?| (?:and then|then|and|plus|&) /g)];
       let found=false;
       for(const cut of cuts.reverse()){
         const drawing=resolve(rest.slice(0,cut.index));
@@ -54478,7 +54508,7 @@
       drawings.unshift(...group);
       end--;
     }
-    if(!drawings.length||drawings.length>=8||new Set(drawings).size!==drawings.length)return null;
+    if(!drawings.length||drawings.length>=8||new Set(drawings.map(markupDrawingKey)).size!==drawings.length)return null;
     const changes=namedChartChanges(parts.slice(0,end).join(' then '),choices,true,true,true);
     return changes&&changes.length+drawings.length<=8?{changes,drawings}:null;
   }
@@ -54514,8 +54544,9 @@
       if(!drawings){pending.push(clause);continue;}
       if(!flush())return null;
       for(const drawing of drawings){
-        if(++count>8||drawn.has(drawing))return null;
-        drawn.add(drawing);
+        const key=markupDrawingKey(drawing);
+        if(++count>8||drawn.has(key))return null;
+        drawn.add(key);
         steps.push({drawing});
       }
     }
@@ -54678,8 +54709,9 @@
         let group;
         for(const item of list){
           if(typeof item==='string'){
-            if(drawings.has(item))return null;
-            drawings.add(item);
+            const key=markupDrawingKey(item);
+            if(drawings.has(key))return null;
+            drawings.add(key);
             steps.push({drawing:item});group=null;
           }else{
             if(!group){group=[];steps.push({indicators:group});}
@@ -54833,7 +54865,7 @@
             panelSteps.at(-1).indicators.push(study);
           }
         }else for(const panel of selected){
-          if(++total>8||panel.drawings.includes(item))return null;
+          if(++total>8||panel.drawings.some(draw=>markupDrawingKey(draw)===markupDrawingKey(item)))return null;
           panel.drawings.push(item);
           panelSteps.push({index:panels.indexOf(panel),drawing:item});
         }
@@ -55665,6 +55697,18 @@
       q=mixed.drawing;
       if(!/^(?:draw|mark|plot|highlight|circle|trace|sketch) /.test(q))return;
     }
+    let initialColour;
+    q=q.replace(/\bgray\b/g,'grey');
+    const prefix=/^(draw|plot|mark|show|highlight|add|map|sketch|trace) (a |an |the )?([a-z]+) (.+)$/.exec(q);
+    const suffix=/ in ([a-z]+)$/.exec(q);
+    if(prefix&&Object.hasOwn(drawingPalette,prefix[3])){
+      if(suffix)return;
+      initialColour=prefix[3];
+      q=prefix[1]+' '+(prefix[2]==='an '?'a ':prefix[2]||'')+prefix[4];
+    }else if(suffix&&Object.hasOwn(drawingPalette,suffix[1])&&/^(?:draw|plot|mark|show|highlight|add|map|sketch|trace) /.test(q)){
+      initialColour=suffix[1];
+      q=q.slice(0,suffix.index);
+    }
     const idea=tradeSketchIntent(q);
     const removal=namedRemovalIntent(text);
     if(removal){
@@ -55712,6 +55756,10 @@
     if(mixed){
       if(prefs?.instant===false)return;
       step.indicators=mixed.indicators;
+    }
+    if(initialColour){
+      if(!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','anchorTrend','freePath','pinCandle'].includes(step.kind))return;
+      step.initialColour=initialColour;
     }
     if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});
