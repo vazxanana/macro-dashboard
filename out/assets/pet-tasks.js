@@ -33974,6 +33974,13 @@
     const labels=indices.map(i=>snapshot.rows[i].side+' '+snapshot.rows[i].price);
     return (all?'Showing all marked levels':'Showing '+indices.length+' of '+snapshot.rows.length+' levels')+' · '+labels.join(', ')+'.';
   }
+  // The same closed-bar rules drive historical answers and live alerts.
+  function swingContact(high,price,bar,broken){
+    if(broken)return bar.low<=price&&price<=bar.high?'retest':null;
+    if(high?bar.close>price:bar.close<price)return 'break';
+    if(high?bar.high>price&&bar.close<price:bar.low<price&&bar.close>price)return 'sweep';
+    return null;
+  }
   function swingFacts(snapshot,bars){
     // Follow the original confirmation times through a rolling chart window.
     // Never count the candle that formed a pivot or either confirming candle.
@@ -33993,12 +34000,12 @@
       let broken=false,retested=false,swept=false,firstBreak=null;
       for(let i=pivot+3;i<closed.length;i++){
         const bar=closed[i];
-        if(broken){
-          if(bar.low<=price&&price<=bar.high)retested=true;
-        }else if(high?bar.close>price:bar.close<price){
+        const contact=swingContact(high,price,bar,broken);
+        if(contact==='retest')retested=true;
+        if(contact==='break'){
           broken=true;firstBreak={side,price,time:bar.time,close:bar.close};
         }
-        else if(high?bar.high>price&&bar.close<price:bar.low<price&&bar.close>price)swept=true;
+        if(contact==='sweep')swept=true;
       }
       rows.push({index:rows.length,firstBreak,label:side+' '+price,price,distance:Math.abs(price-close),broken,retested,swept,intact:!broken});
     }
@@ -34083,8 +34090,9 @@
           if(!validDrawingCandle(bar,window.at(-1).time))return null;
           for(const r of visible){
             const {side,price}=(next||snapshot).rows[r.index];
-            if(r.intact&&(side==='A'?bar.close>price:bar.close<price))
-              events.push({side,price,time:bar.time,close:bar.close});
+            const contact=swingContact(side==='A',price,bar,r.broken);
+            if(!contact||contact==='sweep'&&r.swept||contact==='retest'&&r.retested)continue;
+            events.push({side,price,time:bar.time,close:bar.close,...(contact==='break'?{}:{kind:contact})});
           }
           window.shift();window.push(copy(bar));
           const rows=drawingGeometry(kind,window,count)?.rows||[];

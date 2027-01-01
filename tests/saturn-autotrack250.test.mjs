@@ -49,7 +49,8 @@ test('a delayed check processes every closed bar and alerts once for a newly con
  const result=watch.check();
  assert.deepEqual(result.events,[
   {side:'V',price:90,time:from,close:89},
-  {side:'V',price:86,time:last,close:85}
+  {side:'V',price:86,time:last,close:85},
+  {side:'V',price:90,time:last,close:85,kind:'retest'}
  ]);
  assert.deepEqual(result.added,[{side:'V',price:86,from,confirmed}]);
  assert.equal(result.remaining,1);

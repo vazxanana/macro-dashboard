@@ -8255,7 +8255,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
+ function resetConversation(){endSwingWatch();if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
  stop.onclick=stopActive;
  // Short, complete social turns in a live call don't need a planner, a
  // market snapshot or a saved conversation. Never match an extra request.
@@ -8328,7 +8328,12 @@ async function start(){
  function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null,spokenLead=null,playback=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}
   // A new turn supersedes the previous drawing choices, including unrelated replies.
   if(typeof chartRoutineTurn==='function')chartRoutineTurn.links?.get(log.lastElementChild)?.controls?.remove?.();
-  log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
+  log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;const controls=swingTurn.watch?.controls;
+   if(controls?.parentNode===log.firstChild){
+    const target=Array.from(log.children).slice(1).reverse().find(item=>item.dataset.role==='assistant');
+    target?.append(controls);
+   }
+   log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -9084,7 +9089,9 @@ async function start(){
  function watchSwingTurns(q,api,link,automatic=false){
   const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
   const tracking=automatic||/^(?:start tracking|track|keep tracking) (?:these|those|the|my) levels$/.test(words);
-  const query=/^(?:what are you tracking|tracking status)\??$/.test(words);
+  const recap=/^(?:what (?:changed|happened) since you started tracking|(?:give me (?:a |the )?)?tracking (?:summary|recap)|recap (?:the )?tracking)\??$/.test(words);
+  const focus=/^(?:(?:only )?(?:alert|notify|tell) me (?:only )?(?:about|on|for) (breaks|sweeps|retests|new swings|everything)|(?:restore|enable) all (?:tracking )?alerts)$/.exec(words);
+  const query=recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|tracking status)\??$/.test(words);
   const stop=/^(?:stop tracking(?: (?:these |those |the |my |a and v )?levels)?|stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
   const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
   if(!stop&&!start&&!tracking&&!query)return false;
@@ -9107,8 +9114,21 @@ async function start(){
   if(query){
    const active=swingTurn.watch;
    if(!active||active.owner!==who.u)return reply('No active A/V tracking on this chart.');
-   reply((active.tracking?'Tracking new swings and closing breaks on ':'Watching fixed levels for closing breaks on ')+active.title+'.');
+   if(focus){
+    if(!active.tracking)return reply('This fixed watch only reports closing breaks.');
+    active.focus=focus[1]||'everything';
+    reply(active.focus==='everything'?'All tracking alerts are on for '+active.title+'.':
+      'I’ll only alert you about '+active.focus+' on '+active.title+'. Other changes stay in the tracking recap.');
+   }else if(recap){
+    const lead=active.total>active.recent.length?'Latest '+active.recent.length+' of '+active.total+' changes':'Since tracking started';
+    reply(active.title+' · '+(active.total?lead+'\n'+active.recent.join('\n'):'No changes recorded since tracking started.'));
+   }else{
+    reply((active.tracking?'Tracking new swings and closing breaks on ':'Watching fixed levels for closing breaks on ')+active.title+'.'+
+      (active.tracking?' Alerts for '+active.focus+'.':''));
+   }
+   active.link.at=Date.now();
    swingTurn.links.set(log.lastElementChild,active.link);
+   log.lastElementChild.append(active.controls);scrollLatest();
    return true;
   }
   if(stop)return reply(endSwingWatch()?'Stopped watching the levels. Your drawing is unchanged.':'I’m not watching any A/V levels.');
@@ -9121,9 +9141,9 @@ async function start(){
   if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
   const state=petWorld.chartState();
   const title=String(state.market).toUpperCase()+' '+state.frame;
-  reply(tracking?'Tracking '+title+'. I’ll update the marks after each candle closes and flag new swings and breaks while this chart stays open.':'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
+  reply(tracking?'Tracking '+title+'. I’ll update the marks after each candle closes and flag new swings, first sweeps, closing breaks and first retests while this chart stays open.':'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
   const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','',tracking?'Stop tracking':'Stop watching');
-  const watch={title,controls,owner:who.u,tracking,link};
+  const watch={title,controls,owner:who.u,tracking,link,total:0,recent:[],focus:'everything'};
   swingTurn.watch=watch;
   swingTurn.links.set(row,link);
   button.type='button';
@@ -9134,7 +9154,7 @@ async function start(){
   controls.append(button);row.append(controls);scrollLatest();
   watch.timer=setInterval(()=>{
    if(swingTurn.watch!==watch)return;
-   if(disposed||!identityReady||who.u!==watch.owner||!row.isConnected||localOnly.checked){
+   if(disposed||!identityReady||who.u!==watch.owner||!controls.isConnected||localOnly.checked){
     endSwingWatch();return;
    }
    if(document.hidden||busy||input.value.trim()||document.querySelector('dialog[open]'))return;
@@ -9145,8 +9165,21 @@ async function start(){
    if(!result.events.length&&!result.added?.length)return;
    const changes=[...result.events,...(result.added||[])];
    changes.sort((a,b)=>(a.time??a.confirmed)-(b.time??b.confirmed));
-   const lines=changes.map(e=>e.confirmed?'New '+e.side+' confirmed at '+e.price+'.':
-    e.side+' '+e.price+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.');
+   const lines=[];
+   for(const e of changes){
+    const category=e.confirmed?'new swings':e.kind==='sweep'?'sweeps':e.kind==='retest'?'retests':'breaks';
+    const label=e.side+' '+e.price;
+    const line=e.confirmed?'New '+e.side+' confirmed at '+e.price+'.':
+     e.kind==='sweep'?label+' swept and closed back inside at '+e.close+'.':
+     e.kind==='retest'?label+' retested after the break and closed at '+e.close+'.':
+     label+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.';
+    watch.total++;
+    watch.recent.push(line);
+    if(watch.recent.length>12)watch.recent.shift();
+    if(watch.focus==='everything'||watch.focus===category)lines.push(line);
+   }
+   if(!lines.length)return;
+   if(lines.length>6)lines.splice(0,lines.length-5,'Earlier changes are in the tracking recap.');
    if(!tracking&&!result.remaining)endSwingWatch();
    const previous=log.lastElementChild;
    speakUp(title+' · '+lines.join(' ')+(tracking||result.remaining?'':' All watched levels have broken.'));
