@@ -28,7 +28,7 @@ test('fixed public source, filters, deduplicates, strips extra fields and shares
   assert.deepEqual(await ask(12, null), result);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].target, 'https://nfs.faireconomy.media/ff_calendar_thisweek.json');
-  assert.equal(calls[0].options.redirect, 'error');
+  assert.equal(calls[0].options.redirect, 'manual');
   assert.equal(calls[0].options.headers, undefined);
 });
 
@@ -100,4 +100,16 @@ test('chart fallback matches scheduled tier-one USD releases without assuming th
   assert.deepEqual(Array.from(rows,e=>e.short+e.t).sort(),known);
   assert.equal(rows.find(e=>e.short==='NFP'&&e.t>=Date.UTC(2027,0,1)/1000).t,Date.UTC(2027,0,8,13,30)/1000);
  }
+});
+
+test('neither provider nor backup follows a redirect or treats its body as calendar data', async () => {
+  const seen=[];
+  const fetcher=async (u,opts)=>{
+    seen.push([u,opts.redirect]);
+    return Response.json(seen.length===1?[item]:{at:now,events:[expected]},
+      {status:302,headers:{Location:'https://fixture.invalid/untrusted'}});
+  };
+  const result=await weeklyCalendar(new Request(url),{now,fetcher});
+  assert.equal((await result.json()).status,'unavailable');
+  assert.deepEqual(seen.map(([,mode])=>mode),['manual','manual']);
 });
