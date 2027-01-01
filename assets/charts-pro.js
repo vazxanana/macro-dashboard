@@ -48,6 +48,7 @@
   const hexOfRgb = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
   const handset=document.documentElement.dataset.pview==='phone';
   const narrowQuery=handset?'all':'(max-width: 700px)';
+  const PHONE=matchMedia(narrowQuery);
   const phoneCanvas=()=>matchMedia(narrowQuery).matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
   if(phoneCanvas()&&!ls.get('cp-state')){
     S.cells[0].tf='4h';
@@ -1141,6 +1142,7 @@
   function market1(i, k) { if (!C.BY[k]||S.cells[i].k===k) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (S.cells[i].cmp === k) delete S.cells[i].cmp; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); }
   function tf1(i, tf) { if (S.cells[i].tf===tf || !C.tfOk(S.cells[i].k, tf)) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); }
   const inLay = () => CELLS.filter((c) => c.i < S.n).map((c) => c.i);
+  window.XRoomCharts={active:()=>window.msCharts?.list.find(cx=>cx.id==='cp'+S.act),select(k,tf){if(!C.BY[k]||!C.TF[tf]||!C.tfOk(k,tf))return false;if(S.cells[S.act].k!==k)setMarket(S.act,k);if(S.cells[S.act].tf!==tf)setTf(S.act,tf);return true}};
   function setMarket(i, k) { if (!C.BY[k]) return; for (const j of S.syn.k ? inLay() : [i]) market1(j, k); bar(); wl(); }
   function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(C.FUTURES.has(S.cells[i].k) ? 'Futures support standard intervals from 1 minute to 1 day.' : `${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here, and your own ones built from them, shorter than a week.`); return; } for (const j of S.syn.tf ? inLay() : [i]) tf1(j, tf); bar(); }
   // ---- layout and sync (22 Dec 2026, a member's picture: "add sync for multiple layouts"): the grid, the mixed layouts, six switches ----
@@ -2326,7 +2328,7 @@
   const TIGHT = matchMedia(handset?'all':'(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
   // a phone on its side (round 14's layout): the watchlist lies over the chart and a pick closes it (round 20)
   const SIDE = matchMedia(handset?'not all':'(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
-  const PHONE = matchMedia(narrowQuery), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
+  const PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
   let installEv = null, wake = null, wakeOn = false;
