@@ -14,9 +14,10 @@ function setup(){
   element:()=>({append(){}}),disposed:false,identityReady:true,busy:false,panel:{hidden:false},
   document:{hidden:false,querySelector:()=>null},localOnly,status:{}};
  const show=vm.runInNewContext(code+';showDrawingUndo',ctx);
+ const grid=[{market:'xau',frame:'1h'},{market:'nq',frame:'15m'}];
  const receipts=[{id:1},{id:2},{id:3}];
  const focus=i=>{state.activeChart=i+1;return true;};
- for(const r of receipts)show(row,r,'Undo',()=>focus(r.id%2),focus);
+ for(const r of receipts)show(row,r,'Undo',()=>focus(r.id%2),focus,grid,r.id%2);
  return {batch:show.actions.get(row),removed,receipts,ctx,state,row};
 }
 test('a stale drawing blocks the entire group before detachment and restores focus',()=>{
@@ -38,4 +39,24 @@ test('disconnect, privacy mode, hidden page and busy state block grouped undo',(
   p=>p.ctx.document.hidden=true,p=>p.ctx.busy=true,p=>p.ctx.identityReady=false]){
   const p=setup();change(p);p.batch.run();assert.deepEqual(p.removed,[]);
  }
+});
+
+test('a scoped request leaves unrelated stale drawings untouched and restores panel focus',()=>{
+ const p=setup();
+ p.receipts[0].invalid=true;
+ assert.match(p.batch.run(0),/Removed 1 of 1.*panel 1/);
+ assert.deepEqual(p.removed,[2]);
+ assert.equal(p.state.activeChart,2);
+ assert.match(p.batch.run(0),/No drawings left/);
+ assert.match(p.batch.run(1),/Removed 0 of 2/);
+ assert.deepEqual(p.removed,[2]);
+ p.receipts[0].invalid=false;
+ assert.match(p.batch.run(1),/Removed 2 of 2/);
+ assert.deepEqual(p.removed,[2,3,1]);
+ assert.equal(p.batch.all.disabled,true);
+});
+test('invalid panel numbers never widen a scoped undo to all drawings',()=>{
+ const p=setup();
+ for(const index of [-1,2,'0',false,NaN])assert.match(p.batch.run(index),/Choose a panel/);
+ assert.deepEqual(p.removed,[]);
 });
