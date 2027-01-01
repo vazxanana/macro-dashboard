@@ -1,7 +1,7 @@
 {
  "study": "obsidian-forward",
  "start": "2026-12-03",
- "dataEnd": "2026-12-31T12:54:28.000Z",
+ "dataEnd": "2027-01-01T13:08:06.000Z",
  "rules": [
   "g1",
   "g2",
@@ -12,20 +12,20 @@
   "l8",
   "l9"
  ],
- "n": 135,
- "wins": 50,
- "net": -0.012,
- "total": -1.63,
- "gross": 0.73,
- "dayT": -0.1,
+ "n": 138,
+ "wins": 51,
+ "net": -0.026,
+ "total": -3.53,
+ "gross": -1.13,
+ "dayT": -0.23,
  "byRule": {
   "g1": {
-   "n": 39,
+   "n": 40,
    "wins": 16,
-   "net": -0.014,
-   "total": -0.56,
-   "gross": -0.21,
-   "dayT": -0.06
+   "net": -0.039,
+   "total": -1.56,
+   "gross": -1.21,
+   "dayT": -0.17
   },
   "g2": {
    "n": 31,
@@ -36,12 +36,12 @@
    "dayT": 0.15
   },
   "g3": {
-   "n": 20,
-   "wins": 8,
-   "net": -0.088,
-   "total": -1.76,
-   "gross": -1.62,
-   "dayT": -0.58
+   "n": 22,
+   "wins": 9,
+   "net": -0.12,
+   "total": -2.64,
+   "gross": -2.48,
+   "dayT": -0.77
   },
   "f1": {
    "n": 19,
@@ -70,7 +70,7 @@
  },
  "reading": "counting (first checkpoint at 150 trades)",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 135, -0.012R a trade after the pre-set cost, total -1.63R)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 138, -0.026R a trade after the pre-set cost, total -3.53R)",
  "trades": [
   {
    "id": "obsidian-g2-b1796260200",
@@ -1421,6 +1421,36 @@
    "gross": -1,
    "cost": 0.0092,
    "net": -1.0092
+  },
+  {
+   "id": "obsidian-g1-s1798713000",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1798713000,
+   "day": "2026-12-31",
+   "gross": -1,
+   "cost": 0.009,
+   "net": -1.009
+  },
+  {
+   "id": "obsidian-g3-s1798720200",
+   "rule": "g3",
+   "market": "xau",
+   "t": 1798720200,
+   "day": "2026-12-31",
+   "gross": -1,
+   "cost": 0.01,
+   "net": -1.01
+  },
+  {
+   "id": "obsidian-g3-s1798734600",
+   "rule": "g3",
+   "market": "xau",
+   "t": 1798734600,
+   "day": "2026-12-31",
+   "gross": 0.133,
+   "cost": 0.0082,
+   "net": 0.1248
   }
  ]
 }
