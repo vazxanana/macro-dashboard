@@ -9037,25 +9037,28 @@ async function start(){
   if(!chartPage||localOnly.checked||document.hidden||document.querySelector('dialog[open]'))return null;
   const replace=/\b(?:replace|swap)\b/i.test(q);
   const visibility=replace||/\b(?:hide|show|unhide|remove)\b/i.test(q);
+  const adding=/\b(?:add|apply|plot|put)\b/i.test(q);
   if(!visibility&&!/\b(?:set|change|adjust|make)\b/i.test(q))return null;
   try{
    const driver=onDesk();
    const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
-   if(visibility&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
+   if((adding||visibility)&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
     const view=driver.chartStudyVisibility(petWorld.chartState(),active);
     if(!view)return null;
-    const parse=replace?api.chartReplaceStudies:api.chartStudyVisibility;
+    const parse=adding?api.chartAddStudyChanges:replace?api.chartReplaceStudies:api.chartStudyVisibility;
     if(!parse)return null;
-    const changes=(!replace&&api.chartMixedStudies?.(q,view.choices))||parse(q,view.choices);
+    const changes=(!adding&&!replace&&api.chartMixedStudies?.(q,view.choices))||parse(q,view.choices);
     if(changes?.length)return {visibility:{driver,view,changes}};
-    // A single ambiguous source is safe to clarify only if every candidate
-    // has the same requested action and a distinguishable current title.
+    // Only ask for a single ambiguous source. Keep all additions pending
+    // until the user picks the source and the chart revalidates the group.
     const candidates=view.choices.flatMap((choice,index)=>{
-     const single=parse(q,[choice]);
-     return single?.length===1?[{...single[0],index}]:[];
+     const plan=parse(q,[choice]);
+     if(!plan)return [];
+     const existing=plan.filter(x=>x.action!=='add');
+     if(existing.length!==1||existing[0].index!==0)return [];
+     return [{index,action:existing[0].action,plan}];
     });
-    if(candidates.length>1&&candidates.every(x=>x.action===candidates[0].action&&
-       JSON.stringify(x.study)===JSON.stringify(candidates[0].study))){
+    if(candidates.length>1&&candidates.every(x=>JSON.stringify(x.plan)===JSON.stringify(candidates[0].plan))){
      const names=candidates.map(x=>view.choices[x.index].name);
      if(new Set(names).size===names.length)return {visibility:{driver,view,candidates,names}};
      return {panelError:'Those indicators have identical names. Choose a copy in the chart controls.'};
@@ -9088,7 +9091,9 @@ async function start(){
    const pick=api?.chartNativeTarget?.(q,candidates.map(c=>view.choices[c.index]),true);
    if(!pick||pick.inputs!==null||!candidates[pick.index])return null;
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
-   return {visibility:{driver,view,changes:[candidates[pick.index]]}};
+   const {index,plan}=candidates[pick.index];
+   const changes=plan.map(x=>x.action==='add'?x:{...x,index});
+   return {visibility:{driver,view,changes}};
   }
   if(previous.restore&&/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim())){
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
@@ -9308,7 +9313,7 @@ async function start(){
     const row=log.lastElementChild;
     if(row?.isConnected){
      // Removals can shift indices. Only use the chart's verified post-edit slots.
-     const edits=changes.filter(x=>x.action==='edit'||x.action==='replace');
+     const edits=changes.filter(x=>x.action==='edit'||x.action==='replace'||x.action==='add');
      const indices=result.editedIndices;
      if(edits.length&&indices?.length===edits.length&&indices.every(i=>result.nativeChoices?.[i]))
       rememberEdits(driver,result,edits.map(({inputs},i)=>{

@@ -603,3 +603,47 @@ test('ambiguity in a compound replacement cannot dispatch only the visibility ch
  await ask('EMA 20');
  assert.deepEqual(structuredClone(changes),[[{index:0,action:'remove'}]]);
 });
+
+test('mixed additions wait for duplicate selection and run once against the original slots',async()=>{
+ for(const mode of ['button','name','cancel','expired']){
+  const {p,ask,changes,buttons}=await duplicateChat();
+  await ask('add SMA 50 and hide EMA');
+  assert.deepEqual(changes,[]);
+  assert.deepEqual(buttons.slice(-3).map(x=>x.textContent),['1. EMA 20','2. EMA 100','Cancel']);
+  const second=buttons.at(-2);
+  if(mode==='button')await second.onclick();
+  if(mode==='name')await ask('EMA 100');
+  if(mode==='cancel')await ask('never mind');
+  if(mode==='expired'){
+   p.env.chartMarkupTurn.saved.expires=0;
+   assert.match((await ask('the second one')).panelError,/expired/);
+  }
+  assert.ok(second.disabled);
+  await second.onclick();
+  const expected=[[{action:'add',study:{t:'sma',n:50}},{action:'hide',index:2}]];
+  assert.deepEqual(structuredClone(changes),['button','name'].includes(mode)?expected:[],mode);
+ }
+});
+test('correction binds to the added study after earlier slots are removed',async()=>{
+ const {ask,p,changes}=await visibilityChat();
+ const view=p.driver.chartStudyVisibility;
+ p.driver.chartStudyVisibility=(...args)=>({...view(...args),apply(group){
+  changes.push(group);
+  return {ok:true,text:'Added SMA 50',undo:()=>true,editedIndices:[1],nativeChoices:[
+   {t:'rsi',name:'RSI 14',fields:['length'],adjust(){assert.fail('RSI must not change');}},
+   {t:'sma',name:'SMA 50',fields:['length'],adjust(inputs){
+    changes.push(inputs[0].value);
+    return {ok:true,text:'Updated SMA 35',undo:()=>true};
+   }}]};
+ }});
+ await ask('remove EMA and add SMA 50');
+ await ask('make that 35');
+ assert.deepEqual(changes,[[{index:0,action:'remove'},{action:'add',study:{t:'sma',n:50}}],35]);
+});
+test('pure additions and drawings stay with their own handlers and invalid mixed requests do not modify studies',async()=>{
+ for(const q of ['add SMA 50','add EMA 100 then draw Fibonacci','add SMA 50 and hide RSI then sell','add SMA 50 and remove RSI and hide RSI','add SMA 50 and hide unknown']){
+  const {ask,changes}=await visibilityChat();
+  assert.equal(await ask(q),null,q);
+  assert.deepEqual(changes,[]);
+ }
+});

@@ -4938,7 +4938,7 @@
         if(!choices.length)return null;
         const ready=()=>sameGrid()&&loaded();
         const reject=text=>({ok:false,text});
-        const invalid=()=>reject('Choose each indicator once and group its settings, or specify replace, hide, show or remove.');
+        const invalid=()=>reject('Choose each indicator once and group its settings, or specify add, replace, hide, show or remove.');
         const stale=()=>reject('The chart or indicator list changed. Ask me again on the current chart.');
         const usable=row=>row&&!row.bad&&row.vals?.some((line,k)=>line&&!line.hid&&C.lineOn(row.x,k,line)&&line.v?.some(Number.isFinite));
         function swap(expected,replacement,required,profile,plots=[]){
@@ -4976,31 +4976,35 @@
         return {choices,apply(changes){
           try{
             if(applied||!ready()||JSON.stringify(S.ind)!==before)return stale();
-            if(!Array.isArray(changes)||!changes.length||changes.length>slots.length||
+            if(!Array.isArray(changes)||!changes.length||changes.length>8||
               Reflect.ownKeys(changes).length!==changes.length+1)return invalid();
-            const actions=new Map(),edits=new Map(),groups={edit:[],replace:[],hide:[],show:[],remove:[]};
+            const source=JSON.parse(before),actions=new Map(),edits=new Map(),groups={add:[],edit:[],replace:[],hide:[],show:[],remove:[]};
             let profile;
             for(let i=0;i<changes.length;i++){
               const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
               if(!change||typeof change!=='object'||Array.isArray(change))return invalid();
               const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
               const action=Object.getOwnPropertyDescriptor(change,'action')?.value;
-              if(!Number.isInteger(index)||index<0||index>=slots.length||actions.has(slots[index])||
-                 typeof action!=='string'||!Object.hasOwn(groups,action)||
+              const adding=action==='add';
+              if(typeof action!=='string'||!Object.hasOwn(groups,action)||
                  Reflect.ownKeys(change).length!==(action==='edit'||action==='replace'?3:2))return invalid();
-              const slot=slots[index];
-              if(S.ind[slot].t==='vprof')profile=S.ind[slot].p;
+              if(!adding&&(!Number.isInteger(index)||index<0||index>=slots.length||actions.has(slots[index])))return invalid();
+              // New slots follow all original slots. Keep those original indices
+              // stable until the final pass even when a request removes studies.
+              const slot=adding?source.length:slots[index];
+              if(adding)source.push(null);
+              else if(S.ind[slot].t==='vprof')profile=S.ind[slot].p;
               actions.set(slot,action);
-              if(action==='replace'){
+              if(adding||action==='replace'){
                 const study=Object.getOwnPropertyDescriptor(change,'study')?.value;
                 const spec=studyGroup([study],true,true)?.[0];
                 if(!spec||!spec.p||!C.IND[spec.t]||C.IND[spec.t].mine)return invalid();
                 const old=S.ind[slot];
-                if(old.t===spec.t&&Object.keys(spec.p).every(k=>old.p[k]===spec.p[k]))
+                if(!adding&&old.t===spec.t&&Object.keys(spec.p).every(k=>old.p[k]===spec.p[k]))
                   return reject('That indicator already has those settings. No indicators changed.');
                 if(spec.t==='vprof')profile=spec.p;
                 edits.set(slot,spec);
-                groups.replace.push(choices[index].name+' with '+spec.label);
+                groups[action].push(adding?spec.label:choices[index].name+' with '+spec.label);
               }else if(action==='edit'){
                 const {t,p,off}=S.ind[slot];
                 const patch=nativePatch(nativeKeys(t,p),Object.getOwnPropertyDescriptor(change,'inputs')?.value);
@@ -5012,19 +5016,21 @@
                 groups.edit.push(spec.label+(off?' (hidden)':''));
               }else groups[action].push(choices[index].name);
             }
+            if(groups.add.length===changes.length)return invalid();
+            if(source.length-groups.remove.length>8)return reject('The chart can hold eight indicators. Remove another one first.');
             const original=panels.map(({cell})=>cell.rows.filter(r=>r.x.t!=='vprof'&&usable(r)).map(r=>S.ind.indexOf(r.x)));
             const required=panels.map(()=>[]),next=[],plots=[];
-            for(const [i,originalStudy] of JSON.parse(before).entries()){
+            for(const [i,originalStudy] of source.entries()){
               let x=originalStudy;
               const action=actions.get(i);
               if(action==='remove')continue;
               if(action==='hide')x.off=true;
               if(action==='show')delete x.off;
-              if(action==='edit'||action==='replace'){
+              if(edits.has(i)){
                 const spec=edits.get(i);
                 spec.index=next.length;
-                if(action==='replace'){
-                  // The replacement owns the slot, not the old study's style or hidden state.
+                if(action!=='edit'){
+                  // New studies use their own defaults and start visible.
                   const base=S.indDef?.[spec.t]||{};
                   x={...base,t:spec.t,p:{...base.p,...spec.p}};
                   delete x.off;
@@ -5040,6 +5046,8 @@
               });
               next.push(x);
             }
+            if(groups.add.length&&next.filter(x=>!x.off&&C.IND[x.t].on==='osc').length>4)
+              return reject('The chart can show four oscillator panes. Hide or remove another oscillator first.');
             const clean=C.cleanInd(next);
             if(clean.length!==next.length)return invalid();
             for(const {t,p,index} of edits.values()){
@@ -5052,7 +5060,7 @@
             if(!swap(before,after,required,profile,plots))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
             applied=true;
             let done=false;
-            const words={edit:'Updated',replace:'Replaced',hide:'Hidden',show:'Shown',remove:'Removed'};
+            const words={add:'Added',edit:'Updated',replace:'Replaced',hide:'Hidden',show:'Shown',remove:'Removed'};
             const text=Object.keys(groups).filter(k=>groups[k].length).map(k=>words[k]+' '+groups[k].join(', ')+'.').join(' ');
             const refresh=edits.size?readExistingStudies(state,()=>!done&&ready(),Array.from(edits.values(),x=>x.index)):null;
             return {ok:true,text,...refresh,undo(){

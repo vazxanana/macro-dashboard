@@ -855,3 +855,71 @@ test('a replacement with no parameters remains reversible and never guesses a fo
  assert.ok(result.undo());
  assert.deepEqual(g.settings(),before);
 });
+
+const addStudy=study=>({action:'add',study});
+test('a mixed request appends additions in order while correction references follow the spoken order',async()=>{
+ const g=await grid(4,[{t:'wma',p:{n:30}},{t:'custom',sid:'abcd',off:true},{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);
+ const before=g.settings();
+ g.S.indDef={sma:{p:{n:20},w:3,c:['#234567']}};
+ const result=visibility(g).apply([addStudy({t:'sma',n:50}),visibilityAction(0,'remove'),
+  visibilityEdit(2,{length:21}),addStudy({t:'ema',n:100}),replaceStudy(1,{t:'wma',n:12})]);
+ assert.ok(result.ok,result.text);
+ assert.match(result.text,/Added SMA 50, EMA 100/);
+ assert.deepEqual(g.renders,[0,1,2,3]);
+ assert.deepEqual(g.settings(),[before[1],{t:'wma',p:{n:12}},{t:'rsi',p:{n:21}},
+  {t:'sma',p:{n:50},w:3,c:['#234567']},{t:'ema',p:{n:100}}]);
+ assert.deepEqual(Array.from(result.editedIndices),[2,1,3,0]);
+ const change=result.nativeChoices[result.editedIndices[0]].adjust(periodEdit(35));
+ assert.ok(change.ok,change.text);
+ assert.equal(g.settings()[3].p.n,35);
+ assert.equal(result.undo(),false);
+ assert.ok(change.undo());assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+});
+test('new studies use only the slots left after removals and count hidden slots towards the limit',async()=>{
+ const g=await grid(2,Array.from({length:8},(_,i)=>({t:'ema',p:{n:20+i}})));
+ const read=visibility(g),before=g.settings();
+ assert.equal(read.apply([visibilityAction(1,'hide'),addStudy(macd)]).ok,false);
+ assert.deepEqual(g.renders,[]);
+ const result=read.apply([addStudy(macd),visibilityAction(2,'remove')]);
+ assert.ok(result.ok,result.text);
+ assert.equal(g.S.ind.length,8);
+ assert.equal(g.S.ind[7].t,'macd');
+ assert.equal(g.S.ind[2].p.n,23);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+});
+test('new oscillator panes can reuse hidden panes but cannot crowd out a visible oscillator',async()=>{
+ const g=await grid(2,['rsi','atr','cci','mfi','sma'].map(t=>({t,p:{n:14}})));
+ const before=g.settings(),read=visibility(g);
+ assert.equal(read.apply([visibilityAction(4,'hide'),addStudy(macd)]).ok,false);
+ assert.deepEqual(g.renders,[]);
+ const result=read.apply([addStudy(macd),visibilityAction(0,'hide')]);
+ assert.ok(result.ok,result.text);
+ for(const c of g.CELLS)assert.deepEqual(c.rows.map(r=>r.x.t),['atr','cci','mfi','sma','macd']);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+});
+test('new duplicates, invalid studies and unbound add-only groups never alter existing studies',async()=>{
+ const g=await grid(2,[hidden,{t:'rsi',p:{n:14}}]),before=g.settings();
+ const read=visibility(g),hide=visibilityAction(1,'hide');
+ for(const group of [[addStudy(macd)],[hide,addStudy(ema)],[hide,addStudy(macd),addStudy(macd)],
+  [hide,addStudy({t:'saved',name:'custom'})],[hide,addStudy({t:'custom',sid:'abcd'})],
+  [hide,addStudy({t:'ema',n:0})],[hide,{index:0,...addStudy(macd)}],[hide,addStudy({...macd,s:8})],
+  [visibilityEdit(0,{length:30}),addStudy({t:'ema',n:30})],[hide,...Array.from({length:8},()=>addStudy(macd))]]){
+  assert.equal(read.apply(group).ok,false,JSON.stringify(group));
+ }
+ g.ctx.ACCT_U='other';
+ assert.equal(read.apply([hide,addStudy(macd)]).ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+});
+test('missing data on a new secondary line restores removed and hidden studies on every panel',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);
+ const before=g.settings(),render=g.ctx.inds;
+ g.ctx.inds=c=>{render(c);if(c.i===1&&c.rows[0].x.t==='macd')c.rows[0].vals[2].v=[];};
+ const result=visibility(g).apply([visibilityAction(1,'remove'),addStudy(macd),visibilityAction(0,'hide')]);
+ assert.equal(result.ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[0,1,0,1]);
+});
