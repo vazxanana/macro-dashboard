@@ -9091,29 +9091,43 @@ async function start(){
   const steps=window.AureumPetTasks?.chartRoutineIntent?.(command)?.steps;
   if(!steps?.length||steps.some(step=>!step.drawing||step.indicators))return;
   (repeatDrawingRequest.links??=new WeakMap()).set(row,{
-   grid,source,drawings:steps.map(step=>step.drawing),current,at:Date.now()
+   row,grid,source,drawings:steps.map(step=>step.drawing),current,at:Date.now()
   });
  }
  function repeatDrawingRequest(q,api){
   const row=log.lastElementChild,link=repeatDrawingRequest.links?.get(row);
   if(!link)return null;
-  const {grid,source,drawings,current,at}=link;
-  const request=api?.repeatPanelDrawings?.(q,grid.panels,source);
+  const {grid,source,current,at}=link;
+  const selected=api?.selectedPanelDrawings?.(q,grid.panels,source,link.drawings);
+  const request=selected||api?.repeatPanelDrawings?.(q,grid.panels,source);
   if(!request)return null;
-  if(request.error)return {panelError:request.error};
   const stale={panelError:'The drawing or layout changed, or the shortcut expired. Ask for the drawings again.'};
-  const indices=request.indices;
-  if(!indices?.length||indices.some(i=>i===source||!grid.panels[i]))return stale;
-  if(indices.length*drawings.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels.'};
+  const age=Date.now()-at;
+  if(!row.isConnected||!link.row.isConnected||age<0||age>=120000||!openRoutineGrid())return stale;
+  if(request.error)return {panelError:request.error,retry:true};
+  const {indices}=request,drawings=selected?selected.drawings:link.drawings;
+  if(!indices?.length||indices.some(i=>!Number.isInteger(i)||i===source||!grid.panels[i])||!drawings?.length)return stale;
+  if(indices.length*drawings.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels or drawings.',retry:true};
   try{
-   const age=Date.now()-at;
-   if(!row.isConnected||age<0||age>=120000||!openRoutineGrid()||!current())return stale;
+   if(!current())return stale;
   }catch{return stale;}
   // Rebuild the instructions against each destination's candles. No coordinates
   // or chart data cross panels, and the driver must still verify the saved grid.
   const panels=grid.panels.map((p,i)=>({...p,drawings:indices.includes(i)?[...drawings]:[]}));
   const panelSteps=drawings.flatMap(drawing=>indices.map(index=>({index,drawing})));
   return {panels,panelSteps,indicators:[],snapshot:grid};
+ }
+ function repeatDrawingTurn(q,api){
+  const request=repeatDrawingRequest(q,api);
+  if(!request)return null;
+  if(!request.retry)return chartMarkupTurn(q,request);
+  // A correction may reuse the original source, but cannot extend its lifetime.
+  const link=repeatDrawingRequest.links.get(log.lastElementChild);
+  clearRecovery();input.value='';message('user',q,false);
+  const names=link.drawings.map(d=>d.replace(/^(?:draw|mark|map) /,'').replace(/fibonacci/g,'Fibonacci'));
+  message('assistant',request.panelError+' I can copy '+names.join(' or ')+'.',false);
+  repeatDrawingRequest.links.set(log.lastElementChild,link);
+  status.textContent='Ready';return true;
  }
  function visibleChartRoutine(q,api,review=null){
   const request=api?.visibleRoutineRequest?.(q);
@@ -10015,7 +10029,7 @@ async function start(){
     }
     return true;
    };
-   const drawingLabel=name=>name.replace(/^(draw|mark|plot|highlight|map|show|add) /,'').replace(/^fibonacci/,'Fibonacci');
+   const drawingLabel=name=>name.replace(/^(draw|mark|plot|highlight|map|show|add) /,'').replace(/\bfibonacci\b/g,'Fibonacci');
    let result;
    if(drawings.length){
     const start=ready();
@@ -10238,7 +10252,7 @@ async function start(){
        if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
         problem=name+' · '+(receipt?.text||'No drawing confirmed.');break outer;
        }
-       const short=drawing.replace(/^(?:draw|mark|plot) /,'').replace(/^fibonacci/,'Fibonacci');
+       const short=drawing.replace(/^(?:draw|mark|plot) /,'').replace(/\bfibonacci\b/g,'Fibonacci');
        const focus=()=>{
         try{
          if(!alive()||driver!==onDesk())return false;
@@ -10263,7 +10277,7 @@ async function start(){
      lines[i]=(i+1)+'. '+(window.CPC?.labelOf?.(panel.market)||panel.market.toUpperCase())+(panel.frame?' '+panel.frame:'');
     }
     const targetCount=total&&!intent.indicators?.length?panels.filter(p=>p.drawings.length).length:panels.length;
-    say([routine?routine.name+' · '+targetCount+(targetCount===1?' chart':' charts'):'',total?receipts.length+' of '+total+' drawings complete.':'',
+    say([routine?routine.name+' · '+targetCount+(targetCount===1?' chart':' charts'):'',total===1?(receipts.length?'Drawing complete.':'Nothing drawn.'):total?receipts.length+' of '+total+' drawings complete.':'',
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     const grid=receipts.length?driver?.chartVisiblePanels?.():null;
@@ -10320,7 +10334,7 @@ async function start(){
        if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
         reason=receipt?.text||'No drawing was confirmed.';break;
        }
-       receipts.push([receipt,name]);completed.push(name.replace(/^(draw|mark|plot) /,'').replace(/^fibonacci/,'Fibonacci'));
+       receipts.push([receipt,name]);completed.push(name.replace(/^(draw|mark|plot) /,'').replace(/\bfibonacci\b/g,'Fibonacci'));
       }
      }catch{reason='The chart couldn’t verify this step.';break;}
     }
@@ -12671,8 +12685,8 @@ async function start(){
     }
    }
    if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
-   const repeated=typeof repeatDrawingRequest==='function'&&repeatDrawingRequest(q,api);
-   if(repeated)return chartMarkupTurn(q,repeated);
+   const repeated=typeof repeatDrawingTurn==='function'&&repeatDrawingTurn(q,api);
+   if(repeated)return repeated;
    if(typeof chartRoutineTurn==='function'){
     const routine=chartRoutineTurn(q,api);
     if(routine)return routine;

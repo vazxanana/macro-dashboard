@@ -17,8 +17,8 @@ function setup(grid=null){
   petWorld:{chartState:()=>state,drawingChart:()=>cx},log,clearRecovery(){},input:{value:''},status:{},scrollLatest(){},
   message(role,text){log.lastElementChild=row();if(role==='assistant')answers.push(text);},
   element:()=>({append(){},dataset:{}}),chartMarkupTurn(q,intent){calls.push(intent);return true;}};
- const {capture,turn,repeat}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn,repeat:repeatDrawingRequest})',world);
- return {state,cx,log,answers,calls,data,repeat:q=>repeat(q,api),ask:q=>turn(q,api),tick:t=>clock+=t,
+ const {capture,turn,repeat,copy}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn,repeat:repeatDrawingRequest,copy:repeatDrawingTurn})',world);
+ return {state,cx,log,answers,calls,data,copy:q=>copy(q,api),repeat:q=>repeat(q,api),ask:q=>turn(q,api),tick:t=>clock+=t,
   capture:(q,current=()=>true)=>capture(log.lastElementChild,q,api.chartRoutineIntent(q),current)};
 }
 test('capture stores the last verified chart setup without executing its steps again',()=>{
@@ -119,4 +119,33 @@ test('copying to other charts cannot expand past eight drawings',()=>{
  const p=setup({activeChart:1,panels:[...grid.panels,{market:'es',frame:'1h'},{market:'btc',frame:'5m'}]});
  p.capture('draw a box then draw fibonacci then draw key levels');
  assert.match(p.repeat('draw the same on all other charts').panelError,/eight/);
+});
+
+test('correcting a missing selection uses the same source and only the requested drawing',()=>{
+ const p=setup(grid);
+ p.capture('draw purple fibonacci then draw a blue box');
+ p.copy('copy only the trend line to Nasdaq');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/purple Fibonacci.*blue box/);
+ p.copy('copy only the Fibonacci to Nasdaq in green');
+ assert.equal(p.calls.length,1);
+ assert.equal(p.calls[0].snapshot,grid);
+ assert.deepEqual(Array.from(p.calls[0].panelSteps,s=>s.drawing),['draw green fibonacci']);
+ assert.equal(p.calls[0].panels[0].drawings.length,0);
+});
+test('retry cannot renew an expired, detached or undone source',()=>{
+ for(const change of ['expiry','undo','detach']){
+  const p=setup(grid);let valid=true;
+  p.capture('draw a blue box',()=>valid);
+  const original=p.log.lastElementChild;
+  p.tick(119000);
+  p.copy('copy only the Fibonacci to Nasdaq');
+  assert.equal(p.calls.length,0);
+  if(change==='expiry')p.tick(1000);
+  if(change==='undo')valid=false;
+  if(change==='detach')original.isConnected=false;
+  p.copy('copy just the box to panel 2');
+  assert.match(p.calls[0].panelError,/changed|expired/,change);
+  assert.equal(p.calls[0].panels,undefined);
+ }
 });
