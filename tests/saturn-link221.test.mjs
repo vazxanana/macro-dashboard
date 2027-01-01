@@ -5,8 +5,8 @@ import vm from 'node:vm';
 import api from '../assets/pet-tasks.js';
 const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
 const code=src.slice(src.indexOf(' function chartRoutineStore('),src.indexOf(' // Only explicit defaults'));
-function setup(grid=null){
- const data=new Map(),cx={series:{},replay:()=>false},state={market:'nq',frame:'15m',activeChart:1,layout:1};
+function setup(grid=null,data=new Map()){
+ const cx={series:{},replay:()=>false},state={market:'nq',frame:'15m',activeChart:1,layout:1};
  let clock=1000;
  const calls=[],answers=[];
  const row=()=>({isConnected:true,querySelector:()=>null,append(){}});
@@ -15,7 +15,7 @@ function setup(grid=null){
   localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},
   onDesk:()=>({chartVisiblePanels:()=>grid}),window:{AureumPetTasks:api},chartPage:true,identityReady:true,disposed:false,localOnly:{checked:false},panel:{hidden:false},
   petWorld:{chartState:()=>state,drawingChart:()=>cx},log,clearRecovery(){},input:{value:''},status:{},scrollLatest(){},
-  message(role,text){log.lastElementChild=row();if(role==='assistant')answers.push(text);},
+  message(role,text){log.lastElementChild={...row(),previousElementSibling:log.lastElementChild};if(role==='assistant')answers.push(text);},
   element:()=>({append(){},dataset:{}}),chartMarkupTurn(q,intent){calls.push(intent);return true;}};
  const {capture,turn,repeat,copy,remember}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn,repeat:repeatDrawingRequest,copy:repeatDrawingTurn,remember:rememberDrawingSources})',world);
  return {state,cx,log,answers,calls,data,sources:rows=>remember(log.lastElementChild,grid,rows),copy:q=>copy(q,api),repeat:q=>repeat(q,api),ask:q=>turn(q,api),tick:t=>clock+=t,
@@ -375,5 +375,26 @@ test('a stale earlier match cannot be silently replaced, renewed or recovered in
   p.copy('copy the earlier box from Bitcoin to Nasdaq');
   assert.ok(p.calls[0].panelError,reason);
   assert.equal(p.calls[0].panelSteps,undefined);
+ }
+});
+
+test('saved earlier command survives expiry and reload without carrying chart coordinates',()=>{
+ const p=earlierSetup();
+ p.ask('save the earlier box from Bitcoin as Range');
+ assert.match(p.answers.at(-1),/Saved Range/);
+ p.ask('save the original box from Bitcoin as Range');
+ assert.equal(JSON.parse([...p.data.values()][0])[0].command,'draw a green box over the last 40 candles');
+ p.undo();
+ const fresh=setup(tripleGrid,p.data);
+ fresh.tick(120001);
+ fresh.ask('run chart routine Range on panel 1');
+ assert.equal(fresh.calls[0].panelSteps[0].drawing,'draw a green box over the last 40 candles');
+});
+test('removed and expired earlier marks cannot create a saved routine',()=>{
+ for(const change of [p=>p.undo(),p=>p.tick(120000)]){
+  const p=earlierSetup();change(p);
+  p.ask('save the earlier box from Bitcoin as Range');
+  assert.equal(p.data.size,0);
+  assert.equal(p.calls.length,0);
  }
 });

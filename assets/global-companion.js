@@ -9102,24 +9102,52 @@ async function start(){
   const request=api.earlierDrawingRequest(q,grid?.panels||[]);
   if(!request)return null;
   if(request.error||!grid)return {panelError:request.error||'Open the original chart layout first.'};
+  return drawingReplyLink(request,grid,api);
+ }
+ function drawingReplyLink(request,grid,api){
   // Only original reply rows in the active transcript count. Clarification
   // rows share a link, but must not become new copies of the source.
   let latest=true,match=null;
   for(let row=log.lastElementChild;row;row=row.previousElementSibling){
    const entry=repeatDrawingRequest.links?.get(row);
    if(!entry||entry.row!==row)continue;
+   if(!latest&&request.order==='current')break;
    if(latest&&request.order==='latest'){latest=false;continue;}
    latest=false;
    const panel=entry.grid.panels[request.source],target=grid.panels[request.source];
    if(!panel||!target||panel.market!==target.market||panel.frame!==target.frame)continue;
    const origin=entry.sources.find(item=>item.source===request.source);
-   if(!origin?.drawings.some(drawing=>api.drawingUndoKind(drawing)===request.kind))continue;
+   if(!origin?.drawings.some(drawing=>request.kind===null||api.drawingUndoKind(drawing)===request.kind))continue;
    match=entry;
    if(request.order==='latest')break;
   }
   if(!match)return {panelError:'I couldn’t find that earlier drawing in this chat. Name the original chart and drawing type.'};
   // Do not substitute another drawing if the requested one is stale or undone.
   return {link:match,command:request.command};
+ }
+ function saveDrawingRoutine(q,api){
+  if(!api?.saveDrawingRequest||!/\b(?:save|remember)\b/i.test(q))return null;
+  const grid=openRoutineGrid();
+  const request=api.saveDrawingRequest(q,grid?.panels||[]);
+  if(!request)return null;
+  if(request.error||!grid)return {text:request.error||'Open the original layout before saving those drawings.'};
+  const {link,panelError}=drawingReplyLink(request,grid,api);
+  if(!link)return {text:panelError};
+  const origin=link.sources.find(item=>item.source===request.source);
+  const drawings=origin.drawings.filter(d=>request.kind===null||api.drawingUndoKind(d)===request.kind);
+  if(request.kind&&!request.plural&&drawings.length>1)
+   return {text:'Several drawings match on that panel. Ask for the plural to save them together.'};
+  const command=drawings.join(' then ');
+  // Persist portable drawing instructions only, never layer handles, quotes or a market.
+  const steps=api.chartRoutineIntent(command)?.steps;
+  if(!steps||steps.length!==drawings.length||steps.some((step,i)=>step.indicators||step.drawing!==drawings[i]))
+   return {text:'Those drawings can’t be saved together. Try a shorter selection.'};
+  const age=Date.now()-link.at;
+  try{
+   if(link.row.isConnected&&age>=0&&age<120000&&origin.current())
+    return chartRoutines.handle(q,api.chartRoutineIntent,{name:request.name,command});
+  }catch{}
+  return {text:'The drawing changed or the two-minute shortcut expired. Nothing was saved.'};
  }
  function repeatDrawingRequest(q,api){
   const row=log.lastElementChild,earlier=earlierDrawingLink(q,api);
@@ -9267,8 +9295,8 @@ async function start(){
   const save=/^(?:please )?(?:save|remember) (?:that|this|it|this setup|that setup) as (?:a chart routine called |chart routine )?([a-z0-9][a-z0-9 -]{0,31})[.!]?$/i.exec(q);
   const relative=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine) ((?:on|to|across) .+)$/i.exec(q);
   const replay=relative||link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
-  let result;
-  if(save&&link?.command||replay){
+  let result=saveDrawingRoutine(q,api);
+  if(!result&&(save&&link?.command||replay)){
    result={text:'That chart or routine changed, or the shortcut expired. Review it again on the active chart.'};
    try{
     if(previous.isConnected&&routineLinkCurrent(link,routineContext(),Date.now())){
@@ -9282,7 +9310,7 @@ async function start(){
    }catch{/* Reject a stale shortcut. */}
    chartRoutineTurn.links.delete(previous);
    previous.querySelector('[data-run-routine]')?.parentElement?.remove();
-  }else{
+  }else if(!result){
    const route=visibleChartRoutine(q,api)||routedChartRoutine(q,api);
    if(route?.intent){
     if(!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&route.current())
