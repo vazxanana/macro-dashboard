@@ -17,6 +17,11 @@ export class ChartRoom {
   receive(id,m){
     const p=this.peers.get(id);if(!p||!m)return;
     const now=Date.now();if(!p.window||now-p.window>1000){p.window=now;p.count=0}if(++p.count>60)return;
+    if(m.type==='audio'){
+      if(!p.mic||!Array.isArray(m.to)||m.to.length>4||typeof m.frame!=='string'||m.frame.length!==3416||!/^[A-Za-z0-9+/]{3414}==$/.test(m.frame))return;
+      for(const dest of new Set(m.to))if(dest!==id)this.peers.get(dest)?.send({type:'audio',from:id,frame:m.frame});
+      return;
+    }
     if(m.type==='signal'){const to=this.peers.get(m.to);if(to&&to!==p&&JSON.stringify(m.data||{}).length<18000)to.send({type:'signal',from:id,data:m.data});return}
     if(m.type==='lock'&&id===this.host){this.locked=!this.locked;this.roster();this.save();return}
     if(m.type==='mic'){p.mic=!!m.on;this.roster();return}

@@ -14,19 +14,25 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
  });
  const wss=new wsServer({server:srv});wss.on('connection',(ws,req)=>{const code=new URL(req.url,'http://localhost').searchParams.get('room');let r=rooms.get(code);if(!r)rooms.set(code,r=new ChartRoom());
    const id=req.headers.cookie?.match(/xruser=(\w+)/)?.[1]||'Guest',err=r.join(id,id,m=>ws.send(JSON.stringify(m)));if(err)return ws.close(4003,err);
-   links.set(id,ws);ws.on('message',buf=>{const m=JSON.parse(buf);r.receive(id,m)});ws.on('close',()=>r.leave(id));
+   links.set(id,ws);ws.on('message',buf=>{const m=JSON.parse(buf);if(process.env.XR_RESTRICTED&&m.type==="signal")return;r.receive(id,m)});ws.on('close',()=>r.leave(id));
  });
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+srv.address().port;
  const browser=await pw.chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
  try{
   async function page(name){const c=await browser.newContext({viewport:{width:1440,height:900},permissions:['microphone','clipboard-read','clipboard-write'],serviceWorkers:'block'});
-   await c.addCookies([{name:'xruser',value:name,url}]);const p=await c.newPage();p.on('pageerror',e=>console.log('Page error',e.stack));p.setDefaultTimeout(18000);await p.addInitScript(()=>{window.testPeers=[];const Original=window.RTCPeerConnection;window.RTCPeerConnection=class extends Original{constructor(...args){super(...args);window.testPeers.push(this)}}});await p.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+   await c.addCookies([{name:'xruser',value:name,url}]);const p=await c.newPage();p.on('pageerror',e=>console.log('Page error',e.stack));p.setDefaultTimeout(18000);await p.addInitScript(()=>{window.testPeers=[];window.relayPlayed=0;const play=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer?.sampleRate===16000&&this.buffer.getChannelData(0).some(v=>Math.abs(v)>.005))window.relayPlayed++;return play.apply(this,args)};const Original=window.RTCPeerConnection;window.RTCPeerConnection=class extends Original{constructor(...args){super(...args);window.testPeers.push(this)}}});await p.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
    await p.goto(url+'/charts-pro.html');await p.waitForTimeout(1300);await p.waitForFunction(()=>window.XRoomCharts?.active()?.bars().length>0);await p.locator('.xr-launch').click();return p}
   const sam=await page('Sam'),jo=await page('Jo');await sam.locator('[data-a=create]').click();await sam.locator('[data-a=invite]').waitFor();
   const code=[...rooms.keys()][0];await jo.locator('.xr-code').fill(code);await jo.locator('[data-a=join]').click();await sam.waitForFunction(()=>document.querySelector('.xr-launch').textContent.includes('2/5'));
   await sam.locator('#xr form input').fill('Watch the retest here.');await sam.locator('#xr form input').press('Enter');await jo.getByText('Watch the retest here.',{exact:false}).first().waitFor();
-  await sam.locator('[data-a=mic]').click();await sam.waitForTimeout(900);console.log(await sam.locator('#xr small').innerText(),await jo.locator('#xr small').innerText());await jo.locator('#xr audio').waitFor({state:'attached'});
-  await jo.waitForFunction(async()=>{for(const pc of testPeers){for(const r of (await pc.getStats()).values())if(r.type==='inbound-rtp'&&r.kind==='audio'&&r.bytesReceived>0)return true}return false});
+  await sam.locator('[data-a=mic]').click();if(process.env.XR_RESTRICTED){
+    await jo.waitForFunction(()=>relayPlayed>=5);await jo.locator('[data-a=mic]').click();await sam.waitForFunction(()=>relayPlayed>=5);
+    assert(await jo.evaluate(()=>testPeers.every(pc=>pc.connectionState!=='connected')));
+    await sam.locator('[data-a=mic]').click();await jo.waitForTimeout(350);const last=await jo.evaluate(()=>relayPlayed);await jo.waitForTimeout(450);assert.equal(await jo.evaluate(()=>relayPlayed),last);
+    console.log('Restrictive test passed: direct signaling blocked, non-silent relay playback both ways, mute stopped frames.');
+  }else{
+    await jo.waitForFunction(async()=>{for(const pc of testPeers){for(const r of (await pc.getStats()).values())if(r.type==='inbound-rtp'&&r.kind==='audio'&&r.bytesReceived>0)return true}return false});
+  }
   for(const name of names.slice(2)){const member=await page(name);await member.locator('.xr-code').fill(code);await member.locator('[data-a=join]').click();
    if(name==='Tess')await member.getByText('Room full',{exact:true}).waitFor();else await member.locator('[data-a=invite]').waitFor();}
   await jo.locator('.xr-members button').filter({hasText:'Sam'}).click();await sam.evaluate(()=>XRoomCharts.select('xag','15m'));await jo.waitForFunction(()=>XRoomCharts.active().market()==='xag'&&XRoomCharts.active().interval()==='15m');
