@@ -16,7 +16,7 @@ function fixture(initial=[]){
   inds:c=>{c.rows=S.ind.filter(x=>!x.off).map(x=>({x,vals:[{v:[null,42]}]}));}};
  ctx.inds(cell);
  const api=runInNewContext(driver+';petDriver()',ctx);
- return {S,state,cell,ctx,apply:(list,cb)=>api.withStudies(list,state,cb),rows:()=>JSON.parse(JSON.stringify(S.ind))};
+ return {S,state,cell,ctx,api,apply:(list,cb)=>api.withStudies(list,state,cb),rows:()=>JSON.parse(JSON.stringify(S.ind))};
 }
 test('single synchronous attach and undo preserve a hidden study and reuse an existing one',()=>{
  const p=fixture([{t:'ema',p:{n:50},w:3},{t:'rsi',p:{n:21},off:true,c:['#336699']}]);
@@ -69,4 +69,28 @@ test('an empty or hidden indicator series cannot verify successful installation'
   assert.equal(p.apply([rsi],()=>{calls++;return true;}).ok,false);
   assert.equal(calls,0);assert.deepEqual(p.rows(),[]);
  }
+});
+
+test('saved indicator defaults survive direct and mixed requests with explicit periods',async()=>{
+ const p=fixture();
+ p.S.indDef=C.cleanDefs({rsi:{p:{n:18},c:['#2255ff'],w:3,lvs:[25,75]},ema:{p:{n:9},ls:'dash',src:'open'}});
+ const start=JSON.stringify(p.S.indDef);
+ await p.api.do({do:'ind',list:[{t:'rsi'}]});
+ assert.deepEqual(p.rows(),[p.S.indDef.rsi]);
+ await p.api.do({do:'ind',list:[{t:'ema',n:13}]});
+ assert.deepEqual(p.rows()[1],{...p.S.indDef.ema,p:{n:13}});
+ const before=p.rows();
+ const result=p.apply([rsi],()=>true);
+ assert.equal(result.ok,true,result.text);
+ assert.deepEqual(p.rows()[2],{...p.S.indDef.rsi,p:{n:21}});
+ assert.equal(result.undo(()=>true),true);
+ assert.deepEqual(p.rows(),before);
+ assert.equal(JSON.stringify(p.S.indDef),start);
+});
+
+test('a checklist requesting close uses factory settings instead of an alternate source or higher timeframe',async()=>{
+ const p=fixture();
+ p.S.indDef=C.cleanDefs({ema:{p:{n:9},src:'open',htf:'1h'}});
+ await p.api.do({do:'ind',list:[{t:'ema',n:21}]},{factory:true});
+ assert.deepEqual(p.rows(),[{t:'ema',p:{n:21}}]);
 });

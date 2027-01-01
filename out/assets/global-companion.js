@@ -6629,7 +6629,7 @@ async function start(){
          beginGuidedChange();
          note('Checking the settings change…');
          try{
-          await apply.call(driver,{do:'ind',list:[{t,n}]});
+          await apply.call(driver,{do:'ind',list:[{t,n}]},{factory:true});
           if(!active()||editBox!==box)return;
           const after=checklistChart(reader);
           const rows=after&&after.panel===live.panel&&after.adapter===live.adapter&&after.adapter.pet===driver&&after.url===live.url&&
@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10294,6 +10294,67 @@ async function start(){
   row.append(controls);scrollLatest();
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
+ // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ function chartStudyTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  log.querySelector('[data-study-buttons]')?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  let result;
+  try{result=driver?.chartStudy?.(command);}catch{}
+  const items=result?.items||[], list=command.action==='list'&&items.length;
+  const answer=list?'Choose an indicator to see its inputs or edit its settings.':result?.text||'I couldn’t verify the indicator settings. Check the chart.';
+  const privateRow=items.some(x=>x.custom);
+  message('assistant',answer,false,false,true,false,null,privateRow?'Check the indicator details on screen.':null,privateRow?{private:true}:null);
+  status.textContent='Ready';
+  if(result?.ok&&command.action==='settings'){
+   if(window.matchMedia?.('(max-width: 600px)').matches)toggle(false);
+   return;
+  }
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||!driver?.chartStudy)return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.studyButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Indicator controls');
+  controls.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,description)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.studyAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 10px;min-height:32px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(description)b.setAttribute('aria-label',description);
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartStudyTurn(description||label,next);
+   };
+   controls.append(b);
+  };
+  const pick=(item,action)=>({action,t:item.t,index:item.index,revision:item.revision});
+  if(list){
+   for(const item of items){
+    const name=(item.index+1)+'. '+item.label;
+    add(name+(item.off?' · hidden':''),pick(item,'inspect'),'Inspect '+name);
+    add(item.off?'Show':'Hide',pick(item,item.off?'show':'hide'),(item.off?'Show ':'Hide ')+name);
+   }
+   add('Favourites',{action:'favourites'});
+  }else{
+   const item=items[result?.selected];
+   if(item&&command.action==='inspect'){
+    add('Open settings',pick(item,'settings'),'Open settings for '+item.label);
+    add(item.off?'Show':'Hide',pick(item,item.off?'show':'hide'),(item.off?'Show ':'Hide ')+item.label);
+    if(item.index>0)add('Move up',pick(item,'up'),'Move '+item.label+' up');
+    if(item.index+1<items.length)add('Move down',pick(item,'down'),'Move '+item.label+' down');
+    if(!item.custom){
+     const fav=result.favourites?.includes(item.t);
+     add(fav?'Unfavourite':'Favourite',{action:fav?'unfavourite':'favourite',t:item.t},(fav?'Unfavourite ':'Favourite ')+item.t.toUpperCase());
+    }
+   }
+   add('My indicators',{action:'list'});
+  }
+  if(result?.canUndo)add('Undo edit',{action:'undo'},'Undo indicator change');
+  row.append(controls);scrollLatest();
+ }
  function chartWorkspaceTurn(q,command,intervals){
   const driver=window.AureumPageCompanion?.pet;
   log.querySelector('[data-workspace-buttons]')?.remove();
@@ -10443,6 +10504,10 @@ async function start(){
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartStudyTurn==='function'){
+    const study=window.AureumPetTasks?.chartStudyIntent?.(q,typeof petWorld==='undefined'?null:petWorld);
+    if(study)return chartStudyTurn(q,study);
+   }
    if(typeof chartWorkspaceTurn==='function'){
     const setup=window.AureumPetTasks?.chartSetupIntent?.(q);
     const interval=!setup&&window.AureumPetTasks?.chartIntervalIntent?.(q);

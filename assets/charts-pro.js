@@ -3116,6 +3116,12 @@
     const until=async(test,ms,why)=>{const end=Date.now()+ms;for(;;){if(test())return;if(Date.now()>end)fail(why);await sleep(120);}};
     const nameOf=(x)=>C.labelOf(x.k)+' '+C.TF[x.tf].l;
     const ready=(i)=>{const x=S.cells[i];return until(()=>CELLS[i]&&CELLS[i].key===x.k+'|'+x.tf&&CELLS[i].studyKey===CELLS[i].key&&CELLS[i].bars.length>0,15000,'The candles of '+nameOf(x)+' did not load in time.');};
+    // Start from the same saved preferences as the native Indicators menu.
+    // A period in this request overrides only the first input, never the saved template.
+    const newStudy=(t,n,factory=false)=>{
+      const base=factory?{}:S.indDef?.[t]||{}, k=C.IND[t].p[0]?.[0];
+      return C.cleanInd([{...base,t,p:{...base.p,...(n&&k?{[k]:n}:{})}}])[0];
+    };
     const redo=()=>{S.ind=C.cleanInd(S.ind);save();CELLS.forEach((c)=>{if(c.i<S.n&&c.bars.length){inds(c);legend(c,null);sessSoon(c);}});if(window.msVprofRepaint)window.msVprofRepaint();bar();};
     const title=(x)=>{const d=C.IND[x.t],n=(d.p||[]).map(([k,,v])=>x.p?.[k]??v);return d.name.replace(/ \(.*$/,'')+(n.length?' '+n.join(', '):'');},px=(k,v)=>{const d=(C.BY[k]||{}).dec??2;return Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});};
     const steady=()=>{if(act().replay)fail('A replay is running, so I left the chart as it is. Say “exit replay” first.');};
@@ -3147,15 +3153,17 @@
         if(!ok.length)fail('The candles of '+bad.join(' and ')+' did not load in time.');
         return 'Showing '+ok.join(', ')+'.'+(bad.length?' '+bad.join(' and ')+' did not load in time.':'')+(PHONE.matches&&L.length>C.PHONE_MAX?' A phone shows the first '+C.PHONE_MAX+'.':'');
       },
-      async ind(a){
+      async ind(a,factory){
         await ready(S.act);const said=[];
         for(const w of a.list){
           if(!C.IND[w.t])fail('That indicator is not on this page.');
-          const x=C.cleanInd([{t:w.t,p:w.n?{[C.IND[w.t].p[0]?.[0]||'n']:w.n}:{}}])[0],same=S.ind.find((y)=>y.t===x.t&&JSON.stringify(y.p)===JSON.stringify(x.p));
+          const x=newStudy(w.t,w.n,factory),same=S.ind.find((y)=>y.t===x.t&&JSON.stringify(y.p)===JSON.stringify(x.p));
           if(same&&!same.off){said.push(title(same)+' was already on');continue;}
           if(same)delete same.off;else{if(S.ind.length>=8){said.push(title(x)+' was left out: 8 indicators are the most');continue;}S.ind.push(x);}
           redo();const real=S.ind.find((y)=>y.t===x.t&&JSON.stringify(y.p)===JSON.stringify(x.p));
           await until(()=>act().rows?.some((r)=>r.x===real||(r.x.t===x.t&&JSON.stringify(r.x.p)===JSON.stringify(x.p))),4000,title(x)+' did not appear on the chart.');
+          const row=act().rows?.find(r=>r.x===real);
+          if(row?.vals?.length&&row.vals.every(line=>line.hid)){said.push(title(x)+' is installed with hidden lines');continue;}
           said.push('added '+title(x)+(w.n&&!Object.values(x.p).includes(w.n)?' ('+w.n+' is out of its range)':''));
         }
         return 'Indicators: '+said.join(', ')+'.';
@@ -3430,11 +3438,168 @@
       return {ok:true,text:reverting?'Restored the previous indicators, colours and chart types.':
         'Loaded “'+found.name+'” on '+(S.n>1?'all '+S.n+' panels':'this chart')+'. Say “undo chart setup” to restore the previous view.'};
     }
+    // Numbered study controls belong to the exact list that was shown in chat.
+    // Track both references and values because the native editor can edit in place.
+    const studyHistory=[];
+    let studyMarker,studyRevision=0;
+    function chartStudy(command){
+      const bad=text=>({ok:false,text}), invalid=()=>bad('Choose one indicator and a supported setting.');
+      const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
+      if(!record(command)||!Object.hasOwn(command,'action'))return invalid();
+      const {action,t,period,patch}=command;
+      const generic=['list','undo','favourites'].includes(action);
+      const library=['favourite','unfavourite','forgetDefault'].includes(action);
+      const indexed=Object.hasOwn(command,'index')||Object.hasOwn(command,'revision');
+      const kind=['settings','inspect','up','down','hide','show','edit'].includes(action);
+      const keys=['action',...(!generic?['t','period']:[]),...(kind?['index','revision']:[]),...(action==='edit'?['patch']:[])];
+      if(!generic&&!library&&!kind&&!['saveDefault','applyDefault','reset','edit'].includes(action)||
+        Object.keys(command).some(k=>!keys.includes(k))||indexed&&!kind||
+        (!generic&&(!Object.hasOwn(command,'t')||typeof t!=='string'||!Object.hasOwn(C.IND,t)))||
+        (Object.hasOwn(command,'period')&&(!Number.isInteger(period)||period<1))||
+        (action==='edit'&&!Object.hasOwn(command,'patch')))return invalid();
+      if(!Array.isArray(S.ind)||!S.cells?.[S.act]||!CELLS[S.act])return bad('Wait for the chart to load.');
+      if((typeof VT!=='undefined'&&VT)||(typeof VIEW!=='undefined'&&VIEW)||(typeof POP!=='undefined'&&POP))
+        return bad('Open your own X Charts workspace to manage indicators.');
+      const scope=()=>JSON.stringify([ACCT_U,S.n,S.lay,S.act,S.cells.map(x=>[x.k,x.tf]),typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+      const state=()=>JSON.stringify([S.ind,S.favInd||[],S.indDef||{}]);
+      const remember=()=>{studyMarker={scope:scope(),cells:S.cells,ind:S.ind,fav:S.favInd,defs:S.indDef,state:state()};studyRevision++;};
+      if(!studyMarker||studyMarker.scope!==scope()||studyMarker.cells!==S.cells||studyMarker.ind!==S.ind||
+          studyMarker.fav!==S.favInd||studyMarker.defs!==S.indDef||studyMarker.state!==state()){
+        studyHistory.length=0;remember();
+      }
+      const label=x=>{
+        const d=C.IND[x.t],name=d.mine?(typeof indName==='function'?indName(x):d.name):x.t.toUpperCase();
+        return name+(x.p?.n!=null?' '+x.p.n:'');
+      };
+      const done=(text,selected)=>({ok:true,text,canUndo:studyHistory.length>0,...(selected===undefined?{}:{selected}),favourites:[...(S.favInd||[])],items:S.ind.map((x,index)=>({
+        index,revision:studyRevision,t:x.t,label:label(x),off:!!x.off,custom:!!C.IND[x.t].mine,...(x.p?.n!=null?{period:x.p.n}:{})
+      }))});
+      const fav=S.favInd||[],defs=S.indDef||{};
+      if(action==='list')return done(S.ind.length?'Indicators on the charts include '+S.ind.map(x=>label(x)+(x.off?' (hidden)':'')).join(', ')+'.':'No indicators are on the charts.');
+      if(action==='favourites')return done(fav.length?'Favourite indicators include '+fav.map(k=>C.IND[k]?.name||k).join(', ')+'.':'No favourites yet. Try “favourite RSI”.');
+      const d=C.IND[t];
+      if(d?.mine&&(!indexed||action==='edit'))return bad('Choose that custom indicator from the chart indicator list.');
+      if(indexed&&(!Object.hasOwn(command,'index')||!Object.hasOwn(command,'revision')||command.revision!==studyRevision||!Number.isInteger(command.index)))
+        return bad('The indicator list changed. Ask for it again.');
+      const matches=S.ind.map((x,i)=>x.t===t&&(period===undefined||period===x.p?.n)&&(!indexed||command.index===i)?i:-1).filter(i=>i>=0);
+      if(action!=='undo'&&(!library||period!==undefined)&&matches.length!==1)
+        return bad(matches.length?'Several indicators match. Choose one from the chart indicator list.':'I couldn’t find that indicator on the charts.');
+      const i=matches[0],x=S.ind[i],name=x?label(x):d?.name;
+      if(action==='inspect'){
+        const inputs=d.p.map(([k,title,def,,,,options])=>title+' '+(options?.[x.p[k]]??x.p[k]??def));
+        const levels=x.lvs||d.lv;
+        if(levels?.length)inputs.push('levels '+levels.join(' and '));
+        if(C.SRC_OK.has(t))inputs.push('source '+(x.src||'close'));
+        if(x.c?.some(Boolean))inputs.push('colours '+x.c.map(v=>v||'default').join(', '));
+        if(x.lw||x.w)inputs.push('width '+(x.lw||[x.w]).map(v=>v||x.w||'default').join(', '));
+        if(x.lt||x.ls)inputs.push('style '+(x.lt||[x.ls]).map(v=>(v??x.ls)||'solid').join(', '));
+        return done(name+(x.off?' is hidden.':' is enabled.')+(inputs.length?' '+inputs.join(', ')+'.':''),i);
+      }
+      if(action==='settings'){
+        const anchor=CELLS[S.act].el&&$('.cp-ch',CELLS[S.act].el);
+        if(!anchor)return bad('Wait for the chart controls to load.');
+        openInd(anchor,i);
+        if(pop.hidden||!pop.classList.contains('ind1')||!pop.querySelector('[data-icopy][data-j="'+i+'"]'))return bad('Check the indicator panel. I couldn’t verify its selection.');
+        return done('Opened settings for '+name+'.',i);
+      }
+      let next=S.ind,nextFav=fav,nextDefs=defs,text;
+      if(action==='undo'){
+        if(!studyHistory.length)return bad('No matching indicator change to undo in this layout.');
+        [next,nextFav,nextDefs]=JSON.parse(studyHistory[studyHistory.length-1]);
+        text='Restored the previous indicator settings.';
+      }else if(library){
+        if(action==='forgetDefault'){
+          if(!Object.hasOwn(defs,t))return bad('There is no saved default for '+name+'.');
+          nextDefs={...defs};delete nextDefs[t];text='Cleared your saved default for '+name+'.';
+        }else{
+          const add=action==='favourite';
+          if(fav.includes(t)===add)return done('Your favourite indicators are already set that way.');
+          nextFav=add?[...fav,t]:fav.filter(k=>k!==t);
+          text=add?'Added '+d.name+' to favourites.':'Removed '+d.name+' from favourites.';
+        }
+      }else if(action==='saveDefault'){
+        const saved=C.cleanDefs({[t]:x})[t];
+        if(!saved)return invalid();
+        nextDefs={...defs,[t]:saved};text='Saved '+name+' as your default for new '+t.toUpperCase()+' indicators.';
+      }else{
+        next=S.ind.slice();
+        if(action==='up'||action==='down'){
+          const j=i+(action==='up'?-1:1);
+          if(!next[j])return bad('That indicator is already at the edge of the list.');
+          [next[i],next[j]]=[next[j],next[i]];text='Moved '+name+' '+action+'.';
+        }else if(action==='hide'||action==='show'){
+          next[i]={...x};if(action==='hide')next[i].off=true;else delete next[i].off;
+          next[i]=C.cleanInd([next[i]])[0];
+          text=(action==='hide'?'Hid ':'Enabled ')+name+'.';
+        }else if(action==='reset'||action==='applyDefault'){
+          if(action==='applyDefault'&&!Object.hasOwn(defs,t))return bad('There is no saved default for '+name+'.');
+          next[i]=C.cleanInd([action==='reset'?{t}:defs[t]])[0];
+          if(!next[i]||next[i].t!==t)return invalid();
+          text=action==='reset'?'Reset '+name+' to its original settings.':'Applied your saved default to '+name+'.';
+        }else{
+          if(!record(patch)||!Object.keys(patch).length||Object.keys(patch).some(k=>!['c','w','ls','src','p','lvs'].includes(k)))return invalid();
+          const has=k=>Object.hasOwn(patch,k),y={...x,p:{...x.p}};
+          if(has('p')){
+            if(!record(patch.p)||!Object.keys(patch.p).length)return invalid();
+            for(const [key,value] of Object.entries(patch.p)){
+              const param=d.p.find(row=>row[0]===key);
+              if(!param||!Number.isFinite(value)||value<(param[3]??1)||value>(param[4]??500))return invalid();
+              y.p[key]=value;
+            }
+            if(y.p.f!=null&&y.p.s!=null&&y.p.f>=y.p.s)return bad('The fast period must be shorter than the slow period.');
+          }
+          if(has('src')){
+            if(!C.SRC_OK.has(t)||!C.SRC_LIST.includes(patch.src))return invalid();
+            y.src=patch.src;
+          }
+          if(has('lvs')){
+            const v=patch.lvs;
+            if(!d.lv||!Array.isArray(v)||v.length!==d.lv.length||!Array.from(v).every((n,j)=>Number.isFinite(n)&&Math.abs(n)<=10000&&(!j||n>v[j-1])))return invalid();
+            y.lvs=v;
+          }
+          if(has('c')||has('w')||has('ls')){
+            if(has('c')&&!C.hexOk(patch.c)||has('w')&&![1,2,3].includes(patch.w)||has('ls')&&!['solid','dot','dash'].includes(patch.ls))return invalid();
+            const lines=d.vp?[{hist:true}]:d.out([],y.p,y);
+            if(!lines?.length||lines.length>12)return invalid();
+            const styled=o=>!o.hist&&!o.dots;
+            if((has('w')||has('ls'))&&!lines.some(styled))return invalid();
+            if(has('c'))y.c=lines.map(()=>patch.c);
+            if(has('w')){y.w=patch.w;y.lw=lines.map((o,j)=>styled(o)?patch.w:x.lw?.[j]??null);}
+            if(has('ls')){y.ls=patch.ls;y.lt=lines.map((o,j)=>styled(o)?(patch.ls==='solid'?'':patch.ls):x.lt?.[j]??null);}
+          }
+          const clean=C.cleanInd([y])[0];
+          if(!clean||Object.entries(patch.p||{}).some(([k,v])=>clean.p[k]!==v))return invalid();
+          next[i]=clean;text='Updated '+name+'.'+(x.off?' It is still hidden.':'');
+        }
+      }
+      const expected=JSON.stringify([next,nextFav,nextDefs]);
+      if(expected===studyMarker.state)return done('Those indicator settings are already in place.');
+      const prior=studyMarker;
+      const changed=JSON.stringify(next)!==JSON.stringify(S.ind);
+      try{
+        S.ind=next;S.favInd=nextFav;S.indDef=nextDefs;
+        if(changed)redo();else save();
+        if(scope()!==prior.scope||S.cells!==prior.cells||state()!==expected)throw Error('indicator changed');
+      }catch{
+        studyHistory.length=0;studyMarker=null;
+        if(scope()===prior.scope&&S.cells===prior.cells){
+          S.ind=prior.ind;S.favInd=prior.fav;S.indDef=prior.defs;
+          try{if(changed)redo();else save();}catch{}
+        }
+        return bad('I couldn’t verify that indicator change. Check the Indicators panel.');
+      }
+      if(action==='undo')studyHistory.pop();
+      else{studyHistory.push(prior.state);if(studyHistory.length>10)studyHistory.shift();}
+      remember();
+      if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('indp'))closePop();
+      return done(text,action==='up'?i-1:action==='down'?i+1:i);
+    }
     return Object.freeze({
+      chartStudy,
       chartSetup,
       chartLook,
       can:(what)=>Object.hasOwn(D,what),
-      async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
+      async do(a,options){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return a.do==='ind'?D.ind(a,options?.factory===true):D[a.do](a);},
       // Local panel navigation and review only. No broker write is exposed to the planner.
       chartBox(command){
         const fail=text=>({ok:false,text}),units='Choose Small (0.5×), Normal (1×), Large (2×) or Very large (4×). X Charts scales its automatic box using the median true range and rounds the price.';
@@ -3607,7 +3772,7 @@
             if(index<0)index=next.findIndex(same);
             if(index<0){
               if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
-              index=next.push({t,p:{n}})-1;
+              index=next.push(newStudy(t,n))-1;
             }else delete next[index].off;
             wanted.push({index,t,n});
           }
