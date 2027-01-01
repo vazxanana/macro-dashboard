@@ -448,7 +448,7 @@
   }
   // Reads can be stopped immediately. A submitted operation may already
   // have reached the broker, so wait for its receipt and never resend it.
-  async function groupRead(control) {
+  async function reviewRead(control) {
     const controller=new AbortController();
     const cancel=()=>controller.abort();
     if(control)control.cancelRead=cancel;
@@ -461,18 +461,18 @@
       if(control)control.cancelRead=null;
     }
   }
-  async function groupWrite(body,control) {
+  async function reviewWrite(action,body,control) {
     const controller=new AbortController();
     let timer;
     try{
       const deadline=new Promise((_,reject)=>{
         timer=setTimeout(()=>{
           if(control)control.timedOut=true;
+          reject(Object.assign(Error('Broker response timed out. The request may still complete. Check Open and cTrader before trying again.'),{timedOut:true}));
           controller.abort();
-          reject(Error('No receipt'));
         },20000);
       });
-      return await Promise.race([ask('chart-manage',body,controller.signal),deadline]);
+      return await Promise.race([ask(action,body,controller.signal),deadline]);
     }finally{clearTimeout(timer);}
   }
   async function submitGroup(g,current,onUnfinished,control) {
@@ -489,7 +489,7 @@
       try{
         control?.notify('Checking all remaining sizes before moving stops…');
         if(!current())return control?.stopped?cancelled:stale;
-        const [book,accounts]=await groupRead(control);
+        const [book,accounts]=await reviewRead(control);
         if(!current()||!g.sameAccounts(accounts)||
             JSON.stringify(groupRows(book,g))!==JSON.stringify(remaining))return stale;
         BK=book;
@@ -515,7 +515,7 @@
         const action={half:'Close half',positions:'Close position',cancel:'Cancel pending',flatten:'Close or cancel',breakeven:'Move stop to entry'}[mode];
         control?.notify(action+' · ticket '+(done+1)+' of '+g.rows.length+' · '+H.C.labelOf(t.market));
         if(!current())break;
-        const {results} = await groupWrite({trade:t.ticket,act,expectedKeys,...sizes},control);
+        const {results} = await reviewWrite('chart-manage',{trade:t.ticket,act,expectedKeys,...sizes},control);
         if (!Array.isArray(results)||results.length !== expectedKeys.length ||
           !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
             (act==='half'?r.state==='part':move?r.state==='moved'&&Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-c.price)<=1e-9:
@@ -591,7 +591,7 @@
           control.notify('Checking demo tickets and accounts…');
           let book,latest;
           if(!active())return;
-          try{[book,latest]=await groupRead(control);}catch{return;}
+          try{[book,latest]=await reviewRead(control);}catch{return;}
           if(!active()||!sameAccounts(latest))return;
           BK=book;
           if(!sameGroup(g))return;
@@ -616,10 +616,10 @@
         if(!review.canRecover()||!connected())return denied;
         const pending=unfinished;
         unfinished=null;
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000),version=++seq;
+        const version=++seq;
         try{
-          const [book,latest]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
-          if(controller.signal.aborted||version!==seq||busy||group||!current()||!connected()||!sameAccounts(latest))return denied;
+          const [book,latest]=await reviewRead();
+          if(version!==seq||busy||group||!current()||!connected()||!sameAccounts(latest))return denied;
           const stopTickets=new Set(pending.map(t=>t.ticket));
           const scope={mode:'breakeven',scope:g.scope,market:g.market,side:g.side,stopTickets};
           // A lost acknowledgement can mask a successful move. Drop tickets
@@ -643,7 +643,6 @@
           if(group!==next)return denied;
           return reviewDemoGroup({ok:true,text:summary},next,latest);
         }catch{return denied;}
-        finally{clearTimeout(timer);}
       };
     }
     return attachDemoReview(outcome,review);
@@ -944,7 +943,12 @@
       const keys=P.plans.filter(p=>p.ok).map(p=>p.key);
       P=null; sentAt=Date.now();
       summary='Demo result not confirmed. Check Open before trying again.';
-      const j=await ask('chart-send',{ticket:tk});
+      let j;
+      try{j=await reviewWrite('chart-send',{ticket:tk});}
+      catch(error){
+        if(error?.timedOut)summary=error.message;
+        throw error;
+      }
       if (j?.state!=='ok'||!Array.isArray(j.results)||!j.results.length||
           j.results.some(r=>!r||!keys.includes(r.key))||new Set(j.results.map(r=>r.key)).size!==j.results.length)
         throw Error(summary);
@@ -1132,20 +1136,19 @@
       used=true;
       let result=stale;
       await run('act',async()=>{
-        const read=++seq, controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
+        const read=++seq;
         let book,accounts;
         try {
-          [book,accounts]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
-        } catch { return; }
-        finally { clearTimeout(timer); }
-        if (controller.signal.aborted || seq!==read || !current() || !matches(book) ||
+          [book,accounts]=await reviewRead();
+        } catch { result='Could not verify the demo ticket and accounts. Nothing sent. Refresh Open before trying again.';return; }
+        if (seq!==read || !current() || !matches(book) ||
             !expectedKeys.every(k=>demo(accounts,k)) || !connected()) return;
         // The server verifies this exact copy set and refuses a filled cancel
         // or a full position close that would instead cancel a waiting order.
         result=unknown;
         try {
           if (editing) E=null;
-          const {results}=await ask('chart-manage',{trade,act,expectedKeys,
+          const {results}=await reviewWrite('chart-manage',{trade,act,expectedKeys,
             ...(editing?{expectedEdit,...changes}:partial?{expectedLots}:{})});
           if (Array.isArray(results) && results.length===expectedKeys.length &&
               expectedKeys.every(k=>results.filter(r=>r?.key===k).length===1)) {
@@ -1165,7 +1168,8 @@
           }
         } catch (error) {
           // A conflict can mean another request is still executing. Never infer its result.
-          if (error?.status===409)
+          if (error?.timedOut)result=error.message;
+          else if (error?.status===409)
             result='This demo ticket may have changed or another request may still be in progress. Check Open and cTrader before requesting a fresh review.';
         }
         if (net===networkEpoch && guard.reviewCurrent()) void readBook(true);

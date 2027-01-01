@@ -38,7 +38,7 @@ async function fixture(change=()=>{},order=draft){
   const window={navigator:{onLine:true},addEventListener:noop};
   runInNewContext(source,{window,document,AbortController,Date:{now:()=>state.now},
     captureReview:(outcome,review)=>{state.review=review;return outcome;},
-    setInterval:noop,clearInterval:noop,setTimeout:noop,clearTimeout:noop,
+    setInterval:noop,clearInterval:noop,setTimeout:state.schedule||noop,clearTimeout:state.unschedule||noop,
     getComputedStyle:()=>({getPropertyValue:()=>''}),fetch:async(url,init)=>{
       const body=JSON.parse(init.body);
       const ok=data=>({ok:true,json:async()=>data});
@@ -49,6 +49,7 @@ async function fixture(change=()=>{},order=draft){
         case 'chart-preview':return ok(state.reply);
         case 'chart-send':
           sent.push(body);
+          if(state.pendingSend)await state.pendingSend;
           if(state.thrown)throw Error('Lost connection');
           return ok(state.result);
         default:return new Promise(()=>{});
@@ -139,4 +140,52 @@ test('partial, missing and unknown results never trigger automatic resends',asyn
     assert.match(await s.review.execute(yes),/Nothing sent/);
     assert.equal(s.sent.length,1);
   }
+});
+
+test('a stalled submission times out once and a late broker reply cannot overwrite a fresh ticket',async()=>{
+  const timers=new Set();
+  let release;
+  const s=await fixture(state=>{
+    state.schedule=(fn,ms)=>{
+      const timer={fn,ms};
+      timers.add(timer);
+      return timer;
+    };
+    state.unschedule=timer=>timers.delete(timer);
+    // Model an unresponsive transport that ignores cancellation.
+    state.pendingSend=new Promise(resolve=>{release=resolve;});
+  });
+  const original=s.review;
+  const result=original.execute(yes);
+  await new Promise(setImmediate);
+  assert.equal(s.sent.length,1);
+  const deadlines=[...timers].filter(t=>t.ms===20000);
+  assert.equal(deadlines.length,1);
+  assert.match(await original.execute(yes),/Nothing sent/);
+  s.now+=20000;
+  timers.delete(deadlines[0]);
+  deadlines[0].fn();
+  const receipt=await result;
+  assert.match(receipt,/timed out/i);
+  assert.match(receipt,/may still/i);
+  assert.match(receipt,/check open/i);
+  assert.doesNotMatch(receipt,/nothing sent|open 1|private-ticket/i);
+  assert.equal(original.valid(),false);
+  assert.match(await original.execute(yes),/Nothing sent/);
+  assert.equal(s.sent.length,1);
+
+  s.reply={...s.reply,ticket:'new-private-ticket'};
+  assert.ok((await s.request(draft)).ok);
+  assert.ok((await s.request(preview)).ok);
+  const fresh=s.review;
+  assert.notEqual(fresh,original);
+  assert.equal(fresh.valid(),true);
+  release();
+  await new Promise(setImmediate);
+  assert.equal(fresh.valid(),true);
+  assert.equal(original.valid(),false);
+  assert.equal(s.sent.length,1);
+  assert.match(await fresh.execute(yes),/Open 1/);
+  assert.deepEqual(s.sent.map(v=>v.ticket),['private-ticket','new-private-ticket']);
+  assert.equal([...timers].some(t=>t.ms===20000),false);
 });
