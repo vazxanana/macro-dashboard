@@ -8967,10 +8967,10 @@ async function start(){
  function chartRoutineStore(user,storage,allowed){
   const key='saturn.chart.routines.v1.'+encodeURIComponent(user);
   const valid=name=>typeof name==='string'&&/^[a-z0-9][a-z0-9 -]{0,31}$/i.test(name);
-  function handle(q,parse){
+  function handle(q,parse,capture=null){
    const text=q.trim().replace(/^(?:hey )?saturn[, ]+/i,'').replace(/^please /i,'').replace(/[.!]$/,'');
    const list=/^(?:list|show)(?: me)? (?:my |saved )?chart routines\??$/i.test(text);
-   const save=/^(save|update|replace) (?:my )?chart routine (.+?)\s*(?::| with | as )\s*(.+)$/i.exec(text);
+   const save=capture?[null,'save',capture.name,capture.command]:/^(save|update|replace) (?:my )?chart routine (.+?)\s*(?::| with | as )\s*(.+)$/i.exec(text);
    const use=/^(run|apply|show|review|forget|delete) (?:my )?chart routine (.+)$/i.exec(text);
    const help={text:'Try “save chart routine London: add EMA 20 then draw a blue box”. Use up to eight drawings or built-in indicators.'};
    if(!list&&!save&&!use)return /^(?:save|update|replace|run|apply|show|review|forget|delete) (?:my )?chart routine\b/i.test(text)?help:null;
@@ -9017,21 +9017,73 @@ async function start(){
     }
     const plan=row.command.length<=480&&parse(row.command);
     if(!plan||JSON.stringify(plan)!==row.plan)return {text:'The steps in '+row.name+' could not be verified. Update the routine before running it.'};
-    if(verb==='run'||verb==='apply')return {intent:plan,name:row.name};
-    return {text:row.name+' on the active chart: '+row.command,name:row.name};
+    if(verb==='run'||verb==='apply')return {intent:plan,name:row.name,command:row.command};
+    return {text:row.name+' on the active chart: '+row.command,name:row.name,review:row.command,plan:row.plan};
    }catch{return {text:'I couldn’t access or verify your saved chart routines. No chart actions ran.'};}
   }
   return {handle};
  }
  const chartRoutines=chartRoutineStore(who.u,()=>localStorage,()=>identityReady&&!disposed&&!localOnly.checked);
+ function routineContext(){
+  if(!chartPage||!identityReady||disposed||localOnly.checked||document.hidden||panel.hidden||document.querySelector('dialog[open]'))return null;
+  const state=petWorld.chartState?.(),cx=state&&petWorld.drawingChart(state);
+  if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return null;
+  return {cx,series:cx.series,key:JSON.stringify([state.market,state.frame,state.layout,state.activeChart])};
+ }
+ function rememberChartRoutine(row,data){
+  try{
+   const chart=routineContext();
+   if(!chart||!row?.isConnected||row!==log.lastElementChild)return;
+   (chartRoutineTurn.links??=new WeakMap()).set(row,{...data,chart,at:Date.now()});
+   return true;
+  }catch{return false;}
+ }
+ function captureChartRoutine(row,q,intent,current){
+  try{
+   const command=window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
+   if(command&&current())rememberChartRoutine(row,{command,current});
+  }catch{/* A completed chart command remains usable without a shortcut. */}
+ }
+ function routineLinkCurrent(link,chart,now){
+  return !!link&&!!chart&&now>=link.at&&now-link.at<120000&&chart.cx===link.chart.cx&&
+   chart.series===link.chart.series&&chart.key===link.chart.key&&(!link.current||link.current());
+ }
  function chartRoutineTurn(q,api){
-  const result=chartRoutines.handle(q,api?.chartRoutineIntent);
+  const previous=log.lastElementChild,link=chartRoutineTurn.links?.get(previous);
+  const save=/^(?:please )?(?:save|remember) (?:that|this|it|this setup|that setup) as (?:a chart routine called |chart routine )?([a-z0-9][a-z0-9 -]{0,31})[.!]?$/i.exec(q);
+  const replay=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
+  let result;
+  if(save&&link?.command||replay){
+   result={text:'That chart or routine changed, or the shortcut expired. Review it again on the active chart.'};
+   try{
+    if(previous.isConnected&&routineLinkCurrent(link,routineContext(),Date.now())){
+     if(save)result=chartRoutines.handle(q,api.chartRoutineIntent,{name:save[1],command:link.command});
+     else{
+      const stored=chartRoutines.handle('run chart routine '+link.name,api.chartRoutineIntent);
+      if(stored?.command===link.review&&JSON.stringify(stored.intent)===link.plan)result=stored;
+     }
+    }
+   }catch{/* Reject a stale shortcut. */}
+   chartRoutineTurn.links.delete(previous);
+   previous.querySelector('[data-run-routine]')?.remove();
+  }else result=chartRoutines.handle(q,api?.chartRoutineIntent);
   if(!result)return null;
   if(result.intent&&chartPage&&!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&!petWorld.chartState?.()?.replay)
    return chartMarkupTurn(q,result.intent);
   clearRecovery();input.value='';message('user',q,false);
   message('assistant',result.text||'Open the target chart, exit replay and close any dialogs before running '+result.name+'.',false);
   const row=log.lastElementChild;
+  if(result.review&&rememberChartRoutine(row,result)){
+   const group=element('div','ac-shortcuts'),button=element('button','','Run routine');
+   button.type='button';button.dataset.runRoutine='true';
+   button.title='Run these steps on the current chart within two minutes.';
+   button.onclick=()=>{
+    if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+    ask('Run it');
+   };
+   group.append(button);row.append(group);scrollLatest();
+  }
   if(result.names?.length){
    const group=element('div','ac-shortcuts');
    group.style.flexWrap='wrap';
@@ -9378,7 +9430,7 @@ async function start(){
   group.append(button);row.append(group);
   if(follow)log.scrollTop=log.scrollHeight;
  }
- async function doSteps(steps,before='',voiceCheck=null){
+ async function doSteps(steps,before='',voiceCheck=null,routineSource=null){
   message.delivery?.stage('Task execution');
   clearTrendHelp();
   const source=location.href;carriedRequest=null;
@@ -9407,6 +9459,8 @@ async function start(){
   message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
+   if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')
+    captureChartRoutine(log.lastElementChild,routineSource.text,routineSource.intent,()=>window.AureumPetTasks?.routineDrawingCurrent?.(done,petWorld));
    if(!done?.ok&&steps[0].kind==='removeNamed'&&typeof showRemovalChoices==='function')
     showRemovalChoices(log.lastElementChild,done);
    if(done?.ok&&steps[0].kind==='removeNamed'&&typeof showDrawingRestore==='function')
@@ -10037,12 +10091,17 @@ async function start(){
     for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
     if(!reason&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
     showStudyUndo(row,driver);
+    if(!reason&&completed.length===batch.length&&typeof captureChartRoutine==='function'){
+     const edits=studyChanges.length;
+     captureChartRoutine(row,q,intent,()=>same()&&edits===studyChanges.length&&
+      receipts.every(([receipt])=>api.routineDrawingCurrent?.(receipt,petWorld)));
+    }
     context();return;
    }
    const steps=api.directDrawing(drawing,petWorld);
    if(steps?.length!==1||steps[0].do!=='chartDrawing')return say('The chart opened, but I couldn’t prepare that drawing.');
    window.AureumSaturnPlanner?.release?.(petWorld);
-   await doSteps(steps);
+   await doSteps(steps,'',null,{text:q,intent});
   }catch{say('I couldn’t verify the chart drawing. Check the active market and timeframe.');}
   finally{if(!disposed&&identityReady&&busy)working(false);}
  }
@@ -12467,7 +12526,7 @@ async function start(){
     if((drawing[0]?.kind==='tradeSketch'||drawing[0]?.indicators)&&typeof clearPageRun==='function')clearPageRun();
     window.AureumSaturnPlanner?.release?.(petWorld);
     clearRecovery();message('user',q,false);input.value='';working(true);
-    try{await doSteps(drawing);}finally{if(!disposed&&busy)working(false);}
+    try{await doSteps(drawing,'',null,{text:q,intent:{drawing:q}});}finally{if(!disposed&&busy)working(false);}
     return;
    }
   }
