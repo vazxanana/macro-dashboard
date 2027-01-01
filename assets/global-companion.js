@@ -9774,7 +9774,8 @@ async function start(){
   if(automatic&&(!hasSwingDefault||!autoSwing.checked||localOnly.checked))return;
   const intent=tools.swingChartRequest?.(command||q);
   if(!intent||intent.track)return;
-  if(automatic&&((!chartPage&&!intent.market)||(intent.filter&&intent.drawing.includes(' over the last '))))return;
+  if(automatic&&intent.filter&&intent.drawing.includes(' over the last '))return;
+  if(!chartPage&&!intent.market&&!localOnly.checked)return askSwingMarket(q,{...intent,pendingLibrary:automatic?'auto':'explicit'});
   return applyLibrarySwing(q,intent,tools,stale,automatic);
  }
  async function applyLibrarySwing(q,intent,tools,stale,automatic){
@@ -9816,7 +9817,13 @@ async function start(){
    (verified.filter||null)!==(pref.filter==='unbroken'?'intact':pref.filter);
   return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame,swingOverride,librarySwing:pref.source==='chat'?'chat':'file'});
  }
- function swingTurn(q,api){
+ function askSwingMarket(q,intent){
+  clearRecovery();input.value='';message('user',q,false);
+  const levels=intent.drawing.slice(5).replace(/\b[av]\b/g,c=>c.toUpperCase());
+  message('assistant','Which market should I use'+(intent.frame?' on '+intent.frame:'')+' for '+(intent.filter?intent.filter+' ':'')+levels+'?',false);
+  status.textContent='Ready';rememberSwing(log.lastElementChild,intent);return true;
+ }
+ function swingTurn(q,api,stale=()=>false){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
   if(watchSwingTurns(q,api,link))return true;
   let intent=api?.swingChartRequest?.(q);
@@ -9833,14 +9840,18 @@ async function start(){
     }
     const source=link.receipt?{...link.intent,filter:api?.swingActiveRule?.(link.receipt,petWorld)}:link.intent;
     intent=api?.swingRetarget?.(q,source);
+    if(intent&&source.pendingLibrary){
+     // Resolve only after the user names the market so a changed file cannot leave stale settings.
+     const automatic=source.pendingLibrary==='auto';
+     if(!intent.market)return askSwingMarket(q,{...intent,pendingLibrary:source.pendingLibrary});
+     if(!automatic||autoSwing.checked&&!localOnly.checked)return applyLibrarySwing(q,intent,api,stale,automatic);
+    }
+    if(intent&&source.librarySwing&&intent.filter===source.filter)
+     intent={...intent,librarySwing:source.librarySwing,swingOverride:source.swingOverride};
    }
   }
   if(!intent)return;
-  if(!chartPage&&!intent.market){
-   clearRecovery();input.value='';message('user',q,false);
-   message('assistant','Which market should I use'+(intent.frame?' on '+intent.frame:'')+' for '+(intent.filter?intent.filter+' ':'')+intent.drawing.slice(5).replace(/\b[av]\b/g,c=>c.toUpperCase())+'?',false);
-   status.textContent='Ready';rememberSwing(log.lastElementChild,intent);return true;
-  }
+  if(!chartPage&&!intent.market)return askSwingMarket(q,intent);
   // Rebuild a portable command for the Desk handoff. Keep the actual reply in chat.
   return chartMarkupTurn(q,intent);
  }
@@ -13721,7 +13732,7 @@ async function start(){
    }
    const fromLibrary=typeof librarySwingTurn==='function'&&librarySwingTurn(q,api,stale);
    if(fromLibrary)return fromLibrary;
-   const swing=typeof swingTurn==='function'&&swingTurn(q,api);
+   const swing=typeof swingTurn==='function'&&swingTurn(q,api,stale);
    if(swing)return swing;
    if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
    const repeated=typeof repeatDrawingTurn==='function'&&repeatDrawingTurn(q,api);
