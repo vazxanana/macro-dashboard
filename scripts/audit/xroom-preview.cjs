@@ -21,8 +21,8 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
  try{
   async function page(name){const c=await browser.newContext({viewport:{width:1440,height:900},permissions:['microphone','clipboard-read','clipboard-write'],serviceWorkers:'block'});
    await c.addCookies([{name:'xruser',value:name,url}]);const p=await c.newPage();p.on('pageerror',e=>console.log('Page error',e.stack));p.setDefaultTimeout(18000);await p.addInitScript(()=>{window.testPeers=[];window.relayPlayed=0;const play=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer?.sampleRate===16000&&this.buffer.getChannelData(0).some(v=>Math.abs(v)>.005))window.relayPlayed++;return play.apply(this,args)};const Original=window.RTCPeerConnection;window.RTCPeerConnection=class extends Original{constructor(...args){super(...args);window.testPeers.push(this)}}});await p.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
-   await p.goto(url+'/charts-pro.html');await p.waitForTimeout(1300);await p.waitForFunction(()=>window.XRoomCharts?.active()?.bars().length>0);await p.locator('.xr-launch').click();return p}
-  const sam=await page('Sam'),jo=await page('Jo');await sam.locator('[data-a=create]').click();await sam.locator('[data-a=invite]').waitFor();
+   await p.goto(url+'/charts-pro.html');await p.waitForTimeout(1300);await p.waitForFunction(()=>window.XRoomCharts?.active()?.bars().length>0);assert((await p.locator('.xr-launch').boundingBox()).y<85,'Room in top bar');await p.locator('.xr-launch').click();return p}
+  const sam=await page('Sam'),jo=await page('Jo');await sam.getByRole('button',{name:'Test mic'}).click();await sam.waitForFunction(()=>document.querySelector('.xr-start meter').value>0);await sam.getByRole('button',{name:'Stop test'}).click();await sam.locator('[data-a=create]').click();await sam.locator('[data-a=invite]').waitFor();
   const code=[...rooms.keys()][0];await jo.locator('.xr-code').fill(code);await jo.locator('[data-a=join]').click();await sam.waitForFunction(()=>document.querySelector('.xr-launch').textContent.includes('2/5'));
   await sam.locator('#xr form input').fill('Watch the retest here.');await sam.locator('#xr form input').press('Enter');await jo.getByText('Watch the retest here.',{exact:false}).first().waitFor();
   await sam.locator('[data-a=mic]').click();if(process.env.XR_RESTRICTED){
@@ -38,7 +38,7 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
   await jo.locator('.xr-members button').filter({hasText:'Sam'}).click();await sam.evaluate(()=>XRoomCharts.select('xag','15m'));await jo.waitForFunction(()=>XRoomCharts.active().market()==='xag'&&XRoomCharts.active().interval()==='15m');
   await sam.locator('[data-a=pin]').click();const el=await sam.evaluate(()=>{const r=XRoomCharts.active().el.getBoundingClientRect();return {x:r.x+r.width*.5,y:r.y+r.height*.5}});await sam.mouse.click(el.x,el.y);
   await jo.locator('.xr-log button').first().waitFor();await jo.locator('.xr-log button').first().click();
-  await jo.waitForTimeout(650);await jo.screenshot({path:'../../outputs/xcharts-room-preview.png'});
+  await jo.waitForTimeout(650);await jo.locator('.xr-health summary').click();await jo.waitForFunction(()=>document.querySelector('.xr-health').textContent.includes('Your mic'));await jo.getByRole('button',{name:'Mute room audio',exact:true}).click();await jo.waitForFunction(()=>document.querySelector('.xr-health').textContent.includes('room audio muted'));await jo.screenshot({path:'../../outputs/xcharts-room-quality.png'});
   links.get('Jo').terminate();await jo.waitForFunction(()=>document.querySelector('.xr-launch').textContent.includes('5/5')&&document.querySelector('.xr-log button'));
   console.log('Voice playback, chat, pin navigation, cross-market follow, cap and reconnect passed');
  }finally{await browser.close();wss.close();srv.close()}
