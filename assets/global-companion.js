@@ -8361,6 +8361,17 @@ async function start(){
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ if(chartPage){
+  const colours=element('button','','Chart colours');
+  colours.type='button';
+  colours.onclick=()=>{
+   if(busy||disposed||!identityReady)return;
+   options.open=false;
+   if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+   ask('list chart themes');
+  };
+  conversationTools.append(colours);
+ }
  if(chartPage&&window.AureumSaturnMap){
   const clearMarks=element('button','','Clear Saturn marks');
   clearMarks.type='button';clearMarks.title='Remove Saturn drawings for the active market and keep your own drawings';
@@ -10238,6 +10249,64 @@ async function start(){
    pageNotice(lines.join('\n'));
   };
  }
+ // Only the chart driver changes the view. The palette buttons use the same commands as chat.
+ function appearanceButtons(list){
+  const row=log.lastElementChild;
+  if(!row || row.dataset.role!=='assistant')return;
+  const controls=element('div','ac-shortcuts');
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label',list?'Chart colours':'Chart colour actions');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const add=(name,command,preset)=>{
+   const button=element('button','',name);
+   button.type='button';
+   button.style.cssText='min-width:0;justify-content:center;padding:6px;min-height:32px;font-size:12px';
+   if(preset){
+    button.dataset.chartPreset=preset.id;
+    const swatch=element('i');
+    swatch.setAttribute('aria-hidden','true');
+    const {bg,up,dn}=preset.col;
+    swatch.style.cssText='display:inline-flex;flex:none;align-items:center;justify-content:center;gap:2px;width:23px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px #8886';
+    swatch.style.backgroundColor=bg||'var(--au-surface,transparent)';
+    for(const [colour,y] of [[up||'var(--au-gain,#26a69a)',2],[dn||'var(--au-loss,#ef5350)',-2]]){
+     const candle=element('i');
+     candle.style.cssText='width:5px;height:8px;border-radius:1px;transform:translateY('+y+'px)';
+     candle.style.backgroundColor=colour;swatch.append(candle);
+    }
+    button.prepend(swatch);
+   }
+   button.onclick=()=>{
+    if(disposed||!identityReady||busy||!row.isConnected)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    ask(command);
+   };
+   controls.append(button);
+  };
+  if(list){
+   for(const preset of window.CPC?.PRESETS||[])add(preset.name,'use the '+preset.id+' chart preset',preset);
+   add('Show grid','show grid lines');add('Hide grid','hide grid lines');
+   add('Undo colours','undo chart colours');add('Reset colours','reset chart colours');
+  }else{
+   add('Undo colours','undo chart colours');add('All colours','list chart themes');
+  }
+  row.append(controls);scrollLatest();
+ }
+ function chartAppearanceTurn(q,command,box){
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  let result;
+  try{
+   const driver=window.AureumPageCompanion?.pet;
+   result=box?driver?.chartBox?.(command):driver?.chartLook?.(command);
+  }catch{}
+  const list=!box&&command.action==='list';
+  const answer=list&&result?.ok&&window.CPC?.PRESETS?.length?
+   'Pick a chart preset or tell me what to change. Try “make bullish candles teal and bearish candles red”.':
+   result?.text||'I couldn’t verify that view. Wait for X Charts to load and try again.';
+  message('assistant',answer,false,false,true,false,null,list&&result?.ok?'Pick a chart preset below, or tell me which colours you want.':null);
+  if(!box&&result?.ok&&['list','apply','reset','inspect'].includes(command.action))appearanceButtons(list||command.action==='inspect');
+  status.textContent='Ready';
+ }
  function demoTradeRequest(q){
   if(/^(?:(?:hey )?saturn[, ]+)?(?:show (?:me )?(?:the )?(?:demo )?(?:trade|trading|order) commands|(?:demo )?(?:trade|trading|order) help|how (?:can|do) i (?:cancel (?:an?|my) order|place (?:an? |my )?(?:trade|order)))[?.!]*$/i.test(q))
    return {action:'help'};
@@ -10300,6 +10369,11 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   const look=window.AureumPetTasks?.chartLookIntent?.(q);
+   const box=!look&&window.AureumPetTasks?.chartBoxIntent?.(q);
+   if(look||box)return chartAppearanceTurn(q,look||box,!!box);
+  }
   if(typeof chartPage!=='undefined'&&chartPage&&typeof tradeTurn==='function'&&typeof demoTradeRequest==='function'){
    const command=demoTradeRequest(q);
    if(command)return tradeTurn(command,stale,!!(voiceCheck||trendToken));

@@ -1099,8 +1099,10 @@
   const tilesOf = (c) => { window.CPTiles?.set(c?.tiles || [], { dp: c ? mk(c).dec : 2, off: c ? tzOf(c) : 0 }); };
   function setAct(i) { if (i >= S.n) i = 0; if (S.act !== i) { S.act = i; save(); } CELLS.forEach((c) => c.el.classList.toggle('act', c.i === S.act && S.n > 1)); bar(); stat(); tilesOf(act()); }
   // n: a number of charts (its usual layout) or a layout's id (C.layOf)
+  let lookLayoutRevision = 0;
   function layout(want) {
     const L = C.layOf(typeof want === 'string' ? want : C.layFor(want)) || C.layOf('1x1'), n = L.n, g = $('#cp-grid');
+    if (S.n !== n || S.lay !== L.id) lookLayoutRevision++;
     S.n = n; S.lay = L.id; if (S.act >= n) S.act = 0; save(); g.dataset.n = n; g.dataset.lay = L.id; sizeGrid(L);
     for (let i = CELLS.length; i < n; i++) mkCell(i);   // a chart is made when a layout first asks for it
     CELLS.forEach((c) => c.el.style.setProperty('--ga', (L.a && L.a[c.i]) || 'auto'));
@@ -3249,10 +3251,139 @@
       for(const [k,p] of drawn.slice(keepList.length)){const i=window.MSDraw.saved(k).findIndex((d)=>d.type==='h'&&!d.lock&&!d.alert&&window.MSDraw.isSaturn?.(d)&&Math.abs(d.price-p)<1e-9);if(i>=0)window.msAlertRemove(k,i);}
       drawn=keepList.slice();
     }
+    // Colour preferences belong to the whole workspace. Keep their undo separate
+    // from candle data, indicators and drawings, and never replace a manual edit.
+    const lookHistory=[];
+    let lastLook;
+    function chartLook(command){
+      const bad=text=>({ok:false,text}), good=text=>({ok:true,text});
+      const invalid=()=>bad('Choose a chart preset, grid setting or six-digit colour.');
+      const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
+      if(!record(command)||!Object.hasOwn(command,'action'))return invalid();
+      const action=command.action;
+      if(!['apply','undo','reset','list','inspect'].includes(action)||
+        Object.keys(command).some(k=>k!=='action'&&(action!=='apply'||!['preset','patch'].includes(k))))return invalid();
+      if(action==='list')return good('Chart presets: '+C.PRESETS.map(p=>p.name).join(', ')+'. Try “use the Eclipse chart preset”.');
+      if(!S.n||!CELLS[S.act]||typeof LK==='undefined'||!LK)return bad('Wait for X Charts to finish loading.');
+      const colour=k=>{
+        const raw=String(LK[k]||'');
+        return (typeof hexOf==='function'?hexOf(raw):raw).toLowerCase();
+      };
+      const phoneDefault=typeof phoneCanvas==='function'&&phoneCanvas();
+      if(action==='inspect')return good('Chart background '+colour('bg')+', grid lines '+(LK.grid?'on':phoneDefault&&!S.col?.bg?'horizontal only':'off')+
+        '. Rising candles use body '+colour('up')+', border '+colour('bUp')+', wick '+colour('wUp')+
+        '. Falling candles use body '+colour('dn')+', border '+colour('bDn')+', wick '+colour('wDn')+'.');
+      const context=()=>JSON.stringify([ACCT_U,S.n,S.lay,S.theme,typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+      const scope=context(), cells=S.cells, previous=S.col, before=C.cleanCol(previous), signature=JSON.stringify(before);
+      if(!lastLook||lastLook.scope!==scope||lastLook.cells!==cells||lastLook.ref!==previous||lastLook.signature!==signature)lookHistory.length=0;
+      let next, label;
+      if(action==='undo'){
+        if(!lookHistory.length)return bad('No matching Saturn colour change to undo in this layout.');
+        next=lookHistory[lookHistory.length-1];
+        label='Restored the previous chart colours and grid';
+      }else if(action==='reset'){
+        next={};label='Reset the chart colours and grid';
+      }else{
+        const patch=Object.hasOwn(command,'patch')?command.patch:{};
+        if(!record(patch))return invalid();
+        const entries=Object.entries(patch), preset=Object.hasOwn(command,'preset');
+        if(!preset&&!entries.length)return invalid();
+        for(const [key,value] of entries){
+          if(key==='grid'?typeof value!=='boolean':!C.COL_KEYS.includes(key)||!C.hexOk(value))return invalid();
+        }
+        if(preset){
+          const p=C.PRESETS.find(x=>x.id===command.preset);
+          if(!p)return invalid();
+          next={...p.col,grid:!!before.grid};
+          label='Applied '+p.name+(entries.length?' with your changes':'');
+        }else{
+          next={...before};
+          // Adding a background or wick can switch the theme's default palette.
+          // Retain every other candle colour as it was actually rendered.
+          if(entries.some(([k])=>k!=='grid'))for(const k of C.COL_KEYS){
+            if(k!=='bg'&&!Object.hasOwn(patch,k)&&!next[k]&&C.hexOk(colour(k)))next[k]=colour(k);
+          }
+          label=entries.length===1&&entries[0][0]==='grid'?'Turned grid lines '+(patch.grid?'on':'off'):'Updated the chart colours';
+        }
+        for(const [k,v] of entries)next[k]=v;
+        // A phone without an explicit background always displays horizontal guides.
+        if(Object.hasOwn(patch,'grid')&&!patch.grid&&phoneDefault&&!next.bg){
+          const lagoon=C.PRESETS.find(p=>p.id==='lagoon').col;
+          next.bg=lagoon.bg;
+          for(const k of ['bUp','wUp','bDn','wDn'])next[k] ||= next[k.endsWith('Up')?'up':'dn']||lagoon[k];
+          next.up ||= lagoon.up;
+          next.dn ||= lagoon.dn;
+        }
+      }
+      next=C.cleanCol(next);
+      const expected=JSON.stringify(next);
+      if(expected===signature)return good('Those chart settings are already in place.');
+      let saving=false;
+      try{
+        S.col=next;
+        relook();
+        if(context()!==scope||S.cells!==cells||JSON.stringify(C.cleanCol(S.col))!==expected||
+          !!LK.grid!==!!next.grid||C.COL_KEYS.some(k=>next[k]&&colour(k)!==next[k]))throw Error('Chart appearance changed');
+        saving=true;
+        save();
+      }catch{
+        if(context()===scope&&S.cells===cells&&S.col===next){
+          S.col=previous;
+          try{relook();}catch{}
+          if(saving)try{save();}catch{}
+        }
+        return bad('I couldn’t verify the change. Check Colours on the chart.');
+      }
+      if(action==='undo')lookHistory.pop();
+      else{lookHistory.push(before);if(lookHistory.length>10)lookHistory.shift();}
+      lastLook={scope,cells,ref:S.col,signature:expected};
+      if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('lookp'))closePop();
+      const candleChange=C.COL_KEYS.some(k=>k!=='bg'&&before[k]!==next[k]);
+      const type=S.syn?.type?S.type:S.cells[S.act]?.type||S.type;
+      const hint=!candleChange?'':type==='hollow'?' Rising bodies stay hollow.':
+        ['line','area','bars','step','baseline','volc','hilo','kagi','pnf'].includes(type)?' Switch to candles to see body, border and wick colours.':'';
+      return good(label+(S.n>1?' across all '+S.n+' chart panels.':'.')+hint);
+    }
     return Object.freeze({
+      chartLook,
       can:(what)=>Object.hasOwn(D,what),
       async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
       // Local panel navigation and review only. No broker write is exposed to the planner.
+      chartBox(command){
+        const fail=text=>({ok:false,text}),units='Choose Small (0.5×), Normal (1×), Large (2×) or Very large (4×). X Charts scales its automatic box using the median true range and rounds the price.';
+        if(!command||typeof command!=='object'||Array.isArray(command))return fail(units);
+        const {action,type,mult}=command;
+        if(!['inspect','set'].includes(action)||Object.keys(command).some(k=>!['action','type',...(action==='set'?['mult']:[])].includes(k))||
+          (action==='set'&&![0.5,1,2,4].includes(mult)))return fail(units);
+        const c=act(),cell=S.cells[S.act];
+        if(!c||c!==CELLS[S.act]||!cell||!c.bars?.length||c.key!==cell.k+'|'+cell.tf||!window.CPT)return fail('Wait for the active chart to finish loading.');
+        const id=ty(c);
+        if(type!==undefined&&type!==id)return fail('Select the requested chart type first. I left the chart unchanged.');
+        if(id==='lbreak')return fail('Line break uses the previous three lines. A box size change would not alter them.');
+        if(!built(c))return fail('Select Renko, range bars, Kagi or point and figure first.');
+        const describe=()=>{
+          const v=boxOf(c);
+          if(!(v>0&&Number.isFinite(v)))throw Error('box');
+          return window.CPT.NAMES[id][0]+' box size on this chart is '+C.fmtPx(v,mk(c).dec)+' at '+(S.bx||1)+'×. The multiplier applies to all price-built charts that use boxes.';
+        };
+        const redraw=()=>{redrawAll();CELLS.forEach(x=>{if(x.i<S.n&&x.bars.length&&built(x))fit(x);});};
+        const previous=S.bx,change=action==='set'&&(previous||1)!==mult;
+        try{
+          if(change){S.bx=mult;redraw();}
+          const text=describe();
+          if(change){
+            if(typeof pop!=='undefined'&&!pop.hidden&&pop.classList.contains('typem'))closePop();
+            save();
+          }
+          return {ok:true,text};
+        }catch{
+          if(change){
+            if(previous===undefined)delete S.bx;else S.bx=previous;
+            try{redraw();}catch{}
+          }
+          return fail('I could not verify the chart box size. Check the chart type menu.');
+        }
+      },
       tradeAvailable:()=>canTrade(),
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
