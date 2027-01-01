@@ -39,6 +39,20 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
   await sam.locator('[data-a=pin]').click();const el=await sam.evaluate(()=>{const r=XRoomCharts.active().el.getBoundingClientRect();return {x:r.x+r.width*.5,y:r.y+r.height*.5}});await sam.mouse.click(el.x,el.y);
   await jo.locator('.xr-log button').first().waitFor();await jo.locator('.xr-log button').first().click();
   await jo.waitForTimeout(650);await jo.locator('.xr-health summary').click();await jo.waitForFunction(()=>document.querySelector('.xr-health').textContent.includes('Your mic'));await jo.getByRole('button',{name:'Mute room audio',exact:true}).click();await jo.waitForFunction(()=>document.querySelector('.xr-health').textContent.includes('room audio muted'));await jo.screenshot({path:'../../outputs/xcharts-room-quality.png'});
+  await sam.evaluate(()=>{document.querySelector('#xr section').hidden=true;MSDraw.tool('r')});
+  const bounds=await sam.evaluate(()=>{const r=XRoomCharts.active().el.getBoundingClientRect();return {x:r.x+r.width*.32,y:r.y+r.height*.39}});
+  const {x,y}=bounds;await sam.mouse.move(x,y);await sam.mouse.down();await sam.mouse.move(x+125,y+72,{steps:8});await sam.mouse.up();
+  await sam.mouse.click(x+65,y+1);
+  await sam.getByRole('button',{name:'Share with room'}).click();
+  await jo.locator('.xr-layers summary').click();await jo.getByRole('button',{name:'Copy to my chart'}).waitFor();
+  const before={...[...rooms.get(code).zones.values()][0]};
+  await jo.getByRole('button',{name:'Copy to my chart'}).click();const copy=await jo.evaluate(()=>MSDraw.saved('xag').filter(z=>z.type==='r').at(-1));assert.equal(copy.p1,before.p1);
+  const drag=await sam.evaluate(()=>{const cx=XRoomCharts.active(),r=cx.el.getBoundingClientRect(),g=msDrawState().geo.find(v=>v.mk==='xag').g.at(-1);return {x:r.x+(g.x1+g.x2)/2,y:r.y+(g.y1+g.y2)/2}});
+  await sam.mouse.move(drag.x,drag.y);await sam.mouse.down();await sam.mouse.move(drag.x+35,drag.y+32,{steps:10});await sam.mouse.up();
+  await jo.waitForTimeout(500);const moved=[...rooms.get(code).zones.values()][0];assert.notDeepEqual([moved.t1,moved.t2,moved.p1,moved.p2],[before.t1,before.t2,before.p1,before.p2],'shared zone follows drag');assert.equal(await jo.evaluate(()=>MSDraw.saved('xag').filter(z=>z.type==='r').at(-1).p1),copy.p1);
+  rooms.get(code).receive('Jo',{...moved,type:'zone',p1:99});assert.notEqual(rooms.get(code).zones.get(moved.key).p1,99);
+  await jo.getByRole('button',{name:'Hide',exact:true}).click();await jo.getByRole('button',{name:'Show',exact:true}).click();
+  await jo.screenshot({path:'../../outputs/xcharts-shared-zone.png'});
   links.get('Jo').terminate();await jo.waitForFunction(()=>document.querySelector('.xr-launch').textContent.includes('5/5')&&document.querySelector('.xr-log button'));
   console.log('Voice playback, chat, pin navigation, cross-market follow, cap and reconnect passed');
  }finally{await browser.close();wss.close();srv.close()}
