@@ -17,7 +17,7 @@ function setup(){
  const grid=[{market:'xau',frame:'1h'},{market:'nq',frame:'15m'}];
  const receipts=[{id:1},{id:2},{id:3}];
  const focus=i=>{state.activeChart=i+1;return true;};
- for(const r of receipts)show(row,r,'Undo',()=>focus(r.id%2),focus,grid,r.id%2);
+ for(const r of receipts)show(row,r,'Undo',()=>focus(r.id%2),focus,grid,r.id%2,r.id===2?'fib':'box');
  return {batch:show.actions.get(row),removed,receipts,ctx,state,row};
 }
 test('a stale drawing blocks the entire group before detachment and restores focus',()=>{
@@ -59,4 +59,25 @@ test('invalid panel numbers never widen a scoped undo to all drawings',()=>{
  const p=setup();
  for(const index of [-1,2,'0',false,NaN])assert.match(p.batch.run(index),/Choose a panel/);
  assert.deepEqual(p.removed,[]);
+});
+
+test('singular typed removal refuses duplicate matches until disambiguated',()=>{
+ const p=setup();
+ assert.match(p.batch.run(1,{kind:'box',plural:false}),/More than one/);
+ assert.deepEqual(p.removed,[]);
+ assert.match(p.batch.run(1,{kind:'box',plural:true}),/Removed 2 of 2/);
+ assert.deepEqual(p.removed,[3,1]);
+ assert.match(p.batch.run(null,{kind:'box',plural:true}),/No matching/);
+ assert.equal(p.state.activeChart,2);
+ assert.match(p.batch.run(0,{kind:'fib',plural:false}),/Removed 1 of 1/);
+ assert.deepEqual(p.removed,[3,1,2]);
+});
+test('a type filter never widens to other marks or another panel',()=>{
+ const p=setup();
+ for(const filter of [{kind:'fib'}, {kind:'trend'}, {}])
+  assert.match(p.batch.run(1,filter),/No matching/);
+ assert.deepEqual(p.removed,[]);
+ p.receipts[1].invalid=true;
+ p.batch.run(null,{kind:'box',plural:true});
+ assert.deepEqual(p.removed,[3,1]);
 });

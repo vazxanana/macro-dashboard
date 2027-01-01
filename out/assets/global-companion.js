@@ -9496,7 +9496,7 @@ async function start(){
   (showDrawingRestore.actions??=new WeakMap()).set(row,restore);
   group.append(button);row.append(group);
  }
- function showDrawingUndo(row,receipt,label='Undo drawing',focus=null,restore=null,grid=null,index=null){
+ function showDrawingUndo(row,receipt,label='Undo drawing',focus=null,restore=null,grid=null,index=null,kind=null){
   const api=window.AureumPetTasks,undo=api?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
   const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','',label);
@@ -9507,12 +9507,19 @@ async function start(){
    const items=[];
    const all=element('button','','Undo all drawings');
    all.type='button';all.title='Remove only the drawings from this reply';
-   const run=(target=null)=>{
+   const run=(target=null,filter=null)=>{
     if(!ready()||localOnly.checked)return 'Return to the original charts and turn off “On this page only” to undo.';
     const scoped=target!==null;
     if(scoped&&(!Number.isInteger(target)||!grid?.[target]))return 'Choose a panel in the original layout.';
     const suffix=scoped?' on panel '+(target+1)+' ('+grid[target].market.toUpperCase()+' '+grid[target].frame+')':' from that reply';
-    const pending=items.filter(item=>!item.done&&(!scoped||item.index===target)).reverse();
+    const pending=items.filter(item=>!item.done&&(!scoped||item.index===target)&&
+     (!filter||item.kind&&item.kind===filter.kind)).reverse();
+    if(filter){
+     if(!pending.length)return 'No matching drawings left in that reply'+(scoped?suffix:'')+'.';
+     // A singular request may match one drawing per named chart, never several on one chart.
+     if(!filter.plural&&new Set(pending.map(item=>item.index)).size!==pending.length)
+      return 'More than one matches on the same chart. Use the individual Undo buttons or ask for all matching drawings in the plural.';
+    }
     if(!pending.length)return scoped?'No drawings left from that reply'+suffix+'.':'These drawings have already been removed.';
     let original,removed=0,problem='',restored=true;
     try{
@@ -9531,13 +9538,13 @@ async function start(){
       try{restored=restore(original-1);}catch{restored=false;}
      }
     }
-    return ['Removed '+removed+' of '+pending.length+' remaining drawings'+suffix+'.',problem,
+    return ['Removed '+removed+' of '+pending.length+(filter?' matching drawings':' remaining drawings')+suffix+'.',problem,
      restored?'':'Check the active panel. I couldn’t restore focus.'].filter(Boolean).join(' ');
    };
    batch={items,all,run,grid};actions.set(row,batch);
    all.onclick=()=>{status.textContent=run();};
   }
-  const item={index,done:false,current:()=> (!focus||focus())&&api.canUndoDrawingOnly(receipt,petWorld),remove:()=>{
+  const item={index,kind,done:false,current:()=> (!focus||focus())&&api.canUndoDrawingOnly(receipt,petWorld),remove:()=>{
    const result=undo();
    if(result.ok){
     item.done=true;button.disabled=true;button.textContent='Drawing removed';button.title=result.text;
@@ -9556,6 +9563,34 @@ async function start(){
   group.append(button);row.append(group);
   if(batch.items.length===2)group.append(batch.all);
   if(follow)log.scrollTop=log.scrollHeight;
+ }
+ function drawingUndoTurn(q,api){
+  if(!/\b(?:remove|undo|erase|delete)\b/i.test(q))return false;
+  const previous=log.lastElementChild;
+  const direct=showDrawingUndo.actions?.get(previous);
+  const linked=showDrawingUndo.followups?.get(previous);
+  const scoped=!api?.lastDrawingUndoIntent?.(q);
+  const batch=direct||(scoped&&linked?.expires>Date.now()?linked.batch:null);
+  let text='Use the Undo buttons on the original drawing reply.';
+  if(scoped){
+   const grid=batch?.grid||[];
+   const active=grid.length?petWorld.chartState()?.activeChart:null;
+   const typed=api?.typedDrawingUndo?.(q,grid,active);
+   const choice=typed||api?.scopedDrawingUndo?.(q,grid,active);
+   if(!choice)return false;
+   if(batch){
+    if(choice.error)text=choice.error;
+    else if(typed?.kind&&(choice.index===null||Number.isInteger(choice.index)))text=batch.run(choice.index,typed);
+    else if(!typed&&Number.isInteger(choice.index))text=batch.run(choice.index);
+    else text='Choose a panel in the original layout.';
+   }
+  }else if(batch)text=batch.run();
+  clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+  if(scoped&&batch?.grid&&batch.items.some(item=>!item.done)){
+   showDrawingUndo.followups??=new WeakMap();
+   showDrawingUndo.followups.set(log.lastElementChild,{batch,expires:linked?.expires??Date.now()+120000});
+  }
+  status.textContent='Ready';return true;
  }
  async function doSteps(steps,before='',voiceCheck=null,routineSource=null){
   message.delivery?.stage('Task execution');
@@ -10150,7 +10185,7 @@ async function start(){
          return matches(i,active)&&active.cx===start.cx&&active.state.frame===start.state.frame;
         }catch{return false;}
        };
-       receipts.push({receipt,focus,index:i,label:'Undo '+(i+1)+' · '+short});
+       receipts.push({receipt,focus,index:i,kind:api.drawingUndoKind?.(drawing),label:'Undo '+(i+1)+' · '+short});
        done.push(short);
        lines[i]=(i+1)+'. '+name+' '+start.state.frame+' · '+done.join(', ');
       }
@@ -10171,7 +10206,7 @@ async function start(){
     const row=log.lastElementChild;
     const undoGrid=receipts.length?driver?.chartVisiblePanels?.()?.panels:null;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus,
-     i=>view.refocus?view.refocus(i):view.select(i),undoGrid,item.index);
+     i=>view.refocus?view.refocus(i):view.select(i),undoGrid,item.index,item.kind);
     if(!problem&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
     showStudyUndo(row,driver);
     context();return;
@@ -12559,27 +12594,7 @@ async function start(){
      return;
     }
    }
-   if(api?.lastDrawingUndoIntent?.(q)||api?.scopedDrawingUndo?.(q,[],0)){
-    const previous=log.lastElementChild;
-    const direct=showDrawingUndo.actions?.get(previous);
-    const linked=showDrawingUndo.followups?.get(previous);
-    const scoped=!api.lastDrawingUndoIntent(q);
-    const batch=direct||(scoped&&linked?.expires>Date.now()?linked.batch:null);
-    let text='Use the Undo buttons on the original drawing reply.';
-    if(batch){
-     if(scoped){
-      const choice=api.scopedDrawingUndo(q,batch.grid||[],petWorld.chartState()?.activeChart);
-      text=Number.isInteger(choice?.index)?batch.run(choice.index):choice?.error||'Choose a panel in the original layout.';
-     }else text=batch.run();
-    }
-    clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
-    if(scoped&&batch?.grid&&batch.items.some(item=>!item.done)){
-     // Allow another explicit panel request, never expand a follow-up to every panel.
-     showDrawingUndo.followups??=new WeakMap();
-     showDrawingUndo.followups.set(log.lastElementChild,{batch,expires:linked?.expires??Date.now()+120000});
-    }
-    status.textContent='Ready';return;
-   }
+   if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
    if(typeof chartRoutineTurn==='function'){
     const routine=chartRoutineTurn(q,api);
     if(routine)return routine;
