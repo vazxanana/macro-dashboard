@@ -444,6 +444,67 @@
     }
     return {key,label,note,before,after,action:'chart-set',body};
   }
+  // Same broker symbols as api/_chart-trade. Require a single match across all aliases.
+  const labelSymbols = { xau: ['XAUUSD', 'GOLD', 'GOLDUSD'], xag: ['XAGUSD', 'SILVER', 'SILVERUSD'], xpt: ['XPTUSD', 'PLATINUM'], xpd: ['XPDUSD', 'PALLADIUM'], xcu: ['XCUUSD', 'COPPER'],
+    nas100: ['NAS100', 'NDXUSD', 'US100', 'USTEC', 'USTECH', 'USTECH100', 'USTEC100', 'NASDAQ100', 'NAS100CASH', 'US100CASH', 'UT100'], spx500: ['US500', 'SPX500', 'SP500', 'US500CASH', 'SPXUSD'],
+    us30: ['US30', 'DJ30', 'WS30', 'US30CASH', 'DJIUSD'], us2000: ['US2000', 'RUSSELL2000', 'US2000CASH', 'RTY'], de40: ['GER40', 'DE40', 'GER30', 'DE30', 'DAX40', 'GER40CASH'], uk100: ['UK100', 'FTSE100', 'UK100CASH'],
+    eu50: ['EU50', 'EUSTX50', 'STOXX50', 'EU50CASH'], fr40: ['FRA40', 'FR40', 'CAC40'], au200: ['AUS200', 'AU200'], hk33: ['HK50', 'HK33'],
+    jp225: ['JP225', 'JPN225', 'NIKKEI225', 'JP225CASH'], wtico: ['XTIUSD', 'USOIL', 'WTI', 'SPOTCRUDE'], bco: ['XBRUSD', 'UKOIL', 'BRENT', 'SPOTBRENT'], natgas: ['XNGUSD', 'NATGAS', 'NGAS'],
+    btc: ['BTCUSD'], eth: ['ETHUSD'], sol: ['SOLUSD'], xrp: ['XRPUSD'] };
+  function labelChange(data,q,settings) {
+    const {key}=accountChange(data,{tail:q.tail,field:'show'});
+    const value=q.value??'';
+    let prior,ref,label,note;
+    if (q.scope==='account') {
+      if (!Array.isArray(settings?.accounts)) throw Error('Refresh account preferences first.');
+      const rows=settings.accounts.filter(a=>a.key===key);
+      if (rows.length>1) throw Error('Check the account label in Trade.');
+      prior=rows[0]?.label??'';
+      label='Account label';
+      note='This label syncs across devices. Account limits and copying stay unchanged.';
+    } else {
+      const age=Date.now()-Date.parse(snapshot?.at);
+      const accounts=snapshot?.accounts.filter(a=>a.key===key);
+      const a=accounts?.[0];
+      if (!feed || feed.signal.aborted || snapshot?.state!=='verified' || !(age>=-5000 && age<=35000) ||
+          accounts?.length!==1 || a.kind!=='demo' || a.tail!==q.tail || a.error || !Array.isArray(a.positions))
+        throw Error('Open Trade and wait for current position data on this demo account.');
+      const names=Object.hasOwn(labelSymbols,q.market)?labelSymbols[q.market]:[q.market.toUpperCase()];
+      if (a.positions.some(p=>!p.symbol||!['buy','sell'].includes(p.side))) throw Error('Wait for complete position details in Trade.');
+      const matches=a.positions.filter(p=>(!q.side||p.side===q.side)&&names.includes(p.symbol.toUpperCase().replace(/[^A-Z0-9]/g,'')));
+      const pos=matches[0];
+      if (matches.length!==1 || !/^[A-Za-z0-9_-]{16}$/.test(pos.ref||'') || a.positions.filter(p=>p.ref===pos.ref).length!==1)
+        throw Error('I need one matching position on this chart. Specify buy or sell, or label it in Trade.');
+      ref=pos.ref;
+      try { prior=localStorage.getItem(labelKey(key,ref))||''; }
+      catch { throw Error('This browser could not read the position label.'); }
+      label=pos.symbol+' '+pos.side+' position label';
+      note='This label stays on this device. The position will not change.';
+    }
+    if (prior===value) throw Error('That label is already in place.');
+    return {key,ref,label,note,prior,before:prior?'“'+prior+'”':'no label',after:value?'“'+value+'”':'no label'};
+  }
+  async function saveReviewedLabel(g,data,current,stale) {
+    const {key,ref}=g.plan,value=g.q.value??'';
+    const settings=ref?null:await ask('account-prefs');
+    if (!current() || JSON.stringify(labelChange(data,g.q,settings))!==JSON.stringify(g.plan)) throw Error(stale);
+    if (ref) {
+      try {
+        const storageKey=labelKey(key,ref);
+        if (value) localStorage.setItem(storageKey,value); else localStorage.removeItem(storageKey);
+        if ((localStorage.getItem(storageKey)||'')!==value) throw Error();
+      } catch { throw Error('This browser could not verify the position label.'); }
+    } else {
+      const epoch=++settingsEpoch;
+      const saved=await ask('account-prefs',{account:key,label:value});
+      const rows=saved?.accounts?.filter(a=>a.key===key);
+      if (!current() || epoch!==settingsEpoch || rows?.length!==1 || rows[0].label!==value)
+        throw Error('Refresh Accounts to verify the saved label.');
+      prefs=new Map(saved.accounts.map(a=>[a.key,a]));
+    }
+    accountNotice='Saved. '+g.summary+'.';
+    renderMonitor();
+  }
   function accountView(g) {
     return '<h4>Demo account review</h4><p class="ct-n"><b>'+esc(g.summary)+'</b></p><p class="ct-n">'+esc(g.plan.note)+'</p>'+
       '<button type="button" class="ct-go" data-a="account-review">Review and confirm</button>'+
@@ -464,6 +525,7 @@
       const latest = await ask('chart-accounts');
       if (!current()) throw Error(stale);
       ACC = latest;
+      if (g.q.action==='label') return saveReviewedLabel(g,latest,current,stale);
       if (JSON.stringify(accountChange(latest,g.q))!==JSON.stringify(g.plan)) throw Error(stale);
       accountRead++; settingsEpoch++; resetCheck();
       let saved;
@@ -686,6 +748,7 @@
         return draftStatus(guard,false);
       } catch { return fail('I couldn’t read this draft. Check the Trade panel.'); }
     }
+    if (command?.action==='findLabel' && (accountReview || group)) return fail('Finish the current review before looking up an account.');
     if (busy === 'group' || busy === 'account-review') return fail('Finish the current demo review first.');
     accountNotice = '';
     if (accountReview) { accountReview = null; draw(); }
@@ -733,17 +796,50 @@
       if (!(px > 0) || !Number.isFinite(px)) return fail('Wait for a current chart price and exit replay first.');
       const price = v => Number.isFinite(v) && v > 0 && Number(v.toFixed(dec(market))) === v;
       const levels = ['entry','stop','target'];
-      if (action === 'account') {
-        const showOnly = q.field === 'show';
-        if (!only('market','field','tail',...(showOnly?[]:['value'])) || !['risk','day','role','show'].includes(q.field) ||
+      if (action === 'findLabel') {
+        if (!only('market','value') || typeof q.value!=='string' || !q.value.trim() || q.value.length>36 ||
+            /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(q.value))
+          return fail('Give one demo account name.');
+        // Resolve names locally. A name is never accepted for a settings write.
+        const request=++accountRead, panel=tab, hidden=el.hidden, epoch=settingsEpoch;
+        const [data,names]=await Promise.all(['chart-accounts','account-prefs'].map(a=>ask(a,undefined,guard.signal)));
+        if (!fresh() || request!==accountRead || epoch!==settingsEpoch || tab!==panel || hidden!==el.hidden ||
+            mk()!==market || H.act()!==cell || cell.token!==token || P || E || el.querySelector('input:focus')) return stale();
+        if (!Array.isArray(data?.accounts) || !Array.isArray(names?.accounts)) return fail('Refresh your demo accounts and try again.');
+        const normalized=s=>s.trim().normalize('NFC').toLowerCase();
+        const labels=new Map(names.accounts.map(a=>[a.key,a]));
+        if (labels.size!==names.accounts.length) return fail('Duplicate account records. Refresh Accounts.');
+        const matches=data.accounts.filter(a=>a.kind==='demo' && typeof labels.get(a.key)?.label==='string' &&
+          normalized(labels.get(a.key).label)===normalized(q.value));
+        if (!matches.length) return fail('No matching demo account. Check the name under Accounts.');
+        if (matches.length!==1) return fail('Several demo accounts share that name. Use the last four digits instead.');
+        const key=matches[0].key;
+        if (!/^[A-Za-z0-9_-]{43}$/.test(key) || data.accounts.filter(a=>a.key===key).length!==1) return stale();
+        ACC=data; prefs=labels; settingsEpoch++;
+        reveal('accounts',true);
+        const row=el.querySelector('[data-acc="'+key+'"]');
+        if (!row) return stale();
+        row.scrollIntoView?.({block:'nearest'}); row.style.outline='2px solid currentColor';
+        return success('Selected the matching demo account under Accounts. No settings changed.');
+      }
+      if (action === 'account' || action === 'label') {
+        const label=action==='label',showOnly=!label && q.field==='show';
+        const valid=label ?
+          only('market','scope','tail','value',...(q.scope==='position'?['side']:[])) &&
+          ['account','position'].includes(q.scope) && (!Object.hasOwn(q,'side')||['buy','sell'].includes(q.side)) &&
+          (q.value===null || typeof q.value==='string' && q.value.length>0 && q.value.length<=36 &&
+            q.value===q.value.trim() && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(q.value)) :
+          only('market','field','tail',...(showOnly?[]:['value'])) && ['risk','day','role','show'].includes(q.field);
+        if (!valid ||
             typeof q.tail !== 'string' || !/^\d{4}$/.test(q.tail) || (!showOnly && typeof guard.reviewCurrent!=='function'))
           return fail('Choose a demo account by its last four digits and one setting.');
         const request = ++accountRead, panel = tab, hidden = el.hidden;
-        const data = await ask('chart-accounts',undefined,guard.signal);
+        const [data,settings] = await Promise.all([ask('chart-accounts',undefined,guard.signal),
+          label&&q.scope==='account'?ask('account-prefs',undefined,guard.signal):null]);
         if (!fresh() || request!==accountRead || tab!==panel || hidden!==el.hidden || mk()!==market ||
             H.act()!==cell || cell.token!==token || P || E || el.querySelector('input:focus')) return stale();
         let plan;
-        try { plan = accountChange(data,q); } catch (e) { return fail(e.message); }
+        try { plan = label?labelChange(data,q,settings):accountChange(data,q); } catch (e) { return fail(e.message); }
         ACC = data;
         if (showOnly) {
           reveal('accounts',true);

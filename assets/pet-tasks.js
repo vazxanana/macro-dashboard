@@ -54021,10 +54021,32 @@
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
     if(checkSize&&(!draftCommand||previewFirst))return;
     const clarify=text=>({action:'clarify',text});
+    const invalidLabel=value=>/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(text)||value.length>36||!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._’'-]*$/u.test(value)||
+          /\b(?:and|or|also|plus|buy|sell|close|cancel|flatten|place|send|execute|submit|clear|remove|delete|rename|label|change|set|switch|move|open|turn|disable|enable|demo|live|real|account|position|order|to|as)\b/i.test(value);
+    const named=/^(?:show|find|open|view) (?:me )?(?:(?:my|the) )?demo account (?:named|labelled|labeled|called) (.+)$/i.exec(raw);
+    if(named)return invalidLabel(named[1])?clarify('Specify one demo account label of up to 36 characters.'):
+      {action:'findLabel',value:named[1]};
     // Demo suffixes identify a candidate only. The panel checks uniqueness before review.
     const account=/\bdemo (?:account )?(?:ending (?:in )?)?(\d{4})(?= |$)/.exec(lower);
     if(account){
       const tail=account[1],line=lower.replace(account[0],'demo');
+      // Preserve the label's case. A position label belongs to the current chart
+      // and one account only. The trade panel resolves the position, never a row number.
+      if(/^(?:label|rename|(?:clear|remove|delete) (?:the )?label)\b/.test(lower)){
+        const invalid=()=>clarify('Name one demo account or one position on this chart. Use the last four digits and a label of up to 36 characters.');
+        if(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(text))return invalid();
+        const request=raw.replace(/\bdemo (?:account )?(?:ending (?:in )?)?\d{4}(?= |$)/i,'demo');
+        const write=/^(?:label|rename) (.+?) (?:to|as) (.+)$/i.exec(request);
+        const clear=/^(?:clear|remove|delete) (?:the )?label (?:on|from|for) (.+)$/i.exec(request);
+        const who=(write||clear)?.[1];
+        if(!who)return invalid();
+        const subject=/^(?:(?:my|the) )?(?:(?:(buy|sell) )?(?:position|trade) (?:on|for) (?:my )?)?demo$/i.exec(who);
+        if(!subject)return invalid();
+        const value=write?write[2]:null;
+        if(value!==null&&invalidLabel(value))return invalid();
+        const side=subject[1]?.toLowerCase();
+        return {action:'label',tail,scope:/\b(?:position|trade)\b/i.test(who)?'position':'account',...(side?{side}:{}),value};
+      }
       if(/^(?:show|open|view) (?:me )?(?:my )?demo$/.test(line))return {action:'account',tail,field:'show'};
       const role=/^(?:make|set) (?:my )?demo (?:as |to )?(?:the |a )?(master|follower|slave)$/.exec(line);
       if(role||/^(?:turn off (?:my )?demo|turn (?:my )?demo off|disable (?:my )?demo|set (?:my )?demo to off)$/.test(line))

@@ -11077,6 +11077,9 @@ async function start(){
    return {action:'help'};
   const command=window.AureumPetTasks?.tradeControlIntent?.(q);
   if(command)return command;
+  // Keep even malformed label requests (and their private names) off the planner.
+  if(/\b(?:demo|live|real)\b/i.test(q)&&/\b(?:rename|label(?:led|ed)?|named|called)\b/i.test(q))
+   return {action:'clarify',text:'Use one demo account and one short label. Try “rename demo 1234 to London” or “show demo account named London”.'};
   if(/\b(?:demo|live|real)(?: account)?(?: ending(?: in)?)?\s*#?\d{4,}\b/i.test(q))
    return {action:'clarify',text:'Use one demo account and its last four digits. Ask for one change at a time.'};
   // Questions and compound requests bypass the order grammar. Keep ticket IDs out of the remote planner too.
@@ -11098,7 +11101,7 @@ async function start(){
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
@@ -11113,6 +11116,7 @@ async function start(){
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
+      label:'Review the label in Trade before saving.',findLabel:'The matching demo account is highlighted in Trade.',
       inspect:'Your unsent ticket is on screen. Nothing changed.',
       show:'The demo panel is open.',account:command.field==='show'?'Look under Accounts in Trade.':'Review the proposed setting in Trade. Nothing saved yet.',adjust:'Draft updated. Check the size again before confirming.',discard:'Draft cleared. Existing orders are unchanged.',preview:'Check the estimated sizes in Trade. Nothing sent.',bulk:'Check the group of demo trades in Trade. Nothing has changed yet.',cancel:'Review the cancellation in Trade. Nothing cancelled yet.',
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',

@@ -2455,3 +2455,10 @@ body.cp #cp-app .cp-lvt :is(s,.lp){font-family:Arial,sans-serif;padding-left:4px
     height: min(624px, calc(100dvh - 230px));
   }
 }
+
+/* Allow full account names and keep all three role buttons visible on laptops. */
+@media (min-width: 1101px) and (pointer: fine) {
+  .cp-trade .ct-role { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; }
+  .cp-trade .ct-role > b, .cp-trade .ct-n { white-space:normal; overflow-wrap:anywhere; }
+  .cp-trade .ct-role .ct-seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

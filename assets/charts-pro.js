@@ -4520,7 +4520,7 @@
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
         if(!canTrade())return fail('Demo trading is unavailable for this account.');
-        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard','account','inspect'].includes(command.action))
+        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard','account','inspect','label','findLabel'].includes(command.action))
           return fail('Choose a demo ticket or open orders.');
         const i=S.act,cell=CELLS[i],token=cell?.token,user=ACCT_U,layout=S.n;
         const market=S.cells[i]?.k,frame=S.cells[i]?.tf,review=command.action!=='show';
