@@ -11962,7 +11962,8 @@
                 c.fillStyle=ink||(peak?'#b23247':'#087d70');
                 c.beginPath();c.arc(at,price,4,0,Math.PI*2);c.fill();
                 c.font='bold 12px system-ui';
-                c.textAlign=at>mediaSize.width-28?'right':at<28?'left':'center';
+                c.textAlign=at>mediaSize.width-45?'right':at<45?'left':
+                  mark.kind==='break'?'right':mark.kind==='retest'?'left':'center';
                 c.textBaseline=peak?'bottom':'top';
                 const labelY=price+(peak?-10:10);
                 c.lineJoin='round';c.strokeStyle='rgba(255,255,255,0.94)';c.lineWidth=3;
@@ -34092,9 +34093,10 @@
       if(!enabled||!routineDrawingCurrent(receipt,env)||cx.series!==series)return false;
       if(!request){action=null;return true;}
       if(!['break','sweep','retest'].includes(request.trigger)||typeof request.once!=='boolean')return false;
+      if(request.then!==undefined&&(request.trigger!=='break'||request.then!=='retest'))return false;
       const since=cx.bars().at(-1)?.time;
       if(!Number.isSafeInteger(since)||since<cursor)return false;
-      action={trigger:request.trigger,once:request.once,since,done:false};
+      action={trigger:request.trigger,once:request.once,since,done:false,chain:request.then==='retest',pending:[]};
       return true;
     }
     if(options&&!setAction(options))return null;
@@ -34112,7 +34114,41 @@
       if(!routineDrawingCurrent(receipt,env)||cx.series!==series)return null;
       const bars=cx.bars(),live=bars.at(-1)?.time;
       if(!Number.isSafeInteger(live)||live<cursor||bars.length<=count)return null;
-      const events=[],added=[],marked=[];
+      const events=[],added=[],marked=[],expired=[];
+      let pending=action?.pending.slice()||[],done=action?.done;
+      // A break can disappear from an intact-only view immediately. Keep its
+      // price until the first later touch or the end of the rolling window.
+      function advancePlan(bar,first,oldest){
+        if(!action||done||bar.time<action.since)return;
+        if(action.chain){
+          const keep=[];
+          for(const level of pending){
+            const {side,price}=level;
+            if(level.time<oldest){
+              expired.push(level);
+            }else if(bar.low<=price&&price<=bar.high){
+              const mark={side,price,time:bar.time,close:bar.close,kind:'retest'};
+              if(!events.slice(first).some(e=>e.kind==='retest'&&e.side===side&&e.price===price))
+                events.push(mark);
+              marked.push(mark);
+            }else{
+              keep.push(level);continue;
+            }
+            if(action.once)done=true;
+          }
+          pending=keep;
+          if(done||action.once&&pending.length)return;
+        }
+        for(let j=first;j<events.length;j++){
+          const event=events[j];
+          if((event.kind||'break')!==action.trigger)continue;
+          const mark={...event,kind:action.trigger};
+          marked.push(mark);
+          if(action.chain)pending.push(mark);
+          else if(action.once)done=true;
+          if(action.once)break;
+        }
+      }
       let visible=selected(facts,snapshot.rows);
       if(live!==cursor){
         const start=bars.findIndex(b=>b.time===cursor);
@@ -34127,6 +34163,7 @@
         for(let i=start;i<bars.length-1;i++){
           const bar=bars[i];
           if(!validDrawingCandle(bar,window.at(-1).time))return null;
+          const first=events.length;
           for(const r of visible){
             const {side,price}=(next||snapshot).rows[r.index];
             const contact=swingContact(side==='A',price,bar,r.broken);
@@ -34134,6 +34171,7 @@
             events.push({side,price,time:bar.time,close:bar.close,...(contact==='break'?{}:{kind:contact})});
           }
           window.shift();window.push(copy(bar));
+          advancePlan(bar,first,window[0].time);
           const rows=drawingGeometry(kind,window,count)?.rows||[];
           const times=window.map(b=>b.time);
           next={rows,start:times[0],times};
@@ -34141,13 +34179,6 @@
           if(!data)return null;
           visible=selected(data,rows);
           for(const r of visible)if(rows[r.index].confirmed===bar.time)added.push({...rows[r.index]});
-        }
-        if(action&&!action.done){
-          for(const event of events){
-            if(event.time<action.since||(event.kind||'break')!==action.trigger)continue;
-            marked.push({...event,kind:action.trigger});
-            if(action.once)break;
-          }
         }
         const previous={trackedRows:view.trackedRows,swingRows:view.swingRows,eventMarks:view.eventMarks};
         view.eventMarks=[...(view.eventMarks||[]),...marked].filter(m=>m.time>=next.start).slice(-24);
@@ -34158,11 +34189,13 @@
           try{view.update?.();}catch{}
           return null;
         }
-        if(marked.length&&action.once)action.done=true;
+        if(action){action.done=done;action.pending=pending;}
         Object.assign(snapshot,next);
         history=window;facts=data;cursor=live;
       }
-      return {events,added,...(action?{marked:marked.map(m=>({...m}))}:{}),remaining:visible.filter(r=>r.intact).length};
+      return {events,added,...(action?{marked:marked.map(m=>({...m}))}:{}),
+        ...(action?.chain?{pending:pending.map(m=>({...m})),expired,done}:{}),
+        remaining:visible.filter(r=>r.intact).length};
     }
     return {setAction,check(){
       if(!enabled)return null;
@@ -54974,7 +55007,10 @@
     let request=m[3];
     // A marker condition belongs to the tracker, never a second immediate
     // drawing. Only consume a complete final clause with an explicit event.
+    const chain=track&&/^(?:(.+ break),? (?:and then|then|and) (?:mark )?its retest|(.+ breaks) and retests)$/.exec(request);
+    if(chain)request=chain[1]||chain[2];
     const event=track&&/^(.+?)(?:, *(?:(?:and then|and|then) )?| (?:and then|and|then|&) )(?:please )?mark (?:(?:the )?(?:first|next) (retest|break|sweep)|(?:each|every) (retest|break|sweep)|(?:all (?:the )?)?(retest|break|sweep)s)$/.exec(request);
+    if(chain&&!event)return null;
     if(event)request=event[1];
     if(m[2]==='keep'){
       const update=/^(.+?) updated( (?:on|for) .+)?$/.exec(request);
@@ -54992,7 +55028,8 @@
     const shape=swingShape(suffix?suffix[1]:words);
     if(!shape)return null;
     const action={drawing:shape.drawing,...(filter?{filter}:{}),...(track?{track:true}:{}),
-      ...(event?{trigger:event[2]||event[3]||event[4],once:!!event[2]}:{})};
+      ...(event?{trigger:event[2]||event[3]||event[4],once:!!event[2]}:{}),
+      ...(chain?{then:'retest'}:{})};
     const tf=m[1]&&sequenceFrame(m[1]);
     const dest=!m[1]||tf?{market:null,frame:tf||null}:markupDestination(m[1]);
     if(!dest)return null;
@@ -55014,9 +55051,10 @@
     if(prior.filter&&!swingRule(prior.filter))return null;
     const conditional=prior.trigger!==undefined||prior.once!==undefined;
     if(conditional&&(prior.track!==true||!['retest','break','sweep'].includes(prior.trigger)||typeof prior.once!=='boolean'))return null;
+    if(prior.then!==undefined&&(prior.trigger!=='break'||prior.then!=='retest'))return null;
     return {market:dest.market,frame:dest.frame||prior.frame||null,drawing:prior.drawing,
       ...(prior.filter?{filter:prior.filter}:{}),...(prior.track===true?{track:true}:{}),
-      ...(conditional?{trigger:prior.trigger,once:prior.once}:{})};
+      ...(conditional?{trigger:prior.trigger,once:prior.once}:{}),...(prior.then?{then:prior.then}:{})};
   }
   function chartMarkupIntent(text){
     const swing=swingChartRequest(text);

@@ -9088,7 +9088,18 @@ async function start(){
  }
  function eventMarkPlan(intent){
   if(!intent?.trigger)return '';
-  return 'mark '+(intent.once?'the next ':'each ')+intent.trigger;
+  return 'mark '+(intent.once?'the next ':'each ')+intent.trigger+(intent.then?' then mark its retest':'');
+ }
+ function eventMarkAction(intent){
+  return intent?.trigger?{trigger:intent.trigger,once:intent.once,...(intent.then?{then:intent.then}:{})}:null;
+ }
+ function eventMarkStatus(active){
+  if(active.pending?.length){
+   const labels=active.pending.map(e=>e.side+' '+e.price);
+   return ' Waiting for a retest of '+labels.join(', ')+'.'+(active.action?.once?'':' I’m also watching for new breaks.');
+  }
+  if(active.finished)return ' '+active.finished;
+  return active.action?' I’ll '+eventMarkPlan(active.action)+'.':'';
  }
  function watchSwingTurns(q,api,link,automatic=false){
   const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
@@ -9099,7 +9110,7 @@ async function start(){
   const cancelMarks=/^(?:stop marking events|cancel event marks)$/.test(words);
   const change=swingTurn.watch?.tracking&&words.startsWith('mark ')?
    api.swingChartRequest?.('track a and v levels and '+words):null;
-  const query=undoMark||cancelMarks||!!change?.trigger||recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|tracking status)\??$/.test(words);
+  const query=undoMark||cancelMarks||!!change?.trigger||recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|what are you waiting for|tracking status)\??$/.test(words);
   const stop=/^(?:stop tracking(?: (?:these |those |the |my |a and v )?levels)?|stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
   const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
   if(!stop&&!start&&!tracking&&!query)return false;
@@ -9131,10 +9142,10 @@ async function start(){
    }
    if(!active||active.owner!==who.u)return reply('No active A/V tracking on this chart.');
    if(change?.trigger||cancelMarks){
-    const next=cancelMarks?null:{trigger:change.trigger,once:change.once};
+    const next=cancelMarks?null:eventMarkAction(change);
     if(!active.tracking||!routineContext()||!active.check.setAction(next))return reply('I couldn’t change event marking on this chart.');
-    active.action=next;
-    const {trigger,once,...base}=active.link.intent;
+    active.action=next;active.pending=[];active.finished='';
+    const {trigger,once,then,...base}=active.link.intent;
     active.link.intent={...base,...next};
     reply(next?'I’ll '+eventMarkPlan(next)+' on '+active.title+' after the candle closes.':
      'Stopped marking new events. I’m still tracking the levels.');
@@ -9149,7 +9160,7 @@ async function start(){
    }else{
     reply((active.tracking?'Tracking new swings and closing breaks on ':'Watching fixed levels for closing breaks on ')+active.title+'.'+
       (active.tracking?' Alerts for '+active.focus+'.':'')+
-      (active.action?' I’ll '+eventMarkPlan(active.action)+'.':''));
+      eventMarkStatus(active));
    }
    active.link.at=Date.now();
    swingTurn.links.set(log.lastElementChild,active.link);
@@ -9166,7 +9177,7 @@ async function start(){
   const source=log.lastElementChild;
   if(!source?.isConnected||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
    return reply('That chart or drawing changed. Mark the levels again before starting a watch.');
-  const action=automatic&&link.intent.trigger?{trigger:link.intent.trigger,once:link.intent.once}:null;
+  const action=automatic?eventMarkAction(link.intent):null;
   const check=tracking?api.swingTracker?.(link.receipt,petWorld,action):api.swingWatch?.(link.receipt,petWorld);
   if(!check)return reply('I couldn’t verify the marked levels. No watch started.');
   if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
@@ -9193,7 +9204,13 @@ async function start(){
    if(!result){
     endSwingWatch();status.textContent='Stopped watching '+title+'. The drawing or chart changed.';return;
    }
-   if(!result.events.length&&!result.added?.length)return;
+   if(result.pending){
+    watch.pending=result.pending;
+    if(result.done&&watch.action){
+     watch.finished=result.expired.length?'The break left the tracking window before a retest.':'Break and retest complete. I’m still tracking the levels.';
+    }
+   }
+   if(!result.events.length&&!result.added?.length&&!result.expired?.length)return;
    const changes=[...result.events,...(result.added||[])];
    changes.sort((a,b)=>(a.time??a.confirmed)-(b.time??b.confirmed));
    const lines=[];
@@ -9206,14 +9223,26 @@ async function start(){
      e.kind==='retest'?label+' retested after the break and closed at '+e.close+'.':
      label+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.';
     if(marked){
-     line+=' Marked on the chart. Say “undo last event mark” to remove it.';
-     if(watch.action?.once)watch.action=null;
+     if(result.pending){
+      line+=e.kind==='retest'?' Break and retest complete. Both steps were marked.':
+       ' Break marked. I’ll mark the first later candle that touches '+e.price+'.';
+     }else{
+      line+=' Marked on the chart. Say “undo last event mark” to remove it.';
+      if(watch.action?.once)watch.action=null;
+     }
     }
     watch.total++;
     watch.recent.push(line);
     if(watch.recent.length>12)watch.recent.shift();
     if(watch.focus==='everything'||watch.focus===category)lines.push(line);
    }
+   for(const e of result.expired||[]){
+    const note=e.side+' '+e.price+' left the tracking window before a retest.';
+    watch.total++;watch.recent.push(note);
+    if(watch.recent.length>12)watch.recent.shift();
+    lines.push(note);
+   }
+   if(result.done)watch.action=null;
    if(!lines.length)return;
    if(lines.length>6)lines.splice(0,lines.length-5,'Earlier changes are in the tracking recap.');
    if(!tracking&&!result.remaining)endSwingWatch();
