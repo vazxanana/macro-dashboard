@@ -1,6 +1,6 @@
 # Prop firm accounts on X Charts through Rithmic (design, 1 Jan 2027)
 
-Status: **waiting for the owner's approval. Nothing is built.**
+Status: **approved by the owner, 1 Jan 2027. Nothing is built; code waits for the three points under "Before any code".**
 
 ## Why
 Let a user place trades on a futures prop firm account from the X Charts trade ticket, with nothing to download.
