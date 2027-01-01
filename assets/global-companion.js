@@ -8956,7 +8956,7 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
- function showDrawingUndo(row,receipt,label='Undo drawing'){
+ function showDrawingUndo(row,receipt,label='Undo drawing',focus=null){
   const undo=window.AureumPetTasks?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
   const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','',label);
@@ -8964,6 +8964,7 @@ async function start(){
   button.onclick=()=>{
    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
+   if(focus&&!focus()){status.textContent='Open the original chart panel to undo this drawing.';return;}
    const result=undo();
    status.textContent=result.text;
    if(result.ok){button.disabled=true;button.textContent='Drawing removed';button.title=result.text;}
@@ -9022,22 +9023,23 @@ async function start(){
    clearRecovery();clearPageRun();input.value='';message('user',q,false);
   }
   if(localOnly.checked)return say('Turn off “On this page only” to open X Charts and draw.');
-  const {frame,drawing,steps:batch}=intent;
-  const market=intent.market||(chartPage&&petWorld.chartState()?.market);
+  const {frame,drawing,steps:batch,panels}=intent;
+  const targets=panels?.map(({market,frame})=>({market,frame}));
+  const market=intent.market||targets?.[0]?.market||(chartPage&&petWorld.chartState()?.market);
   if(!market)return say('Tell me which market to open, or ask on the active chart.');
   if(!chartPage){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
-    if(!petWorld.carry([{do:'chartMarkup',text:q}],[],{market,frame}))throw Error();
-    say(batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
+    if(!petWorld.carry([{do:'chartMarkup',text:q}],[],targets?{panels:targets}:{market,frame}))throw Error();
+    say(targets?'Opening X Charts. I’ll load all '+targets.length+' panels before drawing.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
     // A symbol query opens a restricted pop-out. Use the normal workspace.
     queueDeparture('/pro',location.href,carriedRequest,false);
    }catch{say('I couldn’t open X Charts with this drawing. Open the chart and repeat your request.');}
    return;
   }
-  let stopped=false;
+  let stopped=false,finished=false;
   const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
-   (!arrival||arrival.current());
+   (finished||!arrival||arrival.current());
   const ready=()=>{
    const state=petWorld.chartState();
    if(!state?.activeChart||state.ready===false)return;
@@ -9051,6 +9053,11 @@ async function start(){
     for(let n=0;n<100&&alive()&&!(start=ready());n++)await new Promise(ok=>setTimeout(ok,100));
     if(!start||!alive()||start.cx.replay())return;
     const driver=onDesk();
+    if(targets){
+     const result=await driver?.chartBatchPanels?.(targets,()=>alive()&&driver===onDesk());
+     if(alive()&&driver===onDesk())return result;
+     return;
+    }
     await petWorld.chart(market,frame);
     if(!alive()||driver!==onDesk())return;
     const dest=ready();
@@ -9062,6 +9069,63 @@ async function start(){
    };
    const read=await interruptibleRead(load(),18000,()=>{stopped=true;});
    if(read.reason)return say(read.reason==='stop'?'Stopped before drawing.':'The chart took too long to load. No drawing was added.');
+   if(targets){
+    const view=read.value;
+    if(!view?.ok||!alive())return say(view?.text||'I couldn’t verify all the requested panels. Nothing drawn.');
+    const total=panels.reduce((n,p)=>n+p.drawings.length,0),receipts=[],lines=[];
+    const driver=onDesk();
+    const matches=(i,active)=>{
+     const target=targets[i];
+     return active?.state.layout===targets.length&&active.state.activeChart===i+1&&
+      active.state.market===target.market&&active.cx.market()===target.market&&
+      (!target.frame||active.state.frame===target.frame)&&(!active.cx.interval||active.cx.interval()===active.state.frame)&&
+      !active.cx.replay()&&active.cx.bars()?.length>=5;
+    };
+    let problem='';
+    window.AureumSaturnPlanner?.release?.(petWorld);
+    outer:for(const [i,request] of panels.entries()){
+     const name=window.CPC?.labelOf?.(request.market)||request.market.toUpperCase();
+     try{
+      if(!alive()||!view.select(i)||!view.current(i)||!matches(i,ready())){
+       problem='Couldn’t verify panel '+(i+1)+' for '+name+'.';break;
+      }
+      const start=ready(),done=[];
+      for(const drawing of request.drawings){
+       status.textContent='Panel '+(i+1)+' · '+drawing;
+       if(!alive()||!view.current(i)||!matches(i,ready())||ready()?.cx!==start.cx){
+        problem='Panel '+(i+1)+' changed.';break outer;
+       }
+       const plan=api.directDrawing(drawing,petWorld);
+       if(plan?.length!==1||plan[0].do!=='chartDrawing'){
+        problem='Couldn’t prepare “'+drawing+'” on '+name+'.';break outer;
+       }
+       const receipt=await api.run(plan,petWorld);
+       if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
+        problem=name+' · '+(receipt?.text||'No drawing confirmed.');break outer;
+       }
+       const short=drawing.replace(/^(?:draw|mark|plot) /,'').replace(/^fibonacci/,'Fibonacci');
+       const focus=()=>{
+        try{
+         if(!alive()||driver!==onDesk())return false;
+         if(ready()?.state.activeChart!==i+1&&!view.select(i))return false;
+         const active=ready();
+         return matches(i,active)&&active.cx===start.cx&&active.state.frame===start.state.frame;
+        }catch{return false;}
+       };
+       receipts.push({receipt,focus,label:'Undo '+(i+1)+' · '+short});
+       done.push(short);
+       lines[i]=(i+1)+'. '+name+' '+start.state.frame+' · '+done.join(', ');
+      }
+     }catch{problem='Couldn’t verify the drawing on panel '+(i+1)+'.';break;}
+    }
+    if(disposed||!identityReady)return;
+    if(!problem&&alive())view.select(0);
+    finished=true;
+    say([receipts.length+' of '+total+' drawings complete.',...lines,problem].filter(Boolean).join('\n'));
+    const row=log.lastElementChild;
+    for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
+    context();return;
+   }
    const verified=ready();
    if(!alive()||!read.value||verified?.cx!==read.value.cx||verified.state.market!==market||
       verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
@@ -9142,8 +9206,11 @@ async function start(){
   };
   if(Array.isArray(left?.steps)&&left.steps.length===1&&left.steps[0]?.do==='chartMarkup'){
    const q=left.steps[0].text;
-   const intent=typeof q==='string'&&(window.AureumPetTasks?.chartMarkupIntent?.(q)||window.AureumPetTasks?.chartBatchIntent?.(q));
-   if(!fresh()||!intent||left.target?.market!==intent.market||left.target?.frame!==intent.frame){
+   const api=window.AureumPetTasks;
+   const intent=typeof q==='string'&&(api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q));
+   const matches=intent?.panels?JSON.stringify(left.target?.panels)===JSON.stringify(intent.panels.map(({market,frame})=>({market,frame}))):
+    intent?.market&&left.target?.market===intent.market&&left.target?.frame===intent.frame;
+   if(!fresh()||!matches){
     take();report('Chart drawing request expired or invalid. Ask again.');return;
    }
    if(!['auto','resume'].includes(mode)||busy||input.value.trim()||document.hidden||document.querySelector('dialog[open]')||localOnly.checked){
@@ -11369,7 +11436,8 @@ async function start(){
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
-   const intent=api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q);
+   const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q);
+   if(intent?.panels)return chartMarkupTurn(q,intent);
    if(intent&&(intent.market||chartPage)){
     const legacy=chartPage&&!intent.market&&!intent.frame&&api.directDrawing?.(q,petWorld)?.[0];
     if(!legacy||!legacy.indicators&&!['drawingGroup','tradeSketch'].includes(legacy.kind))return chartMarkupTurn(q,intent);

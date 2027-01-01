@@ -4544,6 +4544,64 @@
           return fail('Refresh the chart tickets before choosing one.');
         return panel.saturn(request,{current,reviewCurrent,signal:guard.signal,pickCurrent:guard.pickCurrent});
       },
+      // Load the grid together, then allow drawings only while every panel
+      // still represents the candles that were requested.
+      async chartBatchPanels(targets,guard){
+        const bad=text=>({ok:false,text});
+        const changed='The chart grid changed. Check the panels and ask again.';
+        try{
+          const user=ACCT_U;
+          const permitted=()=>{
+            let hint;
+            try{hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;}catch{}
+            return !!user&&user===ACCT_U&&(!hint||hint===user)&&!GUEST&&!VT&&!VIEW&&!POP&&WIDE.matches&&
+              !document.hidden&&typeof guard==='function'&&guard();
+          };
+          if(!permitted())return bad('Open your signed-in laptop workspace to arrange charts.');
+          if(!Array.isArray(targets)||targets.length<2||targets.length>4||!CELLS[S.act]||S.act>=S.n)
+            return bad('Choose two to four chart panels.');
+          const n=targets.length,base=S.cells[S.act].tf,plans=[];
+          for(const item of targets){
+            if(!item||!Object.hasOwn(item,'market')||!Object.hasOwn(item,'frame')||Object.keys(item).length!==2||
+                typeof item.market!=='string'||!Object.hasOwn(C.BY,item.market))return bad('Check each market before opening the grid.');
+            const k=item.market,tf=item.frame===null?(C.tfOk(k,base)?base:'1h'):item.frame;
+            if(typeof tf!=='string'||!Object.hasOwn(C.TF,tf)||!C.tfOk(k,tf)||!S.cells[plans.length])
+              return bad('Check each timeframe before opening the grid.');
+            plans.push({k,tf});
+          }
+          if(new Set(plans.map(x=>x.k+'|'+x.tf)).size!==n)return bad('Choose a different market or timeframe for each panel.');
+          if(CELLS.slice(0,Math.max(n,S.n)).some(c=>c.replay||c.past||c.pick))
+            return bad('Leave replay on the affected panels before switching charts.');
+          if(!permitted())return bad(changed);
+          layout(n);
+          if(S.n!==n||!permitted())return bad(changed);
+          plans.forEach(({k,tf},i)=>{market1(i,k);tf1(i,tf);});
+          bar();wl();
+          const layoutId=S.lay,revision=()=>typeof lookLayoutRevision==='number'?lookLayoutRevision:0,version=revision();
+          const panels=plans.map(({k,tf},i)=>({slot:S.cells[i],cell:CELLS[i],key:k+'|'+tf,token:CELLS[i].token}));
+          let active=S.act,expired=false;
+          const unchanged=()=>permitted()&&S.act===active&&act()===CELLS[active]&&S.n===n&&S.lay===layoutId&&revision()===version&&
+            panels.every(({slot,cell,key,token},i)=>S.cells[i]===slot&&CELLS[i]===cell&&cell.i===i&&
+              slot.k+'|'+slot.tf===key&&cell.token===token&&cell.key===key&&!cell.replay&&!cell.past&&!cell.pick);
+          const loaded=()=>panels.every(({cell,key})=>cell.fresh===true&&!cell.stale&&cell.studyKey===key&&
+            Array.isArray(cell.bars)&&cell.bars.length>=5);
+          await until(()=>{
+            if(!unchanged())fail(changed);
+            return loaded();
+          },15000,'Still waiting for fresh candles on every requested panel. No drawings added.');
+          const valid=()=>{
+            try{if(!expired&&unchanged()&&loaded())return true;}catch{}
+            expired=true;return false;
+          };
+          if(!valid())return bad(changed);
+          const current=i=>Number.isInteger(i)&&i===active&&valid();
+          const select=i=>{
+            if(!Number.isInteger(i)||i<0||i>=n||!valid())return false;
+            try{setAct(i);active=i;return current(i);}catch{expired=true;return false;}
+          };
+          return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current};
+        }catch(e){return bad(e?.plain?e.message:'Couldn’t verify the requested chart grid. Check the panels first.');}
+      },
       // Only the local chart handoff may request an indicator-only batch.
       // Keep the same visibility checks and rollback as a combined drawing.
       chartBatchStudies(list,state){
