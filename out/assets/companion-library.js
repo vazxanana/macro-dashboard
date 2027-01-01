@@ -17,13 +17,16 @@ function definitionRules(text){
  return rules.every(Boolean)&&conditionLeaves(rules).length<=8?rules:null;
 }
 function conditionLeaves(rules){
- return rules.flatMap(r=>r.any?r.any.flatMap(conditionLeaves):[r]);
+ return rules.flatMap(r=>r.not?conditionLeaves(r.not):r.any?r.any.flatMap(conditionLeaves):[r]);
+}
+function exclusion(not){
+ return {not,label:'Exclude if ('+not.map(c=>c.label).join(' and ')+')'};
 }
 function alternatives(any){
  const label=any.map(group=>group.length===1?group[0].label:'('+group.map(r=>r.label).join(' and ')+')').join(' or ');
  return {any,label:'('+label+')'};
 }
-function scopedConditions(text,vocabulary,ask=false){
+function scopedConditions(text,vocabulary,ask=false,defaultFrame=null){
  let scope;
  const setScope=interval=>{
   if(/^\d+M$/.test(interval))return false; // Monthly data is not minute data.
@@ -31,6 +34,10 @@ function scopedConditions(text,vocabulary,ask=false){
   scope=({daily:'1d',weekly:'1w',hourly:'1h'})[key]||key.replace(/^([mhdw])(\d+)$/,'$2$1');
   return Object.hasOwn(strategySeconds,scope);
  };
+ // An explicit heading is the default across the whole expression,
+ // including predicates following a parenthesized group.
+ const initial=defaultFrame||/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)\s+(?=\()/i.exec(text)?.[1];
+ if(initial&&!setScope(initial))return [null];
  const atom=raw=>{
   const prefix=/^(?:on (?:the )?)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?(?:\s*[:,]\s*|\s+)(.+)$/i.exec(raw);
   const suffix=/^(.+) on (?:the )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?$/i.exec(raw);
@@ -44,7 +51,7 @@ function scopedConditions(text,vocabulary,ask=false){
    if(named){
     if(scope&&conditionLeaves(named).some(c=>c.frame&&c.frame!==scope))return null;
     vocabulary.used.add(key);
-    const scoped=c=>c.any?alternatives(c.any.map(group=>group.map(scoped))):
+    const scoped=c=>c.not?exclusion(c.not.map(scoped)):c.any?alternatives(c.any.map(group=>group.map(scoped))):
      scope&&!c.frame?{...c,frame:scope,label:scope+' · '+c.label}:c;
     return named.map(scoped).map(c=>({...c,label:key+' · '+c.label}));
    }
@@ -54,9 +61,12 @@ function scopedConditions(text,vocabulary,ask=false){
   return {...condition,frame:scope,label:scope+' · '+condition.label};
  };
  // Group AND before OR. Keep indicator parameters distinct from logical groups.
- const source=text.replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2');
- if(!/[()]|\bor\b/i.test(source))return source.split(/ +and +/i).flatMap(atom);
- const tokens=source.split(/(\(|\)|\band\b|\bor\b)/i).map(t=>t.trim()).filter(Boolean);
+ const source=text.replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2')
+  .replace(/\b((?:previous )?(?:open|high|low|close|price)|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:is not|isn't) (above|below)\b/gi,'not $1 $2')
+  .replace(/\b(close|price|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:does not|doesn't) cross (above|below)\b/gi,'not $1 crosses $2')
+  .replace(/\b([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) not /gi,'not $1 ');
+ if(!/[()]|\b(?:or|not)\b/i.test(source))return source.split(/ +and +/i).flatMap(atom);
+ const tokens=source.split(/(\(|\)|\band\b|\bor\b|\bnot\b)/i).map(t=>t.trim()).filter(Boolean);
  if(tokens.length>64)return [null];
  let position=0;
  const peek=()=>tokens[position]?.toLowerCase();
@@ -66,8 +76,10 @@ function scopedConditions(text,vocabulary,ask=false){
   do{
    const all=[];
    do{
-    const token=peek();
-    if(!token||['and','or',')'].includes(token))return null;
+    const negative=peek()==='not';
+    if(negative)position++;
+    const token=peek(),start=all.length;
+    if(!token||['and','or','not',')'].includes(token))return null;
     const interval=tokens[position+1]==='('&&/^(?:on )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)$/i.exec(tokens[position]);
     if(token==='('||interval){
      const prior=scope;
@@ -85,6 +97,7 @@ function scopedConditions(text,vocabulary,ask=false){
      if(!result)return null;
      all.push(...[result].flat());
     }
+    if(negative)all.push(exclusion(all.splice(start)));
     if(peek()!=='and')break;
     position++;
    }while(true);
@@ -202,7 +215,7 @@ function firstGapReturn(rule,closed){
 // share the same three bars, but a retest can refer to a different window.
 function boundGap(conditions){
  if(!conditions)return null;
- const candidates=conditions.filter(c=>conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'&&!r.frame));
+ const candidates=conditions.filter(c=>!c.not&&conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'&&!r.frame));
  if(candidates.length!==1)return null;
  const rule=candidates[0];
  if(!rule.any)return rule;
@@ -237,6 +250,7 @@ function strategyCondition(text){
  const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
   .replace(/\b(?:the )?(?:last |latest )?(?:closed )?(?:candle |price )?closes?\b/g,'close')
   .replace(/\b(?:the )?(?:prior|previous) (?:(?:candle|bar)(?:['’]s)? )?(open|high|low|close)\b/g,'previous $1')
+  .replace(/^rsi (?=(?:is |must be )?(?:above|below|crosses|[<>]))/,'rsi 14 ')
   .replace(/\bprice\b/g,'close').replace(/\s+/g,' ').trim()
   .replace(/^(?:a |the )?(?:last |latest )?(?:closed )?(?:bullish candle|candle is bullish)$/,'close above open')
   .replace(/^(?:a |the )?(?:last |latest )?(?:closed )?(?:bearish candle|candle is bearish)$/,'close below open');
@@ -254,10 +268,16 @@ function strategyCondition(text){
  return {left,op:m[2],right,label:q};
 }
 function checkStrategyConditions(rules,candles,core,frames){
- if(Array.isArray(rules)&&rules.some(r=>r.frame||r.any)){
+ if(Array.isArray(rules)&&rules.some(r=>r.frame||r.any||r.not)){
   if(conditionLeaves(rules).length>8)return null;
   const results=[];
   for(const {frame,...rule} of rules){
+   if(rule.not){
+    const excluded=checkStrategyConditions(rule.not,candles,core,frames);
+    if(!excluded||excluded.reason)return excluded;
+    results.push({label:rule.label,pass:!excluded.pass,excluded:excluded.pass?rule.not.map(c=>c.label).join(' and '):null});
+    continue;
+   }
    if(rule.any){
     const choices=rule.any.map(group=>checkStrategyConditions(group,candles,core,frames));
     // A missing feed or an ambiguous match must not quietly disappear.
@@ -357,6 +377,7 @@ function strategyTable(rows,vocabulary){
   market:/^(?:market|symbol|instrument|pair|ticker)$/,
   frame:/^(?:time ?frame|interval|tf)$/,
   gate:/^(?:conditions?|filter|bias|trigger|confirmation|if|when|rules?)$/,
+  exclude:/^(?:unless|skip if|exclude if|exclusions?|invalidation)$/,
   study:/^(?:indicators?|studies|study)$/,
   drawing:/^(?:draw|drawings?|markup|annotations?)$/,
   action:/^(?:chart )?(?:actions?|then|steps?)$/
@@ -374,7 +395,7 @@ function strategyTable(rows,vocabulary){
   const headings=strategyCells(header,sep);
   if(!headings)continue;
   const columns=headings.map(column),kinds=columns.map(c=>c.kind);
-  if(!kinds.includes('gate')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
+  if(!kinds.some(k=>k==='gate'||k==='exclude')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
   const fail=error=>({error:'Strategy table · '+error});
   if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
   if(columns.length>16||['label','market','frame'].some(k=>kinds.filter(v=>v===k).length>1))
@@ -395,11 +416,11 @@ function strategyTable(rows,vocabulary){
     if(!value&&['study','drawing','action'].includes(kind))continue;
     if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
      return fail(where+'Check the '+headings[j]+' cell.');
-    if(kind==='gate'){
+    if(kind==='gate'||kind==='exclude'){
      const rule=(scope?scope+' ':'')+value.replace(/^(?:if|when|only if)\s+/i,'').replace(/[.!]$/,'');
      if(!scopedConditions(rule,vocabulary,true).every(Boolean))
       return fail(where+'Check the '+headings[j]+' condition. Put chart actions in a separate column.');
-     checks.push('Condition: '+rule);
+     checks.push((kind==='exclude'?'Unless: ':'Condition: ')+rule);
     }else if(kind==='frame'||kind==='market')context.push((kind==='frame'?'Timeframe: ':'Market: ')+value);
     else if(kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value))actions.push('Draw: '+value);
     else actions.push(value);
@@ -518,6 +539,15 @@ function compileSingleStrategy(text,tools,vocabulary){
   if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
   raw=raw.replace(/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|filter|confirmation|trigger|condition)\s*:\s*/i,'Condition: $1 ')
    .replace(/^(?:entry|execution|drawing|target) (?:time ?frame|tf)\s*:\s*/i,'Timeframe: ');
+  // An exception applies to the whole expression after "unless". Validate
+  // it independently before allowing the associated chart instruction.
+  const declaredFrame=/^(?:(?:condition|bias|filter|trigger|if|when|only if)\s*:?\s+)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)\s+/i.exec(raw)?.[1];
+  const except=/^(.+?),? (?:unless|except if|except when) (.+)$/i.exec(raw);
+  if(except&&raw.length<=450){
+   const veto=scopedConditions(except[2],vocabulary,true,declaredFrame);
+   if(veto.some(r=>!r)||conditionLeaves([...conditions,...veto]).length>8){unresolved.push(raw);continue;}
+   conditions.push(exclusion(veto));raw=except[1];
+  }
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
@@ -528,11 +558,13 @@ function compileSingleStrategy(text,tools,vocabulary){
   const trailing=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?(?:if|when) (.+)$/i.exec(raw);
   if(trailing&&raw.length<=440)raw='If '+trailing[2]+', '+trailing[1];
   if(raw.length<=180&&scopedConditions(raw,vocabulary).every(Boolean))raw='Condition: '+raw;
+  const negative=/^(?:unless|skip if|exclude if|invalidation|except when|except if)(?:\s*:|\s+)/i.test(raw);
+  if(negative)raw=raw.replace(/^(?:unless|skip if|exclude if|invalidation|except when|except if)/i,'Condition');
   const gate=/^(?:only if|if|when|require|condition|filter|confirmation|bias|trigger|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
   if(gate&&raw.length<=450){
-   const rules=scopedConditions(gate[1],vocabulary,true);
+   const rules=scopedConditions(gate[1],vocabulary,true,declaredFrame);
    if(rules.some(r=>!r)||conditionLeaves([...conditions,...rules]).length>8){unresolved.push(raw);continue;}
-   conditions.push(...rules);
+   if(negative)conditions.push(exclusion(rules));else conditions.push(...rules);
    if(!gate[2])continue;
    raw=gate[2];
   }

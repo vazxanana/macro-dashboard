@@ -11594,6 +11594,8 @@ async function start(){
     const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,chartBars,window.CPC,frames);
     if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
     if(result.reason)return say(result.reason+' No indicators or drawings added.');
+    const veto=result.results.find(r=>r.excluded);
+    if(veto)return say('Skipped this setup. The last closed candle matched '+veto.excluded+'. No indicators or drawings added.');
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
    }
    if(batch){
