@@ -9072,8 +9072,67 @@ async function start(){
   (swingTurn.links??=new WeakMap()).set(row,link);
   if(receipt)swingRestoreControl(link,window.AureumPetTasks);
  }
+ function endSwingWatch(){
+  const watch=swingTurn.watch;
+  if(!watch)return false;
+  swingTurn.watch=null;
+  clearInterval(watch.timer);
+  watch.controls.remove?.();
+  return true;
+ }
+ function watchSwingTurns(q,api,link){
+  const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
+  const stop=/^(?:stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
+  const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
+  if(!stop&&!start)return false;
+  if(!chartPage||!swingTurn.watch&&!link?.receipt)return false;
+  const reply=text=>{
+   clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+   status.textContent='Ready';return true;
+  };
+  if(stop)return reply(endSwingWatch()?'Stopped watching the levels. Your drawing is unchanged.':'I’m not watching any A/V levels.');
+  if(swingTurn.watch)return reply('I’m already watching '+swingTurn.watch.title+'. Say “stop watching these levels” before starting another watch.');
+  const source=log.lastElementChild;
+  if(!source?.isConnected||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
+   return reply('That chart or drawing changed. Mark the levels again before starting a watch.');
+  const check=api.swingWatch?.(link.receipt,petWorld);
+  if(!check)return reply('I couldn’t verify the marked levels. No watch started.');
+  if(!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
+  const state=petWorld.chartState();
+  const title=String(state.market).toUpperCase()+' '+state.frame;
+  reply('Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
+  const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','','Stop watching');
+  const watch={title,controls,owner:who.u};
+  swingTurn.watch=watch;
+  swingTurn.links.set(row,link);
+  button.type='button';
+  button.onclick=()=>{
+   if(swingTurn.watch!==watch||watch.owner!==who.u)return;
+   endSwingWatch();status.textContent='Stopped watching '+title+'.';
+  };
+  controls.append(button);row.append(controls);scrollLatest();
+  watch.timer=setInterval(()=>{
+   if(swingTurn.watch!==watch)return;
+   if(disposed||!identityReady||who.u!==watch.owner||!row.isConnected||localOnly.checked){
+    endSwingWatch();return;
+   }
+   if(document.hidden||busy||input.value.trim()||document.querySelector('dialog[open]'))return;
+   const result=check.check();
+   if(!result){
+    endSwingWatch();status.textContent='Stopped watching '+title+'. The drawing or chart changed.';return;
+   }
+   if(!result.events.length)return;
+   const lines=result.events.map(e=>e.side+' '+e.price+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.');
+   if(!result.remaining)endSwingWatch();
+   const previous=log.lastElementChild;
+   speakUp(title+' · '+lines.join(' ')+(result.remaining?'':' All watched levels have broken.'));
+   if(swingTurn.links.get(previous)===link)swingTurn.links.set(log.lastElementChild,link);
+  },1000);
+  return true;
+ }
  function swingTurn(q,api){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
+  if(watchSwingTurns(q,api,link))return true;
   let intent=api?.swingChartRequest?.(q);
   if(!intent&&link&&row.isConnected&&link.owner===who.u){
    const now=Date.now();
@@ -14327,7 +14386,7 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;if(typeof endSwingWatch==='function')endSwingWatch();if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
   clearTrendHelp();leaveStrategy(true);
