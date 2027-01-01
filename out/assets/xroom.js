@@ -18,16 +18,33 @@ function apply(v,point){
 const marker=document.createElement('span');marker.className='xr-marker';marker.hidden=true;document.body.append(marker);let markerTimer;
 function display(m){const c=cx();if(!c||c.market()!==m.view.market||c.interval()!==m.view.tf)return;const x=c.chart.timeScale().timeToCoordinate(m.time+c.TZ),y=c.series.priceToCoordinate(m.price);if(x==null||y==null)return;
  const r=c.el.getBoundingClientRect();if(x<0||y<0||x>r.width||y>r.height)return;marker.style.left=r.left+x+'px';marker.style.top=r.top+y+'px';marker.textContent=(m.name||people.find(p=>p.id===m.from)?.name||'Pointer')+' · '+c.fmt(m.price);marker.hidden=false;clearTimeout(markerTimer);markerTimer=setTimeout(()=>marker.hidden=true,2200)}
+let exploring=false,levelNote=null,compared=false,mutedCue=false;
+const memberLevels=new Map(),watched=new Set(),activity=[],lastQuotes=new Map();
+let selectedLevel='',levelLine,levelSeries;
+function clearLevel(){if(levelLine)try{levelSeries.removePriceLine(levelLine)}catch{}levelLine=null}
+function inspectLevel(id){clearLevel();const l=memberLevels.get(id),c=cx();if(!l||!c)return;
+ if(l.view.market!==c.market()){status('Open '+l.view.market.toUpperCase()+' to see this level.');return}
+ selectedLevel=id;levelSeries=c.series;levelLine=c.series.createPriceLine({price:l.price,color:layerColor(id),lineWidth:2,lineStyle:2,axisLabelVisible:true,title:l.name});status(l.name+' · '+l.text)}
+function explore(){if(!follow||exploring)return;seq++;exploring=true;q('[data-a=unfollow]').textContent='Back to presenter'}
 function wire(){const c=cx();if(!c||wired.has(c))return;wired.add(c);function point(p){const v=view();if(!v||c!==cx()||!p.point||!Number.isFinite(p.time))return null;const price=c.series.coordinateToPrice(p.point.y);return Number.isFinite(price)?{view:v,time:p.time-c.TZ,price}:null}
  c.chart.subscribeCrosshairMove(p=>{const pt=point(p);if(pt&&pointMode&&Date.now()-lastPoint>90){lastPoint=Date.now();send({type:'pointer',...pt})}});
- c.chart.subscribeClick(p=>{const pt=point(p);if(armed&&pt){send({type:'pin',...pt,text:'Pinned candle'});armed=false;q('[data-a=pin]').textContent='Pin candle';panel.hidden=false}});
- c.el.addEventListener('pointerdown',()=>{if(follow)unfollow()});c.el.addEventListener('wheel',()=>{if(follow)unfollow()},{passive:true})}
-function unfollow(){seq++;follow='';q('[data-a=unfollow]').hidden=true;render()}
-function render(){document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
- for(const p of people){const b=btn((p.mic?'● ':'○ ')+p.name+(p.id===host?' · host':'')+(p.id===me?' · you':follow===p.id?' · following':' · follow'),()=>{if(p.id===me)return;follow=p.id;q('[data-a=unfollow]').hidden=false;q('[data-a=unfollow]').textContent='Following '+p.name+' ×';apply(recent.get(follow));render()});q('.xr-members').append(b);const face=btn(p.name.slice(0,1).toUpperCase(),()=>{panel.hidden=false;b.click()});face.dataset.member=p.id;face.title=p.name;face.setAttribute('aria-label',p.name);q('.xr-faces').append(face)}
+ c.chart.subscribeClick(p=>{const pt=point(p);if(levelNote!==null&&pt){send({type:'level',...pt,text:levelNote});levelNote=null;return}if(armed&&pt){send({type:'pin',...pt,text:'Pinned candle'});armed=false;q('[data-a=pin]').textContent='Pin candle';panel.hidden=false}});
+ let hold,touch;
+ c.el.addEventListener('pointerdown',e=>{explore();if(e.pointerType!=='touch')return;touch=[e.clientX,e.clientY];hold=setTimeout(()=>{pointMode=true;const r=c.el.getBoundingClientRect(),t=c.chart.timeScale().coordinateToTime(e.clientX-r.left),price=c.series.coordinateToPrice(e.clientY-r.top);if(Number.isFinite(t)&&Number.isFinite(price))send({type:'pointer',view:view(),time:t-c.TZ,price})},420)});
+ c.el.addEventListener('pointermove',e=>{if(me&&pointMode&&Date.now()-lastPoint>85){const r=c.el.getBoundingClientRect(),time=c.chart.timeScale().coordinateToTime(e.clientX-r.left),price=c.series.coordinateToPrice(e.clientY-r.top);if(Number.isFinite(time)&&Number.isFinite(price)){lastPoint=Date.now();send({type:'pointer',view:view(),time:time-c.TZ,price})}}if(touch&&Math.hypot(e.clientX-touch[0],e.clientY-touch[1])>9)clearTimeout(hold)});
+ for(const evt of ['pointerup','pointercancel','pointerleave'])c.el.addEventListener(evt,()=>{clearTimeout(hold);if(touch)pointMode=false;touch=null});
+ c.el.addEventListener('wheel',explore,{passive:true})}
+function unfollow(){exploring=false;seq++;follow='';q('[data-a=unfollow]').hidden=true;render()}
+function render(){tabs.get('People').textContent='People · '+people.length;document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
+ for(const p of people){const b=btn((p.mic?'● ':'○ ')+p.name+(p.id===host?' · host':'')+(p.id===me?' · you':follow===p.id?' · following':' · follow'),()=>{if(p.id===me)return;exploring=false;follow=p.id;q('[data-a=unfollow]').hidden=false;q('[data-a=unfollow]').textContent='Following '+p.name+' ×';apply(recent.get(follow));render()});const group=document.createElement('div');group.append(b);if(p.id!==me){const compare=btn('Hold compare',()=>{});let original;
+ const finish=()=>{if(!original)return;const restore=original;original=null;compared=false;apply(restore)};
+ compare.onpointerdown=e=>{const v=recent.get(p.id);if(!v||!(original=view()))return;compare.setPointerCapture(e.pointerId);compared=true;apply(v)};
+ compare.onpointerup=compare.onpointercancel=compare.onlostpointercapture=finish;group.append(compare)}
+ if(memberLevels.has(p.id))group.append(btn('View level',()=>inspectLevel(p.id)));q('.xr-members').append(group);const face=btn(p.name.slice(0,1).toUpperCase(),()=>{panel.hidden=false;b.click()});face.dataset.member=p.id;face.title=p.name;face.setAttribute('aria-label',p.name);q('.xr-faces').append(face)}
  q('[data-a=lock]').hidden=host!==me}
-function item(m){const row=document.createElement('div'),name=document.createElement('b');name.textContent=m.name;row.append(name,document.createTextNode(' '+m.text));
+function item(m){const row=document.createElement('div'),name=document.createElement('b');name.textContent=m.name;const time=document.createElement('time');time.textContent=new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});const message=document.createElement('span');message.textContent=m.text;row.append(name,time,message);
  if(m.type==='pin')row.append(btn('↗ '+m.view.market.toUpperCase()+' · '+m.view.tf+' · '+m.price.toFixed(3),()=>{unfollow();apply(m.view,m)}));
+ if(m.type==='pin')row.append(btn('Replay decision',()=>{const u=new URL('backtest.html',location.href);u.search=new URLSearchParams({roomMarket:m.view.market,roomTf:m.view.tf,roomTime:m.time});window.open(u,'_blank','noopener')}));
  log.append(row);while(log.children.length>100)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 let audioContext;const meters=new Map();
 function meter(id,stream){try{audioContext||=new AudioContext();const source=audioContext.createMediaStreamSource(stream),node=audioContext.createAnalyser();node.fftSize=256;source.connect(node);meters.set(id,{node,source,buf:new Uint8Array(256)})}catch{}}
@@ -49,7 +66,7 @@ function zoneList(){
      row.append(btn(author===me?'Unshare':'Copy to my chart',()=>{
        if(author===me){send({type:'unshare',key:z.key});return}
        if(window.MSDraw?.copyRoomZone(z.market,z)){status('Independent copy saved to your '+z.market.toUpperCase()+' chart.')}
-     }));layers.append(row)
+     }));row.append(btn(watched.has(z.key)?'Watching':'Watch touch',()=>send({type:'watch',key:z.key})));layers.append(row)
    }
  }
 }
@@ -83,23 +100,50 @@ function drop(id){unmeter(id);peers.get(id)?.pc.close();peers.delete(id);audioEl
 function peer(id){if(peers.has(id))return peers.get(id);const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}),tx=me<id?pc.addTransceiver('audio',{direction:'sendrecv'}):null;
  const p={pc,tx,pending:[],chain:Promise.resolve()};peers.set(id,p);if(mic&&tx)tx.sender.replaceTrack(mic.getAudioTracks()[0]).catch(()=>{});
  pc.onicecandidate=e=>{if(e.candidate)send({type:'signal',to:id,data:{ice:e.candidate}})};
- pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.muted=deaf;a.srcObject=new MediaStream([e.track]);root.append(a);audioEls.set(id,a);meter(id,a.srcObject);a.play().catch(()=>status('Click Enable audio to hear the call.'))};
+ pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.muted=deaf;a.srcObject=new MediaStream([e.track]);root.append(a);audioEls.set(id,a);meter(id,a.srcObject);a.play().catch(()=>status('Click Enable audio to hear the call.'))};
  if(me<id)p.chain=p.chain.then(async()=>{await pc.setLocalDescription(await pc.createOffer());send({type:'signal',to:id,data:{sdp:pc.localDescription}})}).catch(()=>status('Voice connection interrupted.'));
  return p}
 function signal(m){if(!people.some(p=>p.id===m.from))return;const p=peer(m.from),d=m.data||{};
  p.chain=p.chain.then(async()=>{if(d.sdp){await p.pc.setRemoteDescription(d.sdp);for(const c of p.pending)await p.pc.addIceCandidate(c);p.pending=[];
  if(d.sdp.type==='offer'){p.tx=p.pc.getTransceivers()[0];p.tx.direction='sendrecv';if(mic)await p.tx.sender.replaceTrack(mic.getAudioTracks()[0]);await p.pc.setLocalDescription(await p.pc.createAnswer());send({type:'signal',to:m.from,data:{sdp:p.pc.localDescription}})}}
  else if(d.ice){if(p.pc.remoteDescription)await p.pc.addIceCandidate(d.ice);else p.pending.push(d.ice)}}).catch(()=>status('Voice negotiation failed. Rejoin to retry.'))}
-async function microphone(){try{if(!mic){const s=await navigator.mediaDevices.getUserMedia({audio:true});if(!me){s.getTracks().forEach(t=>t.stop());return}mic=s;await XRoomRelay.start(s,encode=>{if(muted||socket?.bufferedAmount>32000)return;
- const to=people.filter(p=>p.id!==me&&peers.get(p.id)?.pc.connectionState!=='connected').map(p=>p.id);
- if(to.length)send({type:'audio',to,frame:encode()})}).catch(()=>status('Voice relay unavailable in this browser.'));for(const p of peers.values())await p.tx?.sender.replaceTrack(s.getAudioTracks()[0])}
- if(!meters.has(me))meter(me,mic);audioContext?.resume().catch(()=>{});muted=!muted;XRoomRelay.enable(!muted);mic.getAudioTracks()[0].enabled=!muted;send({type:'mic',on:!muted});q('[data-a=mic]').textContent=muted?'Mic off':'Mic on'}catch{status('Microphone unavailable. Check the browser microphone permission.');panel.hidden=false}}
-function clear(){zones.clear();hiddenLayers.clear();window.msDrawRepaint?.();relaySeen.clear();XRoomRelay.close();unmeter(me);for(const id of peers.keys())drop(id);mic?.getTracks().forEach(t=>t.stop());mic=null;muted=true;armed=false;me=host=follow='';people=[];recent.clear();seq++;marker.hidden=true;q('[data-a=mic]').textContent='Mic off';q('[data-a=pin]').textContent='Pin candle';q('[data-a=unfollow]').hidden=true;call.hidden=q('.xr-live').hidden=true;q('.xr-start').hidden=false;render()}
+let micBusy=false;
+async function enableAudio(){
+ XRoomRelay.unlock();audioContext?.resume().catch(()=>{});
+ const results=await Promise.allSettled([...audioEls.values()].map(a=>a.play()));
+ if(results.some(r=>r.status==='rejected'))status('Playback blocked. Check this site’s sound permission and tap Enable audio again.');
+}
+async function microphone(){
+ if(micBusy||!me)return;micBusy=true;const connection=socket;const button=q('[data-a=mic]');button.disabled=true;
+ try{
+  XRoomRelay.unlock();
+  if(!mic||mic.getAudioTracks()[0]?.readyState==='ended'){
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+   if(!me||socket!==connection){stream.getTracks().forEach(t=>t.stop());return}
+   const track=stream.getAudioTracks()[0];track.enabled=false;mic=stream;muted=true;
+   track.onended=()=>{if(mic!==stream)return;muted=true;XRoomRelay.enable(false);send({type:'mic',on:false});button.textContent='Retry mic';status('Microphone disconnected. Select an input and tap Retry mic.')};
+   await XRoomRelay.start(stream,encode=>{if(muted||socket?.bufferedAmount>32000)return;
+    const to=people.filter(p=>p.id!==me&&peers.get(p.id)?.pc.connectionState!=='connected').map(p=>p.id);
+    if(to.length)send({type:'audio',to,frame:encode()})}).catch(()=>status('Voice relay unavailable in this browser.'));
+   if(socket!==connection||mic!==stream)return;
+   await Promise.allSettled([...peers.values()].map(p=>p.tx?.sender.replaceTrack(track)));
+   unmeter(me);meter(me,stream)
+  }
+  audioContext?.resume().catch(()=>{});muted=!muted;mic.getAudioTracks()[0].enabled=!muted;XRoomRelay.enable(!muted);
+  send({type:'mic',on:!muted});button.textContent=muted?'Mic off':'Mic on'
+ }catch(e){status(e.name==='NotAllowedError'?'Microphone blocked. Allow microphone access in the browser’s site settings.':'Microphone unavailable. Check the selected input and try again.');panel.hidden=false}
+ finally{micBusy=false;button.disabled=false}
+}
+function clear(){exploring=compared=false;levelNote=null;selectedLevel='';clearLevel();memberLevels.clear();lastQuotes.clear();watched.clear();activity.length=0;bias=null;zones.clear();hiddenLayers.clear();window.msDrawRepaint?.();relaySeen.clear();XRoomRelay.close();unmeter(me);for(const id of peers.keys())drop(id);mic?.getTracks().forEach(t=>t.stop());mic=null;muted=true;armed=false;me=host=follow='';people=[];recent.clear();seq++;marker.hidden=true;q('[data-a=mic]').textContent='Mic off';q('[data-a=pin]').textContent='Pin candle';q('[data-a=unfollow]').hidden=true;call.hidden=q('.xr-live').hidden=true;q('.xr-start').hidden=false;render()}
 function connect(value){if(socket&&socket.readyState<2)return;code=value;if(!code){status('Paste a valid invitation.');return}stopTest();retryButton.hidden=true;desired=true;XRoomRelay.unlock();status('Connecting…');
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/xroom?room='+code);socket=ws;
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){me=m.id;zones.clear();for(const z of m.zones||[])zones.set(z.key,z);zoneList();window.msDrawRepaint?.();retry=0;log.replaceChildren();m.history.forEach(item);call.hidden=q('.xr-live').hidden=false;q('.xr-start').hidden=true;lastView='';status(wasDropped?'Reconnected · microphone off.':'Hold P to point on the chart.');wasDropped=false;wire()}
- if(m.type==='zone'){zones.set(m.zone.key,m.zone);zoneList();window.msDrawRepaint?.()}if(m.type==='unshare'){zones.delete(m.key);zoneList();window.msDrawRepaint?.()}if(m.type==='zoneError')status(m.text);if(m.type==='roster'){people=m.people;host=m.host;q('[data-a=lock]').textContent=m.locked?'Unlock':'Lock';for(const id of peers.keys())if(!people.some(p=>p.id===id))drop(id);if(follow&&!people.some(p=>p.id===follow))unfollow();render();if(window.RTCPeerConnection)people.filter(p=>p.id!==me).forEach(p=>peer(p.id));lastView=''}
- if(m.type==='audio'&&people.some(p=>p.id===m.from)){relaySeen.set(m.from,Date.now());if(!deaf&&XRoomRelay.play(m.from,m.frame))q('.xr-call').dataset.voice='relay';}if(m.type==='signal')signal(m);if(m.type==='chat'||m.type==='pin')item(m);if(m.type==='view'){recent.set(m.from,m.view);if(follow===m.from)apply(m.view)}if(m.type==='pointer'&&m.from!==me)display(m)};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){me=m.id;activity.splice(0,activity.length,...(m.events||[]));for(const key of m.alerts||[])watched.add(key);for(const l of m.levels||[])memberLevels.set(l.from,l);toolsPane();showPane('Chat');zones.clear();for(const z of m.zones||[])zones.set(z.key,z);zoneList();window.msDrawRepaint?.();retry=0;log.replaceChildren();m.history.forEach(item);call.hidden=q('.xr-live').hidden=false;q('.xr-start').hidden=true;lastView='';status(wasDropped?'Reconnected · microphone off.':'Hold P to point on the chart.');wasDropped=false;wire()}
+ if(m.type==='activity'){activity.push(m);if(activity.length>30)activity.shift();toolsPane()}
+ if(m.type==='bias'){bias=m;toolsPane()}if(m.type==='watch'){watched.add(m.key);lastQuotes.delete(m.key);zoneList()}
+ if(m.type==='level'){memberLevels.set(m.from,m);if(selectedLevel===m.from)inspectLevel(m.from);render()}
+ if(m.type==='pin'&&m.touch){watched.delete(m.touch);zoneList();if(!mutedCue)try{audioContext||=new AudioContext();const osc=audioContext.createOscillator(),gain=audioContext.createGain();gain.gain.value=.035;osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.12)}catch{}}
+ if(m.type==='zone'){lastQuotes.delete(m.zone.key);zones.set(m.zone.key,m.zone);zoneList();window.msDrawRepaint?.()}if(m.type==='unshare'){watched.delete(m.key);lastQuotes.delete(m.key);zones.delete(m.key);zoneList();window.msDrawRepaint?.()}if(m.type==='zoneError')status(m.text);if(m.type==='roster'){people=m.people;host=m.host;q('[data-a=lock]').textContent=m.locked?'Unlock':'Lock';for(const id of peers.keys())if(!people.some(p=>p.id===id))drop(id);if(follow&&!people.some(p=>p.id===follow))unfollow();render();if(window.RTCPeerConnection)people.filter(p=>p.id!==me).forEach(p=>peer(p.id));lastView=''}
+ if(m.type==='audio'&&people.some(p=>p.id===m.from)){relaySeen.set(m.from,Date.now());if(!deaf&&XRoomRelay.play(m.from,m.frame))q('.xr-call').dataset.voice='relay';}if(m.type==='signal')signal(m);if(m.type==='chat'||m.type==='pin')item(m);if(m.type==='view'){recent.set(m.from,m.view);if(follow===m.from&&!exploring&&!compared)apply(m.view)}if(m.type==='pointer'&&m.from!==me)display(m)};
  ws.onclose=e=>{wasDropped=desired;clear();retryButton.hidden=!desired||e.code===4003;if(e.code===4003){desired=false;status(e.reason);return}if(desired&&retry++<5){status('Reconnecting…');setTimeout(()=>{if(desired)connect(code)},Math.min(5000,500*retry))}else status(desired?'Could not connect. Sign in and try again.':'Left room.')}}
 document.getElementById('cp-b-room').onclick=()=>panel.hidden=!panel.hidden;q('form')?.addEventListener('submit',e=>{e.preventDefault();const input=q('form input');send({type:'chat',text:input.value});input.value=''});
 const relaySeen=new Map();let deaf=false,testStream=null,testEpoch=0,testTimer=0,wasDropped=false;
@@ -123,7 +167,7 @@ const testBtn=btn('Test mic',async()=>{
 q('.xr-start').append(testBtn,level);
 const health=document.createElement('details');health.className='xr-health';const summary=document.createElement('summary');summary.textContent='Call quality';health.append(summary);q('.xr-live').prepend(health);
 const metrics=document.createElement('div');health.append(metrics);
-const listen=btn('Mute room audio',()=>{deaf=!deaf;audioEls.forEach(a=>a.muted=deaf);listen.textContent=deaf?'Unmute room audio':'Mute room audio';refreshHealth()});health.append(listen);
+const listen=btn('Mute room audio',()=>{deaf=!deaf;if(!deaf)enableAudio();audioEls.forEach(a=>a.muted=deaf);listen.textContent=deaf?'Unmute room audio':'Mute room audio';refreshHealth()});health.append(listen);
 let reading=false;
 async function refreshHealth(){
  if(!health.open||panel.hidden||!me||reading)return;
@@ -140,11 +184,39 @@ async function refreshHealth(){
 }
 health.ontoggle=refreshHealth;setInterval(refreshHealth,1500);
 const retryButton=btn('Reconnect to room',()=>{retry=0;connect(code)});retryButton.hidden=true;q('.xr-start').append(retryButton);
-q('.xr-actions').append(btn('Enable audio',()=>audioEls.forEach(a=>a.play().catch(()=>{}))));
+const nav=document.createElement('nav');nav.className='xr-nav';nav.setAttribute('aria-label','Room sections');q('.xr-live').prepend(nav);
+const desk=document.createElement('div');desk.className='xr-decisions';nav.after(desk);let bias=null;
+function toolsPane(){
+ const previousNote=desk.querySelector('input')?.value||'';
+ const title=t=>{const h=document.createElement('strong');h.textContent=t;desk.append(h)};
+ desk.replaceChildren();title('Blind bias check');
+ if(!bias||bias.results){if(bias)desk.append(document.createTextNode(['Long','Short','Wait'].map(k=>k+' '+bias.results.filter(x=>x===k).length).join(' · ')));if(me===host)desk.append(btn('Start blind vote',()=>send({type:'bias',action:'start'})));else desk.append(document.createTextNode('The host can start a vote.'))}
+ else{desk.append(document.createTextNode(bias.count+' voted'));for(const vote of ['Long','Short','Wait'])desk.append(btn(vote,()=>send({type:'bias',vote})));if(me===host)desk.append(btn('Reveal votes',()=>send({type:'bias',action:'reveal'})))}
+ title('My invalidation');const note=document.createElement('input');note.placeholder='What would change your mind?';note.maxLength=160;note.value=previousNote;desk.append(note,btn('Pick price',()=>{levelNote=note.value.trim()||'Invalidation';armed=false;panel.hidden=true;status('Click your invalidation price.')}));
+ desk.append(btn(mutedCue?'Unmute zone cues':'Mute zone cues',()=>{mutedCue=!mutedCue;toolsPane()}));title('Catch me up');
+ if(!activity.length)desk.append(document.createTextNode('Room activity appears here.'));
+ for(const a of activity.slice(-5).reverse())desk.append(btn(a.text,()=>{explore();apply(a.view)}))
+}
+const tabs=new Map(),panes={Chat:[log,q('form')],People:[q('.xr-members'),health],Layers:[layers],Brief:[desk]};
+let activePane='Chat';
+function showPane(name){
+ activePane=name;if(name==='Brief')toolsPane();
+ for(const [key,nodes] of Object.entries(panes)){
+   tabs.get(key).setAttribute('aria-pressed',String(key===name));
+   for(const node of nodes)node.hidden=key!==name;
+ }
+ if(name==='Layers')layers.open=true;
+ if(name==='Chat')log.scrollTop=log.scrollHeight;
+}
+for(const name of Object.keys(panes)){const tab=btn(name,()=>showPane(name));tabs.set(name,tab);nav.append(tab)}
+showPane('Chat');
+q('.xr-actions').append(btn('Enable audio',enableAudio));
 root.addEventListener('click',async e=>{switch(e.target.dataset.a){case 'create':connect(crypto.randomUUID().replaceAll('-',''));break;case 'join':connect(roomCode(q('.xr-code').value));break;
- case 'close':panel.hidden=true;break;case 'chat':panel.hidden=!panel.hidden;break;case 'invite':{const u=new URL(location.href);u.search='';u.hash='room='+code;try{await navigator.clipboard.writeText(u.href);status('Invite copied.')}catch{status(u.href)}break}
- case 'mic':microphone();break;case 'lock':send({type:'lock'});break;case 'leave':desired=false;socket?.close();clear();break;case 'pin':armed=!armed;e.target.textContent=armed?'Click a candle':'Pin candle';panel.hidden=true;break;case 'unfollow':unfollow();break}});
-window.addEventListener('keydown',e=>{if(me&&e.code==='KeyP'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))pointMode=true});
+ case 'close':panel.hidden=true;break;case 'chat':panel.hidden=!panel.hidden&&activePane==='Chat';showPane('Chat');break;case 'invite':{const u=new URL(location.href);u.search='';u.hash='room='+code;try{await navigator.clipboard.writeText(u.href);status('Invite copied.')}catch{status(u.href)}break}
+ case 'mic':microphone();break;case 'lock':send({type:'lock'});break;case 'leave':desired=false;socket?.close();clear();break;case 'pin':armed=!armed;e.target.textContent=armed?'Click a candle':'Pin candle';panel.hidden=true;break;case 'unfollow':if(exploring){exploring=false;apply(recent.get(follow));q('[data-a=unfollow]').textContent='Leave view'}else unfollow();break}});
+window.addEventListener('keydown',e=>{if(me&&e.code==='KeyP'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();e.stopImmediatePropagation();pointMode=true}},true);
 window.addEventListener('keyup',()=>pointMode=false);window.addEventListener('blur',()=>pointMode=false);
-setInterval(()=>{if(!me)return;wire();const v=view(),key=JSON.stringify(v);if(v&&key!==lastView){lastView=key;send({type:'view',view:v})}},350);
+setInterval(()=>{if(!me)return;wire();const v=view(),key=JSON.stringify(v);if(v&&!compared&&watched.size){const last=cx().bars().at(-1);if(last)for(const k of watched){const z=zones.get(k);if(!z||z.market!==v.market)continue;const prev=lastQuotes.get(k),price=last.close;lastQuotes.set(k,price);const lo=Math.min(z.p1,z.p2),hi=Math.max(z.p1,z.p2);
+ if(prev!==undefined&&(prev<lo&&price>=lo||prev>hi&&price<=hi))send({type:'touch',key:k,view:v,time:last.time-cx().TZ,price:Math.max(lo,Math.min(hi,price))})}}
+ if(v&&!compared&&!exploring&&key!==lastView){lastView=key;send({type:'view',view:v})}},350);
 })();

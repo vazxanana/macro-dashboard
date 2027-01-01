@@ -100,17 +100,40 @@ function drop(id){unmeter(id);peers.get(id)?.pc.close();peers.delete(id);audioEl
 function peer(id){if(peers.has(id))return peers.get(id);const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}),tx=me<id?pc.addTransceiver('audio',{direction:'sendrecv'}):null;
  const p={pc,tx,pending:[],chain:Promise.resolve()};peers.set(id,p);if(mic&&tx)tx.sender.replaceTrack(mic.getAudioTracks()[0]).catch(()=>{});
  pc.onicecandidate=e=>{if(e.candidate)send({type:'signal',to:id,data:{ice:e.candidate}})};
- pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.muted=deaf;a.srcObject=new MediaStream([e.track]);root.append(a);audioEls.set(id,a);meter(id,a.srcObject);a.play().catch(()=>status('Click Enable audio to hear the call.'))};
+ pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.muted=deaf;a.srcObject=new MediaStream([e.track]);root.append(a);audioEls.set(id,a);meter(id,a.srcObject);a.play().catch(()=>status('Click Enable audio to hear the call.'))};
  if(me<id)p.chain=p.chain.then(async()=>{await pc.setLocalDescription(await pc.createOffer());send({type:'signal',to:id,data:{sdp:pc.localDescription}})}).catch(()=>status('Voice connection interrupted.'));
  return p}
 function signal(m){if(!people.some(p=>p.id===m.from))return;const p=peer(m.from),d=m.data||{};
  p.chain=p.chain.then(async()=>{if(d.sdp){await p.pc.setRemoteDescription(d.sdp);for(const c of p.pending)await p.pc.addIceCandidate(c);p.pending=[];
  if(d.sdp.type==='offer'){p.tx=p.pc.getTransceivers()[0];p.tx.direction='sendrecv';if(mic)await p.tx.sender.replaceTrack(mic.getAudioTracks()[0]);await p.pc.setLocalDescription(await p.pc.createAnswer());send({type:'signal',to:m.from,data:{sdp:p.pc.localDescription}})}}
  else if(d.ice){if(p.pc.remoteDescription)await p.pc.addIceCandidate(d.ice);else p.pending.push(d.ice)}}).catch(()=>status('Voice negotiation failed. Rejoin to retry.'))}
-async function microphone(){try{if(!mic){const s=await navigator.mediaDevices.getUserMedia({audio:true});if(!me){s.getTracks().forEach(t=>t.stop());return}mic=s;await XRoomRelay.start(s,encode=>{if(muted||socket?.bufferedAmount>32000)return;
- const to=people.filter(p=>p.id!==me&&peers.get(p.id)?.pc.connectionState!=='connected').map(p=>p.id);
- if(to.length)send({type:'audio',to,frame:encode()})}).catch(()=>status('Voice relay unavailable in this browser.'));for(const p of peers.values())await p.tx?.sender.replaceTrack(s.getAudioTracks()[0])}
- if(!meters.has(me))meter(me,mic);audioContext?.resume().catch(()=>{});muted=!muted;XRoomRelay.enable(!muted);mic.getAudioTracks()[0].enabled=!muted;send({type:'mic',on:!muted});q('[data-a=mic]').textContent=muted?'Mic off':'Mic on'}catch{status('Microphone unavailable. Check the browser microphone permission.');panel.hidden=false}}
+let micBusy=false;
+async function enableAudio(){
+ XRoomRelay.unlock();audioContext?.resume().catch(()=>{});
+ const results=await Promise.allSettled([...audioEls.values()].map(a=>a.play()));
+ if(results.some(r=>r.status==='rejected'))status('Playback blocked. Check this site’s sound permission and tap Enable audio again.');
+}
+async function microphone(){
+ if(micBusy||!me)return;micBusy=true;const connection=socket;const button=q('[data-a=mic]');button.disabled=true;
+ try{
+  XRoomRelay.unlock();
+  if(!mic||mic.getAudioTracks()[0]?.readyState==='ended'){
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+   if(!me||socket!==connection){stream.getTracks().forEach(t=>t.stop());return}
+   const track=stream.getAudioTracks()[0];track.enabled=false;mic=stream;muted=true;
+   track.onended=()=>{if(mic!==stream)return;muted=true;XRoomRelay.enable(false);send({type:'mic',on:false});button.textContent='Retry mic';status('Microphone disconnected. Select an input and tap Retry mic.')};
+   await XRoomRelay.start(stream,encode=>{if(muted||socket?.bufferedAmount>32000)return;
+    const to=people.filter(p=>p.id!==me&&peers.get(p.id)?.pc.connectionState!=='connected').map(p=>p.id);
+    if(to.length)send({type:'audio',to,frame:encode()})}).catch(()=>status('Voice relay unavailable in this browser.'));
+   if(socket!==connection||mic!==stream)return;
+   await Promise.allSettled([...peers.values()].map(p=>p.tx?.sender.replaceTrack(track)));
+   unmeter(me);meter(me,stream)
+  }
+  audioContext?.resume().catch(()=>{});muted=!muted;mic.getAudioTracks()[0].enabled=!muted;XRoomRelay.enable(!muted);
+  send({type:'mic',on:!muted});button.textContent=muted?'Mic off':'Mic on'
+ }catch(e){status(e.name==='NotAllowedError'?'Microphone blocked. Allow microphone access in the browser’s site settings.':'Microphone unavailable. Check the selected input and try again.');panel.hidden=false}
+ finally{micBusy=false;button.disabled=false}
+}
 function clear(){exploring=compared=false;levelNote=null;selectedLevel='';clearLevel();memberLevels.clear();lastQuotes.clear();watched.clear();activity.length=0;bias=null;zones.clear();hiddenLayers.clear();window.msDrawRepaint?.();relaySeen.clear();XRoomRelay.close();unmeter(me);for(const id of peers.keys())drop(id);mic?.getTracks().forEach(t=>t.stop());mic=null;muted=true;armed=false;me=host=follow='';people=[];recent.clear();seq++;marker.hidden=true;q('[data-a=mic]').textContent='Mic off';q('[data-a=pin]').textContent='Pin candle';q('[data-a=unfollow]').hidden=true;call.hidden=q('.xr-live').hidden=true;q('.xr-start').hidden=false;render()}
 function connect(value){if(socket&&socket.readyState<2)return;code=value;if(!code){status('Paste a valid invitation.');return}stopTest();retryButton.hidden=true;desired=true;XRoomRelay.unlock();status('Connecting…');
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/xroom?room='+code);socket=ws;
@@ -144,7 +167,7 @@ const testBtn=btn('Test mic',async()=>{
 q('.xr-start').append(testBtn,level);
 const health=document.createElement('details');health.className='xr-health';const summary=document.createElement('summary');summary.textContent='Call quality';health.append(summary);q('.xr-live').prepend(health);
 const metrics=document.createElement('div');health.append(metrics);
-const listen=btn('Mute room audio',()=>{deaf=!deaf;audioEls.forEach(a=>a.muted=deaf);listen.textContent=deaf?'Unmute room audio':'Mute room audio';refreshHealth()});health.append(listen);
+const listen=btn('Mute room audio',()=>{deaf=!deaf;if(!deaf)enableAudio();audioEls.forEach(a=>a.muted=deaf);listen.textContent=deaf?'Unmute room audio':'Mute room audio';refreshHealth()});health.append(listen);
 let reading=false;
 async function refreshHealth(){
  if(!health.open||panel.hidden||!me||reading)return;
@@ -187,7 +210,7 @@ function showPane(name){
 }
 for(const name of Object.keys(panes)){const tab=btn(name,()=>showPane(name));tabs.set(name,tab);nav.append(tab)}
 showPane('Chat');
-q('.xr-actions').append(btn('Enable audio',()=>audioEls.forEach(a=>a.play().catch(()=>{}))));
+q('.xr-actions').append(btn('Enable audio',enableAudio));
 root.addEventListener('click',async e=>{switch(e.target.dataset.a){case 'create':connect(crypto.randomUUID().replaceAll('-',''));break;case 'join':connect(roomCode(q('.xr-code').value));break;
  case 'close':panel.hidden=true;break;case 'chat':panel.hidden=!panel.hidden&&activePane==='Chat';showPane('Chat');break;case 'invite':{const u=new URL(location.href);u.search='';u.hash='room='+code;try{await navigator.clipboard.writeText(u.href);status('Invite copied.')}catch{status(u.href)}break}
  case 'mic':microphone();break;case 'lock':send({type:'lock'});break;case 'leave':desired=false;socket?.close();clear();break;case 'pin':armed=!armed;e.target.textContent=armed?'Click a candle':'Pin candle';panel.hidden=true;break;case 'unfollow':if(exploring){exploring=false;apply(recent.get(follow));q('[data-a=unfollow]').textContent='Leave view'}else unfollow();break}});

@@ -2333,7 +2333,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   // window `from` / `to`, so every page has the same candles). Returns true when the candles are in.
   async function loadSession(o) { const { sym, tf, st } = o; if (TFB) return false;
     const request=++sessionLoad;stop();$('loadmsg').textContent = 'Loading…'; $('load').disabled = true;
-    try { const from = o.from || st - 300 * TFS[tf], to = o.to || Math.min(Math.floor(Date.now() / 1000), st + o.days * 86400); const bars = await fetchBars(sym, tf, from, to, (k, n) => { if(request===sessionLoad)$('loadmsg').textContent = `Loading candles… ${k} / ${n}`; }); if(request!==sessionLoad)return false; if (bars.length < 50) throw new Error('too few candles in that window'); if(!bars.some(b=>b.time>=st))throw new Error('no candles at or after the selected start');
+    try { const from = o.from || st - 300 * TFS[tf], to = o.to || Math.min(Math.floor(Date.now() / 1000), st + o.days * 86400); const bars = await fetchBars(sym, tf, from, to, (k, n) => { if(request===sessionLoad)$('loadmsg').textContent = `Loading candles… ${k} / ${n}`; }); if(request!==sessionLoad)return false; if(o.roomPin&&bars.findIndex(b=>b.time===st)<10)throw new Error('the exact pinned candle or its warm-up is unavailable'); if (bars.length < 50) throw new Error('too few candles in that window'); if(!bars.some(b=>b.time>=st))throw new Error('no candles at or after the selected start');
       S.id = freshSessionId(); S.name = o.name; savedSelection=S.id; $('active-session-name').value=S.name; S.sym = sym; S.tf = tf; S.dec = MARKETS.find((m) => m[0] === sym)[2]; S.bars = bars; S.from = from; S.to = to; S.startAt = st;
       S.idx = Math.max(10, bars.findIndex((b) => b.time >= st)); if (S.idx < 10) S.idx = 10; S.part = null; S.at = null; S.sw = false; TFC.clear(); TFC.set(tf, bars); S.acct = BT.newAccount(o.bal, o.opts || acctOpts()); S.ch = null; S.calMonth = null; S.draw = blind?[]:handDraw(); S.shots = {};
       $('loadmsg').textContent = `${bars.length} candles · ${when(bars[0].time)} → ${when(bars[bars.length - 1].time)}`; render(); renderJournal(); save(); chart.timeScale().scrollToPosition(4, false); UNDO.length = 0; loadHtf(); sessShow(false); toast(`${bars.length} candles loaded · ${esc(sName())}`, 'good'); CO.ev('loaded'); return true;
@@ -3195,6 +3195,12 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   $('btb').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'bt-say') { e.preventDefault(); $('bt-say-go').click(); } });
   window.addEventListener('pagehide', () => { if (BTL.ws) { BTL.bye = true; try { BTL.ws.close(1000, 'page closed'); } catch (e) {} } });
   // an invite link (/backtest#battle=ABC234) opens the dialog with its code
+  const roomPin=new URLSearchParams(location.search);
+  if(roomPin.has('roomTime'))setTimeout(()=>{
+    const sym=roomPin.get('roomMarket'),tf=roomPin.get('roomTf'),st=Number(roomPin.get('roomTime'));
+    if(!MARKETS.some(m=>m[0]===sym)||!Object.hasOwn(TFS,tf)||!Number.isSafeInteger(st)||st<=0){$('loadmsg').textContent='Unsupported room replay.';return}
+    loadSession({sym,tf,st,roomPin:true,days:5,bal:100000,name:'Room decision · '+sym.toUpperCase()})
+  },0);
   const btLink = (later) => { const m = /^#battle=([A-Za-z0-9]{6})$/.exec(location.hash); if (!m || BTL.code === m[1].toUpperCase()) return; BTL.pend = m[1].toUpperCase(); setTimeout(() => { btDraw(); if (!$('btd').open) $('btd').showModal(); }, later); };
   btLink(600); window.addEventListener('hashchange', () => btLink(0));
   window.ctBattle = () => ({ open: BT_OPEN, code: BTL.code, host: BTL.host, phase: BTL.room ? BTL.room.phase : null, key: BTL.key, want: BTL.want, mom: S.bars.length ? mom() : null, players: btPlayers().map((p) => ({ u: p.u, n: p.n, pct: p.pct, trades: p.trades, online: p.online })) });

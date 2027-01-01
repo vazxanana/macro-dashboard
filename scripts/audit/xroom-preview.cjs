@@ -38,8 +38,17 @@ const pw=require(process.env.XR_PLAYWRIGHT||'playwright'),{wsServer}=require(pat
   await jo.locator('.xr-nav button').filter({hasText:'People'}).click();await jo.locator('.xr-members button').filter({hasText:'Sam'}).click();await sam.evaluate(()=>XRoomCharts.select('xag','15m'));await jo.waitForFunction(()=>XRoomCharts.active().market()==='xag'&&XRoomCharts.active().interval()==='15m');
   const plot=await sam.evaluate(()=>{const r=XRoomCharts.active().el.getBoundingClientRect();return {x:r.left+r.width*.4,y:r.top+r.height*.5}});
   await sam.waitForTimeout(900);await sam.mouse.click(plot.x,plot.y);await sam.keyboard.down('p');await sam.mouse.move(plot.x,plot.y);await sam.mouse.move(plot.x+60,plot.y+4,{steps:12});await jo.locator('.xr-marker').waitFor();await sam.keyboard.up('p');
+  const phone=await sam.context().newCDPSession(sam);
+  await phone.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
+  await phone.send('Emulation.setTouchEmulationEnabled',{enabled:true});await sam.waitForTimeout(800);
+  const touch=await sam.evaluate(()=>{const c=XRoomCharts.active(),r=c.el.getBoundingClientRect();return {x:r.left+r.width*.45,y:r.top+r.height*.35}});
+  await jo.waitForFunction(()=>document.querySelector('.xr-marker').hidden);
+  await phone.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});
+  await jo.locator('.xr-marker').waitFor();await phone.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await phone.send('Emulation.setTouchEmulationEnabled',{enabled:false});await phone.send('Emulation.clearDeviceMetricsOverride');
+  console.log('Phone-sized long press reached the other participant.');
   await jo.mouse.move(plot.x,plot.y);await jo.mouse.wheel(0,-120);await jo.getByRole('button',{name:'Back to presenter'}).click();
-  await jo.evaluate(()=>XRoomCharts.select('xau','1h'));await jo.waitForTimeout(500);
+  await jo.locator('[data-a=unfollow]').click();await jo.waitForTimeout(600);await jo.evaluate(()=>XRoomCharts.select('xau','1h'));await jo.waitForTimeout(500);
   const compare=jo.locator('.xr-members>div').filter({hasText:'Sam'}).getByRole('button',{name:'Hold compare'});
   await compare.hover();await jo.mouse.down();await jo.waitForFunction(()=>XRoomCharts.active().market()==='xag');await jo.mouse.up();await jo.waitForFunction(()=>XRoomCharts.active().market()==='xau');
   await sam.locator('[data-a=pin]').click();const el=await sam.evaluate(()=>{const r=XRoomCharts.active().el.getBoundingClientRect();return {x:r.x+r.width*.5,y:r.y+r.height*.5}});await sam.mouse.click(el.x,el.y);
