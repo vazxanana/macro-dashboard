@@ -9056,7 +9056,7 @@ async function start(){
   let stopped=false,finished=false;
   const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
    (finished||!arrival||arrival.current());
-  const caption=task=>task.drawing||task.indicators.map(x=>{
+  const caption=task=>task.drawing||onDesk()?.chartBatchCaption?.(task.indicators)||task.indicators.map(x=>{
    switch(x.t){
     case 'macd':return 'MACD '+[x.f,x.s,x.g].join('/');
     case 'ichi':return 'Ichimoku '+[x.a,x.b,x.c].join('/');
@@ -9067,7 +9067,7 @@ async function start(){
     case 'vwap':return 'VWAP '+['day','week','month'][x.a];
     case 'obv':return 'OBV';
     case 'mom':return 'Momentum '+x.n;
-    default:return (x.t==='donch'?'Donchian':x.t.toUpperCase())+' '+x.n;
+    default:return [(x.t==='donch'?'Donchian':x.t.toUpperCase()),Object.keys(x).filter(k=>k!=='t').map(k=>x[k]).join('/')].join(' ').trim();
    }
   }).join(' + ');
   const studyChanges=[];

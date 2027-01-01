@@ -4383,6 +4383,18 @@
     }
     // Only the local chart batch accepts multi-input studies. Normalize once
     // so confirmation, matching and rendering use exactly the same parameters.
+    // Each entry declares its ordered, single-letter parameter keys and
+    // the number of native outputs that must actually be visible.
+    const batchStudies={
+      lsma:['LSMA','n',1],alma:['ALMA','n',1],env:['Envelope','nk',3],
+      gator:['Alligator','abc',3],piv:['Pivot points','a',5],ppo:['PPO','fsg',3],
+      trix:['TRIX','n',1],tsi:['TSI','abg',2],uo:['Ultimate oscillator','abc',1],
+      cmo:['CMO','n',1],crsi:['Connors RSI','abc',1],copp:['Coppock','abn',1],
+      kst:['KST','n',2],rvgi:['RVGI','n',2],elder:['Elder ray','n',2],vortex:['Vortex','n',2],
+      bbp:['Bollinger %B','nk',1],bbw:['Bollinger width','nk',1],sd:['Standard deviation','n',1],
+      mass:['Mass index','n',1],ad:['A/D','',1],cho:['Chaikin oscillator','fs',1],
+      pvt:['PVT','',1],force:['Force index','n',1],eom:['Ease of movement','n',1]
+    };
     function studyGroup(list,extended){
       if(!Array.isArray(list)||!list.length||list.length>8)return null;
       const specs=[],period=n=>Number.isInteger(n)&&n>=2&&n<=500;
@@ -4410,6 +4422,26 @@
           specs.push({t,p:{n,d},lines:2,label:'Stochastic '+n+'/'+d});
         }else if(t==='obv'&&exact()){
           specs.push({t,p:{},lines:1,label:'OBV'});
+        }else if(typeof t==='string'&&Object.hasOwn(batchStudies,t)){
+          const [name,params,lines]=batchStudies[t],p={};
+          if(!exact(...params))return null;
+          for(const key of params){
+            const value=item[key];
+            if(t==='piv'){
+              if(![0,1,2].includes(value))return null;
+            }else if(key==='k'){
+              const [min,max]=t==='env'?[0.1,50]:[1,10];
+              if(!Number.isFinite(value)||value<min||value>max||!Number.isInteger(value*10))return null;
+            }else if(!period(value))return null;
+            p[key]=value;
+          }
+          if((t==='ppo'||t==='cho')&&p.f>=p.s||
+             (t==='tsi'||t==='copp')&&p.a<=p.b||
+             t==='gator'&&!(p.a>p.b&&p.b>p.c)||
+             t==='uo'&&!(p.a<p.b&&p.b<p.c))return null;
+          const label=t==='piv'?name+' '+['day','week','month'][p.a]:
+            name+(params?' '+Object.values(p).join('/'):'')+(t==='env'?'%':'');
+          specs.push({t,p,lines,label});
         }else if(t==='macd'&&exact('f','s','g')&&[item.f,item.s,item.g].every(period)&&item.f<item.s){
           const {f,s,g}=item;
           specs.push({t,p:{f,s,g},lines:3,label:'MACD '+[f,s,g].join('/')});
@@ -4778,6 +4810,7 @@
           return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current,studies,refocus};
         }catch(e){return bad(e?.plain?e.message:'Couldn’t verify the requested chart grid. Check the panels first.');}
       },
+      chartBatchCaption(list){return studyGroup(list,true)?.map(x=>x.label).join(' + ')||'';},
       // Only the local chart handoff may request an indicator-only batch.
       // Keep the same visibility checks and rollback as a combined drawing.
       chartBatchStudies(list,state){

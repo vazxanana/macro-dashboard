@@ -53644,6 +53644,64 @@
     }
     return market?{market,frame:tf}:null;
   }
+  // The Desk also parses these requests before cp-core loads. Keep the
+  // wire keys and defaults in sync with the native studies (parse192 tests).
+  const batchLineStudies={
+    lsma:{n:25},alma:{n:9},env:{n:20,k:1},gator:{a:13,b:8,c:5},ppo:{f:12,s:26,g:9},
+    trix:{n:18},tsi:{a:25,b:13,g:13},uo:{a:7,b:14,c:28},cmo:{n:9},crsi:{a:3,b:2,c:100},
+    copp:{a:14,b:11,n:10},kst:{n:9},rvgi:{n:10},elder:{n:13},vortex:{n:14},
+    bbp:{n:20,k:2},bbw:{n:20,k:2},sd:{n:20},mass:{n:25},ad:{},cho:{f:3,s:10},
+    pvt:{},force:{n:13},eom:{n:14}
+  };
+  function batchLineStudy(words){
+    const q=words.replace(/^linear regression line\b|^least squares moving average\b/,'lsma')
+      .replace(/^arnaud legoux (?:moving )?average\b/,'alma').replace(/^(?:moving average )?envelopes?\b/,'env')
+      .replace(/^(?:williams )?alligator\b/,'gator').replace(/^percentage price oscillator\b/,'ppo')
+      .replace(/^true strength index\b/,'tsi').replace(/^ultimate oscillator\b/,'uo')
+      .replace(/^chande momentum(?: oscillator)?\b/,'cmo').replace(/^connors?['’]? rsi\b/,'crsi')
+      .replace(/^coppock(?: curve)?\b/,'copp').replace(/^know sure thing\b/,'kst')
+      .replace(/^relative vigou?r index\b/,'rvgi').replace(/^elder[ -]ray(?: index)?\b|^bull and bear power\b/,'elder')
+      .replace(/^vortex (?:indicator|index)\b/,'vortex').replace(/^bollinger (?:bands? )?(?:percent |% ?)b\b/,'bbp')
+      .replace(/^bollinger (?:bands? ?)?width\b/,'bbw').replace(/^standard deviation\b|^std dev\b/,'sd')
+      .replace(/^mass index\b/,'mass').replace(/^(?:accumulation(?: ?\/ ?| and | )distribution|a\/d)(?: line)?\b/,'ad')
+      .replace(/^chaikin oscillator\b/,'cho').replace(/^price[ -]volume trend\b/,'pvt')
+      .replace(/^force index\b/,'force').replace(/^ease of movement\b/,'eom');
+    const pivot=/^(?:(daily|weekly|monthly) )?(?:classic )?(?:pivot points?|pivots?|piv)(?: (daily|weekly|monthly|day|week|month|[012]))?$/.exec(q);
+    if(pivot&&!(pivot[1]&&pivot[2])){
+      const anchor=pivot[1]||pivot[2]||'daily';
+      return [{t:'piv',a:/^(week(?:ly)?|1)$/.test(anchor)?1:/^(month(?:ly)?|2)$/.test(anchor)?2:0}];
+    }
+    const [t,...tail]=q.split(' ');
+    if(!Object.prototype.hasOwnProperty.call(batchLineStudies,t))return;
+    const defaults=batchLineStudies[t],keys=Object.keys(defaults);
+    if(!tail.length)return [{t,...defaults}];
+    if(!keys.length)return;
+    const args=tail.join(' ');
+    if(keys.length===1){
+      const n=setupAlertNumber(args.replace(/^(?:period|length|signal) /,''));
+      if(Number.isInteger(n)&&n>=2&&n<=500)return [{t,n}];
+      return;
+    }
+    const values=args.split(/ *\/ *|, *| /);
+    if(values.length!==keys.length&&!(keys[1]==='k'&&values.length===1))return;
+    const study={t,...defaults};
+    for(const [i,value] of values.entries()){
+      const key=keys[i];
+      if(key==='k'){
+        const width=t==='env'?value.replace(/%$/,''):value;
+        if(!/^(?:0|[1-9]\d?)(?:\.\d)?$/.test(width))return;
+        const k=Number(width);
+        if(t==='env'?k<0.1||k>50:k<1||k>10)return;
+        study.k=k;
+      }else{
+        if(!/^[1-9]\d{0,2}$/.test(value)||+value<2||+value>500)return;
+        study[key]=+value;
+      }
+    }
+    const {a,b,c,f,s}=study;
+    if(f>=s||((t==='tsi'||t==='copp')&&a<=b)||t==='gator'&&!(a>b&&b>c)||t==='uo'&&!(a<b&&b<c))return;
+    return [study];
+  }
   // Parse every clause before loading a chart. Split only at action verbs so
   // "support and resistance" and "EMA 20 and RSI 14" stay intact.
   // Batch studies carry only the parameters the user named. Never forward
@@ -53660,6 +53718,8 @@
       .replace(/^rate of change\b|^r o c\b/,'roc').replace(/^momentum\b/,'mom')
       .replace(/^on[ -]balance volume\b|^o b v\b/,'obv')
       .replace(/^m a c d\b/,'macd').replace(/\bv w a p\b/,'vwap');
+    const line=batchLineStudy(q);
+    if(line)return line;
     if(q==='obv')return [{t:'obv'}];
     const channel=/^(st|kc)(?: ([1-9]\d{0,2})(?:(?: |\/|, *| x | with )(?:multiplier |width )?((?:[1-9]|10)(?:\.\d)?))?)?$/.exec(q);
     if(channel){

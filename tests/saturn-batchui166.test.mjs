@@ -111,3 +111,18 @@ test('advanced indicator progress and stop messages retain every parameter befor
   assert.deepEqual(p.drawn,[]);
  }
 });
+
+test('the chart driver names exact grouped settings in progress and failure replies',async()=>{
+ const p=fixture(),text='add envelope 22 1.5% and daily pivot points then draw Fibonacci';
+ p.env.chartPage=true;
+ const label='Envelope 22/1.5% + Pivot points day';
+ let status;
+ p.driver.chartBatchCaption=list=>list.length===2?label:'';
+ p.driver.chartBatchStudies=()=>{status=p.env.status.textContent;return {ok:false,text:'Missing candles.'};};
+ const intent=tasks.chartBatchIntent(text);
+ assert.ok(intent,text);
+ await p.env.chartMarkupTurn(text,intent);
+ assert.ok(status.includes(label),status);
+ assert.ok(p.messages.at(-1)[1].includes(label));
+ assert.deepEqual(p.drawn,[]);
+});

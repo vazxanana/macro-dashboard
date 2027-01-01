@@ -207,3 +207,38 @@ test('all eight advanced studies fit the grid together and undo as one group',as
  assert.deepEqual(settings(),[]);
  assert.ok(CELLS.every(cell=>cell.rows.length===0));
 });
+
+for(const [phrase,types] of [
+ ['LSMA 22, ALMA 12, envelope 22 1.5%, Alligator 14 9 6 and daily pivot points','lsma alma env gator piv'],
+ ['PPO 9 21 6, TRIX 14, TSI 23 12 7 and ultimate oscillator 6 13 24','ppo trix tsi uo'],
+ ['CMO 12, Connors RSI 4 3 80, Coppock curve 15 10 9 and KST 8','cmo crsi copp kst'],
+ ['RVGI 12, Elder ray 15, Vortex 17 and Bollinger %B 21 2.2','rvgi elder vortex bbp'],
+ ['Bollinger width 21 2.3, standard deviation 18, mass index 21 and accumulation distribution','bbw sd mass ad'],
+ ['Chaikin oscillator 4 12, price volume trend, force index 11 and ease of movement 12','cho pvt force eom']
+])test('grouped settings render across the grid with independent undo for '+types,async()=>{
+ const intent=tasks.chartPanelsIntent('open Gold 1h and Bitcoin 4h side by side, add '+phrase+' on both then draw Fibonacci on Gold');
+ assert.ok(intent,phrase);
+ const list=intent.panelSteps[0].indicators;
+ assert.equal(list.map(x=>x.t).join(' '),types);
+ assert.deepEqual(intent.panelSteps[1],{index:0,drawing:'draw fibonacci'});
+ const {driver,view,CELLS,settings}=await grid(2);
+ const caption=driver.chartBatchCaption(list);
+ assert.equal(caption.split(' + ').length,list.length);
+ assert.doesNotMatch(caption,/undefined|NaN/);
+ const result=view.studies(list);
+ assert.ok(result.ok,result.text);
+ for(const label of caption.split(' + '))assert.ok(result.text.includes(label),result.text);
+ for(const cell of CELLS){
+  assert.equal(cell.rows.length,list.length);
+  for(const row of cell.rows){
+   const ref=C.IND[row.x.t].out(cell.bars,row.x.p);
+   assert.equal(row.vals.length,ref.length);
+   for(const [i,line] of row.vals.entries()){
+    assert.ok(!line.hid&&Number.isFinite(line.v.at(-1)),row.x.t);
+    assert.equal(line.v.at(-1),ref[i].v.at(-1));
+   }
+  }
+ }
+ assert.equal(result.undo(),true);
+ assert.deepEqual(settings(),[]);
+});
