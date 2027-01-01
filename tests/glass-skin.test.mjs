@@ -50,7 +50,8 @@ test('Saturn renders its Shadow fallback without a vortex, leaving both other po
   const saturn = make(true);
   assert.match(saturn, /ac-saturn-shadow/);
   assert.match(saturn, /ac-core.*ac-eye-left.*ac-eye-right/);
-  assert.doesNotMatch(saturn, /ac-disk|ac-vortex|ac-swirl|ac-filament|ac-infall/);
+  assert.doesNotMatch(saturn, /ac-disk|ac-vortex|ac-swirl|ac-filament|ac-infall|<circle|<ellipse|radialGradient/);
+  assert.equal(saturn.split('class="ac-eye-light"').length-1,2);
   assert.notEqual(saturn, make(true), 'paint IDs are unique for each portrait');
   assert.match(make(false), /ac-swirl/);
   assert.match(make('atassa'), /ac-quasar/);
@@ -70,4 +71,17 @@ test('Saturn has no skin switcher, ignores old choices and preserves other petsâ
   assert.equal(setup('hyperion','bubbles').textContent, 'Skin: bubbles');
   assert.equal(setup('hyperion').textContent, 'Skin: ink');
   assert.equal(setup('atassa').textContent, 'Skin: ink');
+});
+
+test('Saturn uses the transparent smoke shader without changing the other ink portraits',()=>{
+ const shader=shadow=>{
+  const src=[],win={};
+  const gl={getExtension:()=>null,createShader:()=>({}),shaderSource(_,s){src.push(s);},compileShader(){},getShaderParameter:()=>false,createProgram:()=>({})};
+  new Function('window','document',read('assets/glass-molecule.js'))(win,{createElement:()=>({getContext:()=>gl})});
+  win.AureumMolecule({}, {ink:true,shadow});
+  return src[1];
+ };
+ assert.match(shader(true),/float blade=/);
+ assert.doesNotMatch(shader(true),/float core=|float d=length/);
+ assert.match(shader(false),/float core=/);
 });

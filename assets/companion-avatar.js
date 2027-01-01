@@ -63,15 +63,16 @@ function moon(){
 function shadowSaturn(){
  const id='acs'+(++uid);
  return '<svg class="ac-saturn-shadow" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
-  '<radialGradient id="'+id+'body" cx=".48" cy=".48" r=".52">'+
-  '<stop stop-color="#020309"/><stop offset=".55" stop-color="#080a11"/><stop offset=".76" stop-color="#111621" stop-opacity=".9"/>'+
-  '<stop offset="1" stop-color="#30394b" stop-opacity="0"/></radialGradient></defs>'+
-  '<g class="ac-core" fill="url(#'+id+'body)">'+
-  '<path d="M14 54Q2 21 41 16Q34 8 24 9Q55 0 67 19Q86 13 94 35Q86 29 81 31Q98 61 79 80Q81 73 77 70Q65 98 38 89Q19 87 9 69Q19 75 22 69Z"/>'+
-  '<circle cx="50" cy="50" r="40"/>'+
+  '<linearGradient id="'+id+'smoke" x2=".25" y2="1"><stop stop-color="#6c7c98" stop-opacity=".26"/><stop offset=".47" stop-color="#080b14"/><stop offset="1" stop-color="#29334a" stop-opacity=".36"/></linearGradient>'+
+  '<filter id="'+id+'soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3" result="mist"/><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="3" seed="17" result="flow"/><feDisplacementMap in="mist" in2="flow" scale="24" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'+
+  '<g class="ac-core" fill="url(#'+id+'smoke)">'+
+  '<g filter="url(#'+id+'soft)">'+
+  '<path d="M2 63Q22 49 12 34Q26 45 32 43C4 9 42 36 29 4C58 22 30 27 54 36Q73 41 92 14C81 44 63 31 91 50Q67 80 45 60Q22 70 2 63Z"/>'+
+  '<path d="M6 20Q22 24 17 9Q37 35 6 20M51 29C42 4 81 24 70 1Q91 22 51 29M5 74C30 51 32 88 58 70Q36 97 20 73ZM56 93Q58 68 96 59Q74 72 72 90Z"/>'+
+  '<path fill="#03050b" d="M10 36Q35 32 47 43Q58 33 91 36L73 61Q43 73 22 58Z"/></g>'+
   '<g class="ac-eyes" fill="#fcfdff">'+
-  '<g class="ac-eye-left"><path class="ac-eye-light" d="M32 43Q43 44 47 51Q36 53 32 43Z"/></g>'+
-  '<g class="ac-eye-right"><path class="ac-eye-light" d="M68 43Q57 44 53 51Q64 53 68 43Z"/></g>'+
+  '<g class="ac-eye-left"><path class="ac-eye-light" d="M30 42L48 51Q41 56 30 42Z"/></g>'+
+  '<g class="ac-eye-right"><path class="ac-eye-light" d="M70 42L52 51Q59 56 70 42Z"/></g>'+
   '</g></g></svg>';
 }
 function make(saturn){
@@ -135,7 +136,7 @@ function make(saturn){
 // A shared, local-only mood controller. Cosmetic reactions never execute a workspace command.
 const personalities={
  hyperion:{idle:'Watching the void',curious:'Tracking you',happy:'Gravity ripple',thinking:'Accreting information',success:'Gravity surge',error:'Unstable field',sleeping:'Dormant singularity',greeting:'The void awakens',greet:'Hyperion online. Ready to explore the unknown.'},
- saturn:{idle:'Stable orbit',curious:'Adjusting orbit',happy:'Celestial harmony',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Rings illuminated',greet:'Saturn online. Let us bring order to your research.'},
+ saturn:{idle:'Stable orbit',curious:'Adjusting orbit',happy:'Celestial harmony',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Saturn awake',greet:'Saturn online. Let us bring order to your research.'},
  atassa:{idle:'Steady plasma',curious:'Tracking your signal',happy:'Plasma flare',thinking:'Energising the jets',success:'Quasar burst',error:'Energy fluctuation',sleeping:'Low-energy pulse',greeting:'Quasar awakening',greet:'Atassa online. Ready to explore the ICT desk.'}
 };
 // SVG coordinates follow the 100-unit avatar. Keep the centre clear for the eyes.
@@ -147,18 +148,7 @@ function sky(svg,kind){
  };
  const layer=draw(svg,'g',{class:'ac-sky','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-linecap':'round'});
  const arc=(parent,d,cls,width=1)=>draw(parent,'path',{d,class:cls,'stroke-width':width,pathLength:100});
- if(kind==='saturn'){
-  // Two moons track a tilted ellipse. The rear arc passes behind the luminous core.
-  const orbit=draw(layer,'g',{transform:'rotate(-24 50 50)'});
-  const track='M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50';
-  arc(orbit,track,'ac-rail',.55);
-  for(const offset of [0,57]){
-   const moon=draw(orbit,'g',{class:'ac-satellite',style:'--phase:'+offset});
-   arc(moon,track,'ac-tail',1.65);
-   arc(moon,track,'ac-pearl',offset?2.7:4);
-  }
-  arc(orbit,'M7 54Q26 75 78 62','ac-glint',1.25);
- }else if(kind==='atassa'){
+ if(kind==='atassa'){
   // Paired magnetic arcs return to the axis above and below the quasar.
   for(const angle of [0,180]){
    const pole=draw(layer,'g',{transform:'rotate('+angle+' 50 50)'});
@@ -998,7 +988,7 @@ function mountCoach(root,pet,panel,badge,voice){
 // where WebGL is missing. The choice is kept in this browser only.
 let bubbles;
 function loadBubbles(){
- return bubbles||=new Promise(done=>{if(window.AureumMolecule)return done(true);const s=document.createElement('script');s.src='/assets/glass-molecule.js';s.onload=()=>done(true);s.onerror=()=>{bubbles=null;done(false);};document.head.append(s);});
+ return bubbles||=new Promise(done=>{if(window.AureumMolecule)return done(true);const s=document.createElement('script');s.src='/assets/glass-molecule.js?v=0752625f59';s.onload=()=>done(true);s.onerror=()=>{bubbles=null;done(false);};document.head.append(s);});
 }
 function mountSkin(root,pet,badge){
  const key='aureum.pet.skin.v2',SKINS=['ink','bubbles','original'],tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
@@ -1018,7 +1008,7 @@ function mountSkin(root,pet,badge){
   // he stands twice: on the page, and in the greeting of his window
   for(const host of [pet,root.querySelector('.ac-self')]){
    if(!host)continue;const size=host===pet?Math.max(96,Math.min(150,Math.round(pet.getBoundingClientRect().width||96))):150;
-   let b=null;try{b=window.AureumMolecule(host,{size,tint,read,ink:skin==='ink',lost(){if(mine===turn)drop();}});}catch{}
+   let b=null;try{b=window.AureumMolecule(host,{size,tint,read,shadow:saturn,ink:skin==='ink',lost(){if(mine===turn)drop();}});}catch{}
    if(b)bodies.push(b);else return drop();
   }
   root.dataset.petSkin=skin==='ink'?'ink':'glass';
@@ -1065,15 +1055,12 @@ function attach(root,pet,panel,api,user){
  const research=api&&window.AureumResearch?.mount({panel,badge,voice,coach,api,user});coach.research=research;
  const disposeDesk=mountSaturnDesk(root,pet,panel,badge);
  const effects=pet.querySelector('svg');
- if(effects){
+ if(effects&&root.dataset.companion!=='saturn'){
   const ns='http://www.w3.org/2000/svg',fx=document.createElementNS(ns,'g');fx.setAttribute('class','ac-reactive-fx');fx.setAttribute('fill','none');fx.setAttribute('aria-hidden','true');
   const add=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));fx.append(e);};
   if(root.dataset.companion==='hyperion'){
    for(let i=0;i<3;i++)add('circle',{class:'ac-react-ring',cx:50,cy:50,r:18+i*9,'stroke-width':.8+i*.15});
    for(let i=0;i<8;i++){const a=i*Math.PI/4;add('path',{class:'ac-react-ray',d:'M'+(50+17*Math.cos(a))+' '+(50+17*Math.sin(a))+'L'+(50+43*Math.cos(a))+' '+(50+43*Math.sin(a)),'stroke-width':.6});}
-  }else if(root.dataset.companion==='saturn'){
-   for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:26+i*7,ry:9+i*4,transform:'rotate('+(-30+i*30)+' 50 50)','stroke-width':.9});
-   for(let i=0;i<6;i++){const a=i*Math.PI/3;add('circle',{class:'ac-react-ray',cx:50+39*Math.cos(a),cy:50+39*Math.sin(a),r:1.5,fill:'currentColor',stroke:'none'});}
   }else{
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
    for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});

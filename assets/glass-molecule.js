@@ -7,7 +7,8 @@
   'use strict';
   var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   var FS = 'precision highp float;uniform vec2 r;uniform float t,z0,sq,by,bl;uniform vec2 gz;uniform vec3 K;' +
-    'float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}' +
+    'float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}';
+  var INK = INK_NOISE +
     'vec3 q(int i){float a=t*.22;vec3 v;if(i==0)v=vec3(-.72,.52+.05*sin(a*2.1),-.1);else if(i==1)v=vec3(-.28+.04*sin(a*1.7),.30,.22);else if(i==2)v=vec3(.12,.66+.04*cos(a*1.9),-.15);else if(i==3)v=vec3(.52,.36,.05+.06*sin(a));else if(i==4)v=vec3(.90,.10+.05*sin(a*2.6),-.12);else if(i==5)v=vec3(.02,-.24+.05*cos(a*1.5),.30);else v=vec3(-.08+.05*sin(a*1.3),-.98+.05*cos(a),.05);float c=cos(sin(a)*.38),s=sin(sin(a)*.38);v.xz=mat2(c,-s,s,c)*v.xz;v*=1.-sq*.34;v.y+=by;v.x+=gz.x*.05*(1.+v.z);v.y+=gz.y*.04*(1.+v.z);return v;}' +
     // each drop: radius, and how dark its glass is (0 clear, 1 navy)
     'vec2 sc(int i){if(i==0)return vec2(.32,.75);if(i==1)return vec2(.36,.30);if(i==2)return vec2(.31,.9);if(i==3)return vec2(.40,1.);if(i==4)return vec2(.23,.05);if(i==5)return vec2(.36,.0);return vec2(.33,.08);}' +
@@ -27,11 +28,12 @@
   // Ink (24 Dec 2026, owner: "his skin, make like Moving ink and smoke with sharp eyes"): a flat picture, so it is light enough for a machine without a
   // graphics card too. A drop of black ink whose edge is pulled about by noise and goes up in smoke, three beads that join and leave it, a wet
   // shine, and two slanted blades for eyes. D: 1 on a dark page (pale smoke), M: how much of the mood's colour the eyes take.
-  var INK = 'precision highp float;uniform vec2 r;uniform float t,z0,sq,by,bl,D,M;uniform vec2 gz;uniform vec3 K;' +
+  var INK_NOISE = 'precision highp float;uniform vec2 r;uniform float t,z0,sq,by,bl,D,M;uniform vec2 gz;uniform vec3 K;' +
     'float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
     'float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}' +
     'float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s/.9375;}' +
-    'float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}' +
+    'float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}';
+  var INK = INK_NOISE +
     'void main(){vec2 u=(2.*gl_FragCoord.xy-r)/min(r.x,r.y)*z0;float a=t*.55;vec2 p=u-vec2(gz.x*.05,-.20+by+gz.y*.04);' +
     'float tw=sq*2.4*exp(-1.6*dot(p,p));p=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*p;' +
     'vec2 w=vec2(fb(p*1.9+vec2(0.,-a)),fb(p*1.9+vec2(5.2,1.3-a*.8)))-.5;float up=smoothstep(-.35,1.1,p.y);vec2 q=p+w*(.34+.95*up);' +
@@ -45,12 +47,35 @@
     'vec2 e=u-vec2(gz.x*.17,-.17+by+gz.y*.13);e.x=abs(e.x)-.235;e.y-=.50*e.x;float g=1.-e.x*e.x/.0342,hi=.052*bl+.007,lo=.125*bl+.007;float in1=min(hi*g-e.y,e.y+lo*g);' +
     'float px=2.*z0/min(r.x,r.y),lit=smoothstep(-px,px*1.2,in1)*step(0.,g);vec3 E=mix(vec3(1.),min(K*1.5,vec3(1.)),M*.75);' +
     'c+=E*exp(-26.*max(-in1,0.))*.26*core;float al=core+(1.-core)*sk*.86;c=mix(S*sk*.86/max(al,.001)*(1.-core)+c*core/max(al,.001),E,lit);al=max(al,lit);gl_FragColor=vec4(c*al,al);}';
+  // Saturn has no solid body. Warped, translucent ink ribbons separate
+  // into curls, with a second layer travelling at a different speed.
+  var SHADOW = INK_NOISE +
+    'void main(){vec2 u=2.*gl_FragCoord.xy/r-1.;vec2 p=u-vec2(gz.x*.055,by*.65+gz.y*.04);float a=t*.29;' +
+    'vec2 flow=vec2(fb(p*1.75+vec2(.1,-a)),fb(p*1.85+vec2(4.2,-a*.78)))-.5;' +
+    'vec2 q=p+flow*(.48+.22*sq);q.y+=.12*sin(4.*q.x+a);' +
+    'float n=fb(q*3.25+vec2(.0,-a*1.55));float f=fb(q*6.5+vec2(7.,-a*2.));' +
+    'float rim=1.-smoothstep(.72,.995,max(abs(u.x),abs(u.y)));' +
+    'float field=1.-smoothstep(.28,1.04,length(q*vec2(.96,1.15)));' +
+    'float curl=n*.75+f*.25;float bands=abs(sin(13.*curl+3.1*q.y));' +
+    'float ink=smoothstep(.29,.61,curl)*smoothstep(.23,.81,bands)*field;' +
+    'float haze=smoothstep(.21,.7,f)*field*.38;' +
+    'vec2 e=p-vec2(gz.x*.085,gz.y*.075);e.x=abs(e.x)-.237;e.y-=.42*e.x;' +
+    'float k=e.x/.202;float lid=max(0.,1.-abs(k+.15)*(.87-.18*k));float h=(.005+.056*bl)*lid*(1.36-.58*k);' +
+    'float blade=min(.202-abs(e.x),min(h*.39-e.y,h*1.23+e.y));' +
+    'float px=1.65/min(r.x,r.y);float eye=smoothstep(-px,px,blade);' +
+    'float shade=1.-smoothstep(.105,.24+.22*curl,length(e*vec2(.69,1.24))+.095*(.5-f));' +
+    'float alpha=max(shade,min(1.,ink*1.65+haze))*rim;' +
+    'vec3 mist=mix(vec3(.045,.063,.10),vec3(.50,.57,.66),D);' +
+    'vec3 col=mix(mist,vec3(.009,.012,.022),max(shade,smoothstep(.1,.92,ink)));' +
+    'vec3 light=mix(vec3(.97,.99,1.),min(K*1.5,vec3(1.)),M*.5);' +
+    'col+=light*.17*exp(-42.*abs(blade));alpha=max(alpha,eye);' +
+    'gl_FragColor=vec4(mix(col,light,eye)*alpha,alpha);}';
   root.AureumMolecule = function (host, opt) {
     var c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
     // no graphics card: the browser draws on the processor and building this picture freezes the page, so the drawn body stays
     var info = gl.getExtension('WEBGL_debug_renderer_info'), by = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
     if (!(opt && opt.ink) && /swiftshader|llvmpipe|softpipe|basic render/i.test(by)) { var end = gl.getExtension('WEBGL_lose_context'); if (end) end.loseContext(); return null; }
-    var make = function (k, s) { var x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null; }, v = make(gl.VERTEX_SHADER, VS), f = make(gl.FRAGMENT_SHADER, opt && opt.ink ? INK : FS), pr = gl.createProgram(); if (!v || !f) return null;
+    var make = function (k, s) { var x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null; }, v = make(gl.VERTEX_SHADER, VS), f = make(gl.FRAGMENT_SHADER, opt && opt.shadow ? SHADOW : opt && opt.ink ? INK : FS), pr = gl.createProgram(); if (!v || !f) return null;
     gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     opt = opt || {}; var S = opt.size || 180, px = Math.round(S * Math.min(3, 2 * (devicePixelRatio || 1))), U = {}, last = 0, seen = false, dead = false, run = false, slow = false, clock = 4;
