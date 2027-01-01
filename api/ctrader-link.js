@@ -1273,8 +1273,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           if (!keys.length) return res.status(200).json({ state: 'ok', plans });
           const config = sizing(checked, keys, x.master);
           await checkSizing(await CT.list(mine), keys, config);
-          const ticket = sign(env, { k: 'chart-trade', u: who.u, id: crypto.randomBytes(12).toString('base64url'), o, keys, config, exp: Date.now() + CT.LIM.ticketMs });
-          return res.status(200).json({ state: 'ok', plans, ticket });
+          // The book exposes this ID. Only the signed ticket authorizes submission.
+          const reviewId = crypto.randomBytes(12).toString('base64url');
+          const ticket = sign(env, { k: 'chart-trade', u: who.u, id: reviewId, o, keys, config, exp: Date.now() + CT.LIM.ticketMs });
+          return res.status(200).json({ state: 'ok', plans, ticket, reviewId });
         }
         if (b.action === 'chart-send') {
           const bound = { ...x, checkSizing: accounts => checkSizing(accounts, tk.keys, tk.config) };

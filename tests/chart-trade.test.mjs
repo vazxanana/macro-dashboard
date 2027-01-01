@@ -333,10 +333,15 @@ test('only the owner, from the site itself; settings are kept to their limits an
   assert.equal((await ask(B, db, { action: 'chart-book' }, { scope: 'view' })).body.state, 'reconnect');
   const { stop, ...bare } = BUY; assert.equal((await ask(B, db, { action: 'chart-preview', ...bare })).code, 400);
   const p = await ask(B, db, { action: 'chart-preview', ...BUY }); assert.equal(p.body.plans[0].ok, true); assert.ok(p.body.ticket); assert.equal(orders(B).length, 0, 'a check sends nothing');
+  assert.match(p.body.reviewId, /^[A-Za-z0-9_-]{16}$/);
+  assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.reviewId })).code, 400);
+  assert.equal(orders(B).length, 0);
   assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket.slice(0, -2) + 'xx' })).code, 400);
   const s = await ask(B, db, { action: 'chart-send', ticket: p.body.ticket }); assert.equal(s.body.results[0].state, 'open', JSON.stringify(s.body));
   assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket })).body.results[0].state, 'skipped');
   const b = await ask(B, db, { action: 'chart-book' }); assert.equal(b.body.trades.length, 1); assert.doesNotMatch(JSON.stringify([p.body, s.body, b.body]), /tok-private|ref-private|secret-app/);
+  assert.equal(b.body.trades[0].ticket, p.body.reviewId);
+  assert.equal(JSON.stringify(b.body).includes(p.body.ticket), false);
   assert.equal((await ask(B, db, { action: 'chart-manage', trade: b.body.trades[0].ticket, act: 'close' })).body.results[0].state, 'closed');
 });
 test('reviewed demo settings reject stale limits, enabled copies and master roles without side effects', async () => {
@@ -424,7 +429,7 @@ test('the owner chooses a master: a demo account, switched on with it; without r
   assert.equal((await pick(l.accounts.find((a) => a.kind === 'live').key)).code, 403); assert.equal((await pick('x')).code, 400); assert.equal((await pick(K(1))).code, 404); assert.equal((await ask(B, db, { action: 'chart-master' })).code, 400);
   let r = (await pick(by('5011'))).body; assert.equal(r.master.key, by('5011')); assert.equal(r.accounts.find((a) => a.tail === '5011').on, true); assert.ok(r.accounts.every((a) => !('id' in a) && !('login' in a)));
   await ask(B, db, { action: 'chart-set', account: by('5012'), on: true, riskBps: 50, dayBps: 300 }); assert.ok((await ask(B, db, { action: 'chart-preview', ...BUY })).body.ticket);
-  B.acc[11].balance = 100; r = (await ask(B, db, { action: 'chart-preview', ...BUY })).body; assert.equal(r.ticket, undefined); assert.equal(r.plans.filter((p) => p.ok).length, 1); assert.deepEqual((await ask(B, db, { action: 'chart-book' })).body.missed, []);
+  B.acc[11].balance = 100; r = (await ask(B, db, { action: 'chart-preview', ...BUY })).body; assert.equal(r.ticket, undefined); assert.equal(Object.hasOwn(r,'reviewId'), false); assert.equal(r.plans.filter((p) => p.ok).length, 1); assert.deepEqual((await ask(B, db, { action: 'chart-book' })).body.missed, []);
   r = (await ask(B, db, { action: 'chart-set', account: by('5011'), on: false, riskBps: 25, dayBps: 300 })).body; assert.equal(r.master, null);
 });
 test('an open trade is changed on every copy at once: stop closer, target moved or taken off; a looser stop changes nothing', async () => {

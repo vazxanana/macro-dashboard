@@ -325,3 +325,74 @@ test('a completed stop move cannot display a recovery action',async()=>{
  assert.equal(s.card.dataset.demoReceipt,'true');
  assert.equal(s.card.children.some(el=>el.dataset.demoRecover==='true'),false);
 });
+
+async function statusFixture(){
+ const state=setup(s=>({
+  execute:async()=>{s.calls++;return 'Order may still complete.';},
+  canCheck:()=>s.valid,
+  check:async live=>{
+   assert.equal(live(),true);
+   s.reads++;
+   await s.pending;
+   if(s.error)throw Error('private error');
+   return 'Status read '+s.reads;
+  }
+ }));
+ state.reads=0;
+ await state.click();
+ const button=state.card.children.find(n=>n.dataset.demoCheck==='true');
+ const update=state.card.children.find(n=>n.dataset.demoCheckResult==='true');
+ assert.equal(button.textContent,'Check order status');
+ assert.ok(update.hidden);
+ return Object.assign(state,{button,update,check:(isTrusted=true,currentTarget=button)=>button.click({isTrusted,currentTarget})});
+}
+test('checking status preserves the warning and refreshes only one private result without another submission',async()=>{
+ const s=await statusFixture();
+ await s.check(false);await s.check(true,node());
+ assert.equal(s.reads,0);
+ await Promise.all([s.check(),s.check()]);
+ assert.equal(s.reads,1);
+ assert.equal(s.update.hidden,false);
+ assert.equal(s.update.textContent,'Status read 1');
+ await s.check();await s.click();
+ assert.equal(s.update.textContent,'Status read 2');
+ assert.equal(s.card.children.filter(n=>n.dataset.demoCheckResult).length,1);
+ assert.equal(s.calls,1);
+ assert.equal(s.status.textContent,'Order may still complete.');
+});
+test('stale or hidden status buttons cannot read or render a late response',async()=>{
+ for(const change of [s=>s.valid=false,s=>s.current=false,s=>s.log.append(node()),s=>s.row.remove(),
+   s=>s.card.getClientRects=()=>[],s=>s.button.getClientRects=()=>[],s=>s.card.children[1].textContent='Changed']){
+  const stale=await statusFixture();
+  change(stale);await stale.check();
+  assert.equal(stale.reads,0,String(change));
+  const s=await statusFixture();
+  await s.check();
+  let release;
+  s.pending=new Promise(r=>release=r);
+  const request=s.check();
+  assert.equal(s.update.hidden,true);
+  change(s);release();await request;
+  assert.equal(s.update.hidden,true,String(change));
+  assert.equal(s.update.textContent,'');
+  assert.equal(s.status.textContent,'Order may still complete.');
+  assert.equal(s.calls,1);
+ }
+});
+test('a failed check allows a fresh read and never reveals a raw error',async()=>{
+ const s=await statusFixture();
+ s.error=true;await s.check();
+ assert.match(s.update.textContent,/Check Open/);
+ assert.doesNotMatch(s.update.textContent,/private error/);
+ s.error=false;await s.check();
+ assert.equal(s.update.textContent,'Status read 2');
+ assert.equal(s.calls,1);
+});
+test('no status lookup appears without eligibility or after dismissal',async()=>{
+ for(const dismiss of [true,false]){
+  const s=setup(()=>({canCheck:()=>dismiss,check:async()=>assert.fail('unexpected read')}));
+  if(dismiss)s.dismiss.click();
+  else await s.click();
+  assert.equal(s.card.children.some(n=>n.dataset.demoCheck),false);
+ }
+});

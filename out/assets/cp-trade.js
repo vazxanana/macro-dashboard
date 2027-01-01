@@ -896,6 +896,52 @@
   }
   // A single preview powers both the native panel and its optional Saturn review.
   // The signed ticket remains private and is consumed before any network wait.
+  // A missing ticket does not prove that an order was cancelled or rejected.
+  // Use only the server-issued order ID and the original demo account keys.
+  function orderLookup(id,market,side,keys,current) {
+    let enabled=false,reading=false;
+    const unknown='Order status unverified. Check Open and cTrader before trying again.';
+    const canCheck=()=>{
+      try{return enabled&&typeof id==='string'&&/^[A-Za-z0-9_-]{16}$/.test(id)&&
+        !busy&&!offline&&!document.hidden&&!el.hidden&&H.allowed?.()!==false&&current();}
+      catch{return false;}
+    };
+    const check=async connected=>{
+      if(reading||!canCheck()||!connected())return unknown;
+      reading=true;
+      try{
+        const [book,accounts]=await reviewRead();
+        if(!canCheck()||!connected()||book?.checkedGroups!==true||book.incomplete!==false||
+           !Array.isArray(book.bad)||book.bad.length||!Array.isArray(book.trades)||!Array.isArray(book.done))return unknown;
+        const found=book.trades.filter(t=>t.ticket===id);
+        if(found.length>1||found.some(t=>t.market!==market||t.side!==side||!Array.isArray(t.copies)||!t.copies.length))return unknown;
+        const copies=found[0]?.copies||[],closed=book.done.filter(t=>t.ticket===id);
+        if(closed.some(t=>t.market!==market||t.side!==side)||
+           [...copies,...closed].some(c=>!keys.includes(c.key)))return unknown;
+        const lines=[];
+        for(const key of keys){
+          const rows=accounts.accounts.filter(a=>a.key===key);
+          if(rows.length!==1||rows[0].kind!=='demo')return unknown;
+          const active=copies.filter(c=>c.key===key),history=closed.filter(c=>c.key===key);
+          if(active.length+history.length>1)return unknown;
+          const prefix='Demo …'+(/^\d{4}$/.test(rows[0].tail)?rows[0].tail:key.slice(-6))+' · ';
+          if(!active.length){
+            lines.push(prefix+(history.length?'Recorded closed':'Not listed. Outcome unverified.'));
+            continue;
+          }
+          const c=active[0];
+          if(!['open','resting'].includes(c.state)||!Number.isFinite(c.lots)||c.lots<=0)return unknown;
+          const details=[c.state==='open'?'Open':'Pending',c.lots+' lots'];
+          for(const [field,label] of [['price','Entry'],['stop','Stop'],['target','Target']])
+            if(Number.isFinite(c[field])&&c[field]>0)details.push(label+' '+fp(c[field],market));
+          lines.push(prefix+details.join(' · '));
+        }
+        return H.C.labelOf(market)+' · '+side+' · Latest demo status\n'+lines.join('\n');
+      }catch{return unknown;}
+      finally{reading=false;}
+    };
+    return {canCheck,check,enable:()=>{enabled=true;}};
+  }
   function demoSendReview(preview) {
     if (!preview || preview.state!=='ok' || typeof preview.ticket!=='string' || !preview.ticket ||
         !Array.isArray(ACC?.accounts) || !preview.current()) return;
@@ -926,14 +972,16 @@
       !el.querySelector('input:focus') && P.current() && JSON.stringify(P.plans)===stamp &&
       Array.isArray(ACC?.accounts) && accountStamp()===accounts;
     const valid=()=>!busy && unchanged();
+    const lookup=orderLookup(preview.reviewId,D.k,D.side,included.map(p=>p.key),
+      ()=>preview.current()&&accountStamp()===accounts);
     const execute=async allowed=>{
       const stale='Ticket changed or expired. Check the size again. Nothing sent.';
       if (typeof allowed!=='function'||!allowed()||!valid()) return stale;
-      return send(preview,()=>allowed()&&unchanged());
+      return send(preview,()=>allowed()&&unchanged(),lookup.enable);
     };
-    return {title,lines,button:'Send demo order',valid,execute};
+    return {title,lines,button:'Send demo order',valid,execute,check:lookup.check,canCheck:lookup.canCheck};
   }
-  async function send(expected,allowed) {
+  async function send(expected,allowed,uncertain) {
     let summary='Ticket changed or expired. Check the size again. Nothing sent.';
     if (expected && (P!==expected||busy)) return summary;
     await run('send', async () => {
@@ -946,12 +994,13 @@
       let j;
       try{j=await reviewWrite('chart-send',{ticket:tk});}
       catch(error){
+        uncertain?.();
         if(error?.timedOut)summary=error.message;
         throw error;
       }
       if (j?.state!=='ok'||!Array.isArray(j.results)||!j.results.length||
           j.results.some(r=>!r||!keys.includes(r.key))||new Set(j.results.map(r=>r.key)).size!==j.results.length)
-        throw Error(summary);
+        { uncertain?.();throw Error(summary); }
       SENT=keys.map(key=>{
         const result=j.results.find(r=>r.key===key);
         return Object.hasOwn(WORD,result?.state)?result:
@@ -1131,6 +1180,9 @@
     const valid=()=>!used&&!busy&&current();
     const stale='This demo ticket changed or expired. Nothing sent. Refresh Open and review it again.';
     const unknown='I could not verify the result. Check Open and cTrader before trying again.';
+    const lookup=orderLookup(trade,market,t.side,expectedKeys,()=>net===networkEpoch&&version===saturnEpoch&&
+      ticketVersion===ticketEpoch&&guard.reviewCurrent()&&H.act()===cell&&cell.token===token&&
+      !cell.replay&&!cell.past&&!cell.stale&&mk()===market&&tab==='open'&&!small);
     const execute=async connected=>{
       if (!valid() || !connected()) { if (!used) release();return stale; }
       used=true;
@@ -1172,6 +1224,7 @@
           else if (error?.status===409)
             result='This demo ticket may have changed or another request may still be in progress. Check Open and cTrader before requesting a fresh review.';
         }
+        if(result===unknown||result.includes('Check Open'))lookup.enable();
         if (net===networkEpoch && guard.reviewCurrent()) void readBook(true);
       });
       release();
@@ -1193,7 +1246,7 @@
     const title=editing?(editor.rest?'Edit pending demo order':'Edit demo position'):cancel?'Cancel pending demo order':half?'Close half of demo position':
       move?'Move demo stop to breakeven':'Close entire demo position';
     const button=editing?'Save demo changes':cancel?'Cancel demo order':half?'Close half':move?'Move stop to entry':'Close demo position';
-    return attachDemoReview(outcome,{title,lines,button,valid,execute,release:editing?release:null});
+    return attachDemoReview(outcome,{title,lines,button,valid,execute,check:lookup.check,canCheck:lookup.canCheck,release:editing?release:null});
   }
   function pickStamp(t) {
     return JSON.stringify([t.ticket,t.market,t.side,t.kind,t.at,t.copies.map(c=>
@@ -1319,7 +1372,31 @@
         try{result=await review.execute(live,progress);}catch{}
         finished=true;clearTimeout(slow);
         finish(result||'Outcome unverified. Check Trade and cTrader before retrying.');
-        if(stopping||!live()||!review.canRecover?.())return;
+        if(stopping||!live())return;
+        if(typeof review.check==='function'&&review.canCheck?.()){
+          const check=add(card,'button','Check order status',style+'color:inherit;border:1px solid #88969e88;background:transparent');
+          check.type='button';check.dataset.demoCheck='true';
+          const latest=add(card,'div','','font-weight:500');
+          latest.dataset.demoCheckResult='true';latest.setAttribute('role','status');latest.hidden=true;
+          const visible=()=>live()&&check.parentElement===card&&latest.parentElement===card&&
+            check.getClientRects().length>0&&card.getClientRects().length>0;
+          check.addEventListener('click',async e=>{
+            if(!e.isTrusted||e.currentTarget!==check||check.disabled||!visible())return;
+            check.disabled=true;latest.hidden=true;latest.textContent='';
+            if(!review.canCheck()){check.textContent='Status check expired. Check Open.';return;}
+            check.textContent='Checking order status…';
+            let update;
+            try{update=await review.check(visible);}catch{}
+            check.textContent='Check order status';
+            if(!visible()||!review.canCheck()){check.textContent='Status check expired. Check Open.';return;}
+            check.disabled=false;
+            latest.textContent=typeof update==='string'&&update.trim()?update:'Could not verify the order status. Check Open and cTrader.';
+            latest.hidden=false;
+            latest.scrollIntoView?.({block:'nearest'});
+          });
+          check.scrollIntoView?.({block:'nearest'});
+        }
+        if(!review.canRecover?.())return;
         const recover=add(card,'button','Review remaining stops',style+'color:inherit;border:1px solid #88969e88;background:transparent');
         recover.type='button';recover.dataset.demoRecover='true';
         recover.addEventListener('click',async e=>{

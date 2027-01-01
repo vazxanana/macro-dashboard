@@ -45,7 +45,7 @@ async function fixture(change=()=>{},order=draft){
       switch(body.action){
         case 'chart-accounts':return ok(state.settings);
         case 'account-prefs':return ok({accounts:[]});
-        case 'chart-book':return ok({trades:[],done:[],bad:[]});
+        case 'chart-book':return ok(state.book||{trades:[],done:[],bad:[]});
         case 'chart-preview':return ok(state.reply);
         case 'chart-send':
           sent.push(body);
@@ -188,4 +188,32 @@ test('a stalled submission times out once and a late broker reply cannot overwri
   assert.match(await fresh.execute(yes),/Open 1/);
   assert.deepEqual(s.sent.map(v=>v.ticket),['private-ticket','new-private-ticket']);
   assert.equal([...timers].some(t=>t.ms===20000),false);
+});
+
+test('lost send checks the exact order id, never a similar position or a signed ticket',async()=>{
+ const reviewId='X'.repeat(16);
+ const s=await fixture(state=>{
+  state.thrown=true;
+  state.reply.reviewId=reviewId;
+  state.book={checkedGroups:true,incomplete:false,bad:[],done:[],trades:[]};
+ });
+ const r=s.review;
+ assert.equal(r.canCheck(),false);
+ await r.execute(yes);
+ assert.ok(r.canCheck());
+ const t={ticket:'Y'.repeat(16),market:'nq',side:'buy',copies:[{key,state:'open',lots:.25,price:100,stop:90,target:120}]};
+ s.book.trades.push(t);
+ assert.match(await r.check(yes),/Not listed/);
+ t.ticket=reviewId;
+ const result=await r.check(yes);
+ assert.match(result,/Open.*0.25 lots.*Stop 90/);
+ assert.doesNotMatch(result,/private-ticket|X{16}|a{43}/);
+ assert.equal(s.sent.length,1);
+ s.current=false;
+ assert.equal(r.canCheck(),false);
+});
+test('an older preview without an order id offers no lookup on connection loss',async()=>{
+ const s=await fixture(state=>state.thrown=true);
+ await s.review.execute(yes);
+ assert.equal(s.review.canCheck(),false);
 });
