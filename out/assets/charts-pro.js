@@ -3243,6 +3243,30 @@
     return Object.freeze({
       can:(what)=>Object.hasOwn(D,what),
       async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
+      // Local panel navigation and review only. No broker write is exposed to the planner.
+      tradeAvailable:()=>canTrade(),
+      async saturnTrade(command,guard){
+        const fail=text=>({ok:false,text});
+        if(!canTrade())return fail('Demo trading is unavailable for this account.');
+        if(!command||!['show','draft','close','cancel','modify','half','breakeven'].includes(command.action))
+          return fail('Choose a demo ticket or open orders.');
+        const i=S.act,cell=CELLS[i],token=cell?.token,user=ACCT_U,layout=S.n;
+        const market=S.cells[i]?.k,frame=S.cells[i]?.tf,review=command.action!=='show';
+        const current=()=>guard.current()&&!guard.signal.aborted&&!document.hidden&&canTrade()&&user===ACCT_U&&
+          S.act===i&&S.n===layout&&cell&&cell===CELLS[i]&&token===cell.token&&
+          S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
+          (!review||(!cell.replay&&!cell.past&&!cell.stale&&cell.fresh&&cell.key===market+'|'+frame&&
+            cell.studyKey===cell.key&&cell.bars?.length>0));
+        if(command.market&&market!==command.market)return fail('Select the requested market in X Charts first. No order was sent.');
+        if(!current())return fail('Return to the active chart with current data and exit replay before reviewing a demo order.');
+        const request=review?{...command,market}:{action:command.action,tab:command.tab};
+        const panel=await need('cp-trade','CPTrade');
+        if(!current())return fail('The chart changed. Open the intended market and ask again.');
+        if(!panel?.saturn)return fail('The demo trading panel did not load. Try opening Trade on the chart.');
+        mountTrade(panel);
+        if(!current())return fail('The chart changed before review. No order was sent.');
+        return panel.saturn(request,{current,signal:guard.signal});
+      },
       // Local-only transaction. Provider actions cannot supply the two callbacks.
       // Indicator changes affect every panel, so restore only a matching snapshot.
       withStudies(list,state,attach){
@@ -3430,7 +3454,8 @@
   let IDEA_H = null;
   // ---- trading from the chart (24 Dec 2026): assets/cp-trade.js, the owner only, demo accounts only; the server checks both again (api/_chart-trade.js) ----
   const canTrade = () => ACCT_OWN && !VT;
-  function trade() { if (!canTrade()) return; need('cp-trade', 'CPTrade').then((T) => { if (T) { T.mount({ C, S, act, shown, note, tf: (c) => tfOf(c).sec, cells: () => CELLS.filter((c) => c.i < S.n) }); T.toggle(); } }); }
+  function mountTrade(T) { T.mount({ C, S, act, shown, note, tf: (c) => tfOf(c).sec, cells: () => CELLS.filter((c) => c.i < S.n) }); }
+  function trade() { if (!canTrade()) return; need('cp-trade', 'CPTrade').then((T) => { if (T&&canTrade()) { mountTrade(T); T.toggle(); } }); }
   function ideaHost() {
     if (IDEA_H) return IDEA_H; const inLogical = (c, f) => { const ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange(f(r)); };
     return (IDEA_H = { C, S, act, shown, raw, tfOf, tzOf, paneH, bars, note, need, loadHistory, keepFocus, guest: GUEST, view: !!VIEW, user: ACCT_U, own: ACCT_OWN, closePop, placePop, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, shell: (c) => $('.cp-plot', c.el) || c.el,

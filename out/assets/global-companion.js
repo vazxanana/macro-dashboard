@@ -8372,6 +8372,18 @@ async function start(){
    ask('clear Saturn drawings');
   };
   conversationTools.append(clearMarks);
+  if(window.AureumPageCompanion?.pet?.tradeAvailable?.()){
+   for(const [label,q] of [['Demo ticket','open trade panel'],['Open orders','show open orders']]){
+    const b=element('button','',label);b.type='button';
+    b.onclick=()=>{
+     if(busy||disposed||!identityReady)return;
+     options.open=false;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+     ask(q);
+    };
+    conversationTools.append(b);
+   }
+  }
   const tools=element('button','','Mark chart');tools.type='button';tools.setAttribute('aria-expanded','false');shortcuts.prepend(tools);
   let base;
   tools.onclick=()=>{
@@ -10226,6 +10238,38 @@ async function start(){
    pageNotice(lines.join('\n'));
   };
  }
+ async function tradeTurn(command,stale,guarded){
+  const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
+  const current=()=>!disposed&&identityReady&&!stale()&&!controller.signal.aborted&&
+    driver===window.AureumPageCompanion?.pet&&!localOnly.checked;
+  clearRecovery();clearPageRun();input.value='';
+  // Never send a ticket ID, size or price to the planner or saved chat.
+  message('user',command.action==='show'?'Show demo trading':'Review demo trade request',false,false,true,true);
+  working(true);status.textContent='Opening demo trading…';
+  let answer,spoken='Check my reply on screen. No order was sent.';
+  try{
+   if(guarded)answer='Finish the current voice review, then ask again on the chart.';
+   else if(command.action==='clarify')answer=command.text;
+   else if(localOnly.checked)answer='Trade needs the account connection. Turn off “On this page only” to open it.';
+   else if(!driver?.saturnTrade)answer='Demo trading controls are unavailable on this chart.';
+   else {
+    const pending=driver.saturnTrade(command,{current,signal:controller.signal});
+    const result=await interruptibleRead(pending,8500,()=>controller.abort());
+    if(result.reason)answer=result.reason==='stop'?'Stopped the review. No order was sent.':'The trading panel took too long. No order was sent.';
+    else {
+     answer=result.value?.text||'Check the demo panel. I could not verify this request.';
+     if(result.value?.ok)spoken=command.action==='show'?'The demo panel is open.':'Ready for review in Trade. Nothing sent.';
+    }
+   }
+  }catch{answer='I couldn’t open the demo review. No order was sent.';}
+  finally{
+   controller.abort();
+   if(!disposed&&identityReady){
+    working(false);
+    if(!stale()){status.textContent='Ready';message('assistant',answer,false,false,true,false,null,spoken,{private:true});}
+   }
+  }
+ }
  async function ask(q,voiceCheck=null,trendToken=null){
   // stale(): a person at risk was answered after this request began, so it stops where it is
   const era=typeof careEra==='number'?careEra:0,stale=()=>typeof careEra==='number'&&era!==careEra;
@@ -10236,6 +10280,10 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(typeof chartPage!=='undefined'&&chartPage&&typeof tradeTurn==='function'){
+   const command=window.AureumPetTasks?.tradeControlIntent?.(q);
+   if(command)return tradeTurn(command,stale,!!(voiceCheck||trendToken));
+  }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&window.AureumSaturnMap?.turn){
    const exchange=window.AureumSaturnMap.turn(q,localOnly.checked?{}:petWorld);
    if(exchange){

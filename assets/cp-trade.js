@@ -21,7 +21,7 @@
     if (o.target != null && !((o.target - e) * d > 0)) return `The target must be ${d > 0 ? 'above' : 'below'} the entry.`;
     if (o.lots !== undefined && !(o.lots > 0)) return 'Type the size in lots.';
     if (o.kind === 'limit' && e === px) return 'The price is there now: choose Now.';
-    if (o.only && o.only !== waits(o, px)) return `This ${o.side} ${o.only} order must stay ${(o.only === 'limit') === d > 0 ? 'below' : 'above'} the price.`;
+    if (o.only && o.only !== waits(o, px)) return `This ${o.side} ${o.only} order must stay ${(o.only === 'limit') === (d > 0) ? 'below' : 'above'} the price.`;
     return '';
   }
   const reward = (o, px) => { const e = o.kind === 'limit' ? o.entry : px, r = Math.abs(e - o.stop); return o.target != null && r > 0 ? Math.abs(o.target - e) / r : null; };
@@ -242,9 +242,9 @@
   }
 
 
-  async function ask(action, body) {
+  async function ask(action, body, signal) {
     if (offline) throw Error('Offline. Reconnect before using Trade.');
-    let r, j; try { r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) }); j = await r.json(); } catch (e) { throw Error(action === 'chart-send' ? 'No answer came back. Look under Open before you send again.' : 'The site could not be reached. Try again.'); }
+    let r, j; try { r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }), ...(signal ? {signal} : {}) }); j = await r.json(); } catch (e) { throw Error(action === 'chart-send' ? 'No answer came back. Look under Open before you send again.' : 'The site could not be reached. Try again.'); }
     if (!r.ok) throw Error(j.error || 'That did not work. Try again.'); if (j.state === 'reconnect') throw Error('Reconnect cTrader on the Live page first, with trading access.'); return j;
   }
   // one request at a time; `what` names the button that waits
@@ -317,7 +317,7 @@
   function openTab() {
     if (!BK) return `<p class="ct-n">${err || offline ? '' : 'Reading your accounts…'}</p>`;
     const T = BK.trades.map((t) => { const O = t.copies.filter((c) => c.state === 'open'), W = t.copies.filter((c) => c.state === 'resting'), by = totals([t]), R = inR(t.copies);
-      return `<li class="ct-t" data-trade="${esc(t.ticket)}"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${by.map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}${R == null ? '' : ` <small class="ct-r">${rr(R)}</small>`}</span></div>
+      return `<li class="ct-t" data-trade="${esc(t.ticket)}"><small style="user-select:text;overflow-wrap:anywhere">Ticket ${esc(t.ticket)}</small><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${by.map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}${R == null ? '' : ` <small class="ct-r">${rr(R)}</small>`}</span></div>
         <ul>${first(t.copies).map((c) => `<li>${tag(c.key)}<span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots ? c.lots + ' lots, ' : ''}${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}${c.target ? '<br>target ' + fp(c.target, t.market) : ''}</small></span></li>`).join('')}</ul>
         ${E && E.id === t.ticket ? editor() : `<div class="ct-act">${O.length ? '<button type="button" data-act="edit">Modify</button><button type="button" data-act="breakeven">Breakeven</button><button type="button" data-act="half">Close half</button><button type="button" class="dn" data-act="close">Close all</button>' : W.length ? '<button type="button" data-act="edit">Modify</button><button type="button" class="dn" data-act="cancel">Cancel all</button>' : ''}</div>`}</li>`; }).join('');
     const sum = totals(BK.trades), all = BK.trades.length > 1 ? `<div class="ct-sum"><span>All open${sum.map(([c, v]) => ` <em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join('') || ' <em>waiting only</em>'}</span><button type="button" class="dn" data-a="flat">${busy === 'flat' ? 'Closing…' : 'Close everything'}</button></div>` : '';
@@ -363,7 +363,7 @@
     } catch (e) { if (epoch !== networkEpoch) return; err = e.message; }
     if (!el.hidden) draw();
   }
-  const check = () => run('check', async () => { P = null; const epoch = networkEpoch, o = D, px = last(); o.target = aim(o, px, dec(o.k)); const j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind === 'limit' ? waits(o, px) : 'now', ...(o.lots > 0 ? { lots: o.lots } : {}), entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (epoch === networkEpoch && D === o) P = { ...j, until: Date.now() + 55e3 }; });
+  const check = () => run('check', async () => { P = null; const epoch = networkEpoch, o = D, px = last(); const issue = problem(); if (!o || issue) throw Error(issue || 'Choose a trade first.'); o.target = aim(o, px, dec(o.k)); const j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind === 'limit' ? waits(o, px) : 'now', ...(o.lots > 0 ? { lots: o.lots } : {}), entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (epoch === networkEpoch && D === o) P = { ...j, until: Date.now() + 55e3 }; });
   const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
   async function act(ticketId, a, more) {
     const t = BK.trades.find((x) => x.ticket === ticketId); if (!t) return;
@@ -394,7 +394,7 @@
     if (d.rr !== undefined && D) { const r = +d.rr; if (r) { D.r = r; D.target = aim(D, last(), dec(D.k)); } else { delete D.r; D.target = null; } P = null; err = ''; draw(); return; }
     if (d.step && D) { const v = Math.round(((D.lots || 0) + d.step * 0.01) * 100) / 100; if (v > 0) D.lots = v; else delete D.lots; P = null; err = ''; draw(); return; }
     if (d.role) return role(b.closest('[data-acc]').dataset.acc, d.role);
-    if (d.side) { begin(d.side); draw(); } else if (d.kind) { const px = last(); D.kind = d.kind; if (d.kind === 'limit' && !D.entry && px > 0) { const m = (px - D.stop) * 0.25; D.entry = +(px - m).toFixed(dec(D.k)); } D.target = aim(D, px, dec(D.k)); P = null; draw(); }
+    if (d.side) { begin(d.side); draw(); } else if (d.kind) { const px = last(); D.kind = d.kind; delete D.only; if (d.kind === 'limit' && !D.entry && px > 0) { const m = (px - D.stop) * 0.25; D.entry = +(px - m).toFixed(dec(D.k)); } D.target = aim(D, px, dec(D.k)); P = null; draw(); }
     else if (d.a === 'undo') { E = null; err = ''; draw(); } else if (d.a === 'save') { const c = E && !editWrong(E, last()) && change(E); if (c) act(E.id, 'edit', c); } else if (d.a === 'check') check(); else if (d.a === 'send') { if (P && Date.now() < P.until && Date.now() - sentAt > 1000) send(); } else if (d.a === 'open') { tab = 'open'; SENT = null; draw(); readBook(true); } else if (d.act) act(b.closest('[data-trade]').dataset.trade, d.act);
   }
   function onChange(e) {
@@ -424,11 +424,97 @@
     }
     if (e.key === 'Enter' && (e.target.dataset.f || e.target.dataset.e || e.target.dataset.l !== undefined)) e.target.blur();
   }
-  function show() {
-    el.hidden = false; dock.hidden = true; pinned = false; connect(); button(true); draw(); el.querySelector(small ? '[data-a=fold]' : '[role=tab][aria-selected=true]')?.focus({preventScroll:true}); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
+  function show(freshBook = false) {
+    el.hidden = false; dock.hidden = true; pinned = false; connect(); button(true); draw(); el.querySelector(small ? '[data-a=fold]' : '[role=tab][aria-selected=true]')?.focus({preventScroll:true}); if (!ACC) readAcc(); if (!freshBook) readBook(); let n = 0, k = mk();
     clearInterval(timer); timer = setInterval(() => { if (document.hidden || offline) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (E && !busy && tab === 'open') editHint(); else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
   }
-  root.CPTrade = { ...api, toggle() { if (el.hidden) show(); else hide(); },
+  // Saturn prepares demo tickets only. The existing panel owns every write,
+  // including sizing, account checks, confirmations and sending the order.
+  let saturnEpoch = 0;
+  async function saturn(command, guard = {}) {
+    const fail = text => ({ok:false, text}), success = text => ({ok:true, text});
+    const tick = ++saturnEpoch, network = networkEpoch;
+    const fresh = () => tick === saturnEpoch && network === networkEpoch && !offline && !document.hidden &&
+      !busy && !drag && !guard.signal?.aborted && (!guard.current || guard.current());
+    const stale = () => fail('The chart or panel changed. Check the current ticket and ask again.');
+    if (!H || !el) return fail('Trade is unavailable in this chart session.');
+    if (!command || typeof command !== 'object' || Array.isArray(command)) return fail('Choose a demo ticket or an exact chart trade.');
+    const q = {...command}, {action, market} = q;
+    const only = (...keys) => Object.keys(q).every(k => k === 'action' || keys.includes(k));
+    const reveal = (panel, freshBook = false) => {
+      tab = panel; small = false; err = '';
+      if (el.hidden) show(freshBook);
+      else {
+        draw();
+        if (!freshBook && panel === 'open') readBook(true);
+        if (panel === 'accounts') readAcc();
+      }
+      const body = el.querySelector('.ct-b');
+      if (body) body.scrollTop = 0;
+    };
+    try {
+      if (!fresh()) return stale();
+      if (action === 'show' && only('tab') && ['ticket','open','accounts'].includes(q.tab)) {
+        reveal(q.tab);
+        return success('Opened '+({ticket:'the demo ticket',open:'open trades and waiting orders',accounts:'trade accounts'})[q.tab]+'.');
+      }
+      if (!market || market !== mk() || !H.C.BY[market]) return fail('Select the requested market on X Charts first.');
+      if (P || E || el.querySelector('input:focus')) return fail('Finish the current ticket review or edit first.');
+      const px = last(), cell = H.act(), token = cell?.token;
+      if (!(px > 0) || !Number.isFinite(px)) return fail('Wait for a current chart price and exit replay first.');
+      const price = v => Number.isFinite(v) && v > 0 && Number(v.toFixed(dec(market))) === v;
+      const levels = ['entry','stop','target'];
+      if (levels.some(k => Object.hasOwn(q,k) && !price(q[k]))) return fail('Use positive prices with the precision shown on this chart.');
+      if (action === 'draft') {
+        if (!only('side','kind','market','entry','stop','target','lots') || !['buy','sell'].includes(q.side) ||
+          !['market','limit','stop'].includes(q.kind) || !price(q.stop) ||
+          (q.kind === 'market') === Object.hasOwn(q,'entry') ||
+          (Object.hasOwn(q,'lots') && !(Number.isFinite(q.lots) && q.lots > 0 && q.lots <= 1000)))
+          return fail('Specify a demo side, order type and stop. Waiting orders also need an entry price.');
+        const order = {k:market, side:q.side, kind:q.kind==='market'?'now':'limit', entry:q.entry??null,
+          stop:q.stop, target:q.target??null, ...(q.lots?{lots:q.lots}:{}), ...(q.kind==='market'?{}:{only:q.kind})};
+        const issue = wrong(order,px);
+        if (issue) return fail(issue);
+        D = order; SENT = null; P = null;
+        reveal('ticket');
+        const button = el.querySelector('[data-a="check"]');
+        if (!button || button.disabled || D !== order) return fail('Check the ticket on the chart. Nothing was sent.');
+        return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Check the size on each account, then review and confirm in Trade. Nothing sent.');
+      }
+      const labels = {cancel:'Cancel all',close:'Close all',half:'Close half',breakeven:'Breakeven',modify:'Save'};
+      if (!Object.hasOwn(labels,action) || !only('ticket','market',...(action==='modify'?levels:[])) ||
+          typeof q.ticket !== 'string' || !/^[A-Za-z0-9_-]{16}$/.test(q.ticket))
+        return fail('Give the exact ticket ID shown under Open.');
+      const version = ++seq, panel = tab, hidden = el.hidden;
+      const book = await ask('chart-book', undefined, guard.signal);
+      if (!fresh() || version !== seq || panel !== tab || hidden !== el.hidden || mk() !== market ||
+          H.act() !== cell || cell.token !== token || !(last() > 0) || P || E || el.querySelector('input:focus')) return stale();
+      const matches = book.trades.filter(t => t.ticket === q.ticket && t.market === market);
+      const t = matches.length === 1 && matches[0];
+      if (!t || !t.copies.length) return fail('No matching chart ticket was found for this market.');
+      const waiting = t.copies.every(c => c.state === 'resting'), opened = t.copies.every(c => c.state === 'open');
+      if ((!waiting && !opened) || (action !== 'modify' && (action === 'cancel' ? !waiting : !opened)))
+        return fail('The trade copies do not all match that action. Review their status under Open.');
+      BK = book;
+      if (action === 'modify') {
+        if (!waiting && Object.hasOwn(q,'entry')) return fail('An open trade’s entry cannot be changed.');
+        const editDraft = edit(t.ticket);
+        if (!editDraft) return stale();
+        for (const k of levels) if (Object.hasOwn(q,k)) editDraft[k] = q[k];
+        const issue = editWrong(editDraft,last());
+        if (issue) { E = null; return fail(issue); }
+      }
+      reveal('open', true);
+      const row = el.querySelector('[data-trade="'+q.ticket+'"]');
+      const control = row?.querySelector(action === 'modify' ? '[data-a="save"]' : '[data-act="'+action+'"]');
+      if (!control) return fail('The requested control is unavailable. Check Open. Nothing sent.');
+      control.scrollIntoView?.({block:'nearest'});
+      control.style.outline = '2px solid currentColor';
+      control.style.outlineOffset = '2px';
+      return success('Review the selected demo ticket under Open. '+(action === 'modify' ? 'Check the levels, then choose ' : 'Choose ')+labels[action]+' there to apply it to all copies. Nothing sent.');
+    } catch { return fail('I couldn’t verify the demo ticket. Check the Trade panel. Nothing sent.'); }
+  }
+  root.CPTrade = { ...api, saturn, toggle() { if (el.hidden) show(); else hide(); },
     mount(h) { if (el) return; H = h; el = document.createElement('section'); el.id = 'cp-trade'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Trade from the chart'); document.body.append(el);
       dock = document.createElement('aside'); dock.id='ct-dock'; dock.hidden=true;
       dock.setAttribute('aria-label','Account profit and loss');
