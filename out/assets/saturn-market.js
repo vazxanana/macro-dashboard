@@ -5,7 +5,7 @@
   const red='#dc5565',green='#069887',blue='#4789d5';
   function enrich({closed:b,lines,rails,bands,notes,kind,market}){
     const extra={paths:[],boxes:[],market},last=b.at(-1);
-    if(/^(btc|eth)$/i.test(market))notes.push('Ask “show live liquidity” for Bybit depth and observed liquidations');
+    if(/^(btc|eth)$/i.test(market))notes.push('Ask “show live liquidity” for Bybit depth or “show liquidation history” for past reports');
     const turns=[],levels={};let bos;
     for(let i=4;i<b.length;i++){
       const k=i-2;
@@ -255,9 +255,11 @@
         c.fillText(text,a,b);
       };
       // Depth is a transient annotation only while the original chart is connected.
-      if(session&&session.cx===cx&&session.symbol===String(g.extra.market).toUpperCase()+'USDT'&&current(session)){
+      const marks=historyMarks(cx,g.extra.market);
+      if(session&&session.cx===cx&&session.symbol===String(g.extra.market).toUpperCase()+'USDT'&&current(session))marks.push(...session.feed.levels());
+      if(marks.length){
         const occupied=[];
-        for(const item of session.feed.levels()){
+        for(const item of marks){
           const at=y(item.price);
           if(!Number.isFinite(at)||at<0||at>size.height)continue;
           let label=Math.max(at-3,14);
@@ -265,7 +267,7 @@
           if(label>size.height)continue;
           occupied.push(label);
           c.strokeStyle=c.fillStyle=item.color;c.beginPath();c.moveTo(0,at);c.lineTo(38,at);c.stroke();
-          c.fillText(item.label+' @ '+item.price,6,label);
+          caption(item.label+' @ '+price(item.price),6,label);
         }
       }
       for(const b of g.extra.boxes){
@@ -409,6 +411,7 @@
     done(text);
   }
   function stop(reason){
+    if(!reason||reason?.type==='pagehide')clearHistory();
     completed=null;
     if(!session)return;
     const old=session;session=null;
@@ -559,8 +562,89 @@
     modal.onclose=()=>modal.remove();document.body.append(modal);modal.showModal();
     return 'Drawing settings opened for this chart.';
   }
+  let historyItem;
+  function clearHistory(){
+    const old=historyItem;historyItem=null;
+    if(old){old.controller.abort();clearTimeout(old.expiry);repaint(old.cx);}
+  }
+  function historyMatches(item){
+    if(!item||historyItem!==item)return false;
+    const active=selected(item.env);
+    return active?.cx===item.cx&&active.symbol===item.symbol&&item.frame===item.cx.interval?.();
+  }
+  function historyMarks(cx,market){
+    const item=historyItem;
+    if(!item?.data||item.cx!==cx||item.market!==market)return [];
+    if(!historyMatches(item)||Date.now()-item.data.at>=300000)return [];
+    return item.data.venues.flatMap(v=>v.peaks.map(p=>({
+      price:p.price,color:p.side==='long'?red:green,
+      label:v.venue+' '+p.side+' · '+short(p.value)+' '+v.unit+' · '+new Date(p.at).toISOString().slice(11,16)+' UTC'
+    })));
+  }
+  const historyError='Liquidation history is unavailable. I have no verified historical totals for this chart.';
+  function validVenue(v,at){
+    const positive=n=>Number.isFinite(n)&&n>0;
+    return v&&((v.venue==='Gate'&&v.unit==='USDT')||(v.venue==='Deribit'&&v.unit==='USD'))&&
+      Number.isSafeInteger(v.from)&&Number.isSafeInteger(v.to)&&v.from<=v.to&&v.from>=at-86402000&&v.to<=at&&
+      typeof v.partial==='boolean'&&Number.isSafeInteger(v.count)&&v.count>=0&&
+      [v.long,v.short].every(n=>Number.isFinite(n)&&n>=0)&&Array.isArray(v.peaks)&&v.peaks.length<=2&&
+      v.peaks.every(p=>p&&['long','short'].includes(p.side)&&positive(p.price)&&positive(p.value)&&
+        p.value<=v[p.side]&&Number.isSafeInteger(p.at)&&p.at>=v.from&&p.at<=v.to);
+  }
+  function historyText(item){
+    const stamp=t=>new Date(t).toISOString().slice(5,16).replace('T',' ');
+    const lines=[item.market.toUpperCase()+' perpetual liquidations • estimated notional by venue.'];
+    for(const v of item.data.venues){
+      const label=v.venue==='Deribit'?'recent trades only':v.partial?'partial 24h window':'24h';
+      lines.push(v.venue+' ('+label+') • '+stamp(v.from)+' to '+stamp(v.to)+' UTC.');
+      lines.push(v.count?'Long '+short(v.long)+' '+v.unit+' · short '+short(v.short)+' '+v.unit+' across '+v.count+(v.count===1?' report.':' reports.'):'No liquidations reported in this sample.');
+      if(v.venue==='Gate'&&v.partial&&Number.isInteger(v.coveredSeconds)){
+        lines.push('Received '+(v.coveredSeconds/3600).toFixed(1)+' of 24 hours. Some fills may be missing.');
+      }
+      for(const p of v.peaks)lines.push('Largest '+p.side+' • '+short(p.value)+' '+v.unit+' at '+price(p.price)+'.');
+    }
+    if(!item.data.venues.some(v=>v.venue==='Gate'))lines.push('Gate 24h history unavailable.');
+    if(!item.data.venues.some(v=>v.venue==='Deribit'))lines.push('Deribit sample unavailable.');
+    if(session?.cx===item.cx&&current(session))lines.push(session.feed.observation());
+    if(item.data.venues.some(v=>v.peaks.length))lines.push(listeners.get(item.cx)?.size?
+      'Peak prices appear on the approved map when in view.':'Ask “mark liquidity” and approve the map to see peak prices.');
+    return lines.join('\n');
+  }
+  function loadHistory(env){
+    const chart=selected(env);
+    if(!chart){clearHistory();return 'Select a live BTC or ETH chart for liquidation history.';}
+    if(historyMatches(historyItem)){
+      if(historyItem.pending)return historyItem.pending;
+      if(historyItem.data&&Date.now()-historyItem.data.at<120000)return historyText(historyItem);
+    }
+    clearHistory();
+    const {cx,symbol}=chart,market=symbol.slice(0,3).toLowerCase();
+    const controller=new AbortController();
+    const item=historyItem={cx,symbol,market,env,controller,frame:cx.interval?.()};
+    item.pending=(async()=>{
+      const timer=setTimeout(()=>controller.abort(),14500);
+      try{
+        const response=await root.fetch('/api/saturn-liquidations?market='+market,
+          {signal:controller.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+        if(!response.ok)throw Error();
+        const data=await response.json();
+        if(!historyMatches(item))return changed;
+        if(data?.market!==market||!Number.isSafeInteger(data.at)||data.at>Date.now()+30000||Date.now()-data.at>=300000||
+          !Array.isArray(data.venues)||!data.venues.length||data.venues.length>2||
+          new Set(data.venues.map(v=>v.venue)).size!==data.venues.length||!data.venues.every(v=>validVenue(v,data.at)))throw Error();
+        item.data=data;
+        item.expiry=setTimeout(()=>{if(item===historyItem)clearHistory();},300000-(Date.now()-data.at));
+        repaint(cx);
+        return historyText(item);
+      }catch{return historyItem===item?historyError:'History request cancelled.';}
+      finally{clearTimeout(timer);item.pending=null;if(!item.data&&historyItem===item)historyItem=null;}
+    })();
+    return item.pending;
+  }
   function turn(text,env){
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.?!]+$/,'');
+    if(/^(?:clear|hide|remove) (?:the )?liquidation history$/.test(q)){clearHistory();return 'Cleared historical liquidation marks.';}
+    if(/^(?:show|check|read|refresh|compare|get)(?: me)? (?:the )?(?:liquidation history|historical liquidations|liquidations (?:over|for|in) (?:the )?(?:past |last )?24 ?(?:h|hours)|liquidations across exchanges|exchange liquidations|24h liquidation history)$/.test(q))return loadHistory(env);
     if(/^(?:(?:open|show|change|edit) )?(?:saturn |assistant )?drawing (?:settings|styles?)$/.test(q))return settings(env);
     if(/^(?:stop|disconnect) (?:live liquidity|the order book|liquidation tracking)$/.test(q)){
       stop();return stopped;
@@ -570,6 +654,7 @@
       const view=selected(env);
       if(session?.day&&current(session))return session.feed.observation();
       if(completed&&view?.cx===completed.cx&&view.symbol===completed.symbol&&view.cx.interval?.()===completed.frame)return completed.text;
+      if(q.includes('24'))return loadHistory(env);
       return 'No full observation saved on this chart. Say “track liquidations for 24 hours” to start collecting Bybit messages from now.';
     }
     if(!day&&!/^(?:show|check|read|start|refresh)(?: me)? (?:the )?(?:live liquidity|live liquidations|liquidations|order book|order book and liquidations)(?: on this chart)?$/.test(q))return null;
