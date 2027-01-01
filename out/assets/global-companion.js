@@ -9017,6 +9017,20 @@ async function start(){
  const shortStudyEdit=mode=>!mode.includes(' at step ')&&mode.endsWith(' in')&&studyEditPattern.test(mode.slice(0,-3)+' at step 1 in');
  // Keep a chart-and-draw request intact until the actual destination chart exists.
  // The direct drawing token belongs to a live panel and cannot travel in storage.
+ function visiblePanelRequest(q,api){
+  if(!api?.chartPanelFollowup||!chartPage||!/\b(?:on|to|for|across)\b/i.test(q))return null;
+  // Bind references to the actual visible grid before any asynchronous work.
+  // This snapshot stays in memory and must never be carried to another page.
+  let snapshot;
+  try{
+   snapshot=onDesk()?.chartVisiblePanels?.();
+   const request=snapshot&&api.chartPanelFollowup(q,snapshot);
+   if(request)return {...request,snapshot};
+  }catch{}
+  if(api.chartPanelReference?.(q,snapshot))
+   return {panelError:snapshot?'Check the panel number or market. Indicators apply to all panels. For example, “add RSI 14 to both” or “draw Fibonacci on chart 2”.':'Open two to four charts with fresh candles and exit replay before targeting panels.'};
+  return null;
+ }
  async function chartMarkupTurn(q,intent,arrival=null){
   const api=window.AureumPetTasks;
   const say=text=>{if(!disposed&&identityReady){status.textContent='Ready';message('assistant',text,false);}};
@@ -9024,7 +9038,8 @@ async function start(){
    clearRecovery();clearPageRun();input.value='';message('user',q,false);
   }
   if(localOnly.checked)return say('Turn off “On this page only” to open X Charts and draw.');
-  const {frame,drawing,steps:batch,panels}=intent;
+  if(intent.panelError)return say(intent.panelError);
+  const {frame,drawing,steps:batch,panels,snapshot}=intent;
   const targets=panels?.map(({market,frame})=>({market,frame}));
   const market=intent.market||targets?.[0]?.market||(chartPage&&petWorld.chartState()?.market);
   if(!market)return say('Tell me which market to open, or ask on the active chart.');
@@ -9079,7 +9094,7 @@ async function start(){
     if(!start||!alive()||start.cx.replay())return;
     const driver=onDesk();
     if(targets){
-     const result=await driver?.chartBatchPanels?.(targets,()=>alive()&&driver===onDesk());
+     const result=await driver?.chartBatchPanels?.(targets,()=>alive()&&driver===onDesk(),snapshot);
      if(alive()&&driver===onDesk())return result;
      return;
     }
@@ -9158,7 +9173,10 @@ async function start(){
      }catch{problem='Couldn’t verify the drawing on panel '+(i+1)+'.';break;}
     }
     if(disposed||!identityReady)return;
-    if(!problem&&alive())view.select(0);
+    if(!problem&&alive()){
+     const original=snapshot?snapshot.activeChart-1:0;
+     if(!view.select(original))problem='Check the active panel. I couldn’t restore chart focus.';
+    }
     finished=true;
     if(!total&&!problem)for(const [i,panel] of panels.entries()){
      lines[i]=(i+1)+'. '+(window.CPC?.labelOf?.(panel.market)||panel.market.toUpperCase())+(panel.frame?' '+panel.frame:'');
@@ -11503,6 +11521,8 @@ async function start(){
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
+   const follow=visiblePanelRequest(q,api);
+   if(follow)return chartMarkupTurn(q,follow);
    const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q);
    if(intent?.panels)return chartMarkupTurn(q,intent);
    if(intent&&(intent.market||chartPage)){

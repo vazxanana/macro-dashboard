@@ -4476,6 +4476,45 @@
         }};
       }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
     }
+    function panelPermission(guard){
+      const user=ACCT_U;
+      return ()=>{
+        let hint;
+        try{hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;}catch{}
+        return !!user&&user===ACCT_U&&(!hint||hint===user)&&!GUEST&&!VT&&!VIEW&&!POP&&WIDE.matches&&
+          !document.hidden&&typeof guard==='function'&&guard();
+      };
+    }
+    function bindPanelGrid(plans,permitted){
+      const n=plans.length;
+      const layoutId=S.lay,revision=()=>typeof lookLayoutRevision==='number'?lookLayoutRevision:0,version=revision();
+      const panels=plans.map(({k,tf},i)=>({slot:S.cells[i],cell:CELLS[i],key:k+'|'+tf,token:CELLS[i].token}));
+      const sameGrid=()=>permitted()&&Number.isInteger(S.act)&&S.act>=0&&S.act<n&&act()===CELLS[S.act]&&
+        S.n===n&&S.lay===layoutId&&revision()===version&&
+        panels.every(({slot,cell,key,token},i)=>S.cells[i]===slot&&CELLS[i]===cell&&cell.i===i&&
+          slot.k+'|'+slot.tf===key&&cell.token===token&&cell.key===key&&!cell.replay&&!cell.past&&!cell.pick);
+      const loaded=()=>panels.every(({cell,key})=>cell.fresh===true&&!cell.stale&&cell.studyKey===key&&
+        Array.isArray(cell.bars)&&cell.bars.length>=5);
+      return {panels,sameGrid,loaded};
+    }
+    // Follow-ups are bound to the actual cells and account. Only the public
+    // market names, intervals and focus are exposed to the request parser.
+    const visibleGrids=new WeakMap();
+    function chartVisiblePanels(){
+      try{
+        const permitted=panelPermission(()=>true);
+        if(!permitted()||!Number.isInteger(S.n)||S.n<2||S.n>4)return null;
+        const plans=Array.from({length:S.n},(_,i)=>({k:S.cells[i].k,tf:S.cells[i].tf}));
+        if(!plans.every(({k,tf})=>typeof k==='string'&&typeof tf==='string'&&Object.hasOwn(C.BY,k)&&
+            Object.hasOwn(C.TF,tf)&&C.tfOk(k,tf)))return null;
+        const {sameGrid,loaded}=bindPanelGrid(plans,permitted);
+        if(!sameGrid()||!loaded())return null;
+        const panels=Object.freeze(plans.map(({k:market,tf:frame})=>Object.freeze({market,frame})));
+        const snapshot=Object.freeze({panels,activeChart:S.act+1});
+        visibleGrids.set(snapshot,()=>S.act+1===snapshot.activeChart&&sameGrid()&&loaded());
+        return snapshot;
+      }catch{return null;}
+    }
     const localDriver=Object.freeze({
       chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
       chartStudy,
@@ -4641,17 +4680,12 @@
       },
       // Load the grid together, then allow drawings only while every panel
       // still represents the candles that were requested.
-      async chartBatchPanels(targets,guard){
+      chartVisiblePanels,
+      async chartBatchPanels(targets,guard,snapshot){
         const bad=text=>({ok:false,text});
         const changed='The chart grid changed. Check the panels and ask again.';
         try{
-          const user=ACCT_U;
-          const permitted=()=>{
-            let hint;
-            try{hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;}catch{}
-            return !!user&&user===ACCT_U&&(!hint||hint===user)&&!GUEST&&!VT&&!VIEW&&!POP&&WIDE.matches&&
-              !document.hidden&&typeof guard==='function'&&guard();
-          };
+          const permitted=panelPermission(guard);
           if(!permitted())return bad('Open your signed-in laptop workspace to arrange charts.');
           if(!Array.isArray(targets)||targets.length<2||targets.length>4||!CELLS[S.act]||S.act>=S.n)
             return bad('Choose two to four chart panels.');
@@ -4672,24 +4706,23 @@
               return bad('Check each timeframe before opening the grid.');
             plans.push({k,tf});
           }
-          if(new Set(plans.map(x=>x.k+'|'+x.tf)).size!==n)return bad('Choose a different market or timeframe for each panel.');
+          if(snapshot===undefined&&new Set(plans.map(x=>x.k+'|'+x.tf)).size!==n)return bad('Choose a different market or timeframe for each panel.');
           if(CELLS.slice(0,Math.max(n,S.n)).some(c=>c.replay||c.past||c.pick))
             return bad('Leave replay on the affected panels before switching charts.');
           if(!permitted())return bad(changed);
-          layout(n);
-          if(S.n!==n||!permitted())return bad(changed);
-          plans.forEach(({k,tf},i)=>{market1(i,k);tf1(i,tf);});
-          bar();wl();
-          const layoutId=S.lay,revision=()=>typeof lookLayoutRevision==='number'?lookLayoutRevision:0,version=revision();
-          const panels=plans.map(({k,tf},i)=>({slot:S.cells[i],cell:CELLS[i],key:k+'|'+tf,token:CELLS[i].token}));
+          if(snapshot!==undefined){
+            const matches=visibleGrids.get(snapshot);
+            if(!matches||!matches()||snapshot.panels.length!==n||
+                plans.some(({k,tf},i)=>k!==snapshot.panels[i].market||tf!==snapshot.panels[i].frame))return bad(changed);
+          }else{
+            layout(n);
+            if(S.n!==n||!permitted())return bad(changed);
+            plans.forEach(({k,tf},i)=>{market1(i,k);tf1(i,tf);});
+            bar();wl();
+          }
+          const {panels,sameGrid,loaded}=bindPanelGrid(plans,permitted);
           let active=S.act,expired=false;
-          const sameGrid=()=>permitted()&&Number.isInteger(S.act)&&S.act>=0&&S.act<n&&act()===CELLS[S.act]&&
-            S.n===n&&S.lay===layoutId&&revision()===version&&
-            panels.every(({slot,cell,key,token},i)=>S.cells[i]===slot&&CELLS[i]===cell&&cell.i===i&&
-              slot.k+'|'+slot.tf===key&&cell.token===token&&cell.key===key&&!cell.replay&&!cell.past&&!cell.pick);
           const unchanged=()=>S.act===active&&sameGrid();
-          const loaded=()=>panels.every(({cell,key})=>cell.fresh===true&&!cell.stale&&cell.studyKey===key&&
-            Array.isArray(cell.bars)&&cell.bars.length>=5);
           await until(()=>{
             if(!unchanged())fail(changed);
             return loaded();

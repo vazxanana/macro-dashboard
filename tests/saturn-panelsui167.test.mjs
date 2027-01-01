@@ -133,3 +133,63 @@ test('an indicator-only comparison reports the panels without empty drawing coun
  assert.match(p.messages.at(-1)[1],/Studies verified.*XAU.*BTC/s);
  assert.doesNotMatch(p.messages.at(-1)[1],/0 of 0|undefined/);
 });
+
+function followFixture(){
+ const p=fixture(),open=p.driver.chartBatchPanels;
+ const panels=[{market:'xau',frame:'1h'},{market:'btc',frame:'4h'}];
+ const snapshot={panels,activeChart:2};
+ Object.assign(p.state,panels[1],{layout:2,activeChart:2});
+ p.env.chartPage=true;
+ p.driver.chartVisiblePanels=()=>snapshot;
+ p.driver.chartBatchPanels=(targets,guard,original)=>{
+  assert.equal(original,snapshot);
+  assert.deepEqual(JSON.parse(JSON.stringify(targets)),panels);
+  return {...open(targets,guard),studies(list){
+   p.drawn.push(list.map(x=>x.t));return {ok:true,text:'Verified indicators.'};
+  }};
+ };
+ p.follow=async text=>{
+  const intent=p.env.visiblePanelRequest(text,p.api);
+  assert.ok(intent,text);
+  await p.env.chartMarkupTurn(text,intent);
+ };
+ return p;
+}
+test('a spoken-order follow-up binds to the current grid and restores the original active market',async()=>{
+ const p=followFixture();
+ await p.follow('add RSI to both then draw Fibonacci on the other chart');
+ assert.deepEqual(p.drawn,[['rsi'],['xau','1h','fib']]);
+ assert.equal(p.state.activeChart,2);
+ assert.equal(p.state.market,'btc');
+ assert.equal(p.go.length,0);
+ assert.equal(p.store.size,0);
+ assert.equal(p.undo.length,1);
+ assert.equal(p.undo[0].focus(),true);
+ assert.equal(p.state.market,'xau');
+});
+test('unavailable or ambiguous panels never fall through to an active-panel action',async()=>{
+ const p=followFixture();
+ for(const q of ['draw Fibonacci on panel 3','add RSI 14 to Gold','draw key levels on both then add EMA 20 on the second chart']){
+  await p.follow(q);
+  assert.match(p.messages.at(-1)[1],/panel number/);
+ }
+ p.driver.chartVisiblePanels=()=>null;
+ await p.follow('draw Fibonacci on the other chart');
+ assert.match(p.messages.at(-1)[1],/fresh candles/);
+ assert.deepEqual(p.drawn,[]);
+ assert.deepEqual(p.calls,[]);
+});
+test('a rejected grid snapshot cannot trigger a layout switch or a retry against the active panel',async()=>{
+ const p=followFixture();
+ p.driver.chartBatchPanels=()=>({ok:false,text:'Grid changed.'});
+ await p.follow('draw key levels on the first chart');
+ assert.equal(p.messages.at(-1)[1],'Grid changed.');
+ assert.deepEqual(p.drawn,[]);
+ assert.deepEqual(p.calls,[]);
+ assert.equal(p.state.activeChart,2);
+});
+test('ordinary chart, study and trading requests retain their routes',()=>{
+ const p=followFixture();
+ for(const q of ['open Gold and Bitcoin with EMA 20','draw Fibonacci','add RSI 14','buy gold on the second chart','set a reminder for tomorrow'])
+  assert.equal(p.env.visiblePanelRequest(q,p.api),null,q);
+});
