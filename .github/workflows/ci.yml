@@ -141,6 +141,8 @@ jobs:
           node scripts/audit/charts-pro-quality.cjs
           node scripts/audit/charts-pro-history.cjs
           node scripts/audit/charts-pro-pet.cjs
+          node scripts/audit/saturn-indicators.cjs
+          node scripts/audit/saturn-planner.cjs
           node scripts/audit/charts-pro-local-review.cjs
 
       - name: Chart drawing and overlay audits
