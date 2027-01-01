@@ -384,6 +384,27 @@ async function start(){
  options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
  // one slim header: who it is, what it is looking at, the settings and the way out (24 Dec 2026)
  title.append(ctx);close.before(options);
+ if(who.u==='owner'){
+  const size=element('button','ac-size');
+  size.type='button';
+  size.setAttribute('aria-controls',panel.id);
+  const heights=full=>{
+   panel.dataset.chatHeight=full?'full':'auto';
+   size.title=full?'Fit chat to messages':'Use full chat height';
+   size.setAttribute('aria-label',size.title);
+   size.setAttribute('aria-pressed',String(full));
+  };
+  heights(false);
+  size.onclick=()=>{
+   const follow=nearLatest();
+   options.open=false;
+   heights(panel.dataset.chatHeight!=='full');
+   if(follow)scrollLatest();
+   else refreshJump();
+  };
+  close.before(size);
+ }
+
  // before the first word: a greeting in the talk's empty place, in the reader's own hour. Never part of the conversation
  const hour=new Date().getHours(),hello=element('div','ac-hello');const self=element('span','ac-self');self.setAttribute('aria-hidden','true');self.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');
  hello.append(self,element('b','',hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'),element('p','',member?'Ask me about a market. What I can’t answer from the desk goes to a free AI service: only that message, never your trades. You can switch that off under Tools & settings.':'Tell me how it is going, or ask me about a market.'));

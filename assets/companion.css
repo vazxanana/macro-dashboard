@@ -1041,3 +1041,27 @@ html body #aureumCompanion #ac-console{
   display:inline-flex;vertical-align:top;margin:6px 10px 0 0;min-height:28px
  }
 }
+
+/* Let a short laptop conversation take only the space it needs. The existing
+   panel height limit still bounds a long thread and keeps the input in view. */
+#aureumCompanion #ac-console .ac-head>button.ac-size{display:none}
+@media (min-width:900px){
+ html body #aureumCompanion #ac-console[data-view=chat][data-chat-height=auto]:not([data-empty],[data-live],[data-commands=true]){
+  height:auto;min-height:min(288px,calc(100dvh - 196px));max-height:min(624px,calc(100dvh - 140px))
+ }
+ #aureumCompanion #ac-console[data-view=chat][data-chat-height=auto]:not([data-empty],[data-live],[data-commands=true]) :is(.ac-chat-view:not([hidden]),.ac-transcript-wrap){
+  flex:1 1 auto
+ }
+ #aureumCompanion #ac-console[data-view=chat]:not([data-empty],[data-live],[data-commands=true]) .ac-head>button.ac-size{
+  display:flex;color:var(--w-ink2);background:transparent;border:0
+ }
+ #aureumCompanion #ac-console[data-view=chat] .ac-head>button.ac-size:hover{background:var(--w-soft2)}
+ #aureumCompanion #ac-console .ac-head>button.ac-size::before{
+  width:16px;height:16px;rotate:none;translate:none;border:none;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat
+ }
+ #aureumCompanion #ac-console .ac-head>button.ac-size[aria-pressed=true]::before{
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 6h4V2m4 0v4h4m0 4h-4v4m-4 0v-4H2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+ }
+}
