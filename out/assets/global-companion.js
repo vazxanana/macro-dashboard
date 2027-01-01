@@ -9017,7 +9017,11 @@ async function start(){
     }
     const plan=row.command.length<=480&&parse(row.command);
     if(!plan||JSON.stringify(plan)!==row.plan)return {text:'The steps in '+row.name+' could not be verified. Update the routine before running it.'};
-    if(verb==='run'||verb==='apply')return {intent:plan,name:row.name,command:row.command};
+    if(verb==='run'||verb==='apply')return {intent:plan,name:row.name,command:row.command,current:()=>{
+     try{
+      return allowed()&&db.getItem(key)===raw&&(JSON.parse(db.getItem('ms-acct')||'null')?.u??user)===user;
+     }catch{return false;}
+    }};
     return {text:row.name+' on the active chart: '+row.command,name:row.name,review:row.command,plan:row.plan};
    }catch{return {text:'I couldn’t access or verify your saved chart routines. No chart actions ran.'};}
   }
@@ -9048,6 +9052,17 @@ async function start(){
   return !!link&&!!chart&&now>=link.at&&now-link.at<120000&&chart.cx===link.chart.cx&&
    chart.series===link.chart.series&&chart.key===link.chart.key&&(!link.current||link.current());
  }
+ function routedChartRoutine(q,api,expected=null){
+  if(typeof q!=='string'||!api?.chartRoutineDestination)return null;
+  const destination=api.chartRoutineDestination(q);
+  if(!destination)return null;
+  const {market,frame,name}=destination;
+  const stored=chartRoutines.handle('run chart routine '+name,api.chartRoutineIntent);
+  if(!stored?.intent)return {text:stored?.text||'I couldn’t verify that chart routine.'};
+  const signature=JSON.stringify([market,frame,stored.name,stored.command,stored.intent]);
+  if(expected!==null&&expected!==signature)return {text:'That routine changed. Review it again before running it.'};
+  return {intent:{...stored.intent,market,frame},signature,current:stored.current,name:stored.name};
+ }
  function chartRoutineTurn(q,api){
   const previous=log.lastElementChild,link=chartRoutineTurn.links?.get(previous);
   const save=/^(?:please )?(?:save|remember) (?:that|this|it|this setup|that setup) as (?:a chart routine called |chart routine )?([a-z0-9][a-z0-9 -]{0,31})[.!]?$/i.exec(q);
@@ -9066,7 +9081,18 @@ async function start(){
    }catch{/* Reject a stale shortcut. */}
    chartRoutineTurn.links.delete(previous);
    previous.querySelector('[data-run-routine]')?.remove();
-  }else result=chartRoutines.handle(q,api?.chartRoutineIntent);
+  }else{
+   const route=routedChartRoutine(q,api);
+   if(route?.intent){
+    if(!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&route.current())
+     return chartMarkupTurn(q,route.intent,null,route);
+    result={text:'Return to the active page and close any dialogs before running the routine.'};
+   }else if(route)result=route;
+   else if(/\b(?:run|apply) (?:my )?chart routine\b/i.test(q)&&
+           /^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:open|load|switch|pull up|go to|bring up|take me to|show me|(?:run|apply) (?:my )?chart routine .+ on .+)\b/i.test(q))
+    result={text:'I couldn’t verify that destination. Try “open Gold 1h and run chart routine London”.'};
+   else result=chartRoutines.handle(q,api?.chartRoutineIntent);
+  }
   if(!result)return null;
   if(result.intent&&chartPage&&!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&!petWorld.chartState?.()?.replay)
    return chartMarkupTurn(q,result.intent);
@@ -9627,7 +9653,7 @@ async function start(){
     {value:correction.value,fields:previous.fields,options:previous.options}:null;
   return {adjustment:{previous,inputs,restore,index,visible,fieldQuestion}};
  }
- async function chartMarkupTurn(q,intent,arrival=null){
+ async function chartMarkupTurn(q,intent,arrival=null,routine=null){
   chartMarkupTurn.saved=null;
   const api=window.AureumPetTasks;
   const say=(text,spoken=null)=>{
@@ -9649,7 +9675,9 @@ async function start(){
   if(!chartPage){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
-    if(!petWorld.carry([{do:'chartMarkup',text:q}],[],targets?{panels:targets}:{market,frame}))throw Error();
+    const task={do:'chartMarkup',text:q};
+    if(routine)task.routine=routine.signature;
+    if(!petWorld.carry([task],[],targets?{panels:targets}:{market,frame}))throw Error();
     say(targets?'Opening X Charts. I’ll load all '+targets.length+' panels first.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
     // A symbol query opens a restricted pop-out. Use the normal workspace.
     queueDeparture('/pro',location.href,carriedRequest,false,null,true);
@@ -9658,7 +9686,7 @@ async function start(){
   }
   let stopped=false,finished=false;
   const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
-   (finished||!arrival||arrival.current());
+   (finished||(!arrival||arrival.current())&&(!routine||routine.current()));
   const caption=task=>task.drawing||onDesk()?.chartBatchCaption?.(task.indicators)||task.indicators.map(x=>{
    switch(x.t){
     case 'macd':return 'MACD '+[x.f,x.s,x.g].join('/');
@@ -10134,17 +10162,20 @@ async function start(){
   if(Array.isArray(left?.steps)&&left.steps.length===1&&left.steps[0]?.do==='chartMarkup'){
    const q=left.steps[0].text;
    const api=window.AureumPetTasks;
-   const intent=typeof q==='string'&&(api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q));
+   const token=left.steps[0].routine;
+   const routed=typeof routedChartRoutine==='function'&&routedChartRoutine(q,api,token);
+   const intent=routed||token!==undefined?
+    (typeof token==='string'&&routed?.intent):typeof q==='string'&&(api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q));
    const matches=intent?.panels?JSON.stringify(left.target?.panels)===JSON.stringify(intent.panels.map(({market,frame})=>({market,frame}))):
     intent?.market&&left.target?.market===intent.market&&left.target?.frame===intent.frame;
    if(!fresh()||!matches){
-    take();report('Chart drawing request expired or invalid. Ask again.');return;
+    take();report(routed?.text||'Chart drawing request expired or invalid. Ask again.');return;
    }
    if(!['auto','resume'].includes(mode)||busy||input.value.trim()||document.hidden||document.querySelector('dialog[open]')||localOnly.checked){
     report('Drawing pending. Say “resume chart handoff” or “cancel chart handoff”.');return;
    }
    if(!take())return;
-   await chartMarkupTurn(q,intent,{current:()=>generation===handoffGeneration&&fresh()&&!input.value.trim()&&!sessionStorage.getItem(carryKey)});
+   await chartMarkupTurn(q,intent,{current:()=>generation===handoffGeneration&&fresh()&&!input.value.trim()&&!sessionStorage.getItem(carryKey)},routed||null);
    return;
   }
   if(!fresh()||!Array.isArray(left?.steps)||!left.steps.length||
