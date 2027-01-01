@@ -9046,11 +9046,31 @@ async function start(){
   }catch{return false;}
  }
  // A short market reply continues only the immediately preceding swing request.
+ function swingRestoreControl(link,api){
+  link.restore?.remove?.();
+  if(api?.swingFiltered?.(link.receipt,petWorld)){
+   const group=element('div','ac-shortcuts ac-drawing-controls');
+   const restore=element('button','','Show all A/V levels');
+   restore.type='button';
+   restore.onclick=()=>{
+    if(busy||disposed||!identityReady||panel.hidden||!group.isConnected||link.owner!==who.u)return;
+    if(!routineContext()||!api.swingFiltered(link.receipt,petWorld)){
+     status.textContent='Return to the original chart to show those levels.';return;
+    }
+    const note=api.swingReadback('show them all again',link.receipt,petWorld);
+    if(note)status.textContent=note;
+    if(!api.swingFiltered(link.receipt,petWorld))group.remove();
+   };
+   group.append(restore);log.lastElementChild.append(group);link.restore=group;scrollLatest();
+  }
+ }
  function rememberSwing(row,intent,current=null,receipt=null){
   if(!row?.isConnected||row!==log.lastElementChild||!identityReady||disposed)return;
   const chart=current?routineContext():null;
   if(current&&!chart)return;
-  (swingTurn.links??=new WeakMap()).set(row,{intent,current,chart,receipt,at:Date.now(),owner:who.u});
+  const link={intent,current,chart,receipt,at:Date.now(),owner:who.u};
+  (swingTurn.links??=new WeakMap()).set(row,link);
+  if(receipt)swingRestoreControl(link,window.AureumPetTasks);
  }
  function swingTurn(q,api){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
@@ -9063,31 +9083,17 @@ async function start(){
      clearRecovery();input.value='';message('user',q,false);message('assistant',answer,false);
      // Preserve the original expiry and chart binding through an explanation.
      swingTurn.links.set(log.lastElementChild,link);
-     link.restore?.remove?.();
-     if(api?.swingFiltered?.(link.receipt,petWorld)){
-      const group=element('div','ac-shortcuts ac-drawing-controls');
-      const restore=element('button','','Show all A/V levels');
-      restore.type='button';
-      restore.onclick=()=>{
-       if(busy||disposed||!identityReady||panel.hidden||!group.isConnected||link.owner!==who.u)return;
-       if(!routineContext()||!api.swingFiltered(link.receipt,petWorld)){
-        status.textContent='Return to the original chart to show those levels.';return;
-       }
-       const note=api.swingReadback('show them all again',link.receipt,petWorld);
-       if(note)status.textContent=note;
-       if(!api.swingFiltered(link.receipt,petWorld))group.remove();
-      };
-      group.append(restore);log.lastElementChild.append(group);link.restore=group;scrollLatest();
-     }
+     swingRestoreControl(link,api);
      status.textContent='Ready';return true;
     }
-    intent=api?.swingRetarget?.(q,link.intent);
+    const source=link.receipt?{...link.intent,filter:api?.swingActiveRule?.(link.receipt,petWorld)}:link.intent;
+    intent=api?.swingRetarget?.(q,source);
    }
   }
   if(!intent)return;
   if(!chartPage&&!intent.market){
    clearRecovery();input.value='';message('user',q,false);
-   message('assistant','Which market should I use'+(intent.frame?' on '+intent.frame:'')+' for '+intent.drawing.slice(5).replace(/\b[av]\b/g,c=>c.toUpperCase())+'?',false);
+   message('assistant','Which market should I use'+(intent.frame?' on '+intent.frame:'')+' for '+(intent.filter?intent.filter+' ':'')+intent.drawing.slice(5).replace(/\b[av]\b/g,c=>c.toUpperCase())+'?',false);
    status.textContent='Ready';rememberSwing(log.lastElementChild,intent);return true;
   }
   // Rebuild a portable command for the Desk handoff. Keep the actual reply in chat.
@@ -10134,7 +10140,7 @@ async function start(){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
     const portable=api?.swingChartRequest?.(drawing)&&!api.swingChartRequest(q)?
-     'open '+market+(frame?' '+frame:'')+' and '+drawing:q;
+     'open '+market+(frame?' '+frame:'')+' and '+(intent.filter?'mark only '+intent.filter+' '+drawing.slice(5):drawing):q;
     const task={do:'chartMarkup',text:portable};
     if(routine)task.routine=routine.signature;
     if(!petWorld.carry([task],[],targets?{panels:targets}:{market,frame}))throw Error();
@@ -10609,7 +10615,7 @@ async function start(){
     }
     context();return;
    }
-   const steps=api.directDrawing(drawing,petWorld);
+   const steps=api.directDrawing(drawing,petWorld,intent.filter);
    if(steps?.length!==1||steps[0].do!=='chartDrawing')return say('The chart opened, but I couldn’t prepare that drawing.');
    window.AureumSaturnPlanner?.release?.(petWorld);
    await doSteps(steps,'',null,{text:q,intent});
