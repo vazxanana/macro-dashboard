@@ -1,16 +1,23 @@
 {
- "at": "2026-12-31T22:18:47.000Z",
- "status": "ok",
- "problems": [],
- "snapshotAt": "2026-12-31T22:15:57.000Z",
+ "at": "2027-01-01T02:06:19.000Z",
+ "status": "problem",
+ "problems": [
+  {
+   "id": "feed:xau",
+   "text": "Feed stale: XAU/USD 2.7 h (OANDA spot (md/bars))"
+  }
+ ],
+ "snapshotAt": "2027-01-01T02:03:35.000Z",
  "errStreak": {},
  "healthSent": {
-  "key": "",
-  "at": "2026-12-29T17:55:19.000Z",
-  "items": []
+  "key": "feed:xau",
+  "at": "2027-01-01T02:06:19.000Z",
+  "items": [
+   "Feed stale: XAU/USD 2.7 h (OANDA spot (md/bars))"
+  ]
  },
  "lastAlert": {
-  "at": "2026-12-29T17:55:19.000Z",
-  "title": "Council back"
+  "at": "2027-01-01T02:06:19.000Z",
+  "title": "Feed stale: XAU/USD 2.7 h (OANDA spot (md/bars))"
  }
 }
