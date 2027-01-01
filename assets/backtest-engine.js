@@ -25,6 +25,11 @@
   // `spread`: the fill is that much worse than the entry asked for, so the loss at the stop is the distance and the spread (23 Dec 2026)
   const units = (risk, entry, stop, spread = 0) => { const d = Math.abs(entry - stop); return d > 0 ? risk / (d + (spread > 0 ? spread : 0)) : 0; };
   const pnl = (p, px) => (px - p.entry) * p.units * (p.side === 'buy' ? 1 : -1);
+  // Optional replay friction. The last finished range sets the quote for the next fill.
+  function executionCost(a){
+    const f=a.execution;
+    return f ? a.spread + f.base*(f.variable?Math.max(1,Math.min(3,f.ratio||1)):1)+f.slip : a.spread;
+  }
   function place(a, o, t) {
     // o: { side, type: 'market'|'limit'|'stop', price?, stop, target, units, note }, t = current bar time; market fills at o.price (the close)
     if (!o.stop || !(o.units > 0)) throw new Error('a stop and a size are required: never a trade without a stop');
@@ -32,7 +37,14 @@
     if ((o.stop - (o.price)) * dir >= 0) throw new Error('the stop must be on the losing side of the entry');
     if (o.target != null && (o.target - o.price) * dir <= 0) throw new Error('the target must be on the winning side of the entry');
     const rec = { id: a.nextId++, side: o.side, type: o.type || 'market', price: o.price, stop: o.stop, target: o.target ?? null, units: o.units, placedAt: t, note: o.note || '', tags: o.tags || [] };
-    if (rec.type === 'market') return fill(a, rec, o.price + dir * a.spread, t);
+    const cost=executionCost(a);
+    if(a.execution){
+      rec.budget=o.units*(Math.abs(o.price-o.stop)+cost);
+      rec.wait=a.execution.delay;
+      if(rec.type==='market'&&!rec.wait&&rec.target!=null&&(rec.target-o.price)*dir<=cost)
+        throw Error('Execution cost reaches the target. Increase the distance.');
+    }
+    if (rec.type === 'market'&&!rec.wait) return fill(a, rec, o.price + dir * cost, t);
     a.orders.push(rec); return rec;
   }
   function fill(a, rec, px, t) {
@@ -63,11 +75,26 @@
   function onBar(a, b) {
     // a limit order reached inside the bar: the bar's best price may be older than the fill, so on that bar only its close counts for the
     // target, the best move and the trailing stop (23 Dec 2026: a buy at 4,000 booked a target the bar had passed on its way down)
-    const out = [], mid = new Set();
+    const out = [], mid = new Set(), cost=executionCost(a);
+    if(a.execution){
+      const f=a.execution, range=b.high-b.low;
+      a.execution={...f,ratio:f.average>0?range/f.average:1,average:f.average>0?(13*f.average+range)/14:range};
+    }
     for (const o of a.orders.slice()) {
+      if(o.wait>0 && --o.wait>0)continue;
       const dir = o.side === 'buy' ? 1 : -1, touched = b.low <= o.price && o.price <= b.high;
       const gap = o.type === 'limit' ? (dir === 1 ? b.open <= o.price : b.open >= o.price) : (dir === 1 ? b.open >= o.price : b.open <= o.price);   // opened through it
-      if (touched || gap) { const px = gap ? b.open : o.price; if (o.type === 'limit' && !gap) mid.add(o.id); out.push({ kind: 'fill', pos: fill(a, o, px + dir * a.spread, b.time) }); }
+      if (o.type==='market'||touched||gap) {
+        const px=(gap||o.type==='market'?b.open:o.price)+dir*cost;
+        if(o.budget>0){
+          if((px-o.stop)*dir<=0||o.target!=null&&(o.target-px)*dir<=0){
+            cancel(a,o.id);out.push({kind:'cancel',id:o.id});continue;
+          }
+          o.units=Math.min(o.units,o.budget/Math.abs(px-o.stop));
+        }
+        if(o.type==='limit'&&!gap)mid.add(o.id);
+        out.push({kind:'fill',pos:fill(a,o,px,b.time)});
+      }
     }
     for (const p of a.positions.slice()) {
       p.holdBars = (p.holdBars || 0) + 1; const dir = p.side === 'buy' ? 1 : -1, inBar = mid.has(p.id), best = inBar ? b.close : dir === 1 ? b.high : b.low;
@@ -1445,7 +1472,7 @@
     const dr = o.draft; if (dr && dr.key && dr.since > 0) { const waited = Math.floor((T - dr.since) / sec); if (waited >= LIVE_EV.draftBars) say(`dr|${dr.key}`, { k: 'draft', imp: 1, t: T, text: `An order has been set up for ${waited} candles and not placed.` }); }
     st.T = T; return out;
   }
-  const BT = { FIRMS, trades, newAccount, units, place, cancel, close, closePartial, trail, onBar, equity, pnl, stats, holdSec, durText, byDay, dayKey, newChallenge, evaluate, monteCarlo, bestRisk, r2,
+  const BT = { FIRMS, trades, executionCost, newAccount, units, place, cancel, close, closePartial, trail, onBar, equity, pnl, stats, holdSec, durText, byDay, dayKey, newChallenge, evaluate, monteCarlo, bestRisk, r2,
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,

@@ -624,7 +624,19 @@
         '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
     const panels = [v3];
     // Evolution (22 Dec 2026): the owner's tab, how the desk tests changes to itself. Its script and sheet load when it is first opened.
-    let evolve = null, v5 = null, vx = null, vy = null;
+    let evolve = null, v5 = null, vx = null, vy = null, vz = null;
+    function openZ() {
+      if (vz.dataset.loading) return;
+      vz.dataset.loading = '1';
+      const js = document.createElement('script');
+      js.src = '/z/replay.js';
+      js.onerror = () => {
+        delete vz.dataset.loading;
+        vz.querySelector('p').textContent = 'Z could not load. Reopen this desk to retry.';
+        js.remove();
+      };
+      document.head.append(js);
+    }
     function openY() {
       if (vy.dataset.loading) return;
       vy.dataset.loading = '1';
@@ -634,7 +646,7 @@
       document.head.append(js);
     }
     // The owner's menu on each version (31 Dec 2026, owner: "Put v3 back and original aswell in obsidian"): X, Y, V3 and Original, one press apart.
-    const menu = cur => '<nav class="desk-sw own" aria-label="Obsidian">'+[['X',''],['Y','/y'],['V3','/v3'],['Original','/original']].map(([n,to])=>'<a href="#obsidian'+to+'"'+(n===cur?' aria-current="page"':'')+'>'+n+'</a>').join('')+'</nav>';
+    const menu = cur => '<nav class="desk-sw own" aria-label="Obsidian">'+[['X',''],['Y','/y'],['Z (Beta)','/z'],['V3','/v3'],['Original','/original']].map(([n,to])=>'<a href="#obsidian'+to+'"'+(n===cur?' aria-current="page"':'')+'>'+n+'</a>').join('')+'</nav>';
     if (document.documentElement.dataset.role === 'owner' && $('ms-evolve-src')) {
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v5" aria-controls="v-obsidian5">True Obsidian</button>');
       v5 = v3.cloneNode(true);
@@ -661,6 +673,15 @@
       vy.innerHTML = '<p class="ms-note">Loading Y paper replay…</p>';
       vy.insertAdjacentHTML('afterbegin',menu('Y'));
       panels.push(vy);
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-z" aria-controls="v-obsidianz">Z (Beta)</button>');
+      vz = document.createElement('section');
+      vz.id = 'v-obsidianz';
+      vz.className = 'own';
+      vz.hidden = true;
+      vz.setAttribute('role','tabpanel');
+      vz.setAttribute('aria-labelledby','ov-z');
+      vz.innerHTML = menu('Z (Beta)') + '<p class="ms-note">Loading Z paper replay…</p>';
+      panels.push(vz);
       // the last two of the menu: V3 (after the copies of it above are made) and the Original, whose heading stands on the page itself
       v3.insertAdjacentHTML('afterbegin',menu('V3'));
       heading.insertAdjacentHTML('beforebegin',menu('Original'));
@@ -690,6 +711,9 @@
       evolveReady.then(() => root.renderEvolve(evolve), () => { evolveReady = null; evolve.querySelector('.ev-body').textContent = 'This page could not load. Open the tab again to retry.'; }); };
     const style = document.createElement('style');
     style.textContent = `
+      #v-obsidianz[hidden],html:not([data-role="owner"]) #v-obsidianz,html[data-deny~="obsidian"] #v-obsidianz{display:none!important}
+      #v-obsidianz:not([hidden]){display:grid;gap:14px;min-width:0}
+      #v-obsidian .desk-sw.own{flex-wrap:wrap}
       #v-obsidian.ov-active > :is(.mo-grid,.v-head,.desk-sw),:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)[hidden],
       html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)){display:none!important}
       /* The copied Mosha sheet hides replay on its own desk. Restore only Obsidian. */
@@ -723,8 +747,9 @@
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
       const replay = i>0 && (panels[i-1] === v5 || panels[i-1] === vx);
       const isY = vy && panels[i-1] === vy;
-      if(isY) openY(); else if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2)); else if(changed) root.renderEdgeDesk('obsidian');
-      const at = isY ? '#obsidian/y' : replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
+      const isZ = vz && panels[i-1] === vz;
+      if(isZ) openZ(); else if(isY) openY(); else if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2)); else if(changed) root.renderEdgeDesk('obsidian');
+      const at = isZ ? '#obsidian/z' : isY ? '#obsidian/y' : replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
       back.hidden = !vx || memberX || !(panels[i-1] === v5 || panels[i-1] === evolve);   // the four of the menu need no way back
       if(changed || (first && i)) {
@@ -750,7 +775,7 @@
     if(vx && !memberX) heading.before(back);
     desk.after(...panels);
     const linked = () => !vx || location.hash === '#obsidian/original' ? 0 : location.hash === '#obsidian/v3' ? 1 : location.hash === '#obsidian/v5' ? panels.indexOf(v5)+1 :
-      vy && location.hash === '#obsidian/y' ? panels.indexOf(vy)+1 : location.hash === '#obsidian/evolve' ? panels.length : panels.indexOf(vx)+1;
+      vz && location.hash === '#obsidian/z' ? panels.indexOf(vz)+1 : vy && location.hash === '#obsidian/y' ? panels.indexOf(vy)+1 : location.hash === '#obsidian/evolve' ? panels.length : panels.indexOf(vx)+1;
     select(linked());
     root.addEventListener('hashchange',()=>{ if(!vx || memberX || !/^#obsidian(\/|$)/.test(location.hash)) return; const i=linked(); if(tabs[i].getAttribute('aria-selected') !== 'true') { select(i); root.scrollTo(0,0); } });
   }

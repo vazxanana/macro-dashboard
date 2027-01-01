@@ -8,7 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-const SCRIPT = new URL('../council/backtest.mjs', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const SCRIPT = fileURLToPath(new URL('../council/backtest.mjs', import.meta.url));
 // a smooth, deterministic gold price with swings at several scales, so the engine finds structure
 const px = (t) => 4000 + 60 * Math.sin(t / 400000) + 15 * Math.sin(t / 37000) + 4 * Math.sin(t / 5000) + 1.2 * Math.sin(t / 700);
 const TF = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400 };
@@ -33,7 +34,7 @@ function proxy(calls) {
 const run = (dir, env) => new Promise((resolve, reject) => {
   // the replay's window is "the last 2 days from now": pin the child's clock (tests/fixtures/pin-now.mjs) so the synthetic
   // price always shows the same window, one with setups (8 Nov 2026: unpinned, the test failed at some hours of the day)
-  const PIN = { PIN_NOW: '1794000000', NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import ${new URL('./fixtures/pin-now.mjs', import.meta.url).pathname}`.trim() };
+  const PIN = { PIN_NOW: '1794000000', NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import ${new URL('./fixtures/pin-now.mjs', import.meta.url).href}`.trim() };
   const p = spawn(process.execPath, [SCRIPT, dir, '2'], { env: { ...process.env, ...PIN, ...env } });
   let log = ''; p.stdout.on('data', (d) => { log += d; }); p.stderr.on('data', (d) => { log += d; });
   p.on('close', (code) => (code === 0 ? resolve(log) : reject(new Error(`exit ${code}\n${log}`))));

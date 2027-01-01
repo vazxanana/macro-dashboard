@@ -1,0 +1,83 @@
+(({stats,days,fills})=>{
+
+  const panel=document.getElementById('v-obsidianz');
+  if(!panel || document.documentElement.dataset.role!=='owner')return;
+  const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const pct=x=>(x>0?'+':'')+x.toFixed(2)+'%';
+  const date=i=>new Date(Date.UTC(2026,0,1)+i*86400000);
+  const stamp=t=>date(t/1440).toISOString().slice(5,16).replace('T',' ');
+  const names={xau:'Gold',nas100:'Nasdaq 100',eurusd:'EUR/USD'};
+  const equity=[100,...days.map(x=>x[0])],min=Math.min(...equity),span=Math.max(...equity)-min;
+  const points=equity.map((x,i)=>[i*1000/days.length,110-100*(x-min)/span].join(',')).join(' ');
+  const tile=(name,val,caption)=>'<div><small>'+name+'</small><strong>'+val+'</strong><small>'+caption+'</small></div>';
+  panel.querySelector('p').remove();
+  const box=document.createElement('div');
+  panel.append(box);
+  box.className='oz';
+  box.innerHTML=`
+    <style>
+    .oz{display:grid;gap:14px;min-width:0;font-variant-numeric:tabular-nums}
+    .oz .card{padding:clamp(12px,2vw,22px);min-width:0;margin:0}
+    .oz h1,.oz h2,.oz p{margin:0}.oz h2{font-size:16px}.oz p,.oz small{line-height:1.55;color:var(--ink-dim)}
+    .oz small{font-size:12px}.oz .oz-head,.oz .oz-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .oz .oz-tag{font-size:11px;letter-spacing:.08em;border-radius:20px;border:1px solid var(--line);padding:6px 12px}
+    .oz .oz-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.oz strong{font-size:clamp(19px,2vw,28px);display:block;margin:5px 0}
+    .oz svg{width:100%;height:126px;display:block}.oz .oz-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:10px 0}
+    .oz button{font:inherit;font-size:12px;cursor:pointer;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:9px 1px;min-width:0}
+    .oz button:hover,.oz button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 8%,transparent)}
+    .oz button b{display:block;margin-top:4px;font-size:12px}.oz .oz-miss{border-bottom:3px solid #ca9348}
+    .oz .oz-bottom{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px}
+    .oz .oz-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:12px 0}
+    .oz .oz-days button{min-height:48px}.oz .oz-days b{font-size:clamp(9px,1vw,12px);letter-spacing:-.03em}
+    .oz .oz-up{background:rgba(26,164,125,.13)}.oz .oz-down{background:rgba(210,69,87,.13)}
+    .oz .oz-list{max-height:340px;overflow:auto;margin-top:10px}.oz .oz-trade{border-top:1px solid var(--line);padding:10px 0;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .oz .oz-trade small{display:block}.oz .oz-trade div:last-child{text-align:right}
+    .oz .oz-reset{padding:6px 10px}.oz details summary{cursor:pointer;font-weight:600}.oz details p{margin-top:10px;font-size:13px}
+    @media(max-width:1080px){.oz .oz-grid{grid-template-columns:repeat(6,1fr)}.oz .oz-bottom{grid-template-columns:1fr}}
+    @media(max-width:620px){.oz .oz-grid{grid-template-columns:repeat(4,1fr)}.oz .oz-kpis{grid-template-columns:1fr 1fr}.oz .oz-days{gap:2px}.oz .oz-days b{font-size:9px}.oz .oz-days button{padding:4px 0}}
+    </style>
+    <div class="oz-head"><div><h1 class="h-head">Obsidian Z <span class="mo-tag">Beta</span></h1>
+    <p class="ms-note">Defensive model · 1 Jan – 23 Dec 2026 · UTC</p></div><span class="oz-tag">HISTORICAL REPLAY ONLY</span></div>
+    <div class="card"><div class="oz-kpis">
+    ${tile('Simulated return',pct(equity.at(-1)-100),'Includes partial December')}
+    ${tile('Intraday drawdown',stats.day.toFixed(2)+'%','Worst UTC day')}
+    ${tile('Overall drawdown',stats.dd.toFixed(2)+'%','Peak to trough')}
+    ${tile('Months ≥ 8%',stats.months.slice(0,11).filter(x=>x>=8).length+' / 11',fills.length+' simulated entries')}
+    </div>
+    <svg viewBox="0 0 1000 120" preserveAspectRatio="none" role="img" aria-label="Daily equity indexed from 100 to ${equity.at(-1).toFixed(2)}"><defs><linearGradient id="oz-fill" x2="0" y2="1"><stop stop-color="#29b694" stop-opacity=".28"/><stop offset="1" stop-color="#29b694" stop-opacity="0"/></linearGradient></defs><polygon points="0,120 ${points} 1000,120" fill="url(#oz-fill)"/><polyline points="${points}" fill="none" stroke="#23ac8b" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="oz-row"><small>1 Jan · 100.00</small><small>Daily equity index</small><small>23 Dec · ${equity.at(-1).toFixed(2)}</small></div></div>
+    <div class="card"><h2>Monthly returns</h2><div class="oz-grid">${stats.months.map((x,i)=>`<button type="button" data-month="${i}" class="${i<11&&x<8?'oz-miss':''}">${months[i]}${i===11?'*':''}<b>${pct(x)}</b></button>`).join('')}</div>
+    <small>Amber marks months below 8%. * December through the 23rd. No live orders or forward validation.</small></div>
+    <div class="oz-bottom"><div class="card"><div class="oz-row"><h2 data-z-title></h2><button type="button" class="oz-reset">Whole month</button></div><div class="oz-days"></div><small data-z-note></small></div>
+    <div class="card"><h2 data-z-count></h2><small>Entry → exit in UTC · contribution per 100 starting units</small><div class="oz-list"></div></div></div>
+    <details class="card"><summary>How to read this beta</summary><p>Original defensive simulation with estimated variable spreads and no added entry delay. The setup was selected using January–June. Later months have also been studied. These results are hypothetical and may not repeat. The July and October additions were rejected.</p>
+    <p>Daily figures include open positions marked at the close. Intraday drawdown uses minute highs and lows and resets at midnight UTC. Actual tick losses can be larger. Trades are grouped by entry date. Open means still open at the end of this replay.</p></details>`;
+  const el=s=>box.querySelector(s);
+  let month=11;
+  function show(day){
+    box.querySelectorAll('[data-month]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.month===month));
+    el('[data-z-title]').textContent=months[month]+' 2026';
+    const selected=days.map((v,i)=>i).filter(i=>date(i).getUTCMonth()===month);
+    const grid=el('.oz-days');
+    if(grid.dataset.current!==String(month)){
+      grid.dataset.current=month;
+      grid.innerHTML='Mo Tu We Th Fr Sa Su'.split(' ').map(t=>'<small>'+t+'</small>').join('')+
+        '<span></span>'.repeat((date(selected[0]).getUTCDay()+6)%7)+selected.map(i=>{
+          const n=100*(equity[i+1]/equity[i]-1);
+          return `<button type="button" data-day="${i}" class="${n>0?'oz-up':n<0?'oz-down':''}">${date(i).getUTCDate()}<b>${n?pct(n):'–'}</b></button>`;
+        }).join('');
+    }
+    grid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.day===day));
+    el('[data-z-note]').textContent=(day==null?'Worst daily drawdown':date(day).getUTCDate()+' '+months[month]+' · Intraday drawdown')+' '+Math.max(...(day==null?selected:[day]).map(i=>days[i][1])).toFixed(2)+'%';
+    const rows=fills.filter(([a])=>day==null?date(a/1440).getUTCMonth()===month:Math.floor(a/1440)===day).sort((a,b)=>b[0]-a[0]);
+    el('[data-z-count]').textContent='Trades · '+rows.length;
+    el('.oz-list').innerHTML=rows.map(([a,b,m,side,status,net])=>`<div class="oz-trade"><div>${names[m]} · ${side>0?'Long':'Short'}<small>${stamp(a)} → ${status==='Open'?'Open':stamp(b)}</small></div><div>${net>0?'+':''}${net.toFixed(3)}<small>${status}</small></div></div>`).join('')||'<p>No entries in this period.</p>';
+    el('.oz-list').scrollTop=0;
+  }
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-month'))month=+b.dataset.month;
+    show(b.hasAttribute('data-day')?+b.dataset.day:null);
+  });
+  show(null);
+})

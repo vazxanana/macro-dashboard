@@ -1,7 +1,10 @@
+import { ChartRoom } from './chart-room.mjs';
 // Meridian X on Cloudflare Workers.
 // - out/ (the committed build) is served as static assets, with vercel.json's rewrites and headers.
 // - /api/<name> runs the unchanged handler api/<name>.js through ./adapter.mjs.
 // - Scheduled jobs call the same handlers as Vercel's crons did, with the cron secret.
+import zScript from './obsidian-z/replay.txt';
+import zData from './obsidian-z/data.txt';
 import yPage from './obsidian-y/page.txt';
 import yScript from './obsidian-y/replay.txt';
 import yBook from './obsidian-y/book.bin';
@@ -167,6 +170,18 @@ export class BattleRoom extends DurableObject {
       close: (id, code, why) => { const ws = this.socks.get(id); this.socks.delete(id); if (ws) try { ws.close(code, why); } catch (e) {} } }); }
   async fetch(request) {
     let who; try { who = JSON.parse(request.headers.get('x-battle-who') || 'null'); } catch (e) { who = null; }
+    if(who?.kind==='xroom'&&who.u){
+      this.xinit ||= this.ctx.storage.get('chart').then(raw=>new ChartRoom(raw,value=>this.ctx.storage.put('chart',value)));
+      const room=await this.xinit,[client,server]=Object.values(new WebSocketPair());server.accept();
+      const reject=room.join(who.u,who.name,msg=>{try{server.send(JSON.stringify(msg))}catch{}});
+      if(reject)server.close(4003,reject);
+      else {
+        server.addEventListener('message',e=>{if(typeof e.data==='string'&&e.data.length<20000)try{room.receive(who.u,JSON.parse(e.data))}catch{}});
+        let closed=false;const gone=()=>{if(!closed){closed=true;room.leave(who.u)}};
+        server.addEventListener('close',gone);server.addEventListener('error',gone);
+      }
+      return new Response(null,{status:101,webSocket:client});
+    }
     if (who && who.kind === 'box' && new URL(request.url).pathname === '/inbox') {   // the site's one invite inbox (idFromName('__inbox__'))
       this.inbox ||= new Inbox(); let body = null; try { body = await request.json(); } catch (e) {}
       const out = this.inbox.handle(who, body); return Response.json(out, { status: out.error ? 400 : 200, headers: { 'cache-control': 'private, no-store' } });
@@ -254,6 +269,16 @@ async function dispatch(request, env, ctx) {
   const orig = new URL(request.url);
   if (orig.pathname === '/api/saturn-liquidations') return liquidationHistory(request);
   if (orig.pathname === '/api/weekly-calendar') return weeklyCalendar(request);
+  if(orig.pathname==='/api/xroom'){
+    const code=orig.searchParams.get('room');
+    if(request.headers.get('Origin')!==orig.origin||!/^([a-f0-9]{32})$/.test(code||''))return new Response(null,{status:403});
+    if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response(null,{status:426});
+    const me=await api('me',new Request(new URL('/api/me',orig),{headers:request.headers}),orig,env,ctx);
+    const a=me.ok?(await me.json()).account:null;
+    if(!a?.u||a.role==='guest')return new Response(null,{status:401});
+    const who=JSON.stringify({kind:'xroom',u:a.u,name:a.name||a.u}).replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+    return env.BATTLE.get(env.BATTLE.idFromName('xroom:'+code)).fetch(new Request('https://battle.internal/xroom',{headers:{upgrade:'websocket','x-battle-who':who}}));
+  }
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
   if (orig.pathname === '/api/live-ws') return liveWs(request, env, orig);
   if (orig.pathname === '/api/studio-ws') return studioWs(request, env, orig);
@@ -262,7 +287,7 @@ async function dispatch(request, env, ctx) {
   if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && !orig.pathname.startsWith('/api/'))
     return new Response('Method not allowed', { status: 405 });
   // Keep Y and its archived fills outside the public assets. Recheck the owner on every request.
-  if (['/y','/y/replay.js','/y/book.json'].includes(orig.pathname)) {
+  if (['/z/replay.js','/y','/y/replay.js','/y/book.json'].includes(orig.pathname)) {
     const headers = new Headers(SECURITY);
     headers.set('Cache-Control', 'private, no-store');
     headers.set('Content-Security-Policy', pagePolicy(SECURITY['Content-Security-Policy'], {}, '/y', 200));
@@ -271,6 +296,10 @@ async function dispatch(request, env, ctx) {
     if ((await check.json()).account?.role !== 'owner') {
       if (orig.pathname === '/y') headers.set('Location', '/#home');
       return new Response(null, {status:orig.pathname === '/y' ? 302 : 403, headers});
+    }
+    if (orig.pathname === '/z/replay.js') {
+      headers.set('Content-Type', 'text/javascript; charset=utf-8');
+      return new Response(request.method === 'HEAD' ? null : zScript + '(' + zData + ');', {headers});
     }
     const data = orig.pathname === '/y/book.json';
     const page = orig.pathname === '/y';

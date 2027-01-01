@@ -72,6 +72,7 @@ const origin='https://chronos.fixture.invalid';
   const added=Object.values(await snapshot()).find(x=>x.name==='Gold rehearsal (fork)');
   assert.ok(added&&added.id!==old.id);assert.equal(added.idx,(await get()).idx);
   assert.equal((await get()).id,old.id,'fork cannot swap away from the original replay');
+  if(await q('#ct-nav').isVisible() && !await q('#sess-toggle').isVisible()) await q('#ct-nav').click();
   await q('#sess-toggle').click();
   await q('#session-search').fill('fixture copy');
   assert.match(await q('#session-count').innerText(),/^1 of /);assert.match(await q('#sessions').innerText(),/Fixture copy/);
