@@ -763,7 +763,7 @@ async function start(){
    const verified=documentExecution(compiled);
    if(!verified||JSON.stringify(verified)!==JSON.stringify(plan)){notice.textContent='The chart steps changed. Rebuild from Library.';return;}
    card.remove();
-   await chartMarkupTurn(compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
+   await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
   render(original);
  }
@@ -11488,15 +11488,39 @@ async function start(){
    if(!alive()||!read.value||verified?.cx!==read.value.cx||verified.state.market!==market||
       verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
       verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
+   const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
+   const chartBars=checks.length?verified.cx.bars():null;
+   let frames;
+   if(checks.some(rule=>rule.frame)){
+    const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
+    const loadFrame=async tf=>{
+     const response=await fetch('/md/bars?sym='+encodeURIComponent(market)+'&tf='+tf+'&n=500',{credentials:'same-origin',signal:controller.signal});
+     if(!response.ok)return null;
+     const data=await response.json();
+     return data?.tf===tf&&(!data.sym||data.sym===market)?data.bars:null;
+    };
+    status.textContent='Checking closed candles across timeframes…';
+    const work=window.AureumCompanionLibrary.strategyFrames(checks,verified.state.frame,chartBars,loadFrame).catch(()=>null);
+    const lookup=await interruptibleRead(work,6500,()=>controller.abort());
+    controller.abort();
+    if(lookup.reason==='stop')return say('Stopped before applying the setup.');
+    frames=lookup.value;
+    if(!frames)return say('I couldn’t align the closed candles across timeframes. No indicators or drawings added.');
+    const latest=ready();
+    if(!alive()||localOnly.checked||!petWorld.alertUserReady()||latest?.cx!==verified.cx||latest.cx.replay()||
+       latest.state.market!==market||latest.state.frame!==verified.state.frame||latest.state.layout!==verified.state.layout||
+       latest.state.activeChart!==verified.state.activeChart||latest.cx.bars()?.at(-1)?.time!==cutoff)
+     return say('The chart or candle changed during the check. Run the routine again.');
+   }
    let matchedLabel='';
    if(intent.branches){
-    const selection=window.AureumCompanionLibrary.matchStrategyBranches(intent.branches,verified.cx.bars(),window.CPC);
+    const selection=window.AureumCompanionLibrary.matchStrategyBranches(intent.branches,chartBars,window.CPC,frames);
     if(selection.reason)return say(selection.reason+' No indicators or drawings added.');
     const branch=intent.branches[selection.index];
     intent=branch.intent;conditions=branch.conditions;matchedLabel=branch.label;
     drawing=intent.drawing;batch=intent.steps;
    }else if(conditions?.length){
-    const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,verified.cx.bars(),window.CPC);
+    const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,chartBars,window.CPC,frames);
     if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
    }

@@ -4,6 +4,47 @@
 if(window.AureumCompanionLibrary)return;
 // Documents are untrusted input. Compile a preview only, using the same
 // complete-command parsers as the chart. Never drop an unsupported rule.
+const strategySeconds={'1m':60,'2m':120,'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'2h':7200,'3h':10800,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'1w':604800};
+function scopedConditions(text){
+ let scope;
+ return text.split(/ +and +/i).map(raw=>{
+  const prefix=/^(?:on (?:the )?)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?(?:\s*[:,]\s*|\s+)(.+)$/i.exec(raw);
+  const suffix=/^(.+) on (?:the )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?$/i.exec(raw);
+  if(prefix&&suffix)return null;
+  const interval=prefix?.[1]||suffix?.[2];
+  if(interval){
+   if(/^\d+M$/.test(interval))return null; // 1M is the monthly chart, not M1.
+   const key=interval.toLowerCase();
+   scope=({daily:'1d',weekly:'1w',hourly:'1h'})[key]||key.replace(/^([mhdw])(\d+)$/,'$2$1');
+   if(!Object.hasOwn(strategySeconds,scope))return null;
+  }
+  const condition=strategyCondition(prefix?.[2]||suffix?.[1]||raw);
+  if(!condition||!scope)return condition;
+  return {...condition,frame:scope,label:scope+' · '+condition.label};
+ });
+}
+// The open time of the live target bar is the last decision boundary. Keep
+// exactly one trailing bar as a sentinel for the closed-candle evaluator.
+async function strategyFrames(rules,base,candles,load){
+ const cutoff=candles?.at(-1)?.time;
+ if(!Number.isSafeInteger(cutoff)||cutoff<=0||candles.length<3||
+    !candles.every((c,i)=>Number.isSafeInteger(c?.time)&&c.time>0&&(!i||c.time>candles[i-1].time))||
+    candles.at(-2).live===true||candles.at(-2).complete===false)return null;
+ const frames=new Map([[base,candles]]);
+ const needed=[...new Set(rules.map(r=>r.frame).filter(f=>f&&f!==base))];
+ if(needed.length>4||needed.some(f=>!Object.hasOwn(strategySeconds,f)))return null;
+ await Promise.all(needed.map(async frame=>{
+  const bars=await load(frame);
+  if(!Array.isArray(bars)||bars.length<3||!bars.every((c,i)=>Number.isSafeInteger(c?.time)&&c.time>0&&(!i||c.time>bars[i-1].time)))return;
+  const eligible=bars.filter(c=>c.time<=cutoff);
+  const duration=strategySeconds[frame],tail=eligible.at(-1);
+  if(eligible.length<3||cutoff-tail.time>=duration)return;
+  const prior=eligible.at(-2);
+  if(tail.time-prior.time<duration||eligible.slice(0,-1).some(c=>c.live===true||c.complete===false||!Number.isFinite(c.close)))return;
+  frames.set(frame,eligible);
+ }));
+ return frames.size===needed.length+1?frames:null;
+}
 function strategyCondition(text){
  const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
   .replace(/\b(?:the )?(?:last |latest )?(?:closed )?(?:candle |price )?closes?\b/g,'close')
@@ -24,11 +65,22 @@ function strategyCondition(text){
     left.kind==='rsi'&&right.kind==='constant'&&right.value>100)return null;
  return {left,op:m[2],right,label:q};
 }
-function checkStrategyConditions(rules,candles,core){
+function checkStrategyConditions(rules,candles,core,frames){
+ if(Array.isArray(rules)&&rules.some(r=>r.frame)){
+  if(rules.length>8)return null;
+  const results=[];
+  for(const {frame,...rule} of rules){
+   const bars=frame?frames?.get(frame):candles;
+   const result=checkStrategyConditions([rule],bars,core);
+   if(!result)return null;
+   results.push(result.results[0]);
+  }
+  return {pass:results.every(r=>r.pass),results};
+ }
  if(!Array.isArray(candles)||candles.length<3||!Array.isArray(rules)||!rules.length||rules.length>8)return null;
  const closed=candles.slice(0,-1);
  if(!candles.every((c,i)=>Number.isFinite(c?.time)&&(!i||c.time>candles[i-1].time))||
-    !closed.every(c=>Number.isFinite(c.close)))return null;
+    !closed.every(c=>Number.isFinite(c.close)&&c.live!==true&&c.complete!==false))return null;
  const close=closed.map(c=>c.close);
  const series=t=>{
   if(t.kind==='constant')return [t.value,t.value];
@@ -92,8 +144,8 @@ function compileStrategyDocument(text,tools){
  }
  return {command:null,lines:[],branches,unresolved};
 }
-function matchStrategyBranches(branches,candles,core){
- const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core));
+function matchStrategyBranches(branches,candles,core,frames){
+ const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames));
  if(checks.some(check=>!check))return {reason:'Not enough verified closed candles to evaluate every setup.'};
  const matches=checks.flatMap((result,i)=>result.pass?[i]:[]);
  if(!matches.length)return {reason:'No setup matched the last closed candle.'};
@@ -141,10 +193,12 @@ function compileSingleStrategy(text,tools){
  for(const piece of pieces){
   let raw=piece.trim().replace(/^(?:[-*–—#]+|\d+[.)])\s+/,'').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
   if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
-  if(raw.length<=180&&strategyCondition(raw))raw='Condition: '+raw;
-  const gate=/^(?:only if|if|when|require|condition|filter|confirmation|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
+  raw=raw.replace(/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|filter|confirmation|trigger|condition)\s*:\s*/i,'Condition: $1 ')
+   .replace(/^(?:entry|execution|drawing|target) (?:time ?frame|tf)\s*:\s*/i,'Timeframe: ');
+  if(raw.length<=180&&scopedConditions(raw).every(Boolean))raw='Condition: '+raw;
+  const gate=/^(?:only if|if|when|require|condition|filter|confirmation|bias|trigger|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
   if(gate&&raw.length<=450){
-   const rules=gate[1].split(/ +and +/i).map(strategyCondition);
+   const rules=scopedConditions(gate[1]);
    if(rules.some(r=>!r)||conditions.length+rules.length>8){unresolved.push(raw);continue;}
    conditions.push(...rules);
    if(!gate[2])continue;
@@ -2084,5 +2138,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
 })();
