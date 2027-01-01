@@ -213,10 +213,15 @@
       if(++count>=2)break;
     }
   }
-  function animate(g,update,kind){
+  function animate(g,update,kind,cx){
     if(!g||(!g.extra&&!tools.has(kind))||motion.has(g)||typeof update!=='function'||!root.requestAnimationFrame||
        root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-    const state={start:root.performance.now(),progress:0},duration=tools.has(kind)?1050:2200;
+    // Change only the reveal time. Geometry, candle anchors and Undo are ready immediately.
+    const pace=styles.get(cx)?.pace||'steady';
+    if(pace==='off')return;
+    const duration=tools.has(kind)?(pace==='quick'?1050:pace==='slow'?1900:1400):
+      (pace==='quick'?2200:pace==='slow'?3900:2900);
+    const state={start:root.performance.now(),progress:0};
     motion.set(g,state);
     let frame;
     function tick(){
@@ -525,7 +530,7 @@
     },3000);
     return item.pending;
   }
-  const defaults={instant:true,history:false,labels:'column',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
+  const defaults={instant:true,pace:'steady',history:false,labels:'column',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
   const styles=new WeakMap(),maps=new WeakMap(),hover=new WeakMap();
   function bindMap(cx,g,valid,remove,update){
     const set=maps.get(cx)||new Set(),item={g,valid,remove};
@@ -586,6 +591,7 @@
     add('p','Key levels and liquidity maps on this chart').style.color='#adbfba';
     const inputs={};
     for(const [key,name,values] of [['labels','Labels',[['shape','On shape'],['column','Column'],['none','None']]],
+      ['pace','Drawing animation',[['quick','Quick'],['steady','Steady'],['slow','Slow'],['off','Off']]],
       ['instant','Draw immediately'],['history','Include liquidation history'],['dim','Dim other marks on hover'],['bull','Bullish'],['bear','Bearish'],['liquidity','Liquidity'],['level','Levels'],['width','Line width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]]]){
       const row=add('label',name);row.style.cssText='display:flex;align-items:center;justify-content:space-between;min-height:39px';
       const input=inputs[key]=add(values?'select':'input','',row);
@@ -745,6 +751,15 @@
   }
   function turn(text,env){
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.?!]+$/,'');
+    const speed=/^(?:please )?(?:draw (slower|faster|more slowly)|(?:set |change )?(?:the )?drawing (?:speed|animation) (?:to )?(quick|fast|steady|normal|slow|off)|turn (off|on) (?:the )?drawing animation)$/.exec(q);
+    if(speed){
+      const state=env?.chartState?.(),cx=state&&env.drawingChart?.(state);
+      if(!cx||state.ready===false||cx.visible?.()===false)return 'Select a chart before changing drawing speed.';
+      const value=speed[1]||speed[2]||speed[3];
+      const pace=['faster','fast','quick'].includes(value)?'quick':['slow','slower','more slowly'].includes(value)?'slow':value==='off'?'off':'steady';
+      styles.set(cx,{...(styles.get(cx)||defaults),pace});
+      return 'Drawing animation is '+pace+' for new marks on this panel.';
+    }
     if(/^(?:clear|hide|remove) (?:the )?liquidation history$/.test(q)){clearHistory();return 'Cleared historical liquidation marks.';}
     if(/^(?:show|check|read|refresh|compare|get)(?: me)? (?:the )?(?:liquidation history|historical liquidations|liquidations (?:over|for|in) (?:the )?(?:past |last )?24 ?(?:h|hours)|liquidations across exchanges|exchange liquidations|24h liquidation history)$/.test(q))return loadHistory(env);
     if(/^(?:(?:open|show|change|edit) )?(?:saturn |assistant )?drawing (?:settings|styles?)$/.test(q))return settings(env);

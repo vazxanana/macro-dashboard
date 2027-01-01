@@ -8512,7 +8512,7 @@ async function start(){
   return market?{intent:'price',market}:null;
  };
  let pendingDeparture=null,carriedRequest=null;
- function queueDeparture(target,source,carried,siteLink=false,ready=null){
+ function queueDeparture(target,source,carried,siteLink=false,ready=null,chartDrawing=false){
   pendingDeparture?.();
   const button=element('button','ac-restore','Stay here'),hold=element('button','ac-restore','Pause navigation');
   hold.type=button.type='button';feedback.append(hold);feedback.append(button);
@@ -8654,7 +8654,8 @@ async function start(){
    status.textContent='Page change paused. Continue within 30 seconds of the request.';
    setTimeout(()=>{if(pendingDeparture===cancel)stop('Paused page request expired. Please ask again.');},30000-elapsed);
   };
-  setTimeout(()=>{if(!paused&&!pressing)proceed();},700);
+  const delay=chartDrawing&&carried&&target==='/pro'?250:700;
+  setTimeout(()=>{if(!paused&&!pressing)proceed();},delay);
  }
  function siteChoices(text){
   const q=text.trim().toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
@@ -9033,7 +9034,7 @@ async function start(){
     if(!petWorld.carry([{do:'chartMarkup',text:q}],[],targets?{panels:targets}:{market,frame}))throw Error();
     say(targets?'Opening X Charts. I’ll load all '+targets.length+' panels before drawing.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
     // A symbol query opens a restricted pop-out. Use the normal workspace.
-    queueDeparture('/pro',location.href,carriedRequest,false);
+    queueDeparture('/pro',location.href,carriedRequest,false,null,true);
    }catch{say('I couldn’t open X Charts with this drawing. Open the chart and repeat your request.');}
    return;
   }
@@ -12639,7 +12640,14 @@ async function start(){
    const heard=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'&&chartPage?
     window.AureumPetTasks?.spokenDrawing?.(spoken)??spoken:spoken;
    return ask(heard,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
- live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
+ live?.resume();
+ // Drawing requests already wait for a real chart and candle readiness.
+ let drawOnLoad=false;
+ if(chartPage)try{
+  const pending=JSON.parse(sessionStorage.getItem(carryKey)||'null');
+  drawOnLoad=pending?.steps?.length===1&&pending.steps[0]?.do==='chartMarkup';
+ }catch{}
+ setTimeout(()=>{if(!handoffGeneration)carryOn();},drawOnLoad?0:300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){
   if(disposed||!identityReady)return;message('assistant',t,false);headsItem=null;heads.textContent=t;heads.hidden=!panel.hidden||!!live?.on();clearTimeout(headsTimer);headsTimer=setTimeout(()=>{heads.hidden=true;},60000);

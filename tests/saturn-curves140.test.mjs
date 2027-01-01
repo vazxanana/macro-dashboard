@@ -29,5 +29,8 @@ for(const kind of ['pinCandle','freePath'])test(kind+' animates and cancels the 
  const c=new Proxy({createRadialGradient(){return {addColorStop(){}}},translate(x,y){tip=[x,y]}},{get:(obj,k)=>obj[k]??(()=>{})});
  now=525;tick();
  map.trace(g,kind,c,null,null,{},p=>[100*p,10]);
+ assert.deepEqual(tip,[37.5,10]);
+ now=700;tick();
+ map.trace(g,kind,c,null,null,{},p=>[100*p,10]);
  assert.deepEqual(tip,[50,10]);cancel();assert.equal(removed,42);
 });

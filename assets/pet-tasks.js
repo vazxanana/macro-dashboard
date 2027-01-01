@@ -34752,8 +34752,8 @@
         const unsubscribe=map&&globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
         const motion=globalThis.AureumSaturnMap;
         const children=kind==='tradeSketch'||kind==='presetBundle'?g.parts.filter(p=>!p.removed):null;
-        const animations=children?.map(p=>motion?.animate?.(p.geometry,requestUpdate,p.request.kind));
-        const cancel=animations?()=>animations.forEach(stop=>stop?.()):motion?.animate?.(g,requestUpdate,kind);
+        const animations=children?.map(p=>motion?.animate?.(p.geometry,requestUpdate,p.request.kind,cx));
+        const cancel=animations?()=>animations.forEach(stop=>stop?.()):motion?.animate?.(g,requestUpdate,kind,cx);
         const release=map&&globalThis.AureumSaturnMap?.bindMap?.(cx,g,
           ()=>!visibility.hidden&&valid()&&stack.some(e=>e.layer===layer),
           ()=>{
