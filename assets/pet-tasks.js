@@ -33931,15 +33931,77 @@
         token.key===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
     }catch{return false;}
   }
+  function swingReviewQuestion(q){
+    const direction=/^(?:(?:which|what)(?: level| one)? (?:is )?|show (?:me )?|find )?(?:the )?(?:closest|nearest)(?: (?:one|level|mark|swing))? (above|below)(?: (?:the )?(?:price|close|market|last close))?$/.exec(q);
+    if(direction)return direction[1];
+    const near=/^(?:(?:which|what)(?: (?:one|level|line|mark|swing|of them|of these|of those))?(?: is|'s)|show me|find|show) (?:the )?(?:closest|nearest)(?: (?:one|level|mark|line|swing))?(?: to (?:the )?(?:price|close|last close|market))?$/.test(q);
+    if(near)return 'nearest';
+    const status=/^(?:which|what)(?: (?:levels|marks|swings|ones|of these|of those|of them))? (?:have been |have |were |are |got |are still |remain )?(broken|broke|unbroken|intact|retested|swept)$/.exec(q);
+    if(!status)return null;
+    return ({broke:'broken',unbroken:'intact'})[status[1]]||status[1];
+  }
+  function reviewSwingMarks(review,snapshot,env,state){
+    const unavailable='I can’t verify the completed candles behind those marks. Redraw the levels to refresh them.';
+    let bars;
+    try{bars=env.drawingChart(state).bars();}catch{return unavailable;}
+    // Follow the original confirmation times through a rolling chart window.
+    // Never count the candle that formed a pivot or either confirming candle.
+    if(!Array.isArray(bars)||bars.length<6)return unavailable;
+    const start=bars.findIndex(bar=>bar?.time===snapshot.start);
+    if(start<0)return unavailable;
+    const closed=bars.slice(start,-1),liveTime=bars.at(-1)?.time;
+    if(closed.length<snapshot.times.length||!Number.isSafeInteger(liveTime)||
+       !closed.every((bar,i)=>validDrawingCandle(bar,i?closed[i-1].time:0)&&
+         (i>=snapshot.times.length||snapshot.times[i]===bar.time))||
+       liveTime<=closed.at(-1).time)return unavailable;
+    const close=closed.at(-1).close,rows=[];
+    for(const {side,price,from,confirmed} of snapshot.rows){
+      const pivot=closed.findIndex(bar=>bar.time===from),high=side==='A',field=high?'high':'low';
+      if(pivot<2||closed[pivot+2]?.time!==confirmed||closed[pivot][field]!==price||
+         ![-2,-1,1,2].every(j=>high?closed[pivot+j].high<price:closed[pivot+j].low>price))return unavailable;
+      let broken=false,retested=false,swept=false;
+      for(let i=pivot+3;i<closed.length;i++){
+        const bar=closed[i];
+        if(broken){
+          if(bar.low<=price&&price<=bar.high)retested=true;
+        }else if(high?bar.close>price:bar.close<price)broken=true;
+        else if(high?bar.high>price&&bar.close<price:bar.low<price&&bar.close>price)swept=true;
+      }
+      rows.push({label:side+' '+price,price,distance:Math.abs(price-close),broken,retested,swept,intact:!broken});
+    }
+    const heading=String(state.market).toUpperCase()+' '+state.frame+' · ';
+    if(['nearest','above','below'].includes(review)){
+      const eligible=rows.filter(row=>review==='above'?row.price>close:review==='below'?row.price<close:true);
+      const lead=heading+'Last completed close '+close+'. ';
+      if(!eligible.length)return lead+'No marked level is '+review+' that close.';
+      const min=Math.min(...eligible.map(row=>row.distance));
+      const nearest=eligible.filter(row=>row.distance-min<=Number.EPSILON*close*2);
+      const where=review==='nearest'?'':(' '+review+' that close');
+      return lead+nearest.map(row=>row.label).join(' and ')+(nearest.length>1?' are':' is')+
+        ' closest'+where+' ('+Number(min.toPrecision(10))+' away).';
+    }
+    const selected=rows.filter(row=>row[review]).map(row=>row.label);
+    const rule={
+      broken:'A break needs a completed close above an A or below a V after confirmation.',
+      intact:'No completed candle closed beyond these levels after confirmation.',
+      retested:'A later completed candle touched the level after a closing break.',
+      swept:'The wick passed the level and the candle closed back inside before any closing break.'
+    }[review];
+    const title={broken:'Broken',intact:'Still intact',retested:'Retested',swept:'Swept'}[review];
+    if(!selected.length)return heading+({intact:'Every marked level has had a closing break.',broken:'No confirmed breaks.',retested:'No retests after a closing break.',swept:'No confirmed wick sweeps.'})[review];
+    return heading+title+' · '+selected.join(', ')+'. '+rule;
+  }
   // Read the installed marks, not a newly computed set after another candle.
   function swingReadback(text,receipt,env){
     const q=workspaceText(text).toLowerCase().replace(/[?？]$/,'');
     const why=/^(?:why (?:these|those|these prices|those prices|these levels|those levels)|why did you (?:mark|choose|pick) (?:them|those|these|these levels|those levels)|how did you (?:find|pick|choose|calculate) (?:them|these|those|these levels|those levels)|explain (?:them|these|those|the levels|these levels|those levels|the marks))$/.test(q);
     const list=/^(?:(?:what|which) (?:levels|prices) did you (?:mark|draw|plot)|(?:what|where) are (?:the |those |these |my )?(?:(a|v|a and v) )?(?:levels|prices)|(?:list|read|tell me|read out) (?:the |those |these |my )?(?:(a|v|a and v) )?(?:levels|prices)|(?:which|what) prices)$/.exec(q);
-    if(!why&&!list)return null;
+    const review=swingReviewQuestion(q);
+    if(!why&&!list&&!review)return null;
     const snapshot=drawingReceipts.get(receipt)?.swing;
     if(!snapshot||!routineDrawingCurrent(receipt,env))return null;
     const state=env.chartState();
+    if(review)return reviewSwingMarks(review,snapshot,env,state);
     const selected=list?.[1]||list?.[2];
     const summary=[];
     for(const side of ['A','V']){
@@ -36105,7 +36167,11 @@
       stack.push(entry);DRAW_STACK.set(env,stack);
       if(!entry.previous&&!entry.combined&&!request.watchPlan&&!part){
         installed={key,stamp:entry.stamp};
-        if(avLevels)installed.swing={count,rows:g.rows.map(({side,price})=>({side,price}))};
+        if(avLevels){
+          const earliest=bars.findIndex(bar=>bar.time===g.from)-2;
+          const times=bars.slice(earliest,-1).map(bar=>bar.time);
+          installed.swing={count,rows:g.rows.map(row=>({...row})),start:times[0],times};
+        }
         layerReceipts.set(layer,installed);
       }
       if(entry.scanEvidence)scanDrawingFocus.set(env,{entry,id:stack.filter(e=>e.cx===cx&&e.valid()).length,at:now});
