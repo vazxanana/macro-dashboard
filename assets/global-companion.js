@@ -8962,6 +8962,72 @@ async function start(){
   const compare=names.length>1?' Say “'+(index===names.length-1?'previous':'next')+'” to compare.':'';
   return 'Previewing '+names[index]+'.'+compare+' Say “remove that one” to remove only this drawing, or “done” to close.';
  }
+ // Only explicit defaults are stored. Keep chart content and chat text out of this record.
+ function drawingPreferenceStore(user,storage,allowed){
+  const key='saturn.drawing.colours.v1.'+encodeURIComponent(user);
+  const kinds={box:'boxes',fib:'Fibonacci',supply:'supply',demand:'demand',trend:'trend lines',range:'highs and lows',
+   sr:'support and resistance',gaps:'fair value gaps',levels:'key levels',liquidity:'liquidity'};
+  const colours=new Set('blue red green purple orange gold yellow pink teal white black grey'.split(' '));
+  const aliases=new Map(Object.entries(kinds).map(([key,label])=>[label.toLowerCase(),key]));
+  for(const [name,id] of Object.entries({box:'box',fib:'fib','fibonacci retracements':'fib','trend line':'trend',
+   'supply zones':'supply','demand zones':'demand','supply zone':'supply','demand zone':'demand',range:'range',
+   's/r':'sr',fvgs:'gaps',fvg:'gaps','liquidity maps':'liquidity'}))aliases.set(name,id);
+  const available=()=>{
+   if(!user||!allowed())return null;
+   const db=storage(),account=JSON.parse(db.getItem('ms-acct')||'null')?.u;
+   return account!=null&&account!==user?null:db;
+  };
+  const read=db=>{
+   const raw=db.getItem(key);
+   if(!raw||raw.length>1024)return {};
+   let saved;
+   try{saved=JSON.parse(raw);}catch{return {};}
+   return Object.fromEntries(Object.keys(kinds).filter(k=>Object.hasOwn(saved||{},k)&&colours.has(saved[k])).map(k=>[k,saved[k]]));
+  };
+  const describe=values=>Object.entries(values).map(([k,v])=>kinds[k]+' in '+v).join(', ');
+  const handle=q=>{
+   if(typeof q!=='string'||q.length>320||/[\r\n]/.test(q))return null;
+   const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'').replace(/^please /,'').replace(/[.!]$/,'').replace(/\bgray\b/g,'grey');
+   const show=/^(?:show|list|what are)(?: me)? (?:my |the )?(?:saved |default )?drawing colou?rs\??$/.test(text);
+   const forget=/^(?:forget|clear|delete) (?:all )?(?:my |the )?(?:saved |default )?(.+?) colou?rs?$/.exec(text);
+   const save=/^(?:always (?:draw|mark|plot)|remember to (?:draw|mark|plot)|set (?:my )?default drawing colou?rs? to) (.+)$/.exec(text);
+   if(!show&&!save&&!forget)return null;
+   const remove=forget&&aliases.get(forget[1]);
+   if(forget&&!remove&&forget[1]!=='drawing')return null;
+   const changes={};
+   if(save){
+    const body=save[1].replace(/\b(support and resistance|highs and lows)\b/g,name=>name.replace(' and ',' & '));
+    for(const item of body.split(/, *(?:and )?| and /)){
+     const part=item.replace(/^(?:draw |mark |plot )?(?:my |the )?/,'').replace(' & ',' and ');
+     const paint=/^(.+?) (?:in |with )?([a-z]+)$/.exec(part);
+     const first=part.split(' ')[0],prefix=colours.has(first);
+     const k=aliases.get(prefix?part.slice(first.length+1):paint?.[1]),v=prefix?first:paint?.[2];
+     if(!k||!colours.has(v)||Object.hasOwn(changes,k))return 'No preferences changed. Try “always draw supply in red and demand in green”.';
+     changes[k]=v;
+    }
+   }
+   try{
+    const db=available();
+    if(!db)return 'Drawing preferences are unavailable for this account or mode.';
+    const values=read(db);
+    if(show)return Object.keys(values).length?'Your drawing colours on this browser are '+describe(values)+'.':'No drawing colours saved on this browser.';
+    if(remove)delete values[remove];
+    if(save)Object.assign(values,changes);
+    if((forget&&!remove)||!Object.keys(values).length)db.removeItem(key);
+    else db.setItem(key,JSON.stringify(values));
+    if(forget)return remove?'Cleared the saved colour for '+kinds[remove]+'.':'Cleared your saved drawing colours. Existing drawings stayed in place.';
+    return 'Saved for new drawings on this browser. I’ll draw '+describe(changes)+'. You can override a colour in any request.';
+   }catch{return 'I couldn’t access saved drawing colours on this browser.';}
+  };
+  return {handle,read(){try{const db=available();return db?read(db):{};}catch{return {};}}};
+ }
+ const drawingPreferences=drawingPreferenceStore(who.u,()=>localStorage,()=>identityReady&&!disposed&&!localOnly.checked);
+ function drawingPreferenceTurn(q){
+  const text=drawingPreferences.handle(q);
+  if(!text)return false;
+  clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+  status.textContent='Ready';return true;
+ }
  function drawingColourRequest(q){
   const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'').replace(/^(?:hey )?saturn[, ]+/,'').replace(/^please /,'').replace(/,? please$/,'');
   const paint=/^(?:make|turn|(?:re)?colou?r|paint|change|set) (.+?) (?:to )?(blue|red|green|purple|orange|gold|yellow|pink|teal|white|black|gr[ae]y)$/.exec(text);
@@ -12212,6 +12278,7 @@ async function start(){
      return;
     }
    }
+   if(typeof drawingPreferenceTurn==='function'&&drawingPreferenceTurn(q))return;
    if(typeof browseDrawingTurn==='function'&&browseDrawingTurn(q,api))return;
    if(typeof showDrawingRestore==='function'&&showDrawingRestore.actions?.has(log.lastElementChild)&&
       /^(?:please )?(?:restore (?:the |my )?(?:removed )?drawings|undo (?:that|the removal))[.!]?$/i.test(q)){
@@ -13401,6 +13468,7 @@ async function start(){
    return after?.layout===layout&&after.activeChart===number;
   },
   allowMarketHistory:()=>!disposed&&identityReady&&!localOnly.checked,
+  drawingColours:()=>drawingPreferences.read(),
   drawingChart:state=>!disposed&&identityReady&&onDesk()&&state?.activeChart&&window.msCharts?.list?.find(cx=>cx.id==='cp'+(state.activeChart-1)),
   briefingSnapshot:()=>!disposed&&identityReady&&onDesk()?.snap(),
   initialBriefingProgress(done,total,cancel,current){

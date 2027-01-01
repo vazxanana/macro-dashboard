@@ -32912,16 +32912,16 @@
   // Receipt tokens carry no chart objects. Only the originating layer can match.
   const drawingReceipts=new WeakMap(),layerReceipts=new WeakMap();
   const removalSnapshots=new WeakMap(),removalChoices=new WeakMap();
-  function namedDrawingRows(local){
-    const kinds={box:'box',highTrend:'trend',lowTrend:'trend',anchorTrend:'trend',supply:'supply',demand:'demand',
+  const namedDrawingKinds={box:'box',highTrend:'trend',lowTrend:'trend',anchorTrend:'trend',supply:'supply',demand:'demand',
       zones:'zones',fib:'fib',fibExtension:'fib',freePath:'path',keyMap:'levels',liquidityMap:'liquidity',
       sr:'sr',markGaps:'gaps',range:'range'};
+  function namedDrawingRows(local){
     const rows=[];
     for(const entry of local){
       if(!layerReceipts.has(entry.layer))continue;
       for(const part of entry.groupParts||[null]){
         const kind=part?.request.kind||entry.kind;
-        const type=kind==='pinCandle'?entry.pinShape:kinds[kind];
+        const type=kind==='pinCandle'?entry.pinShape:namedDrawingKinds[kind];
         if(type)rows.push({entry,part,type,g:part?.geometry||entry.zoneData});
       }
     }
@@ -32985,6 +32985,42 @@
   const colourUndo=new WeakMap(),colourVersions=new WeakMap(),paintingColours=new WeakSet();
   function validDrawingColour(colour){
     return typeof colour==='string'&&(colour==='reset'||Object.hasOwn(drawingPalette,colour));
+  }
+  function paintNewDrawing(env,request,g){
+    let defaults;
+    try{
+      const value=env.drawingColours?.();
+      if(value&&typeof value==='object'&&!Array.isArray(value))defaults=value;
+    }catch{/* A missing preference store must not block drawing. */}
+    function ink(name){
+      return typeof name==='string'&&Object.hasOwn(drawingPalette,name)?drawingPalette[name]:undefined;
+    }
+    function preferred(key){
+      try{
+        if(defaults&&Object.hasOwn(defaults,key))return ink(defaults[key]);
+      }catch{/* Ignore an unreadable preference independently of the others. */}
+    }
+    const explicit=ink(request.initialColour);
+    if(!defaults&&!explicit)return;
+    function paint(geometry,part){
+      if(!geometry||!part)return;
+      const override=ink(part.initialColour)||explicit;
+      const type=namedDrawingKinds[part.kind];
+      const colours={};
+      if(geometry.supply||geometry.demand){
+        for(const side of ['supply','demand']){
+          if(!geometry[side])continue;
+          const colour=override||preferred(side);
+          if(colour)colours[side]=colour;
+        }
+      }else{
+        const colour=override||(type&&type!=='path'&&preferred(type));
+        if(colour)colours.ink=colour;
+      }
+      if(Object.keys(colours).length)drawingColours.set(geometry,colours);
+    }
+    if(Array.isArray(g.parts))g.parts.forEach(part=>paint(part?.geometry,part?.request));
+    else paint(g,request);
   }
   // Each geometry can have two independently editable sides. Resolve all of
   // them before painting so an overlap never produces a partial edit.
@@ -35149,19 +35185,7 @@
       const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid());
       // Set the new geometry's paint before the first attachment and animation.
       // Never search the stack by kind, which could change an older drawing.
-      if(Object.hasOwn(drawingPalette,request.initialColour)){
-        const ink=drawingPalette[request.initialColour];
-        const paint=geometry=>{
-          if(geometry.supply||geometry.demand){
-            const sides={};
-            if(geometry.supply)sides.supply=ink;
-            if(geometry.demand)sides.demand=ink;
-            drawingColours.set(geometry,sides);
-          }else drawingColours.set(geometry,{ink});
-        };
-        if(g.parts)g.parts.forEach(part=>paint(part.geometry));
-        else paint(g);
-      }
+      paintNewDrawing(env,request,g);
       layerGeometry.set(layer,g);
       // Include projections beyond candle extremes in the automatic price scale.
       const extensions=kind==='fibExtension'?[g]:kind==='presetBundle'||kind==='tradeSketch'?
