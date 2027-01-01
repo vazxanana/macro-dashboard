@@ -620,3 +620,49 @@ test('failure to paint a group on one panel restores every edited indicator',asy
  assert.equal(edit.ok,false);assert.deepEqual(g.settings(),before);
  for(const c of g.CELLS)assert.deepEqual(c.rows.map(r=>r.x.p),before.map(x=>x.p));
 });
+
+const existingState=g=>({activeChart:1,layout:g.S.n,market:'xau',frame:'1h',ready:true});
+test('manual visible slots support grouped edits, follow-ups and exact undo without replaying adds',async()=>{
+ const g=await grid(4,[hidden,{t:'wma',p:{n:30},w:3},{t:'vwap',p:{a:1,k:3},on:[true,false,false]},
+  {t:'obv'},{t:'bb',p:{n:18,k:2},on:[true,false,true]},{t:'rsi',p:{n:14}}]);
+ const before=g.settings(),read=g.driver.chartExistingStudies(existingState(g));
+ assert.deepEqual(labels(read),['WMA 30','VWAP week','Bollinger Bands 18/2','RSI 14']);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+ assert.equal(g.driver.can('chartExistingStudies'),false);
+ const first=read.adjustNativeGroup([nativeChange(0,{length:24}),nativeChange(3,{length:16})]);
+ assert.ok(first.ok,first.text);
+ const expected=structuredClone(before);
+ expected[1].p.n=24;expected[5].p.n=16;
+ assert.deepEqual(g.settings(),expected);
+ assert.deepEqual(g.renders,[0,1,2,3]);
+ const anchor=first.nativeChoices[1].adjust(settingsPatch({anchor:2}));
+ assert.ok(anchor.ok,anchor.text);
+ assert.deepEqual(g.settings()[2],{...before[2],p:{a:2,k:3}});
+ assert.ok(anchor.undo());assert.ok(first.undo());
+ assert.deepEqual(g.settings(),before);
+});
+test('manual lookup ignores hidden and unrendered studies and fails closed beyond eight slots',async()=>{
+ const g=await grid(2,[hidden,{t:'ema',p:{n:33}},{t:'rsi',p:{n:12}}]);
+ g.CELLS[1].rows[1].bad=true;
+ assert.deepEqual(labels(g.driver.chartExistingStudies(existingState(g))),['EMA 33']);
+ g.CELLS[0].rows[0].vals[0].hid=true;
+ assert.equal(g.driver.chartExistingStudies(existingState(g)),null);
+ g.S.ind=Array.from({length:9},(_,i)=>({t:'ema',p:{n:10+i}}));
+ for(const c of g.CELLS)g.ctx.inds(c);
+ assert.equal(g.driver.chartExistingStudies(existingState(g)),null);
+});
+test('fresh indicator discovery and subsequent changes require the same permitted active grid',async()=>{
+ for(const patch of [{market:'btc'},{frame:'5m'},{layout:4},{activeChart:2},{ready:false}]){
+  const g=await grid(2,[{t:'ema',p:{n:30}}]);
+  assert.equal(g.driver.chartExistingStudies({...existingState(g),...patch}),null);
+ }
+ for(const revoke of [g=>g.ctx.allowed=false,g=>g.ctx.ACCT_U='other',g=>g.CELLS[1].replay=true,
+  g=>g.CELLS[0].token++,g=>g.S.act=1,g=>g.S.ind[0].w=3,g=>g.ctx.document.hidden=true]){
+  const g=await grid(2,[{t:'ema',p:{n:30}}]);
+  const read=g.driver.chartExistingStudies(existingState(g),()=>g.ctx.allowed);
+  revoke(g);
+  assert.equal(read.nativeChoices[0].adjust(periodEdit(12)).ok,false);
+  assert.deepEqual(g.renders,[]);
+ }
+});

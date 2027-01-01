@@ -409,3 +409,54 @@ test('a group expires without touching any chart setting',async()=>{
  assert.match((await ask('set EMA to 30 and RSI to 21')).panelError,/expired/);
  assert.deepEqual(edits,[]);
 });
+
+async function existingChat(text){
+ const chat=await nativeChat(text),{p}=chat,e=p.env;
+ const receipt=e.chartMarkupTurn.saved.receipt;
+ e.chartMarkupTurn.saved=null;
+ e.log.isConnected=true;
+ p.driver.chartExistingStudies=(state,active)=>{
+  assert.equal(state.activeChart,1);
+  assert.ok(active());
+  return receipt;
+ };
+ e.ask=async q=>{
+  const intent=e.savedStudyFollowup(q,p.api)||e.existingStudyRequest(q,p.api);
+  if(intent)await e.chartMarkupTurn(q,intent);
+  return intent;
+ };
+ return {...chat,ask:e.ask};
+}
+test('named edits discover active indicators without a recent assistant reply',async()=>{
+ const {ask,edits,p}=await existingChat('add EMA 20 and RSI 14');
+ await ask('set EMA to 30 and RSI to 21');
+ await ask('set RSI to 12');
+ await ask('make that 10');
+ assert.deepEqual(edits,[[['ema','length=30'],['rsi','length=21']],['rsi',21,12],['rsi',12,10]]);
+ assert.equal(p.calls.length,1);
+});
+test('an ambiguous current study prompts only for matching copies, then respects selection',async()=>{
+ const {ask,edits,buttons}=await existingChat('add EMA 20 and RSI 14 and EMA 50');
+ await ask('change EMA to 30');
+ assert.deepEqual(edits,[]);
+ assert.deepEqual(buttons.slice(-3).map(x=>x.textContent),['1. EMA 20','2. EMA 50','Cancel']);
+ await buttons.at(-2).onclick();
+ assert.deepEqual(edits,[['ema',50,30]]);
+});
+test('current chart discovery ignores guesses and requires the active page',async()=>{
+ for(const text of ['make that 10','change the length to 21','set the second one to 30','set EMA to 30 then sell','add EMA 50']){
+  const {ask,edits}=await existingChat();
+  assert.equal(await ask(text),null,text);
+  assert.deepEqual(edits,[]);
+ }
+ for(const mode of ['hidden','dialog','local','desk','detached']){
+  const {ask,edits,p}=await existingChat(),e=p.env;
+  if(mode==='hidden')e.document.hidden=true;
+  if(mode==='dialog')e.document.querySelector=()=>({});
+  if(mode==='local')e.localOnly.checked=true;
+  if(mode==='desk')e.chartPage=false;
+  if(mode==='detached')e.log.isConnected=false;
+  await ask('set EMA to 30');
+  assert.deepEqual(edits,[],mode);
+ }
+});

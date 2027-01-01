@@ -9031,6 +9031,26 @@ async function start(){
    return {panelError:snapshot?'Check the panel number or market. Indicators apply to all panels. For example, “add RSI 14 to both” or “draw Fibonacci on chart 2”.':'Open two to four charts with fresh candles and exit replay before targeting panels.'};
   return null;
  }
+ // Explicit names can also refer to built-ins added by hand. A fresh
+ // snapshot is local to this page and never used to resolve a bare correction.
+ function existingStudyRequest(q,api){
+  if(!chartPage||!api?.chartExistingEdit||localOnly.checked||document.hidden||
+     !/\b(?:set|change|adjust|make)\b/i.test(q)||document.querySelector('dialog[open]'))return null;
+  try{
+   const driver=onDesk();
+   if(!driver?.chartExistingStudies)return null;
+   const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
+   const receipt=driver.chartExistingStudies(petWorld.chartState(),active);
+   if(!receipt?.nativeChoices?.length)return null;
+   const match=api.chartExistingEdit(q,receipt.nativeChoices);
+   if(!match)return null;
+   const previous={driver,receipt,row:log,expires:Date.now()+300000};
+   if(match.edits?.length===1)return {adjustment:{previous,...match.edits[0]}};
+   if(match.edits?.length>1&&receipt.adjustNativeGroup)return {adjustment:{previous,edits:match.edits}};
+   if(match.visible?.length>1&&match.inputs)return {adjustment:{previous,visible:match.visible,inputs:match.inputs}};
+  }catch{}
+  return null;
+ }
  // A short correction belongs only to the last visible reply in this chat.
  // Never serialize the chart receipt or infer a target from saved history.
  function savedStudyFollowup(q,api){
@@ -11730,6 +11750,8 @@ async function start(){
    const api=window.AureumPetTasks;
    const edit=typeof savedStudyFollowup==='function'&&savedStudyFollowup(q,api);
    if(edit)return chartMarkupTurn(q,edit);
+   const existing=typeof existingStudyRequest==='function'&&existingStudyRequest(q,api);
+   if(existing)return chartMarkupTurn(q,existing);
    const follow=visiblePanelRequest(q,api);
    if(follow)return chartMarkupTurn(q,follow);
    const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q,{nativeEdits:chartPage});

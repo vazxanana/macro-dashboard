@@ -4723,7 +4723,7 @@
           }
           const {k:market,tf:frame}=plans[S.act],layout=plans.length;
           const state={market,frame,layout,activeChart:S.act+1};
-          const result=applyStudyGroup(next,state,current,targets,ready,signal,null,{slots,permitted});
+          const result=applyStudyGroup(next,state,current,targets,ready,signal,null,{slots,permitted,indices});
           if(!result.ok)return result;
           const names=[...indices].map(i=>next[i].label);
           return {...result,text:'Showing '+names.join(', ')+(layout>1?' on all '+layout+' panels.':'.')};
@@ -4757,6 +4757,12 @@
             if(nativeEdit){
               const index=nativeEdit.slots[wanted.length],item=next[index];
               if(item?.t!==t||item.off)return reject('The original indicator is no longer visible.');
+              // Retain other slots for later follow-ups without writing their
+              // settings or requiring every optional plot to be enabled.
+              if(!nativeEdit.indices.has(wanted.length)){
+                wanted.push({index,untouched:true});
+                continue;
+              }
               const changed=!same(item);
               Object.assign(item.p,p);
               if(!same(item))return reject('I could not preserve the other indicator settings.');
@@ -4809,7 +4815,8 @@
               }
             }
           }
-          const visible=target=>wanted.every(({index,same,lines})=>{
+          const visible=target=>wanted.every(({index,same,lines,untouched})=>{
+            if(untouched)return true;
             const x=S.ind[index],row=target.rows?.find(r=>r.x===x);
             if(!same(x)||x.off)return false;
             if(x.t==='vprof'){
@@ -4897,9 +4904,40 @@
         return snapshot;
       }catch{return null;}
     }
+    // A fresh request may refer to studies added with the chart controls.
+    // Snapshot the visible slots without applying defaults or replaying an add.
+    function chartExistingStudies(state,active=()=>true){
+      try{
+        const i=S.act,slot=S.cells[i],permitted=panelPermission(()=>S.act===i&&active());
+        if(!permitted()||!Number.isInteger(S.n)||S.n<1||S.n>4||state?.ready===false||
+           state?.activeChart!==i+1||state.layout!==S.n||state.market!==slot.k||state.frame!==slot.tf)return null;
+        const plans=S.cells.slice(0,S.n),{panels,sameGrid,loaded}=bindPanelGrid(plans,permitted);
+        if(!sameGrid()||!loaded())return null;
+        const wanted=[],specs=[];
+        for(const [index,x] of S.ind.entries()){
+          if(x.off||x.sid||!C.IND[x.t]?.p?.length)continue;
+          if(x.t==='vprof'){
+            if(!panels.every(({cell})=>{
+              const cx=window.msCharts?.list?.find(v=>v.id==='cp'+cell.i&&v.chart===cell.chart);
+              return cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
+            }))continue;
+          }else if(!panels.every(({cell})=>{
+            const row=cell.rows?.find(r=>r.x===x);
+            return row&&!row.bad&&row.vals?.some((v,k)=>v&&!v.hid&&C.lineOn(x,k,v)&&v.v?.some(Number.isFinite));
+          }))continue;
+          // VWAP bands are opt-in. Reading or moving the anchor must not reveal them.
+          const item=x.t==='vwap'?{t:x.t,a:x.p.a}:{t:x.t,...x.p};
+          const spec=studyGroup([item],true,true)?.[0];
+          if(!spec||specs.length===8)return null;
+          specs.push(spec);
+          wanted.push({index});
+        }
+        return nativeStudyChoices(specs,wanted,JSON.stringify(S.ind),()=>false,permitted);
+      }catch{return null;}
+    }
     const localDriver=Object.freeze({
       chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
-      chartStudy,
+      chartStudy,chartExistingStudies,
       chartSetup,
       chartLook,
       can:(what)=>Object.hasOwn(D,what),
