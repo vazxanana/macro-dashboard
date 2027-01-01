@@ -4412,7 +4412,7 @@
       return specs;
     }
     // Indicator changes affect every panel, so restore only a matching snapshot.
-    function applyStudyGroup(specs,state,attach){
+    function applyStudyGroup(specs,state,attach,verifyCells){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4449,8 +4449,8 @@
             }
           }
         }
-        const visible=()=>wanted.every(({index,same,lines})=>{
-          const x=S.ind[index],row=cell.rows?.find(r=>r.x===x);
+        const visible=target=>wanted.every(({index,same,lines})=>{
+          const x=S.ind[index],row=target.rows?.find(r=>r.x===x);
           if(!same(x)||x.off||!row||row.bad||!row.vals)return false;
           for(let k=0;k<lines;k++){
             const line=row.vals[k];
@@ -4458,7 +4458,7 @@
           }
           return true;
         });
-        if(!swap(before,after,()=>visible()&&attach()))
+        if(!swap(before,after,()=>(verifyCells||[cell]).every(visible)&&attach()))
           return reject('I could not verify both the indicators and drawing. Check the chart.');
         let done=false;
         return {ok:true,undo(detach){
@@ -4685,7 +4685,23 @@
             if(!Number.isInteger(i)||i<0||i>=n||!valid())return false;
             try{setAct(i);active=i;return current(i);}catch{expired=true;return false;}
           };
-          return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current};
+          // Indicators share one workspace list. Check all rendered copies
+          // in the same transaction so a hidden or stale panel rolls it back.
+          const studies=list=>{
+            try{
+              const specs=studyGroup(list,true);
+              if(!specs)return bad('Choose up to eight supported studies with exact settings.');
+              if(!valid())return bad(changed);
+              const {k:market,tf:frame}=plans[active];
+              const state={market,frame,layout:n,activeChart:active+1};
+              const result=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell));
+              if(!result.ok)return bad(result.text.includes('indicator slots')?result.text:
+                'Couldn’t verify the indicators on every panel. Check candles and line visibility.');
+              const labels=[...new Set(specs.map(spec=>spec.label))];
+              return {ok:true,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
+            }catch{return bad(changed);}
+          };
+          return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current,studies};
         }catch(e){return bad(e?.plain?e.message:'Couldn’t verify the requested chart grid. Check the panels first.');}
       },
       // Only the local chart handoff may request an indicator-only batch.

@@ -53735,9 +53735,17 @@
     let q=workspaceText(text).toLowerCase();
     if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(!/^(?:open|load|pull up|bring up|show me|compare) /.test(q)||/[?？]/.test(q))return null;
-    const parts=q.split(/(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:please )?(?:open|load|pull up|bring up|draw|plot|mark|map|highlight|show|add) )/);
+    q=q.replace(/\ba\.? t\.? r\b\.?/g,'atr').replace(/\ba\.? d\.? x\b\.?/g,'adx');
+    const parts=q.split(/(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:please )?(?:open|load|pull up|bring up|draw|plot|mark|map|highlight|show|add|apply|put) )/);
+    // Allow "compare Gold and BTC with EMA 20 and RSI 14". Only split
+    // the opening clause, never a later "supply and demand with Fibonacci".
+    const withStudies=/^(.+?) with (.+)$/.exec(parts[0]);
+    if(withStudies&&markupList(withStudies[2],batchStudy)){
+      parts.splice(0,1,withStudies[1],'add '+withStudies[2]+' on all');
+    }
     if(parts.length<2||parts.length>12)return null;
-    const panels=[];
+    const panels=[],panelSteps=[],indicators=[],seen=new Set();
+    const resolve=words=>markupDrawing(words)||batchStudy(words);
     let total=0,shared=false,grouped=false;
     for(const [i,raw] of parts.entries()){
       const part=raw.replace(/^please /,'');
@@ -53757,12 +53765,12 @@
         }
         continue;
       }
-      const mark=/^(?:draw|plot|mark|map|highlight|show|add) (?:me )?(?:the |an? )?(.+)$/.exec(part);
+      const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
       if(!mark||!panels.length||/ (?:there|on it|on (?:the |this |my )?chart)(?:$|,| (?:and|plus|&) )/.test(mark[1]))return null;
-      let list=markupList(mark[1]),where;
+      let list=markupList(mark[1],resolve),where;
       if(!list){
         const suffix=/^(.+) (?:on|for) (.+)$/.exec(mark[1]);
-        if(!suffix||!(list=markupList(suffix[1])))return null;
+        if(!suffix||!(list=markupList(suffix[1],resolve)))return null;
         where=suffix[2];
       }
       let selected;
@@ -53780,12 +53788,29 @@
         selected=index>=0?panels.slice(index,index+1):dest?panels.filter(p=>p.market===dest.market&&(!dest.frame||p.frame===dest.frame)):[];
         if(selected.length!==1)return null;
       }
-      for(const panel of selected)for(const drawing of list){
-        if(++total>8||panel.drawings.includes(drawing))return null;
-        panel.drawings.push(drawing);
+      // X Charts shares indicator settings across the layout. A request
+      // scoped to just one market must never silently change the other panels.
+      if(list.some(Array.isArray)&&(!grouped||selected!==panels||panels.length<2||
+          !/^(?:add|apply|plot|put) /.test(part)))return null;
+      for(const item of list){
+        if(Array.isArray(item)){
+          if(!panelSteps.at(-1)?.indicators)panelSteps.push({indicators:[]});
+          for(const study of item){
+            const id=JSON.stringify(study);
+            if(seen.has(id)||indicators.length>=8)return null;
+            seen.add(id);indicators.push(study);
+            panelSteps.at(-1).indicators.push(study);
+          }
+        }else for(const panel of selected){
+          if(++total>8||panel.drawings.includes(item))return null;
+          panel.drawings.push(item);
+          panelSteps.push({index:panels.indexOf(panel),drawing:item});
+        }
       }
     }
-    return panels.length>=2&&panels.every(p=>p.drawings.length)?{panels}:null;
+    if(panels.length<2)return null;
+    if(indicators.length)return {panels,indicators,panelSteps};
+    return panels.every(p=>p.drawings.length)?{panels}:null;
   }
   function chartMarksIntent(text){
     const q=workspaceText(text).toLowerCase().replace(/’/g,"'").replace(/\?$/,'');

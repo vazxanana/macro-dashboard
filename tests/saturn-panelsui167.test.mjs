@@ -35,7 +35,7 @@ function fixture(){
   }}};
  runInNewContext(cut(' let handoffGeneration=','  if(!fresh()||!Array.isArray(left?.steps)')+'}',env);
  return {store,calls,messages,go,drawn,state,cx,env,driver,api,undo,
-  start:()=>env.chartMarkupTurn(q,tasks.chartPanelsIntent(q)),
+  start:(text=q)=>env.chartMarkupTurn(text,tasks.chartPanelsIntent(text)),
   arrive:()=>{env.chartPage=true;return env.carryOn();}};
 }
 
@@ -95,4 +95,41 @@ test('unverified panels and expired sessions never trigger drawings',async()=>{
  const other=fixture();await other.start();await other.arrive();
  other.env.identityReady=false;
  assert.equal(other.undo[1].focus(),false);
+});
+
+function studyFixture(fail=false){
+ const p=fixture(),open=p.driver.chartBatchPanels;
+ p.driver.chartBatchPanels=(...args)=>({...open(...args),studies(list){
+  p.drawn.push(list.map(x=>x.t));
+  return fail?{ok:false,text:'Missing data on panel two.'}:{ok:true,text:'Studies verified.'};
+ }});
+ return p;
+}
+test('shared studies run once in spoken order with market-specific Undo',async()=>{
+ const p=studyFixture();
+ await p.start('open Gold 1h and BTC 4h side by side, plot Fibonacci on BTC then add EMA 20 and RSI 14 on both then draw key levels on Gold');
+ await p.arrive();await p.arrive();
+ assert.deepEqual(p.drawn,[['btc','4h','fib'],['ema','rsi'],['xau','1h','keyMap']]);
+ assert.equal(p.state.activeChart,1);
+ assert.equal(p.undo.length,2);
+ assert.equal(p.undo[0].focus(),true);assert.equal(p.state.market,'btc');
+ assert.equal(p.undo[1].focus(),true);assert.equal(p.state.market,'xau');
+ assert.match(p.messages.at(-1)[1],/2 of 2 drawings complete.*Studies verified/s);
+});
+test('failed shared studies stop later drawings while preserving earlier Undo',async()=>{
+ const p=studyFixture(true);
+ await p.start('open Gold 1h and BTC 4h side by side, plot Fibonacci on BTC then add MACD on both then draw key levels on Gold');
+ await p.arrive();
+ assert.deepEqual(p.drawn,[['btc','4h','fib'],['macd']]);
+ assert.equal(p.undo.length,1);
+ assert.match(p.messages.at(-1)[1],/1 of 2 drawings complete.*Missing data on panel two/s);
+ assert.doesNotMatch(p.messages.at(-1)[1],/Studies verified/);
+});
+test('an indicator-only comparison reports the panels without empty drawing counts',async()=>{
+ const p=studyFixture();
+ await p.start('compare Gold and BTC with EMA 20 and RSI 14');await p.arrive();
+ assert.deepEqual(p.drawn,[['ema','rsi']]);
+ assert.equal(p.undo.length,0);
+ assert.match(p.messages.at(-1)[1],/Studies verified.*XAU.*BTC/s);
+ assert.doesNotMatch(p.messages.at(-1)[1],/0 of 0|undefined/);
 });

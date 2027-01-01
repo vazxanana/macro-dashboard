@@ -9032,7 +9032,7 @@ async function start(){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
     if(!petWorld.carry([{do:'chartMarkup',text:q}],[],targets?{panels:targets}:{market,frame}))throw Error();
-    say(targets?'Opening X Charts. I’ll load all '+targets.length+' panels before drawing.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
+    say(targets?'Opening X Charts. I’ll load all '+targets.length+' panels first.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
     // A symbol query opens a restricted pop-out. Use the normal workspace.
     queueDeparture('/pro',location.href,carriedRequest,false,null,true);
    }catch{say('I couldn’t open X Charts with this drawing. Open the chart and repeat your request.');}
@@ -9084,14 +9084,27 @@ async function start(){
     };
     let problem='';
     window.AureumSaturnPlanner?.release?.(petWorld);
-    outer:for(const [i,request] of panels.entries()){
+    const work=intent.panelSteps||panels.map(({drawings},index)=>({index,drawings}));
+    const applied=[],byPanel=panels.map(()=>[]);
+    outer:for(const step of work){
+     if(step.indicators){
+      status.textContent='Checking indicators on all '+panels.length+' panels…';
+      try{
+       if(!alive()||driver!==onDesk()){problem='The chart grid changed.';break;}
+       const result=view.studies?.(step.indicators);
+       if(!result?.ok){problem=result?.text||'Couldn’t verify the indicators on every panel.';break;}
+       applied.push(result.text);
+      }catch{problem='Couldn’t verify the shared indicators.';break;}
+      continue;
+     }
+     const i=step.index,request=panels[i];
      const name=window.CPC?.labelOf?.(request.market)||request.market.toUpperCase();
      try{
       if(!alive()||!view.select(i)||!view.current(i)||!matches(i,ready())){
        problem='Couldn’t verify panel '+(i+1)+' for '+name+'.';break;
       }
-      const start=ready(),done=[];
-      for(const drawing of request.drawings){
+      const start=ready(),done=byPanel[i];
+      for(const drawing of step.drawings||[step.drawing]){
        status.textContent='Panel '+(i+1)+' · '+drawing;
        if(!alive()||!view.current(i)||!matches(i,ready())||ready()?.cx!==start.cx){
         problem='Panel '+(i+1)+' changed.';break outer;
@@ -9122,7 +9135,11 @@ async function start(){
     if(disposed||!identityReady)return;
     if(!problem&&alive())view.select(0);
     finished=true;
-    say([receipts.length+' of '+total+' drawings complete.',...lines,problem].filter(Boolean).join('\n'));
+    if(!total&&!problem)for(const [i,panel] of panels.entries()){
+     lines[i]=(i+1)+'. '+(window.CPC?.labelOf?.(panel.market)||panel.market.toUpperCase())+(panel.frame?' '+panel.frame:'');
+    }
+    say([total?receipts.length+' of '+total+' drawings complete.':'',
+      ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
     context();return;
