@@ -177,4 +177,35 @@ test('a pending replacement is excluded from plain-language review',()=>{
 
  const p=citations();approved(p,'Compare citations 1 and 2');p.ask('Replace citation 2 with citation 3');
  assert.match(inspect(p,'Explain this'),/Pending changes excluded/);
+});test('recorded threshold questions stay on one approved condition without reading new candles',()=>{
+ const f=review(price,low);
+ f.bars[3].close=12345;
+ const reply=inspect(f,'How far off was condition 2?');
+ assert.match(reply,/RSI points above the boundary.*not met.*S2.pdf/);
+ assert.doesNotMatch(reply,/12345/);
+ assert.match(inspect(f,'Does equality count?'),/Equality alone falls short/);
+ assert.match(inspect(f,'What would have to change?'),/fall to strictly below 40/);
+ assert.match(inspect(f,'Show the original lines'),/S2.pdf.*RSI 2 below 40/);
+});
+test('jumping to a point changes the focus, and a missing number keeps it',()=>{
+ const f=review(price,low);
+ inspect(f,'Explain all passages');
+ assert.match(inspect(f,'Go to the last point'),/Point 2 of 2/);
+ assert.match(inspect(f,'Jump to point 99'),/Keeping the current point/);
+ assert.match(inspect(f,'How close was it?'),/price units.*moving average can change/);
+ assert.match(inspect(f,'Show point 1'),/Point 1 of 2/);
+});
+test('unknown, incompatible and unreachable requirements do not invent a feasible change',()=>{
+ const f=review('RSI 12 below 30.', 'RSI 2 above 100.');
+ assert.match(inspect(f,'How far off was condition 1?'),/can’t measure a gap/);
+ const reply=inspect(f,'What would have to change for condition 2 to pass?');
+ assert.match(reply,/impossible/);
+ assert.doesNotMatch(reply,/would need to rise/);
+ const m=mixed();inspect(m,'Where should I start?');
+ assert.match(inspect(m,'How close was it?'),/no single measurable rule/);
+});
+test('crossing explanations distinguish the starting and finishing boundary',()=>{
+ const f=review('Close crosses above EMA 2 within the last 2 closed bars.',osc);
+ assert.match(inspect(f,'Does equality count for condition 1?'),/Equality can start.*cannot finish.*2 closed-bar/);
+ assert.match(inspect(f,'Does equality count for condition 2?'),/Equality counts/);
 });

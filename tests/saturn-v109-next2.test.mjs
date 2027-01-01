@@ -80,7 +80,13 @@ test('engine-recognized transcript keeps original phrasing',async t=>{
  await p.say(q);assert.deepEqual(p.asked,[q]);assert.match(p.heard.join(' '),/mark that setup for a preview/i);
 });
 test('non-chart target is not substituted',async t=>{
- const p=await session(t);await p.say('show a trade opportunity on EURUSD');assert.deepEqual(p.asked,[]);
+ const p=await session(t),request='show a trade opportunity on EURUSD';
+ let reads=0;p.cx.bars=()=>{reads++;return p.bars;};
+ const response=await p.say(request);
+ assert.deepEqual(p.asked,[request]);
+ assert.match(response,/Select the requested chart/);
+ assert.equal(reads,0);
+ assert.equal(p.state.market,'xau');
 });
 test('changed panel cannot expose a generic approval',async t=>{
  const p=await scan(t);p.state.activeChart++;await p.say('supply');await p.say('approve drawing');assert.equal(p.asked.length,1);

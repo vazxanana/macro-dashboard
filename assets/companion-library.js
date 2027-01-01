@@ -66,44 +66,1547 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  scope.setAttribute('aria-label','Document to review');term.type='search';term.maxLength=2000;
  term.placeholder='Optional: search terms';term.setAttribute('aria-label','Search indexed document text');
  const searchButton=el('button','','Review indexed text');searchButton.type='submit';search.append(scope,term,searchButton);
+ const compare=filesOnly||compact||name==='Saturn'?el('select','ac-vault-filter'):null;
+ if(compare){
+  compare.setAttribute('aria-label','Compare with another document');
+  compare.hidden=true;search.append(compare);
+ }
  const searchDrawer=compact?el('details','ac-library-search'):null;
  if(searchDrawer)searchDrawer.append(el('summary','','Search document text'),search);
- scope.addEventListener('change',clearEvidence);search.addEventListener('submit',e=>{e.preventDefault();run(showEvidence);});
- function clearEvidence(){evidence.replaceChildren();evidence.hidden=true;}
+ let cancelSearch=null,disposed=false;
+ function edited(){
+  const visible=!!cancelSearch||!evidence.hidden;
+  clearEvidence();
+  if(visible&&allowed())sayFile('Search changed. Review indexed text to update the excerpts.');
+ }
+ function choices(){
+  if(!compare)return;
+  const none=el('option','','Compare with another document (optional)');none.value='';
+  compare.replaceChildren(none);compare.value='';
+  compare.hidden=!scope.value||files.length<2;
+  if(compare.hidden)return;
+  for(const [i,item] of files.entries()){
+   if(item.id===scope.value)continue;
+   const opt=el('option','',(i+1)+'. '+item.name+(item.indexed?'':' (not indexed)'));
+   opt.value=item.id;compare.append(opt);
+  }
+ }
+ scope.addEventListener('change',()=>{edited();choices();});
+ term.addEventListener('input',edited);compare?.addEventListener('change',edited);
+ search.addEventListener('submit',e=>{e.preventDefault();run(showEvidence);});
+ const reader=name==='Saturn'?el('details','ac-library-search'):null;
+ let readerSession=null;
+ function clearEvidence(){
+  cancelSearch?.();cancelSearch=null;evidence.replaceChildren();evidence.hidden=true;
+  readerSession=null;
+  if(reader){reader.hidden=true;reader.open=false;reader.replaceChildren();}
+ }
+ // Remove conversational framing only. Keep qualifiers, negation and quoted
+ // words, and never infer a different document scope from a question.
+ function libraryTopic(value){
+  if(!reader||value.length>300||/[\r\n]/.test(value))return value;
+  const request=value.trim().replace(/\s+/g,' ');
+  const plain=request.replace(/^(?:please )?(?:(?:can|could|would) you (?:please )?)?/i,'');
+  const topic=plain
+   .replace(/^(?:(?:tell|show) me )?what (?:(?:do|does|did) )?(?:(?:my|the|these|those|this|our|both) )?(?:uploaded |saved |private )?(?:notes?|materials?|files?|documents?|pdfs?|library|playbook|strategy|sources?|excerpts?) (?:say|mention|teach|recommend|tell me) (?:about|regarding|on|for) /i,'')
+   .replace(/^(?:find|look up|search|check|look in) (?:my |the |these )?(?:uploaded |saved |private )?(?:notes?|materials?|files?|documents?|pdfs?|library|playbook|sources?|excerpts?) for /i,'')
+   .replace(/^(?:find|show|give) (?:me )?(?:the )?(?:passages?|sections?|references?|quotes?|evidence|examples?) (?:about|on|for|mentioning|of) /i,'')
+   .replace(/^(?:remind me|tell me) (?:of|about) /i,'');
+  if(topic===plain)return value;
+  const clean=topic.replace(/[?？!]+$/,'').replace(/,? please$/i,'').trim();
+  return /[\p{L}\p{N}]/u.test(clean)?clean:value;
+ }
+ // Search only the excerpts already displayed. Never pass a passage to chat or interpret it as an action.
+ function readPassages(rows,query,documents){
+  if(!reader||!rows.length)return;
+  const session=readerSession={},valid=()=>allowed()&&session===readerSession;
+  const form=el('form','ac-vault-tools'),input=el('input','ac-vault-filter'),submit=el('button','','Find passage');
+  input.type='search';input.maxLength=200;input.value=query.slice(0,200);
+  input.setAttribute('aria-label','Ask about these excerpts');input.placeholder='What do they say about risk?';
+  submit.type='submit';form.append(input,submit);
+  const result=el('article','ac-vault-file'),actions=el('div','ac-vault-tools');
+  result.setAttribute('aria-live','polite');
+  const words=s=>s.toLowerCase().match(/[\p{L}\p{N}]+(?:\.[0-9]+)?/gu)||[];
+  const ignore=new Set(words('what is are was were do does did they say says about show me find which where in this these the my and of for to explain documents document excerpts excerpt please'));
+  const passages=[];
+  for(const row of rows){
+   const group=[];
+   for(const m of row.text.matchAll(/[^\n]+?(?:(?<=[.!?])(?=\s)|(?=\n|$))/gu)){
+    const text=m[0].trim();
+    if(!text)continue;
+    const at=row.offset+m.index+m[0].indexOf(text);
+    const item={row,group,index:group.length,text,at,terms:words(text)};
+    group.push(item);passages.push(item);
+   }
+  }
+  let hits=[],position=0,showOpening=!query,filters=null,original=null,history=[],future=[];
+  let visible=null;
+  const pinned=[],pinView=el('article','ac-vault-file');
+  pinView.hidden=true;pinView.setAttribute('aria-live','polite');
+  let serial=0,selectedPin=null,lastRemoval=null,viewVersion=0,figureReview=null,ruleReview=null,scopeSearch=null,checklist=null;
+  const citePin=p=>p.row.file+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
+  function pinPage(title){
+   const version=++viewVersion;
+   pinView.hidden=false;
+   pinView.replaceChildren(el('strong','',title));
+   const tools=el('div','ac-vault-tools');
+   const add=(label,fn)=>tools.append(button(label,()=>{if(valid()&&version===viewVersion)fn();}));
+   add('All pins',listPins);
+   if(pinned.length>1){add('Previous pin',()=>stepPin(-1));add('Next pin',()=>stepPin(1));}
+   if(lastRemoval)add('Undo removal',restorePins);
+   add('Close pins',()=>{viewVersion++;pinView.hidden=true;pinView.replaceChildren();});
+   pinView.append(tools,el('small','','Temporary · only available for this set of excerpts.'));
+   return add;
+  }
+  function pinNotice(text){pinPage(text);}
+  function pinPassage(p){
+   if(!valid())return;
+   if(!p){pinNotice('Select a passage first.');return;}
+   const existing=pinned.find(x=>x.p.row.source===p.row.source&&x.p.at===p.at&&x.p.text===p.text);
+   if(existing){showPin(existing,0,'Already pinned. ');return;}
+   if(pinned.length>=10){pinNotice('Remove a pin before adding another. This review holds ten.');return;}
+   const item={id:++serial,p};
+   pinned.push(item);lastRemoval=null;figureReview=ruleReview=scopeSearch=checklist=null;showPin(item);
+  }
+  function listPins(){
+   const count=new Set(pinned.map(x=>x.p.row.source)).size;
+   const add=pinPage(pinned.length?'Pinned passages · '+pinned.length+' from '+count+' source'+(count===1?'':'s'):'No passages pinned in this review.');
+   const version=viewVersion;
+   for(const x of pinned){
+    const open=button('Pin '+x.id,()=>{if(valid()&&version===viewVersion&&pinned.includes(x))showPin(x);});
+    pinView.append(open,el('small','',citePin(x.p)),el('p','',x.p.text));
+   }
+   if(pinned.length){
+    add('Review figures',()=>startFigureReview('all'));
+    pinView.append(el('small','','Try “which pins apply to live accounts in the London session?” or “which pinned rules match H1?”.'));
+    if(scopeSearch)add('Return to scope',()=>showScopedPins());
+    add('Clear pins',()=>removePins());
+   }
+   if(pinned.length===2)add('Compare both',()=>comparePins(...pinned));
+   if(pinned.length)add('Review checklist',()=>checklistTurn('show pin checklist'));
+   if(pinned.length>1)add('Possible conflicts',()=>reviewRules(pinned));
+   if(pinned.length>1)pinView.append(el('small','','Try “compare pins '+pinned[0].id+' and '+pinned[1].id+'” or “check pins for risk cap”.'));
+  }
+  function showPin(x,offset=0,prefix=''){
+   if(!x||!pinned.includes(x)){pinNotice('That pin is unavailable. Choose a number from “list pins”.');return;}
+   selectedPin=x;
+   const anchor=x.p,p=anchor.group[anchor.index+offset];
+   const add=pinPage(prefix+'Pin '+x.id+(offset<0?' · preceding passage':offset>0?' · following passage':''));
+   if(p){
+    pinView.append(el('small','',citePin(p)),el('p','',p.text));
+    if(offset)add('Pin this context',()=>pinPassage(p));
+   }else pinView.append(el('small','','Outside this excerpt. The selected pin is unchanged.'));
+   if(offset)add('Back to pin',()=>showPin(x));
+   if(scopeSearch)add('Return to scope',()=>showScopedPins());
+   add('Before pin',()=>showPin(x,-1));add('After pin',()=>showPin(x,1));
+   add('Remove pin '+x.id,()=>removePins(x));
+   if(!offset){
+    const tags=Object.keys(cues).filter(k=>cues[k].test(p.text));
+    if(tags.length)pinView.append(el('small','','Wording to review · '+tags.join(', ')+'. Check the context before applying it.'));
+   }
+  }
+  function stepPin(by){
+   const i=pinned.indexOf(selectedPin),x=pinned[i+by];
+   if(x)showPin(x);else pinNotice('No pin in that direction. The selection is unchanged.');
+  }
+  function removePins(x){
+   if(!pinned.length||x&&!pinned.includes(x)){pinNotice('That pin is unavailable.');return;}
+   figureReview=ruleReview=scopeSearch=checklist=null;
+   lastRemoval={items:pinned.slice(),selectedPin};
+   if(x){
+    const i=pinned.indexOf(x);pinned.splice(i,1);
+    if(selectedPin===x)selectedPin=pinned[i]||pinned[i-1]||null;
+   }else{pinned.length=0;selectedPin=null;}
+   listPins();
+  }
+  function restorePins(){
+   if(!lastRemoval){pinNotice('No pin removal to undo.');return;}
+   figureReview=ruleReview=scopeSearch=checklist=null;
+   pinned.splice(0,pinned.length,...lastRemoval.items);selectedPin=lastRemoval.selectedPin;lastRemoval=null;listPins();
+  }
+  // Keep document order fixed even when only the second source has matches.
+  // Context never moves between excerpts. An old control cannot edit a newer pair.
+  const comparison=el('section','');
+  comparison.hidden=true;
+  let pair=null;
+  function closePair(){
+   if(nearby?.column!=null){nearby=null;message('Document selection changed. Choose a passage again.');}
+   pair=null;comparison.replaceChildren();comparison.hidden=true;
+  }
+  // Keep the number, unit and stated basis together. Bare numbers (including
+  // years) and grouped decimals are left for the reader to interpret.
+  function figureValue(s){
+   return s.replace('−','-').replace(/^\+/,'').replace(/^(-?)0+(?=\d)/,'$1')
+    .replace(/(\.\d*?[1-9])0+$/,'$1').replace(/\.0+$/,'').replace(/^-0$/,'0');
+  }
+  function citedFigures(p){
+   if(!p)return [];
+   const pattern=/(?<![\p{L}\p{N}.,/+\-−–])([+\-−]?\d+(?:\.\d+)?)\s*(percentage points?|basis points?|percent|%|bps|pips?|ticks?|USD|EUR|GBP|JPY|candles?|bars?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)(?![\p{L}\p{N}])(?:\s*(per\s+|\/\s*|a\s+|an\s+)(trade|position|session|day|week|month|year|hour|minute)\b|\s+(daily|weekly|monthly|annually|yearly)\b)?/giu;
+   return [...p.text.matchAll(pattern)].map(m=>{
+    const unit=m[2].toLowerCase().replace(/^(percent)$/,'%').replace(/^basis points?$/,'bps')
+     .replace(/^(percentage point|pip|tick|candle|bar|second|minute|hour|day|week|month|year)s$/,'$1');
+    const basis=(m[4]||m[5]||'').toLowerCase().replace(/^daily$/,'day').replace(/^annually$/,'year').replace(/ly$/,'');
+    return {raw:m[0],unit,basis,value:figureValue(m[1]),
+     from:p.at+m.index+1,to:p.at+m.index+m[0].length};
+   });
+  }
+  function figureNote(left,right){
+   if(left.unit!==right.unit)return 'Different units. No conversion was made.';
+   if(left.basis!==right.basis)return left.basis&&right.basis?'Different stated periods or bases.':'Only one figure has a recognized basis.';
+   const basis=left.basis?'Same stated basis.':'No period or basis recognized on either figure.';
+   const cmp=figureScale([left,right]);
+   const difference=cmp&&left.value!==right.value?' The second figure is '+cmp.gap(...cmp.values)+' '+(cmp.values[1]>cmp.values[0]?'higher':'lower')+'.':'';
+   return (left.value===right.value?'Matching numeric text and unit.':'Different numeric text in the same unit.')+' '+basis+difference;
+  }
+  // Avoid rounding tiny differences or high-precision thresholds to the same float.
+  function figureScale(figures){
+   if(typeof BigInt!=='function'||figures.some(f=>f.value.length>96))return null;
+   const places=Math.max(...figures.map(f=>f.value.split('.')[1]?.length||0));
+   const values=figures.map(f=>{
+    const [whole,fraction='']=f.value.split('.');
+    return BigInt(whole+fraction.padEnd(places,'0'));
+   });
+   return {values,gap(a,b){
+    const raw=String(a>b?a-b:b-a).padStart(places+1,'0');
+    const digits=places?figureValue(raw.slice(0,-places)+'.'+raw.slice(-places)):raw;
+    const unit=figures[0].unit;
+    const label=unit==='%'?'percentage point':unit;
+    return digits+' '+label+(digits!=='1'&&/^(?:percentage point|pip|tick|candle|bar|second|minute|hour|day|week|month|year)$/.test(label)?'s':'');
+   }};
+  }
+  function openPair(figures=false,anchors=[]){
+   if(!valid()||!documents)return;
+   closePair();
+   const active=pair={columns:[],shown:[],anchors:[],figures};
+   const info=el('small','',figures?'Only matching passages containing digits. Check the surrounding units and dates before comparing.':
+    'Independent matches in the displayed excerpts. Their positions do not imply agreement.');
+   const columns=el('div','ac-vault-tools');
+   columns.setAttribute('style','align-items:stretch');
+   const tools=el('div','ac-vault-tools');
+   const current=()=>valid()&&active===pair;
+   const check=el('div','');
+   check.setAttribute('aria-live','polite');
+   active.check=(a,b)=>{
+    if(!current())return;
+    check.replaceChildren();
+    const selected=[];
+    for(const [i,doc] of documents.entries()){
+     const p=active.shown[i],values=citedFigures(p),n=i?b:a;
+     const item=values[n==null?0:n-1];
+     const label='Document '+(i+1)+' · '+doc.name.slice(0,120)+' · ';
+     if(!values.length){
+      check.append(el('p','',label+(p?'No recognized figure with an explicit unit here.':'No passage selected.')));
+     }else if(!item||n==null&&values.length>1){
+      check.append(el('p','',label+'Choose a figure. '+values.map((v,j)=>(j+1)+') '+v.raw).join(' · ')));
+     }else{
+      selected.push(item);
+      check.append(el('p','',label+item.raw+' · indexed characters '+item.from+'–'+item.to));
+     }
+    }
+    if(selected.length===2)check.append(el('strong','',figureNote(...selected)),
+     el('small','','Check dates, qualifiers and subject in the passages. A numeric match alone cannot verify a claim.'));
+    else check.append(el('small','','Try “check figure 1 against figure 2” in document order or choose another passage.'));
+   };
+   active.explain=()=>{if(current())explainPassages(check,active.shown[0],active.shown[1]);};
+   tools.append(button(figures?'All matches':'Figures only',()=>{if(current())openPair(!figures);}),
+    button('Check figures',()=>active.check()),
+    button('Close comparison',()=>{if(current())closePair();}),
+    button('Explain differences',active.explain));
+   comparison.append(info,columns,tools,check);
+   for(const [i,doc] of documents.entries()){
+    const matches=(showOpening?passages:hits).filter(p=>p.row.source===doc.id&&(!figures||/\p{N}/u.test(p.text)));
+    const card=el('article','ac-vault-file'),content=el('div',''),controls=el('div','ac-vault-tools');
+    card.setAttribute('style','flex:1 1 15rem;min-width:0;align-content:start');
+    content.setAttribute('aria-live','polite');
+    const title='Document '+(i+1);
+    card.append(el('strong','',title+' · '+doc.name.slice(0,120)),content,controls);
+    columns.append(card);
+    let at=0;
+    const here=matches.includes(anchors[i])?anchors[i]:hits[position];
+    if(matches.includes(here))at=matches.indexOf(here);
+    function display(action){
+     if(!current())return;
+     if(!matches.length){
+      content.replaceChildren(el('p','',!rows.some(p=>p.source===doc.id)?'No excerpt available from this document.':
+       figures?'No matching passage with digits in these excerpts.':'No matching passage in these excerpts.'));
+      return;
+     }
+     const next=at+(action==='next'?1:action==='previous'?-1:0);
+     const context=action==='before'?-1:action==='after'?1:0;
+     let note='';
+     if(matches[next])at=next;
+     else note='No more matches in that direction. ';
+     const hit=matches[at],near=hit.group[hit.index+context],p=near||hit;
+     if(nearby?.column===i&&active.shown[i]!==p){nearby=null;message('Selected text changed. Ask about the new passage.');}
+     active.shown[i]=p;active.anchors[i]=hit;
+     check.replaceChildren();
+     if(!near)note='Context unavailable outside this excerpt. ';
+     else if(context)note=context<0?'Before ':'After ';
+     const citation=note+'match '+(at+1)+' of '+matches.length+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
+     content.replaceChildren(el('small','',citation),el('p','',p.text));
+    }
+    active.columns.push(display);
+    if(matches.length)for(const label of ['Previous','Next','Before','After','Match']){
+     const b=button(label,()=>display(label.toLowerCase()));
+     b.setAttribute('aria-label',label+' · '+title);controls.append(b);
+    }
+    display('match');
+    if(matches.length)controls.append(button('Pin passage',()=>{if(current())pinPassage(active.shown[i]);}));
+   }
+   comparison.hidden=false;
+  }
+  // Keep the topic and its nearby wording separate. Adjacency by itself
+  // never establishes that an exception applies to a particular rule.
+  let nearby=null;
+  const cues={
+   definition:/\b(?:means?|refers? to|defined as|definition|stands? for|is called|is an?|is the|are the)\b/i,
+   exception:/\b(?:unless|except(?:ion|ions)?|excluding|excludes?|however|does not apply|do not apply|doesn['’]t apply|exempt(?:ion|ions)?|waived|but not|otherwise)\b/i,
+   condition:/\b(?:if|when|whenever|provided that|as long as|requires?|must|only after|only before|until|conditions?)\b/i,
+   example:/\b(?:examples?|for instance|such as|illustration|suppose|consider)\b|\be\.g\./i
+  };
+  function nearbyTurn(q){
+   q=q.replace(/^define (.+)$/,'definition of $1').replace(/^what does (.+) mean$/,'definition of $1')
+    .replace(/^(?:are there |show me |show )?(?:any )?(definitions?|exceptions?|conditions?|examples?) (?:near|around) (?:this|that|the selected) (?:topic|passage|match)$/,'$1');
+   const back=/^(?:back to (?:the |my )?(?:topic|original passage)|return to (?:the )?match)$/.test(q);
+   if(back&&nearby){
+    const {anchor,column}=nearby;
+    nearby=null;
+    if(column==null)move();
+    else{
+     visible=anchor;
+     result.replaceChildren(el('strong','','Document '+(column+1)+' · '+anchor.row.file),
+      el('small','','Selected text · indexed characters '+(anchor.at+1)+'–'+(anchor.at+anchor.text.length)),el('p','',anchor.text));
+    }
+    return true;
+   }
+   const nav=/^(?:show (?:the )?)?(next|previous|first|last|this) (definition|exception|condition|example|clue)$/.exec(q);
+   const lookupCue=/^(?:(?:show|find|give|list)(?: me)? |are there |what are |what is )?(?:any |an? |the |nearby )?(definition|exception|condition|example)s?(?: (?:in|from) (?:document|source) (one|two|1|2)| (?:of|for|about|to) (.+))?$/.exec(q);
+   if(!nav&&!lookupCue)return false;
+   if(nav){
+    if(!nearby||(nav[2]!=='clue'&&nearby.kind!==nav[2])){message('Choose a nearby wording search first, for example “show exceptions”.');return true;}
+    const i=nearby.i,at=({first:0,last:nearby.items.length-1,next:i+1,previous:i-1,this:i})[nav[1]];
+    if(!nearby.items[at]){message('No more nearby matches in that direction. Say “this clue” to repeat the current one.');return true;}
+    nearby.i=at;
+   }else{
+    const [,kind,side,topic]=lookupCue;
+    nearby=null;
+    if(topic&&!/^(?:it|this|that|this topic|that topic|this rule|that rule)$/.test(topic)&&lookup(topic)===false)return true;
+    const column=side?(/^(?:one|1)$/.test(side)?0:1):null;
+    const anchor=side?pair?.shown[column]:hits[position];
+    if(!anchor){message(side?'Open the comparison and select a passage in that document first.':'Choose a matching topic passage first.');return true;}
+    const items=[];
+    for(const offset of [0,1,-1,2,-2]){
+     const p=anchor.group[anchor.index+offset];
+     if(!p)continue;
+     const m=cues[kind].exec(p.text);
+     if(m)items.push({p,offset,word:m[0]});
+    }
+    if(!items.length){message('No '+kind+' wording found within two passages of the selected text in this excerpt. Other passages may differ.');return true;}
+    nearby={kind,anchor,items,i:0,column};
+   }
+   const {kind,anchor,items,i,column}=nearby;
+   const {p,offset,word}=items[i];
+   visible=p;
+   const direction=offset?Math.abs(offset)+' '+(Math.abs(offset)===1?'passage':'passages')+(offset<0?' before':' after')+' the selected text':'Selected passage';
+   const cite=x=>'indexed characters '+(x.at+1)+'–'+(x.at+x.text.length);
+   const title=(column==null?'':'Document '+(column+1)+' · ')+p.row.file;
+   result.replaceChildren(el('strong','',title),el('small','',kind+' wording '+(i+1)+' of '+items.length+' · '+direction+' · '+cite(p)),
+    el('p','',p.text),el('small','','Matched “'+word+'”. Check the context before applying it.'));
+   if(offset)result.append(el('small','','Selected text · '+cite(anchor)),el('p','',anchor.text));
+   return true;
+  }
+  function message(s){visible=null;result.replaceChildren(el('p','',s));}
+  function move(by=0,context=0,different=false){
+   if(!valid())return;
+   nearby=null;
+   if(!hits.length){message('Search these excerpts for a topic first.');return;}
+   let next=position+by;
+   if(different){
+    const source=hits[position].row.source;
+    next=hits.findIndex((h,i)=>i>position&&h.row.source!==source);
+    if(next<0)next=hits.findIndex(h=>h.row.source!==source);
+   }
+   if(!hits[next]){message(different?'No other source matched in the displayed excerpts.':'No more passages in that direction. Try “this passage”.');return;}
+   position=next;
+   const selected=hits[position],p=selected.group[selected.index+context];
+   if(!p){message('That context lies outside this excerpt. Try “this passage”.');return;}
+   const from=p.at+1,to=p.at+p.text.length;
+   visible=p;
+   const note=(context<0?'Before ':context>0?'After ':'')+'match '+(position+1)+' of '+hits.length+' · indexed characters '+from+'–'+to;
+   result.replaceChildren(el('strong','',p.row.file),el('small','',note),el('p','',p.text));
+  }
+  // One choice from each group must appear in the same passage. Extra
+  // phrases are alternatives only when the reader explicitly requests them.
+  function description(){
+   const required=filters.groups.map(g=>g.length===1?g[0]:'('+g.join(' or ')+')').join(' + ');
+   return 'Required • '+required+(filters.except.length?'. Excluding • '+filters.except.join(', '):'')+'.';
+  }
+  // Keep quoted phrases as individual requirements even when there are
+  // several phrases or additional keywords. Never silently loosen a broken
+  // quote into separate terms.
+  function searchTerms(topic){
+   if(!/["“”]/.test(topic))return [...new Set(words(topic).filter(w=>!ignore.has(w)))];
+   const terms=new Set();
+   let end=0;
+   for(const part of topic.matchAll(/"([^"“”]*)"|“([^"“”]*)”|[^"“”]+/gu)){
+    if(part.index!==end)return null;
+    end+=part[0].length;
+    const quoted=part[1]??part[2];
+    if(quoted!==undefined){
+     const term=words(quoted).join(' ');
+     if(!term)return null;
+     terms.add(term);
+    }else for(const word of words(part[0]))if(!ignore.has(word))terms.add(word);
+   }
+   return end===topic.length?[...terms]:null;
+  }
+  function passageEvidence(p){
+   const tokens=' '+p.terms.join(' ')+' ',has=t=>tokens.includes(' '+t+' ');
+   const found=filters.groups.map(g=>g.filter(has));
+   const missing=filters.groups.filter((_,i)=>!found[i].length);
+   const excluded=filters.except.filter(has);
+   return {p,found,missing,excluded};
+  }
+  // Exact offsets are based on the original passage, never on the joined
+  // search tokens. If case conversion changes token boundaries, omit offsets.
+  function showMatchedWords(p){
+   const spans=[...p.text.matchAll(/[\p{L}\p{N}]+(?:\.[0-9]+)?/gu)];
+   if(spans.length!==p.terms.length||spans.some((m,i)=>m[0].toLowerCase()!==p.terms[i])){
+    message('I can’t align the search terms with the original characters. Say “this passage” for the whole citation.');return;
+   }
+   move();
+   for(const phrase of passageEvidence(p).found.flat()){
+    const parts=phrase.split(' '),at=[];
+    for(let i=0;i<=spans.length-parts.length;i++)if(parts.every((w,j)=>w===p.terms[i+j]))at.push(i);
+    if(!at.length)continue;
+    const start=spans[at[0]].index,last=spans[at[0]+parts.length-1],end=last.index+last[0].length;
+    result.append(el('small','','“'+p.text.slice(start,end)+'” · indexed characters '+(p.at+start+1)+'–'+(p.at+end)+
+     (at.length>1?' · first of '+at.length+' occurrences':'')));
+   }
+  }
+  // Compare filter choices against this reader's existing excerpts only.
+  // A partial passage never becomes a hit until the reader changes a filter.
+  function searchDiagnostics(q,raw){
+   const coverage=/^(?:show|explain|compare)(?: me)? (?:the |my )?(?:search coverage|matches by (?:source|document)|source coverage)$/.test(q);
+   const reason=/^(?:why (?:no matches|did nothing match|is nothing matching|didn'?t (?:that|this) match)|what (?:is|was) missing from (?:the |my )?search|which search terms (?:are missing|were found))$/.test(q);
+   const missed=/^(?:show|list|explain)(?: me)? (?:the )?(?:near misses|partial matches|closest passages|partial match (\d{1,3})|near miss (\d{1,3}))$/.exec(q);
+   const offsets=/^(?:show|locate|highlight)(?: me)? (?:the |my )?(?:matched words|matched phrases|search term locations|exact match locations)$/.test(q);
+   const compare=/^compare (?:partial matches|near misses) (\d{1,3}) (?:and|with|to) (\d{1,3})$/.exec(q);
+   const suggest=/^(?:suggest (?:search refinements|a broader search)|how (?:can|do) i (?:broaden|recover) (?:this|my|the) search|which (?:search )?requirement (?:blocks the most|should i relax)|show (?:the )?(?:search requirements|search blockers))$/.test(q);
+   const phrase=/^(?:show|check|explain) (?:the )?(?:phrase coverage|phrase gaps|exact phrases)$/.test(q);
+   const revision=/^(?:(what if (?:i|we)|preview) )?(drop|split|omit|remove) (?:search )?requirement (?:number )?(\d{1,3})$/.exec(q);
+   const trial=/^(?:what if (?:i|we)|preview) (require|exclude|stop excluding) (.+)$/.exec(q);
+   if(!coverage&&!reason&&!missed&&!offsets&&!compare&&!suggest&&!phrase&&!revision&&!trial)return false;
+   if(!filters){message('Start a topic search in these excerpts first.');return true;}
+   if(offsets){
+    if(!hits[position])message('There is no complete match to locate. Say “show search coverage”.');
+    else showMatchedWords(hits[position]);
+    return true;
+   }
+   const seen=new Set(),sources=new Map(),partial=[],records=[];
+   for(const p of passages){
+    const id=JSON.stringify([p.row.source,p.at,p.text]);
+    if(seen.has(id))continue;
+    seen.add(id);
+    const item=passageEvidence(p),key=p.row.source;
+    records.push(item);
+    if(!sources.has(key))sources.set(key,{name:p.row.file,full:0,excluded:0,partial:0,terms:new Set()});
+    const s=sources.get(key);
+    if(item.excluded.length){s.excluded++;continue;}
+    item.found.forEach((list,i)=>{if(list.length)s.terms.add(i);});
+    if(!item.missing.length)s.full++;
+    else if(item.missing.length<filters.groups.length){s.partial++;partial.push(item);}
+   }
+   const label=g=>g.join(' or ');
+   const lines=['Displayed excerpts only. '+description()];
+   if(revision||trial){
+    const groups=filters.groups.map(g=>g.slice()),except=filters.except.slice();
+    const reject=msg=>{message(msg+' Search and pins unchanged.');return true;};
+    if(revision){
+     const index=Number(revision[3])-1,group=groups[index];
+     if(!group)return reject('Choose a requirement from 1 to '+groups.length+'.');
+     if(revision[2]==='split'){
+      if(group.length!==1||!group[0].includes(' '))return reject('Choose one phrase without alternatives.');
+      const parts=group[0].split(' ');
+      if(new Set(parts).size!==parts.length)return reject('Splitting would lose the repeated word requirement. Try a different phrase.');
+      if(parts.some(w=>except.includes(w)))return reject('A word in that phrase is excluded. Check the filters first.');
+      const additions=parts.filter(w=>!groups.some(g=>g.length===1&&g[0]===w));
+      groups.splice(index,1,...additions.map(w=>[w]));
+     }else{
+      if(groups.length===1)return reject('Keep at least one requirement. Search for different wording instead.');
+      groups.splice(index,1);
+     }
+    }else{
+     const term=words(trial[2]).join(' ');
+     if(!term||term.split(' ').length>10)return reject('Use one word or a phrase of up to ten words.');
+     if(trial[1]==='stop excluding'){
+      if(!except.includes(term))return reject('That phrase is not excluded.');
+      except.splice(except.indexOf(term),1);
+     }else if(trial[1]==='exclude'){
+      if(groups.some(g=>g.length===1&&g[0]===term))return reject('That is a required term.');
+      if(!except.includes(term))except.push(term);
+     }else{
+      if(except.includes(term))return reject('That term is excluded.');
+      if(!groups.some(g=>g.length===1&&g[0]===term))groups.push([term]);
+     }
+    }
+    if(groups.flat().length+except.length>Math.max(32,original.groups.length+12))return reject('Clear some filters or start a new topic.');
+    if(revision&&!revision[1]&&!/[?？]/.test(raw))return refine(q,{groups,except});
+    const bySource=new Map(),added=[],lost=[];
+    for(const item of records){
+     const {p}=item,tokens=' '+p.terms.join(' ')+' ',has=t=>tokens.includes(' '+t+' ');
+     const was=!item.missing.length&&!item.excluded.length,now=groups.every(g=>g.some(has))&&!except.some(has);
+     if(now)bySource.set(p.row.source,(bySource.get(p.row.source)||0)+1);
+     if(now&&!was)added.push(p);
+     if(was&&!now)lost.push(p);
+    }
+    lines.push('Preview only • '+added.length+' gained, '+lost.length+' lost.');
+    for(const [id,s] of sources)lines.push(s.name+' • '+s.full+' → '+(bySource.get(id)||0)+' complete.');
+    if(added.length)lines.push('First possible addition • '+citePin(added[0])+'.');
+    if(lost.length)lines.push('First possible loss • '+citePin(lost[0])+'.');
+    if(revision)lines.push('To change this search, say “'+(revision[2]==='split'?'split':'drop')+' requirement '+revision[3]+'”.');
+   }else if(suggest){
+    const gains=filters.groups.map((g,i)=>({g,i,gain:partial.filter(item=>item.missing.length===1&&item.missing[0]===g).length}));
+    for(const {g,i,gain} of gains)lines.push((i+1)+'. '+label(g)+' • '+gain+' additional complete '+(gain===1?'match':'matches')+' without this requirement.');
+    const best=Math.max(...gains.map(x=>x.gain));
+    if(best)lines.push('Most additional matches • requirement '+gains.filter(x=>x.gain===best).map(x=>x.i+1).join(' or ')+'. Try “preview drop requirement '+(gains.find(x=>x.gain===best).i+1)+'”.');
+    else lines.push('No single requirement can be dropped to recover additional matches. Check exclusions or try different wording.');
+    if(gains.some(({g})=>g.some(t=>t.includes(' '))))lines.push('Ask “show phrase gaps” to inspect word order.');
+   }else if(phrase){
+    let found=false;
+    filters.groups.forEach((group,i)=>{
+     for(const term of group.filter(t=>t.includes(' '))){
+      found=true;
+      const parts=term.split(' '),eligible=records.filter(r=>!r.excluded.length);
+      const exact=eligible.filter(r=>r.found[i].includes(term)).length;
+      const loose=eligible.filter(({p})=>{
+       const remaining=p.terms.slice();
+       return parts.every(w=>{const j=remaining.indexOf(w);if(j<0)return false;remaining.splice(j,1);return true;});
+      }).length-exact;
+      lines.push('Requirement '+(i+1)+' • “'+term+'” • '+exact+' consecutive, '+loose+' with the words apart or reordered.');
+      if(loose&&group.length===1&&new Set(parts).size===parts.length)lines.push('Try “preview split requirement '+(i+1)+'”.');
+     }
+    });
+    lines.push(found?'Counts cover eligible passages, independent of the other requirements.':'No multiword phrase in the current requirements.');
+   }else if(compare){
+    partial.sort((a,b)=>a.missing.length-b.missing.length);
+    const a=partial[Number(compare[1])-1],b=partial[Number(compare[2])-1];
+    if(!a||!b||a===b)lines.push('Choose two different partial match numbers. Say “show partial matches”.');
+    else{
+     lines.push(compare[1]+'. '+citePin(a.p),compare[2]+'. '+citePin(b.p));
+     for(const [x,y,title] of [[true,true,'Both match'],[true,false,'Only '+compare[1]],[false,true,'Only '+compare[2]],[false,false,'Neither matches']]){
+      const terms=filters.groups.filter((g,i)=>!!a.found[i].length===x&&!!b.found[i].length===y);
+      lines.push(title+' • '+(terms.map(label).join(' + ')||'none')+'.');
+     }
+     lines.push('Two partial passages do not make one complete match.');
+    }
+   }else if(missed){
+    partial.sort((a,b)=>a.missing.length-b.missing.length);
+    const n=Number(missed[1]||missed[2]);
+    if(!partial.length)lines.push('No partial matches after exclusions.');
+    else if((missed[1]||missed[2])&&!(n>=1&&n<=partial.length))lines.push('Choose a partial match from 1 to '+partial.length+'.');
+    else{
+     lines.push('Partial matches • '+partial.length+'. These do not meet every requirement.');
+     for(const [i,item] of (n?[partial[n-1]]:partial.slice(0,5)).entries()){
+      lines.push((n||i+1)+'. '+citePin(item.p)+' · missing '+item.missing.map(label).join(' + ')+'.');
+      if(n)lines.push('Matched • '+item.found.filter(g=>g.length).map(label).join(' + ')+'.',item.p.text);
+     }
+     if(!n)lines.push('Say “show partial match 1” to inspect its wording.');
+    }
+   }else{
+    for(const s of sources.values()){
+     const absent=filters.groups.filter((_,i)=>!s.terms.has(i));
+     lines.push(s.name+' • '+s.full+' complete, '+s.partial+' partial, '+s.excluded+' excluded.');
+     if(absent.length)lines.push('Missing from eligible passages • '+absent.map(label).join(' + ')+'.');
+     else if(!s.full)lines.push('All requirements appear in this source, but in separate passages.');
+    }
+    if(partial.length)lines.push('Ask “show partial matches” to check incomplete evidence.');
+    if(!hits.length)lines.push('Ask “show search blockers” to check possible refinements.');
+    if(hits.length)lines.push('Ask “show matched words” for exact character locations.');
+   }
+   message(lines.join('\n')+'\nSearch and pins unchanged.');
+   return true;
+  }
+  function searchLocal(anchor){
+   nearby=null;showOpening=false;closePair();
+   hits=[];position=0;
+   if(!filters){message('Enter a topic or phrase from the excerpts.');return;}
+   const seen=new Set();
+   // A user-supplied synonym has equal standing in an exact phrase.
+   const contiguous=terms=>{
+    let at=new Set(terms.keys());
+    for(const group of filters.groups){
+     const next=new Set();
+     for(const term of group){
+      const parts=term.split(' ');
+      for(const i of at)if(parts.every((part,k)=>terms[i+k]===part))next.add(i+parts.length);
+     }
+     if(!next.size)return false;
+     at=next;
+    }
+    return true;
+   };
+   const exact=[],rest=[];
+   for(const p of passages){
+    const tokens=' '+p.terms.join(' ')+' ',contains=t=>tokens.includes(' '+t+' ');
+    if(!filters.groups.every(g=>g.some(contains))||filters.except.some(contains))continue;
+    const key=JSON.stringify([p.row.source,p.at,p.text]);
+    if(!seen.has(key)){seen.add(key);(contiguous(p.terms)?exact:rest).push(p);}
+   }
+   hits=exact.concat(rest);
+   if(!hits.length){message('No passage contains all those terms in the displayed excerpts. '+(history.length?'Try “undo refinement”.':'Try fewer words or search the Library again.')+' Ask “why no matches?” to inspect this search.');return;}
+   position=Math.max(0,hits.indexOf(anchor));
+   move();
+  }
+  function lookup(value){
+   if(!valid())return false;
+   const topic=libraryTopic(value),terms=searchTerms(topic);
+   if(!terms){message('Use matching quotation marks around a nonempty phrase. The previous search is unchanged.');return false;}
+   filters=original=terms.length?{groups:terms.map(w=>[w]),except:[]}:null;
+   history=[];future=[];
+   searchLocal();
+  }
+  function refine(q,prepared=null){
+   const alias=/^(?:treat|use|count) (.+?) as (?:another word for |an? (?:alternative|synonym) for )?(.+)$/.exec(q);
+   const extra=/^(also require|require|must include|exclude|without|leave out|stop excluding|remove filter for) (.+)$/.exec(q);
+   const action=/^(undo|redo)(?: (?:the |last )?(?:search )?(?:refinement|filter))$/.exec(q);
+   const reset=/^(?:reset (?:the )?filters|clear (?:the )?filters|back to (?:the )?original search)$/.test(q);
+   const show=/^(?:show (?:the |my )?filters|what am i searching for|why did this match)$/.test(q);
+   if(!prepared&&!alias&&!extra&&!action&&!reset&&!show)return false;
+   const stop=s=>{message(s);return true;};
+   if(!filters)return stop('Search for a topic first. Refinements apply to topic searches within the displayed excerpts.');
+   const current={filters,anchor:hits[position],paired:!!pair,figures:pair?.figures,anchors:pair?.anchors.slice()};
+   if(show){
+    if(!current.anchor)return stop(description()+' No matches in these excerpts.');
+    move();
+    const text=' '+current.anchor.terms.join(' ')+' ';
+    const found=filters.groups.map(g=>g.filter(t=>text.includes(' '+t+' ')).join(' or '));
+    result.append(el('small','',description()+' Matched • '+found.join(' + ')+'.'));
+    return true;
+   }
+   let next;
+   if(action){
+    const undo=action[1]==='undo',stack=undo?history:future;
+    if(!stack.length)return stop('No refinement to '+action[1]+'. Say “this passage” to return to the selection.');
+    next=stack.pop();(undo?future:history).push(current);
+   }else{
+    const groups=filters.groups.map(g=>g.slice()),except=filters.except.slice();
+    if(!reset&&!prepared){
+     const term=words(alias?alias[1]:extra[2]).join(' ');
+     if(!term||term.split(' ').length>10)return stop('Use one word or a short phrase of up to ten words.');
+     if(alias){
+      const target=words(alias[2]).join(' '),group=groups.find(g=>g.includes(target));
+      if(!group)return stop('Choose an existing required term. '+description());
+      if(groups.some(g=>g.includes(term))||except.includes(term))return stop('That wording is already in your filters. '+description());
+      group.push(term);
+     }else if(extra[1]==='stop excluding'||extra[1]==='remove filter for'){
+      if(!except.includes(term))return stop('That phrase is not excluded. '+description());
+      except.splice(except.indexOf(term),1);
+     }else if(['exclude','without','leave out'].includes(extra[1])){
+      if(groups.some(g=>g.length===1&&g[0]===term))return stop('That would exclude a required term. Add an alternative first.');
+      if(!except.includes(term))except.push(term);
+     }else{
+      if(except.includes(term))return stop('That phrase is excluded. Say “stop excluding '+term+'” first.');
+      if(!groups.some(g=>g.length===1&&g[0]===term))groups.push([term]);
+     }
+    }
+    const updated=prepared||(reset?original:{groups,except});
+    if(JSON.stringify(updated)===JSON.stringify(filters))return stop('The filters are unchanged. '+description());
+    if(!reset&&groups.flat().length+except.length>Math.max(32,original.groups.length+12))return stop('Clear some filters or start a new topic.');
+    const revertExclusion=extra&&['stop excluding','remove filter for'].includes(extra[1])&&
+      JSON.stringify(history.at(-1)?.filters)===JSON.stringify(updated);
+    next={...(revertExclusion?history.at(-1):current),filters:updated};
+    history.push(current);if(history.length>12)history.shift();future=[];
+   }
+   filters=next.filters;searchLocal(next.anchor);
+   result.append(el('small','',description()));
+   if(next.paired)openPair(next.figures,next.anchors);
+   return true;
+  }
+  function pinFigures(){
+   const groups=new Map(),missing=[];
+   for(const pin of pinned){
+    const values=citedFigures(pin.p);
+    if(!values.length)missing.push(pin.id);
+    values.forEach((v,index)=>{
+     const key=v.unit+'|'+v.basis;
+     if(!groups.has(key))groups.set(key,{id:groups.size+1,unit:v.unit,basis:v.basis,items:[]});
+     groups.get(key).items.push({pin,v,n:index+1});
+    });
+   }
+   const all=[...groups.values()];
+   for(const g of all){
+    const keys=new Set(),values=new Set(),sources=new Set(),ids=new Set();
+    for(const {pin,v} of g.items){
+     sources.add(pin.p.row.source);ids.add(pin.id);
+     keys.add(JSON.stringify([pin.p.row.source,v.from,v.to]));
+     values.add(v.value);
+    }
+    g.unique=keys.size;g.sources=sources.size;g.different=values.size>1;g.count=ids.size;
+    g.otherBasis=all.filter(x=>x!==g&&x.unit===g.unit).map(x=>x.id);
+   }
+   return {all,missing};
+  }
+  function startFigureReview(filter){
+   const {all,missing}=pinFigures();
+   const groups=all.filter(g=>filter==='different'?g.different&&g.count>1:filter==='repeated'?g.unique>1&&!g.different:
+    filter==='unqualified'?!g.basis:filter==='periods'?g.otherBasis.length:filter==='sources'?g.sources>1:true);
+   if(!groups.length){
+    pinNotice(all.length?'No figure groups match that filter. The previous selection is unchanged.':'No recognized figures with units in the pinned passages.');
+    return;
+   }
+   figureReview={all,missing,groups,filter,index:0};
+   showFigureGroup(0);
+  }
+  function showFigureGroup(index){
+   const review=figureReview,g=review?.groups[index];
+   if(!g){pinNotice(review?'No group there in this view. Try “current figure group”.':'Say “review pinned figures” first.');return;}
+   review.index=index;
+   const add=pinPage('Figure group '+g.id+' · '+g.unit+(g.basis?' per '+g.basis:' · no recognized basis')+' · '+(index+1)+' of '+review.groups.length+' in '+review.filter+' view');
+   if(index)add('Previous group',()=>showFigureGroup(index-1));
+   if(index+1<review.groups.length)add('Next group',()=>showFigureGroup(index+1));
+   add('All groups',()=>startFigureReview('all'));
+   add('Different values',()=>startFigureReview('different'));
+   add('Rank figures',()=>rankGroup('rank'));
+   add('Compare extremes',()=>rankGroup('range'));
+   const note=g.different?'Different numeric values.':g.unique>1?'Repeated numeric value.':'One distinct citation.';
+   pinView.append(el('p','',note+' '+g.unique+' distinct citation'+(g.unique===1?'':'s')+' across '+g.count+' pin'+(g.count===1?'':'s')+' and '+g.sources+' source'+(g.sources===1?'':'s')+'.'),
+    el('small','','The same unit and timing can describe different rules. Check the wording in each source.'));
+   if(g.otherBasis.length)pinView.append(el('small','','Same unit with a different or missing basis in groups '+g.otherBasis.join(', ')+'. Kept separate.'));
+   const shown=new Set();
+   for(const {pin,v,n} of g.items){
+    pinView.append(el('small','','Pin '+pin.id+' · figure '+n+' · '+v.raw+' · '+pin.p.row.file+' · indexed characters '+v.from+'–'+v.to));
+    if(!shown.has(pin)){
+     shown.add(pin);pinView.append(el('p','',pin.p.text));
+     add('Open pin '+pin.id,()=>showPin(pin));
+    }
+   }
+   if(review.missing.length)pinView.append(el('small','','No recognized figure with a unit in pins '+review.missing.join(', ')+'.'));
+   const [a,b]=g.items;
+   if(b){
+    add('Compare first two',()=>comparePinFigures(a.pin,a.n,b.pin,b.n));
+    pinView.append(el('small','','Try “compare pin '+a.pin.id+' figure '+a.n+' with pin '+b.pin.id+' figure '+b.n+'”.'));
+   }else pinView.append(el('small','','Try “show figures across sources”.'));
+  }
+  function rankGroup(mode,literal){
+   const review=figureReview,g=review?.groups[review.index];
+   if(!g){pinNotice('Say “review pinned figures” and choose a figure group first.');return;}
+   let threshold;
+   if(literal){
+    const f=citedFigures({text:literal,at:0})[0];
+    if(!f||f.raw!==literal){pinNotice('Give one complete value including its unit and any basis, as shown in the group.');return;}
+    if(f.unit!==g.unit||f.basis!==g.basis){pinNotice('That unit or basis differs from this group. No conversion was made. Try “current figure group”.');return;}
+    threshold=f;
+   }
+   const seen=new Set(),items=[];
+   for(const item of g.items){
+    const key=JSON.stringify([item.pin.p.row.source,item.v.from,item.v.to]);
+    if(!seen.has(key)){seen.add(key);items.push(item);}
+   }
+   const scale=figureScale([...items.map(x=>x.v),...(threshold?[threshold]:[])]);
+   if(!scale){pinNotice('Exact comparison is unavailable. Say “current figure group” to inspect the raw figures.');return;}
+   const values=scale.values,ref=threshold?values.pop():null;
+   const sorted=items.map((item,i)=>({...item,value:values[i]})).sort((a,b)=>a.value===b.value?0:a.value>b.value?1:-1);
+   const first=sorted[0],last=sorted.at(-1);
+   const ranks=new Map([...new Set(sorted.map(x=>x.value))].map((v,i)=>[v,i+1]));
+   let selected=sorted,summary;
+   if(threshold){
+    const distance=x=>x.value>ref?x.value-ref:ref-x.value;
+    const closest=sorted.reduce((a,b)=>distance(a)<distance(b)?a:b);
+    selected=sorted.filter(x=>({
+     'above':x.value>ref,'below':x.value<ref,'at least':x.value>=ref,'at most':x.value<=ref,
+     'equal to':x.value===ref,'closest to':distance(x)===distance(closest)
+    })[mode]);
+    summary=selected.length+' of '+sorted.length+' distinct citations '+mode+' '+literal+'.';
+   }else if(mode==='rank')summary=ranks.size+' distinct values, lowest first. Ties share a rank.';
+   else{
+    selected=sorted.filter(x=>mode!=='highest'&&x.value===first.value||mode!=='lowest'&&x.value===last.value);
+    summary=mode==='range'?sorted.length<2?'Only one distinct citation.':'Spread between extremes · '+scale.gap(last.value,first.value)+'.':
+     (mode==='highest'?'Highest':'Lowest')+' value · '+selected[0].v.raw+' across '+selected.length+' citation'+(selected.length===1?'':'s')+'.';
+   }
+   const add=pinPage('Figure group '+g.id+' · '+g.unit+(g.basis?' per '+g.basis:' · no recognized basis'));
+   add('Return to group',()=>showFigureGroup(review.index));
+   pinView.append(el('strong','',summary),el('small','','Numeric comparison only. Check whether the passages describe the same rule.'));
+   const opened=new Set();
+   for(const x of selected){
+    const {pin,n,v,value}=x;
+    const delta=threshold?value===ref?' · exact match':' · '+scale.gap(value,ref)+(value>ref?' above':' below'):'';
+    pinView.append(el('strong','','Rank '+ranks.get(value)+' · Pin '+pin.id+' · figure '+n+' · '+v.raw+delta),
+     el('small','',pin.p.row.file+' · indexed characters '+v.from+'–'+v.to));
+    if(!opened.has(pin)){
+     opened.add(pin);pinView.append(el('p','',pin.p.text));
+     const clues=Object.entries(cues).filter(([,re])=>re.test(pin.p.text)).map(([k])=>k);
+     if(clues.length)pinView.append(el('small','','Check wording · '+clues.join(', ')));
+     add('Open pin '+pin.id,()=>showPin(pin));
+    }
+   }
+   if(items.length!==g.items.length)pinView.append(el('small','','Overlapping pins were counted once per citation.'));
+  }
+  function locatePinFigure(pin,n){
+   if(!pin||!citedFigures(pin.p)[n-1]){pinNotice('Choose a figure listed on an available pin.');return;}
+   const review=pinFigures();
+   const index=review.all.findIndex(g=>g.items.some(x=>x.pin===pin&&x.n===n));
+   if(index<0)return;
+   figureReview={...review,groups:review.all,filter:'all',index};
+   showFigureGroup(index);
+   const v=citedFigures(pin.p)[n-1];
+   pinView.prepend(el('strong','','Selected pin '+pin.id+' figure '+n+' · '+v.raw));
+  }
+  function comparePinFigures(a,i,b,j){
+   const left=citedFigures(a?.p)[i-1],right=citedFigures(b?.p)[j-1];
+   if(!left||!right||a===b&&i===j){pinNotice('Choose two distinct, available pin and figure numbers. Try “review pinned figures”.');return;}
+   const add=pinPage('Pin '+a.id+' figure '+i+' compared with pin '+b.id+' figure '+j);
+   for(const [pin,v] of [[a,left],[b,right]]){
+    pinView.append(el('strong','',v.raw+' · '+pin.p.row.file+' · indexed characters '+v.from+'–'+v.to),el('p','',pin.p.text));
+   }
+   const same=a.p.row.source===b.p.row.source;
+   pinView.append(el('p','',figureNote(left,right)),el('small','',same&&left.from===right.from&&left.to===right.to?
+    'Both pins point to the same citation.':same?'Both figures come from the same source.':'Different sources. Check which rule each value describes.'));
+   add('Open pin '+a.id,()=>showPin(a));
+   if(a!==b)add('Open pin '+b.id,()=>showPin(b));
+   if(figureReview)add('Return to group',()=>showFigureGroup(figureReview.index));
+  }
+  function comparePins(a,b){
+   if(!a||!b||a===b){pinNotice('Choose two different pin numbers from “list pins”.');return;}
+   pinPage('Pin '+a.id+' compared with pin '+b.id);
+   const figures=[];
+   for(const {id,p} of [a,b]){
+    pinView.append(el('strong','','Pin '+id+' · '+citePin(p)),el('p','',p.text));
+    const tags=Object.entries(cues).filter(([,re])=>re.test(p.text)).map(([kind,re])=>kind+' “'+re.exec(p.text)[0]+'”');
+    if(tags.length)pinView.append(el('small','','Wording · '+tags.join(', ')));
+    const values=citedFigures(p);figures.push(values);
+    values.forEach((v,i)=>pinView.append(el('small','','Figure '+(i+1)+' · '+v.raw+' · indexed characters '+v.from+'–'+v.to)));
+   }
+   const same=a.p.row.source===b.p.row.source;
+   pinView.append(el('small','',same?'Both passages are from one source.':'Two sources. Shared wording does not establish agreement.'));
+   if(figures.every(v=>v.length===1))pinView.append(el('p','',figureNote(figures[0][0],figures[1][0])));
+   else if(figures.some(v=>v.length))pinView.append(el('p','','No automatic comparison. Each passage needs exactly one recognized figure with a unit.'));
+   const shared=[...new Set(a.p.terms.filter(t=>!ignore.has(t)&&b.p.terms.includes(t)))];
+   if(shared.length)pinView.append(el('small','','Shared terms · '+shared.slice(0,16).join(', ')));
+  }
+  function checkPins(phrase){
+   if(!pinned.length){listPins();return;}
+   const literal=phrase.replace(/^[“"]|[”"]$/g,'').trim();
+   if(!words(literal).length){pinNotice('Give a phrase to check in the pinned passages.');return;}
+   const escaped=literal.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+');
+   const pattern=new RegExp('(?=('+escaped+'))','giu');
+   const found=[];
+   for(const {id,p} of pinned){
+    for(const m of p.text.matchAll(pattern)){
+     const before=p.text.slice(0,m.index),after=p.text.slice(m.index+m[1].length);
+     if(/[\p{L}\p{N}]$/u.test(before)||/^[\p{L}\p{N}]/u.test(after))continue;
+     if(/^\d/.test(literal)&&/(\d[.,]|[+\-−])$/.test(before)||/\d$/.test(literal)&&/^[.,]\d/.test(after))continue;
+     found.push({id,p,m});break;
+    }
+   }
+   pinPage(found.length+' of '+pinned.length+' pins contain “'+literal+'”');
+   pinView.append(el('small','','Wording only, ignoring case and spacing. A quote can be negated or qualified.'));
+   for(const {id,p,m} of found){
+    const start=p.at+m.index;
+    pinView.append(el('strong','','Pin '+id+' · '+p.row.file+' · indexed characters '+(start+1)+'–'+(start+m[1].length)),el('p','',p.text));
+    const warning=/\b(?:not|never|no|except|unless|only|without|instead|however|excluding)\b/i.exec(p.text);
+    if(warning)pinView.append(el('small','','Check “'+warning[0]+'” in this passage before relying on the wording.'));
+   }
+   const missed=pinned.filter(x=>!found.some(f=>f.id===x.id));
+   if(missed.length)pinView.append(el('small','','No exact wording in pins '+missed.map(x=>x.id).join(', ')+'. This check covers pinned passages only.'));
+  }
+  // A wording contrast is a reason to inspect the originals. It cannot decide
+  // which document governs or whether a neighbouring exception applies.
+  function ruleEvidence(pin){
+   const {p}=pin;
+   const wording=[
+    ['optional',/\b(?:need not|not (?:required|mandatory)|(?<!not )optional|(?:does not|do not|don['’]t|doesn['’]t) (?:need|have) to)\b/i],
+    ['restriction',/\b(?:must not|mustn['’]t|shall not|may not|(?:do not|don['’]t)(?! apply\b)|cannot|can['’]t|never|forbidden|prohibited|not (?:allowed|permitted))\b/i],
+    ['requirement',/\b(?:must|shall|required|mandatory|have to|has to|need to|needs to|not optional)\b/i],
+    ['permission',/\b(?:may|allowed|permitted|can)\b/i]
+   ];
+   const [kind,pattern]=wording.find(([,re])=>re.test(p.text))||[];
+   const weak=new Set(words('you your an it that may must shall may not never do cannot can have has use allowed permitted forbidden prohibited required mandatory need optional except unless if when after before only per day week month trade session daily weekly monthly percent basis points bps rule should with as on at by from or be'));
+   const terms=new Set(p.terms.filter(t=>t.length>1&&!ignore.has(t)&&!weak.has(t)&&/\p{L}/u.test(t)));
+   const context=[];
+   for(const offset of [0,-1,1]){
+    const item=p.group[p.index+offset];
+    if(!item)continue;
+    if(cues.exception.test(item.text))context.push({item,offset,tag:'exception'});
+    if(/\b(?:only if|if|when|whenever|until|provided that|as long as|only after|only before|during|without|subject to|in case of)\b/i.test(item.text))
+     context.push({item,offset,tag:'condition'});
+    if(cues.example.test(item.text))context.push({item,offset,tag:'example'});
+   }
+   return {pin,kind,signal:pattern?.exec(p.text)[0],terms,context,figures:citedFigures(p),scope:scopeClues(p)};
+  }
+  // Scope hints stay attached to their own quoted sentence. No propagation
+  // from a neighbouring clause or from a different excerpt of the same file.
+  function scopeClues(p){
+   const categories=[
+    ['session',/\b(?:london|tokyo|asian?|new york|european?|us) (?:session|open|close|hours)\b/gi],
+    ['account',/\b(?:demo|live|funded|evaluation|personal|practice|challenge|simulated) accounts?\b/gi],
+    ['direction',/\b(?:long|short|buy|sell) (?:positions?|entries|entry|trades?|setups?|orders?)\b/gi],
+    ['period',/\b(?:per (?:trade|day|session|week|month|position|year)|daily|weekly|monthly|yearly|annually)\b/gi],
+    ['interval',/\b(?:[mhdw](?:1|5|15|30|4)|(?:1|4|5|15|30)[ -]?(?:m|h|d|w|minutes?|hours?|days?|weeks?))\b/gi]
+   ];
+   const found=[];
+   for(const [label,re] of categories)for(const match of p.text.matchAll(re)){
+    const from=p.at+match.index+1;
+    found.push({label,raw:match[0],from,to:from+match[0].length-1});
+   }
+   return found;
+  }
+  function scopeValue({label,raw}){
+   const value=raw.toLowerCase();
+   if(label==='account')return value.replace(/accounts$/,'account');
+   if(label==='direction')return value.replace(/entries$/,'entry').replace(/s$/,'');
+   if(label==='period')return ({daily:'per day',weekly:'per week',monthly:'per month',annually:'per year',yearly:'per year'})[value]||value;
+   if(label==='interval')return value.replace(/^([mhdw])(\d+)$/,'$2$1').replace(/[ -]?(minutes?|hours?|days?|weeks?)$/,(_,unit)=>unit[0]);
+   return value;
+  }
+  function requestedScope(text){
+   const clues=scopeClues({text,at:0}).sort((a,b)=>a.from-b.from);
+   if(!clues.length||new Set(clues.map(c=>c.label)).size!==clues.length)return null;
+   let start=0;
+   for(const c of clues){
+    const link=text.slice(start,c.from-1).trim();
+    const connector=start?link.replace(/^(?:, ?(?:and )?|and(?: |$))/,'') : link;
+    if(connector&&!/^(?:(?:in|on|with|during|for|at)(?: (?:a|an|the|my))?|a|an|the|my)$/.test(connector))return null;
+    start=c.to;
+   }
+   return text.slice(start).trim()?null:new Map(clues.map(c=>[c.label,c]));
+  }
+  function assessScope(pin){
+   const entry=ruleEvidence(pin),matched=[],missing=[],different=[],mixed=[];
+   for(const [label,want] of scopeSearch){
+    const clues=entry.scope.filter(c=>c.label===label);
+    const hit=clues.find(c=>scopeValue(c)===scopeValue(want));
+    if(!clues.length)missing.push(want.raw);
+    else if(!hit)different.push(clues[0]);
+    else{
+     matched.push(hit);
+     if(clues.some(c=>scopeValue(c)!==scopeValue(want)))mixed.push(label);
+    }
+   }
+   const caution=entry.context.filter(c=>!c.offset).map(c=>c.tag);
+   if(/\b(?:not|no|never|cannot|excluding|instead of|without|rather than)\b|n['’]t\b/i.test(pin.p.text))caution.push('negative wording');
+   const exceptions=entry.context.filter(c=>c.offset&&c.tag==='exception');
+   if(exceptions.length)caution.push('nearby exception');
+   const extra=[...new Set(entry.scope.filter(c=>!scopeSearch.has(c.label)).map(c=>c.raw))];
+   if(extra.length)caution.push('additional wording · '+extra.join(', '));
+   const status=different.length?'different':missing.length||mixed.length||caution.length?'uncertain':'explicit';
+   return {pin,status,matched,missing,different,mixed,caution,exceptions};
+  }
+  function showScopedPins(filter='all',id=null){
+   if(!scopeSearch){pinNotice('Start with “which pins apply to live accounts?” in this review.');return;}
+   const order=['explicit','uncertain','different'];
+   const rows=pinned.map(assessScope).sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status));
+   const add=pinPage('Pinned scope · '+[...scopeSearch.values()].map(c=>c.raw).join(' + '));
+   const note=s=>pinView.append(el('small','',s));
+   const labels={explicit:'Explicit wording',uncertain:'Needs review',different:'Different wording'};
+   note(order.map(key=>labels[key]+' · '+rows.filter(r=>r.status===key).length).join(' / '));
+   note('Only pinned text was checked. Matching words do not establish applicability, permission or precedence.');
+   const shown=rows.filter(r=>(filter==='all'||r.status===filter)&&(id===null||id===r.pin.id));
+   if(!shown.length)note(id===null?'No pins in that group.':'That pin is unavailable.');
+   for(const {pin,status,matched,missing,different,mixed,caution,exceptions} of shown){
+    pinView.append(el('strong','',labels[status]+' · Pin '+pin.id+' · '+citePin(pin.p)),el('p','',pin.p.text));
+    for(const clue of [...matched,...different])note((matched.includes(clue)?'Found ':'Other ')+clue.label+' · “'+clue.raw+'” · indexed characters '+clue.from+'–'+clue.to);
+    if(missing.length)note('Unstated here · '+missing.join(', '));
+    if(mixed.length)note('Multiple values for · '+mixed.join(', '));
+    if(caution.length)note('Verify · '+caution.join(', '));
+    for(const {offset,item} of exceptions){
+     note((offset<0?'Before':'After')+' pin '+pin.id+' · nearby wording only · '+citePin(item));
+     pinView.append(el('p','',item.text));
+    }
+    add('Open pin '+pin.id,()=>showPin(pin));
+   }
+   for(const group of order)add(labels[group],()=>showScopedPins(group));
+   add('All scope results',()=>showScopedPins());
+   note('Try “why is pin 1 uncertain?”, “what about demo accounts instead?” or “drop the session filter”.');
+  }
+  function scopeTurn(q){
+   const start=/^(?:which (?:of my )?(?:pins|pinned rules|pinned passages) (?:apply to|match|cover)|(?:show|find) (?:my )?(?:pins|pinned rules|pinned passages) (?:for|matching)) (.+)$/.exec(q);
+   const change=scopeSearch&&/^(?:what about|how about|also require|change the scope to) (.+?)(?: instead)?$/.exec(q);
+   if(start||change){
+    if(!pinned.length){pinNotice('Pin a passage first. Scope matching uses only the current pins.');return true;}
+    const next=requestedScope((start||change)[1]);
+    if(!next){
+     if(change&&!scopeClues({text:change[1],at:0}).length)return false;
+     pinNotice('Give one value per category, such as live accounts, London session, long entries, per day or H1. No scope changed.');
+     return true;
+    }
+    if(change&&q.startsWith('also require ')&&[...next.keys()].some(k=>scopeSearch.has(k))){
+     pinNotice('That category already has a filter. Say “what about demo accounts instead?” to replace the account.');return true;
+    }
+    scopeSearch=start||q.startsWith('change the scope to ')?next:new Map([...scopeSearch,...next]);
+    showScopedPins();return true;
+   }
+   const group=/^show (?:only )?(explicit|uncertain|different|all) (?:scope )?(?:matches|pins|results)$/.exec(q);
+   q=q.replace(/^(why (?:is|was) pin|explain (?:the )?scope (?:match )?for pin) (one|two|three|four|five|six|seven|eight|nine|ten)\b/,
+    (_,prefix,n)=>prefix+' '+'zero one two three four five six seven eight nine ten'.split(' ').indexOf(n));
+   const why=/^(?:why (?:is|was) pin (\d+) (?:uncertain|different|a match)|explain (?:the )?scope (?:match )?for pin (\d+))$/.exec(q);
+   const drop=/^(?:drop|remove) (?:the )?(session|account|direction|period|interval) filter$/.exec(q);
+   if(group&&group[1]==='all'&&!q.includes('scope'))return false;
+   if(group)showScopedPins(group[1]);
+   else if(why)showScopedPins('all',Number(why[1]||why[2]));
+   else if(drop&&scopeSearch){
+    if(!scopeSearch.has(drop[1]))pinNotice('No such filter in this scope.');
+    else if(scopeSearch.size===1){scopeSearch=null;listPins();}
+    else{scopeSearch.delete(drop[1]);showScopedPins();}
+   }else if(q==='back to scope results')showScopedPins();
+   else return false;
+   return true;
+  }
+  function scopeNotes(a,b,differencesOnly=false){
+   const notes=[];
+   for(const label of new Set([...a.scope,...b.scope].map(v=>v.label))){
+    const values=entry=>[...new Set(entry.scope.filter(v=>v.label===label).map(scopeValue))];
+    const left=values(a),right=values(b);
+    if(!left.length||!right.length)notes.push('Only the '+(left.length?'first':'second')+' passage has explicit '+label+' wording. Check the other passage before assuming it applies.');
+    else if(left.length!==right.length||left.some(v=>!right.includes(v)))notes.push('Different '+label+' wording · '+left.join(', ')+' versus '+right.join(', ')+'. Verify whether the rules cover the same situation.');
+   }
+   const exceptions=[a,b].filter(x=>x.context.some(c=>!c.offset&&c.tag==='exception')).length;
+   if(exceptions===1)notes.push('Only one selected passage contains exception wording. Check it before treating the rules as contradictory.');
+   if(differencesOnly)return notes;
+   if(exceptions===2)notes.push('Both passages contain exception wording. Check whether the exceptions cover the same circumstances.');
+   if([a,b].some(x=>x.context.some(c=>!c.offset&&c.tag==='example')))notes.push('An example may illustrate a rule without imposing a requirement.');
+   return notes;
+  }
+  function compareEvidence(a,b){
+   const shared=[...a.terms].filter(t=>b.terms.has(t));
+   const kinds=[a.kind,b.kind];
+   const contrast=kinds.includes('restriction')&&(kinds.includes('requirement')||kinds.includes('permission'))||
+    kinds.includes('requirement')&&kinds.includes('optional');
+   const simple=a.figures.length===1&&b.figures.length===1;
+   const l=a.figures[0],r=b.figures[0];
+   const numeric=simple&&l.unit===r.unit&&l.basis===r.basis&&l.value!==r.value;
+   return {a,b,shared,contrast,numeric,simple};
+  }
+  function explainPassages(target,left,right){
+   target.replaceChildren();
+   if(!left||!right||left===right){
+    target.append(el('p','','Two different passages are needed. Try another match or a broader search.'));
+    return;
+   }
+   const {a,b,shared,contrast,simple}=compareEvidence(ruleEvidence({p:left}),ruleEvidence({p:right}));
+   const same=left.row.source===right.row.source;
+   target.append(el('strong','',same?'Two passages from one document':'Passages from two documents'));
+   for(const [i,entry] of [a,b].entries()){
+    const p=entry.pin.p;
+    target.append(el('strong','','Passage '+(i+1)+' · '+citePin(p)),el('p','',p.text));
+    if(entry.kind)target.append(el('small','','Possible '+entry.kind+' wording · “'+entry.signal+'”'));
+    const quoted=new Set();
+    for(const {item,offset,tag} of entry.context){
+     if(!offset)target.append(el('small','','Contains '+tag+' wording.'));
+     else{
+      target.append(el('small','',(offset<0?'Before':'After')+' · nearby '+tag+' wording · '+citePin(item)));
+      if(!quoted.has(item))target.append(el('p','',item.text));
+      quoted.add(item);
+     }
+    }
+   }
+   for(const note of scopeNotes(a,b))target.append(el('small','',note));
+   if(shared.length){
+    target.append(el('small','','Shared topic words · '+shared.slice(0,12).join(', ')));
+    if(contrast)target.append(el('p','','Possible tension between '+a.kind+' and '+b.kind+' wording. Check who and what each rule covers.'));
+    if(simple)target.append(el('p','',figureNote(a.figures[0],b.figures[0])));
+    else if(a.figures.length||b.figures.length)target.append(el('small','','A numeric comparison needs one figure with an explicit unit in each passage.'));
+   }else target.append(el('p','','No shared topic words identified. Check that these passages concern the same subject.'));
+   target.append(el('small','','Wording alone cannot establish agreement or precedence. Nearby conditions may apply to a different rule.'));
+  }
+  function passageTurn(q){
+   if(documents&&/^(?:explain (?:the |these )?differences?|what(?: is| are|['’]s) (?:the )?differences?|how do (?:they|these (?:passages|documents)) differ|how are they different|do they (?:agree|conflict))$/.test(q)){
+    if(!pair)openPair();
+    pair.explain();return true;
+   }
+   const numbered=/^compare (?:matches|passages) ([1-9]\d{0,3}) (?:and|with|against|to|vs) ([1-9]\d{0,3})$/.exec(q);
+   const relative=/^compare (?:this|it|this (?:match|passage)) (?:with|to|against) (?:the )?(next|previous|other (?:source|document))(?: match| passage| one)?$/.exec(q);
+   if(!numbered&&!relative)return false;
+   const left=numbered?hits[+numbered[1]-1]:visible||hits[position];
+   const right=numbered?hits[+numbered[2]-1]:relative[1].startsWith('other')?
+    hits.find(p=>p.row.source!==left?.row.source):hits[position+(relative[1]==='next'?1:-1)];
+   closePair();nearby=null;visible=null;
+   explainPassages(result,left,right);
+   result.append(el('small','','Using the topic match list. Say “this passage” to return to the selected match.'));
+   return true;
+  }
+  function reviewRules(pins,topic='',specific=false,mode='summary',sources='all'){
+   ruleReview=null;
+   if(pins.length<2||pins.some(x=>!x)||pins[0]===pins[1]){pinNotice('Choose two different available pins to compare.');return;}
+   const terms=words(topic);
+   const entries=pins.map(ruleEvidence).filter(x=>terms.every(t=>x.pin.p.terms.includes(t)));
+   const pairs=[];
+   for(const [i,a] of entries.entries())for(const b of entries.slice(i+1)){
+    const same=a.pin.p.row.source===b.pin.p.row.source;
+    if(sources==='same'&&!same||sources==='different'&&same)continue;
+    const evidence=compareEvidence(a,b);
+    if(!specific&&(!evidence.shared.length||(mode==='scope'?!scopeNotes(a,b,true).length:!evidence.contrast&&!evidence.numeric)))continue;
+    pairs.push(evidence);
+   }
+   if(!pairs.length){
+    pinNotice((mode==='scope'?'No scope or exception differences':'No clear wording or single-figure contrast')+' found across '+entries.length+' matching pins'+
+     (sources==='all'?'':sources==='same'?' within the same source':' across different sources')+'. This does not establish agreement. Try “check pins 1 and 2 for conflicts” to inspect a specific pair.');
+    return;
+   }
+   ruleReview={pairs,index:0,mode,sources};
+   showRulePair(0,mode);
+  }
+  function showRulePair(index,mode=ruleReview?.mode||'summary',focus=null){
+   const pair=ruleReview?.pairs[index];
+   if(!pair){pinNotice(ruleReview?'No further pair. Say “current conflict” to return.':'Say “check pinned rules for conflicts” first.');return;}
+   ruleReview.index=index;
+   const {a,b,shared,contrast,numeric,simple}=pair;
+   const add=pinPage('Rule comparison '+(index+1)+' of '+ruleReview.pairs.length+' · pins '+a.pin.id+' and '+b.pin.id);
+   const line=s=>pinView.append(el('small','',s));
+   if(focus!==null&&![a,b].some(x=>x.pin.id===focus)){pinNotice('Choose pin '+a.pin.id+' or '+b.pin.id+' from this comparison.');return;}
+   if(ruleReview.sources!=='all')line(ruleReview.sources==='same'?'Within each source only.':'Across different sources only.');
+   if(focus===null){
+    line((a.pin.p.row.source===b.pin.p.row.source?'Same source. ':'Different sources. ')+(shared.length?'Shared wording · '+shared.slice(0,12).join(', '):'No distinctive shared terms. Check whether these describe the same subject.'));
+    if(contrast)line('Possible tension between '+a.kind+' and '+b.kind+'. Check who and what each clause covers.');
+    if(numeric)line('Different figures with matching units and basis labels. Check whether they measure the same thing.');
+    if(!contrast&&!numeric)line('No automatic conflict flag. Agreement remains unverified.');
+    if(simple)line(figureNote(a.figures[0],b.figures[0]));
+    else if(a.figures.length>1||b.figures.length>1)line('Multiple figures. Use “review pinned figures” to select comparable values.');
+    for(const note of scopeNotes(a,b))line(note);
+   }else line('Showing only pin '+focus+'. Say “current conflict” to compare both again.');
+   for(const x of [a,b]){
+    const {id,p}=x.pin;
+    if(focus!==null&&focus!==id)continue;
+    pinView.append(el('strong','','Pin '+id+' · '+citePin(p)),el('p','',p.text));
+    if(x.kind)line('Wording cue · '+x.kind+' “'+x.signal+'”.');
+    if(mode==='scope'){
+     for(const clue of x.scope.slice(0,12))line(clue.label+' · “'+clue.raw+'” · indexed characters '+clue.from+'–'+clue.to);
+     if(!x.scope.length)line('No explicit session, account, direction, period or interval detected in this passage.');
+    }
+    const context=x.context.filter(c=>mode==='summary'||mode==='context'||mode==='scope'||c.tag===mode);
+    if(!context.length&&mode!=='summary'&&mode!=='scope')line('No matching qualifier located within this passage and its immediate neighbours.');
+    const quoted=new Set();
+    for(const {offset,tag,item} of context){
+     line((offset<0?'Before':offset>0?'After':'In')+' pin '+id+' · '+tag+' wording · '+citePin(item));
+     if(offset&&mode!=='summary'&&!quoted.has(item)){
+      quoted.add(item);
+      pinView.append(el('p','',item.text));
+      add('Pin '+tag+' '+(offset<0?'before ':'after ')+id,()=>pinPassage(item));
+     }
+    }
+    add('Open pin '+id,()=>showPin(x.pin));
+   }
+   line('Nearby clauses may concern a different rule. Confirm applicability, effective dates and document authority before choosing between them.');
+   if(mode==='priority')line('These excerpts alone cannot establish which rule takes precedence. Check the controlling version and any explicit override.');
+   add('Check context',()=>showRulePair(index,'context'));
+   add('Compare scope',()=>showRulePair(index,'scope'));
+   add('Check exceptions',()=>showRulePair(index,'exception'));
+   if(index>0)add('Previous pair',()=>showRulePair(index-1));
+   if(index+1<ruleReview.pairs.length)add('Next pair',()=>showRulePair(index+1));
+  }
+  // Keep excerpts separate even where the same wording appears in several files.
+  function checklistEvidence(q){
+   const request=/^(?:show|explain|find) (?:the )?(related pins|other passages|other documents|evidence|exceptions|conditions|figures|examples|scope) for (?:pin )?check #?([1-9]\d{0,3})$/.exec(q);
+   const follow=/^(?:show )?(first|next|previous|last|current) evidence$/.exec(q);
+   const narrow=/^(?:show|just|only) (?:the )?(related pins|exceptions|conditions|figures|examples|scope|evidence) for this check$/.exec(q);
+   const why=/^why (?:does|is) (?:pin )?check #?([1-9]\d{0,3}) (?:matter|important)$/.exec(q);
+   if(!request&&!follow&&!narrow&&!why)return false;
+   const c=checklist,prior=c?.evidence;
+   if(!c){pinNotice('Show the pin checklist first.');return true;}
+   if((follow||narrow)&&(!prior||prior.version!==viewVersion||pinView.hidden)){
+    pinNotice('Open evidence for a numbered check first.');return true;
+   }
+   const id=Number(request?.[2]||why?.[1]||prior?.id),entry=c.rows.find(x=>x.pin.id===id);
+   if(!entry){pinNotice('Choose a pin number from the current checklist.');return true;}
+   const base=entry.pin.p,mode=request?.[1]||narrow?.[1]||(why?'evidence':prior.mode);
+   const rows=[];
+   const outside=mode==='other passages'||mode==='other documents';
+   if(outside&&follow)rows.push(...prior.matches);
+   else if(outside){
+    const key=p=>JSON.stringify([p.row.source,p.at,p.text]);
+    const seen=new Set(pinned.map(x=>key(x.p)));
+    const required=words(c.topic);
+    for(const p of passages){
+     if(mode==='other documents'&&p.row.source===base.row.source||!required.every(t=>p.terms.includes(t)))continue;
+     if(!p.terms.some(t=>entry.terms.has(t))||seen.has(key(p)))continue;
+     seen.add(key(p));
+     const cmp=compareEvidence(entry,ruleEvidence({p}));
+     if(cmp.shared.length)rows.push({p,cmp});
+    }
+    rows.sort((a,b)=>b.cmp.shared.length-a.cmp.shared.length);
+   }else if(mode==='related pins'){
+    for(const other of c.rows){
+     if(other===entry)continue;
+     const cmp=compareEvidence(entry,other);
+     if(cmp.shared.length)rows.push({p:other.pin.p,cmp});
+    }
+    rows.sort((a,b)=>b.cmp.shared.length-a.cmp.shared.length||a.cmp.b.pin.id-b.cmp.b.pin.id);
+   }else{
+    for(const offset of [0,-1,1]){
+     const p=base.group[base.index+offset];
+     if(!p)continue;
+     const tags=entry.context.filter(x=>x.offset===offset).map(x=>x.tag);
+     const figures=citedFigures(p),scope=scopeClues(p);
+     if(mode==='evidence'||mode==='figures'&&figures.length||mode==='scope'&&scope.length||tags.includes(mode.slice(0,-1)))
+      rows.push({p,offset,tags,figures,scope});
+    }
+   }
+   let index=0,boundary=false;
+   if(follow&&rows.length){
+    index=({first:0,last:rows.length-1,current:prior.index,next:prior.index+1,previous:prior.index-1})[follow[1]];
+    if(!rows[index]){boundary=true;index=prior.index;}
+   }
+   const add=pinPage('Check '+id+' • '+mode+(rows.length?' • '+(index+1)+' of '+rows.length:''));
+   c.evidence={id,mode,index,version:viewVersion,matches:outside?rows:null};
+   c.cursor=id;
+   add('Back to checklist',()=>checklistTurn('back to checklist'));
+   if(index>0)add('Previous evidence',()=>checklistEvidence('previous evidence'));
+   if(index+1<rows.length)add('Next evidence',()=>checklistEvidence('next evidence'));
+   for(const name of ['evidence','related pins','conditions','exceptions','figures','scope','examples'])
+    if(name!==mode)add(name[0].toUpperCase()+name.slice(1),()=>checklistEvidence('show '+name+' for check '+id));
+   if(mode!=='other passages')add('Unpinned passages',()=>checklistEvidence('show other passages for check '+id));
+   if(mode!=='other documents')add('Other documents',()=>checklistEvidence('show other documents for check '+id));
+   if(boundary)pinView.append(el('small','','No further evidence in that direction. The selection is unchanged.'));
+   pinView.append(el('strong','','Pinned wording • '+citePin(base)),el('p','',base.text));
+   if(entry.signal)pinView.append(el('small','','“'+entry.signal+'” suggests a possible '+entry.kind+'. Check the subject and any qualifications.'));
+   else pinView.append(el('small','','No explicit obligation or permission identified. This may be descriptive wording.'));
+   if(why){
+    const prompts=[];
+    if(entry.context.some(v=>v.tag==='exception'))prompts.push('Check whether the exception changes who or what is covered.');
+    if(entry.context.some(v=>v.tag==='condition'))prompts.push('Identify the trigger before treating the wording as unconditional.');
+    if(entry.context.some(v=>v.tag==='example'))prompts.push('Separate the illustration from any stated requirement.');
+    if(entry.figures.some(v=>!v.basis))prompts.push('Verify the missing period or basis for the figure.');
+    if(entry.scope.length)prompts.push('Confirm the stated scope • '+entry.scope.map(v=>v.raw).join(', ')+'.');
+    for(const prompt of prompts)pinView.append(el('small','',prompt));
+   }
+   const row=rows[index];
+   if(!row){
+    pinView.append(el('p','',outside?'No unpinned match in the displayed excerpts for this topic and document selection.':mode==='related pins'?'No other pin in this checklist shared recognised topic words.':
+     'No matching '+mode+' found in this passage or its immediate neighbours. The rest of the file was not searched.'));
+   }else if(row.cmp){
+    const {b,shared,contrast,simple}=row.cmp;
+    if(outside)add('Pin match and reset checklist',()=>pinPassage(row.p));
+    pinView.append(el('strong','',(outside?'Unpinned passage':'Pin '+b.pin.id)+' • '+(row.p.row.source===base.row.source?'same document':'different document')+' • '+citePin(row.p)),
+     el('p','',row.p.text),el('small','','Shared topic words • '+shared.slice(0,12).join(', ')));
+    if(contrast)pinView.append(el('small','','Possible tension between '+entry.kind+' and '+b.kind+' wording. Neither is given priority.'));
+    for(const note of scopeNotes(entry,b))pinView.append(el('small','',note));
+    if(simple)pinView.append(el('small','',figureNote(entry.figures[0],b.figures[0])));
+    else if(entry.figures.length||b.figures.length)pinView.append(el('small','','Inspect the figures separately. A comparison needs one figure with a unit on each side.'));
+    pinView.append(el('small','','Shared words alone cannot establish that two rules apply together.'));
+   }else{
+    if(row.offset)pinView.append(el('strong','',(row.offset<0?'Immediately before':'Immediately after')+' • '+citePin(row.p)),
+     el('p','',row.p.text),el('small','','Nearby wording may refer to a different rule.'));
+    if(row.tags.length)pinView.append(el('small','','Wording clues • '+row.tags.join(', ')));
+    for(const v of row.scope)pinView.append(el('small','',v.label+' • '+v.raw+' • indexed characters '+v.from+'–'+v.to));
+    for(const v of row.figures)pinView.append(el('small','','Figure • '+v.raw+' • indexed characters '+v.from+'–'+v.to+
+     (v.basis?'':' • no recognised basis')));
+   }
+   pinView.append(el('small','','Review only. No marks changed or actions taken.'));
+   return true;
+  }
+  // A check records the reader's review of a quote, never agreement, compliance or permission to act.
+  function checklistTurn(q,question=false){
+   if(checklistEvidence(q))return true;
+   const start=/^(?:build|make|show|review) (?:a |my |the )?(?:pin checklist|checklist from (?:my |the )?pins)(?: (?:for|about) (.{1,80}))?$/.exec(q);
+   const filter=/^show (pending|reviewed|unclear|conditional|unqualified|all) (?:pin checks|checklist items)$/.exec(q);
+   const open=/^(?:explain|show|open) (?:pin check|checklist item) #?(\d{1,4})$/.exec(q);
+   const change=/^(?:mark|set) (?:pin check|checklist item) #?(\d{1,4}) (?:as )?(reviewed|unclear|pending)$/.exec(q);
+   const undo=q==='undo checklist change',next=q==='next pending check',summary=q==='show checklist progress';
+   if(!start&&!filter&&!open&&!change&&!undo&&!next&&!summary&&q!=='back to checklist')return false;
+   if(start){
+    const terms=words(start[1]||'');
+    if(start[1]&&!terms.length){pinNotice('Name a topic found in your pins.');return true;}
+    const rows=pinned.filter(x=>terms.every(t=>x.p.terms.includes(t))).map(ruleEvidence);
+    if(!rows.length){pinNotice('No matching pins. Pin a passage with that wording first.');return true;}
+    checklist={rows,topic:start[1]||'',marks:checklist?.marks||new Map(),back:checklist?.back||[],mode:'all'};
+   }
+   if(!checklist){pinNotice('Say “show pin checklist” to review the current pins.');return true;}
+   const c=checklist,status=x=>c.marks.get(x.pin.id)||'pending';
+   const condition=x=>x.context.some(y=>!y.offset&&y.tag==='condition');
+   const tag=x=>x.kind?'possible '+x.kind:'no clear rule wording';
+   const isMatch=(x,mode)=>mode==='all'||mode==='conditional'&&condition(x)||mode==='unqualified'&&!x.kind||status(x)===mode;
+   let focus=null,notice='';
+   if(filter)c.mode=filter[1];
+   if(open||change){
+    focus=c.rows.find(x=>x.pin.id===Number((open||change)[1]));
+    if(!focus){pinNotice('Use a pin number in this checklist. No mark changed.');return true;}
+   }
+   if(next){
+    const i=c.rows.findIndex(x=>x.pin.id===c.cursor);
+    focus=c.rows.slice(i+1).concat(c.rows.slice(0,i+1)).find(x=>status(x)==='pending');
+    if(!focus)notice='No pending checks. Review any unclear items separately.';
+   }
+   if(change){
+    const old=status(focus),id=focus.pin.id;
+    if(question)notice='Preview only. Pin '+id+' would be '+change[2]+'.';
+    else if(old!==change[2]){
+     c.back.push({id,old});if(c.back.length>20)c.back.shift();
+     c.marks.set(id,change[2]);
+    }
+   }
+   if(undo){
+    const prior=c.back.at(-1);
+    if(!prior)notice='No checklist change to undo.';
+    else if(!c.rows.some(x=>x.pin.id===prior.id))notice='The last change is outside this topic. Show the full pin checklist first.';
+    else if(question)notice='Preview only. Pin '+prior.id+' would be '+prior.old+'.';
+    else{c.back.pop();c.marks.set(prior.id,prior.old);notice='Restored pin '+prior.id+' to '+prior.old+'.';}
+   }
+   if(focus&&(!question||!change))c.cursor=focus.pin.id;
+   const counts=['pending','unclear','reviewed'].map(s=>c.rows.filter(x=>status(x)===s).length+' '+s);
+   const add=pinPage('Pin checklist'+(c.topic?' • '+c.topic:'')+' • '+counts.join(', '));
+   if(notice)pinView.append(el('p','',notice));
+   add('Next pending',()=>checklistTurn('next pending check'));
+   add('Unclear items',()=>checklistTurn('show unclear pin checks'));
+   add('All items',()=>checklistTurn('show all pin checks'));
+   if(c.back.length)add('Undo mark',()=>checklistTurn('undo checklist change'));
+   const rows=focus?[focus]:c.rows.filter(x=>isMatch(x,summary?'all':c.mode));
+   if(!rows.length)pinView.append(el('small','','No items in this filter.'));
+   for(const x of rows){
+    const {id,p}=x.pin;
+    pinView.append(el('strong','','Pin '+id+' • '+status(x)+' • '+tag(x)),el('small','',citePin(p)),el('p','',p.text));
+    if(focus){
+     add('Source evidence',()=>checklistEvidence('show evidence for check '+id));
+     add('Why review this?',()=>checklistEvidence('why does check '+id+' matter'));
+     add('Related pins',()=>checklistEvidence('show related pins for check '+id));
+     if(x.scope.length)pinView.append(el('small','','Scope clues • '+x.scope.map(v=>v.raw).join(', ')));
+     for(const {item,tag,offset} of x.context){
+      if(!offset)pinView.append(el('small','','Contains '+tag+' wording.'));
+      else pinView.append(el('small','',(offset<0?'Before':'After')+' • nearby '+tag+' • '+citePin(item)),el('p','',item.text));
+     }
+     for(const s of ['reviewed','unclear','pending'])if(status(x)!==s)add('Mark '+s,()=>checklistTurn('mark pin check '+id+' '+s));
+    }else add('Inspect '+id,()=>checklistTurn('explain pin check '+id));
+   }
+   pinView.append(el('small','','Marks track your review only. Nearby wording may concern another rule. Changing the pins resets this checklist.'));
+   return true;
+  }
+  function pinTurn(q){
+   if(scopeTurn(q))return true;
+   const get=n=>pinned.find(x=>x.id===Number(n));
+   if(/^(?:check|compare|show|find|open|review|remove|unpin|before|after|pin|figure) /.test(q)&&!q.includes('pins for ')){
+    const names='zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+    q=q.replace(/\b(pin|pins|figure|figure group|and pin|with pin) (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,
+     (_,label,n)=>label+' '+names.indexOf(n));
+    if(/^(?:check|compare) pins? \d+ /.test(q))q=q.replace(/ (and|with|vs) ([a-z]+)(?=$| for )/, (s,op,n)=>names.includes(n)?' '+op+' '+names.indexOf(n):s);
+   }
+   let m;
+   if((m=/^(?:show|find|review) (?:pinned )?(conflicts|scope differences) (across (?:different )?(?:documents|sources)|within (?:the )?same (?:document|source))(?: (?:about|on|for) (.+))?$/.exec(q)))
+    reviewRules(pinned,m[3],false,m[1]==='conflicts'?'summary':'scope',m[2].startsWith('across')?'different':'same');
+   else if((m=/^(?:check (?:my |the )?pinned (?:rules|passages) for conflicts|(?:show|find|review) (?:possible )?(?:pinned )?conflicts|do (?:my |the )?pins (?:conflict|disagree))(?: (?:about|on|for) (.+))?$/.exec(q)))reviewRules(pinned,m[1]);
+   else if((m=/^(?:check|compare) pins? (\d+) (?:and|with|vs) (?:pin )?(\d+) for (scope|conditions|examples)$/.exec(q)))reviewRules([get(m[1]),get(m[2])],'',true,m[3].replace(/s$/,''));
+   else if(ruleReview&&/^(?:(?:show|compare|check) (?:the )?scope(?: (?:of|for) (?:this|that) (?:conflict|pair))?|do (?:they|these rules) (?:apply to|cover) the same (?:situation|trades|accounts|session)|could (?:both|both rules) apply)$/.test(q))showRulePair(ruleReview.index,'scope');
+   else if(ruleReview&&(m=/^(?:show|check|read) (?:the )?(exceptions|conditions|context|scope|examples) (?:for|around|in) pin (\d+)$/.exec(q)))showRulePair(ruleReview.index,m[1].replace(/s$/,''),Number(m[2]));
+   else if((m=/^show (exceptions|conditions|context|scope|examples) for pin (\d+)$/.exec(q))){
+    const pin=get(m[2]);
+    if(!pin)pinNotice('Choose a pin from “list pins”.');
+    else{
+     const x=ruleEvidence(pin),kind=m[1].replace(/s$/,''),items=x.context.filter(v=>kind==='context'||v.tag===kind);
+     pinPage('Pin '+pin.id+' • '+m[1]);
+     pinView.append(el('small','',citePin(pin.p)),el('p','',pin.p.text));
+     if(kind==='scope')pinView.append(el('small','',x.scope.length?x.scope.map(v=>v.label+' • '+v.raw).join(', '):'No explicit scope found in this sentence.'));
+     else if(!items.length)pinView.append(el('small','','No matching wording in this sentence or its immediate neighbours.'));
+     else for(const {item,offset,tag} of items){
+      pinView.append(el('small','',(offset<0?'Before':offset?'After':'Here')+' • '+tag+' • '+citePin(item)));
+      if(offset)pinView.append(el('p','',item.text));
+     }
+     pinView.append(el('small','','Nearby wording may apply to a different rule.'));
+    }
+   }
+   else if((m=/^(?:check|compare) pins? (\d+) (?:and|with|vs) (?:pin )?(\d+) for (conflicts|exceptions|disagreements)$/.exec(q)))reviewRules([get(m[1]),get(m[2])],'',true,m[3]==='exceptions'?'exception':'summary');
+   else if((m=/^(?:show )?(next|previous|first|last|current) (?:conflict|rule pair)$/.exec(q))){
+    const i=ruleReview?.index??0;
+    showRulePair(({first:0,last:(ruleReview?.pairs.length||0)-1,current:i,next:i+1,previous:i-1})[m[1]]);
+   }
+   else if((m=/^(?:show|check|compare) (?:the )?(exceptions|conditions|examples|context) (?:for|around|in) (?:this|that) (?:conflict|pair)$/.exec(q)))showRulePair(ruleReview?.index,m[1].replace(/s$/,''));
+   else if(ruleReview&&/^(?:which (?:one|rule|source) (?:wins|applies|takes precedence)|can i ignore (?:one|either))$/.test(q))showRulePair(ruleReview.index,'priority');
+   else if(/^(?:rank|sort) (?:the |these )?(?:figures|values|this group)(?: in this group)?$/.test(q))rankGroup('rank');
+   else if(/^(?:compare extremes|(?:show |what is |what's )?(?:the )?(?:spread|range)(?: in this group)?)$/.test(q)&&figureReview)rankGroup('range');
+   else if((m=/^(?:show |which is |what is |what's )?(?:the )?(highest|lowest) (?:value|figure)(?: in this group)?$/.exec(q))&&figureReview)rankGroup(m[1]);
+   else if((m=/^(?:show |find |which )?(?:figures|values|ones)(?: in this group)? (?:are )?(above|below|at least|at most|equal to|closest to) (.+)$/.exec(q))&&figureReview)rankGroup(m[1],m[2]);
+   else if(/^(?:review|group|compare) (?:the |my )?pinned (?:figures|numbers)$/.test(q))startFigureReview('all');
+   else if(/^(?:show (?:the )?different values|which pinned (?:figures|numbers) differ)$/.test(q))startFigureReview('different');
+   else if(q==='show repeated values')startFigureReview('repeated');
+   else if(q==='show figures across sources')startFigureReview('sources');
+   else if(q==='show figures without a basis')startFigureReview('unqualified');
+   else if(q==='show different periods')startFigureReview('periods');
+   else if((m=/^(?:show )?(first|last|next|previous|current) figure group$/.exec(q))){
+    const i=figureReview?.index??0;
+    showFigureGroup(({first:0,last:(figureReview?.groups.length||0)-1,next:i+1,previous:i-1,current:i})[m[1]]);
+   }else if((m=/^(?:show |open )?figure group #?(\d+)$/.exec(q)))showFigureGroup(figureReview?.groups.findIndex(g=>g.id===Number(m[1])));
+   else if((m=/^(?:find|show|open|review) pin #?(\d+) figure #?(\d+)$/.exec(q)))locatePinFigure(get(m[1]),Number(m[2]));
+   else if((m=/^(?:compare|check) pin #?(\d+) figure #?(\d+) (?:with|against|and|vs) pin #?(\d+) figure #?(\d+)$/.exec(q)))
+    comparePinFigures(get(m[1]),Number(m[2]),get(m[3]),Number(m[4]));
+   else if(/^(?:pin|keep) (?:this |the |that )?(?:passage|clue|exception|condition|example|definition)$/.test(q)){
+    const kind=q.split(' ').at(-1);
+    if(kind!=='passage'&&(!nearby||nearby.items[nearby.i]?.p!==visible||kind!=='clue'&&kind!==nearby.kind))pinNotice('Show that type of nearby wording first.');
+    else pinPassage(visible);
+   }else if((m=/^pin (?:the )?(?:passage (?:in|from) )?(?:document|source) (one|two|1|2)$/.exec(q))){
+    pinPassage(pair?.shown[/^(one|1)$/.test(m[1])?0:1]);
+   }else if(/^(?:show|list|review) (?:my |the )?(?:pins|pinned passages)$/.test(q))listPins();
+   else if((m=/^(?:show|list|find) pinned (exceptions|conditions|examples|definitions|figures)$/.exec(q))){
+    const kind=m[1].slice(0,-1);
+    const matches=pinned.filter(x=>kind==='figure'?citedFigures(x.p).length:cues[kind].test(x.p.text));
+    pinPage('Pins with '+kind+' wording · '+matches.length+' of '+pinned.length);
+    for(const {id,p} of matches)pinView.append(el('strong','','Pin '+id+' · '+citePin(p)),el('p','',p.text));
+    pinView.append(el('small','','These are wording matches only. Check the surrounding text.'));
+   }
+   else if((m=/^(?:show |open |review )?pin (?:number )?#?(\d+)$/.exec(q)))showPin(get(m[1]));
+   else if((m=/^(before|after) pin(?: #?(\d+))?$/.exec(q)))showPin(m[2]?get(m[2]):selectedPin,m[1]==='before'?-1:1);
+   else if(/^(next|previous) pin$/.test(q))stepPin(q==='next pin'?1:-1);
+   else if(/^(?:current|this) pin$/.test(q))showPin(selectedPin);
+   else if((m=/^(?:remove pin|unpin) #?(\d+)$/.exec(q))){
+    const item=get(m[1]);if(item)removePins(item);else pinNotice('That pin is unavailable.');
+   }else if(q==='clear pins')removePins();
+   else if(q==='undo pin removal'||q==='restore pins')restorePins();
+   else if((m=/^compare pins? #?(\d+) (?:and|with|vs) (?:pin )?#?(\d+)$/.exec(q)))comparePins(get(m[1]),get(m[2]));
+   else if((m=/^(?:check|search) (?:my |the )?pins for (.+)$/.exec(q)))checkPins(m[1]);
+   else return false;
+   return true;
+  }
+  session.spoken=text=>{
+   if(!valid()||list.hidden||view!=='files'||reader.hidden||!reader.open||blocked())return false;
+   const command=window.AureumSaturnVoice?.spokenLibrary?.(text);
+   if(!command)return false;
+   if(!checklistTurn(command,true)&&!pinTurn(command)&&!passageTurn(command))pinNotice('Choose a passage or pin in the current review first.');
+   return true;
+  };
+  form.addEventListener('submit',event=>{
+   event.preventDefault();if(!valid())return;
+   const value=input.value.trim(),q=value.toLowerCase().replace(/[.!?？]+$/,'').replace(/\s+/g,' ');
+   if(checklistTurn(q,/[?？]/.test(value))||searchDiagnostics(q,value)||pinTurn(q)||refine(q)||nearbyTurn(q)||passageTurn(q))return;
+   if(documents){
+    const check=/^(?:cross[ -]?)?check (?:the |these )?(?:figures|numbers|units|figure (\d{1,3}) (?:against|with|and|vs) (?:figure )?(\d{1,3}))$/.exec(q);
+    if(check){
+     if(!pair)openPair(true);
+     pair.check(check[1]==null?null:+check[1],check[2]==null?null:+check[2]);return;
+    }
+    const quote=/^(?:check|cross[ -]?check|find) (?:"([^"“”]+)"|“([^"“”]+)”)$/.exec(value.replace(/[.!?]$/,'').trim().toLowerCase());
+    if(quote){
+     nearby=null;
+     const literal=(quote[1]||quote[2]).trim();
+     if(!literal){message('Type the wording to check between quotation marks.');return;}
+     showOpening=false;position=0;filters=original=null;history=[];future=[];
+     const seen=new Set();
+     hits=passages.filter(p=>{
+      const key=JSON.stringify([p.row.source,p.at,p.text]);
+      if(seen.has(key))return false;
+      seen.add(key);
+      const text=p.text.toLowerCase();
+      for(let i=text.indexOf(literal);i>=0;i=text.indexOf(literal,i+1)){
+       const before=text.slice(0,i),after=text.slice(i+literal.length);
+       if(/^\d/.test(literal)&&/[\d.,+\-−]$/.test(before))continue;
+       if(/\d$/.test(literal)&&/^(?:\d|[.,]\d)/.test(after))continue;
+       return true;
+      }
+      return false;
+     });
+     openPair();
+     message('Literal substring search, ignoring case, within displayed passages only. Check the surrounding text for context.');
+     return;
+    }
+    const side=/^(previous|next|before|after|match)(?: passage| match)? (?:in |on )?(?:document |source )?(one|two|1|2)$/.exec(q);
+    if(side){
+     if(!pair)openPair();
+     pair.columns[/^(?:one|1)$/.test(side[2])?0:1](side[1]);return;
+    }
+    if(q==='close comparison'){closePair();return;}
+    if(/^(?:compare|show) (?:the )?(?:numbers|figures)(?: only)?$/.test(q)){openPair(true);return;}
+    if(/^(?:compare(?: (?:these |both |the )?(?:documents|passages|matches))?|show (?:them )?side by side)$/.test(q)){openPair();return;}
+    const topic=/^compare (.+)$/.exec(q);
+    if(topic){if(lookup(topic[1])!==false)openPair();return;}
+   }
+   if(/^(next|previous|this)(?: passage| match| one)?$/.test(q))move(q.startsWith('next')?1:q.startsWith('previous')?-1:0);
+   else if(/^(?:what (?:came|comes) )?(before|after)(?: this| that| it)?$/.test(q))move(0,q.includes('before')?-1:1);
+   else if(/^(?:what about |show )?(?:the )?other (?:document|source)$/.test(q))move(0,0,true);
+   else lookup(value);
+  });
+  actions.append(button('Previous',()=>move(-1)),button('Next',()=>move(1)),button('Before',()=>move(0,-1)),button('After',()=>move(0,1)),button('This passage',()=>move()));
+  if(new Set(rows.map(r=>r.source)).size>1)actions.append(button('Other source',()=>move(0,0,true)));
+  reader.append(el('summary','','Find answers in these excerpts'),el('small','','Local text matches only. Try “compare matches 1 and 2”, “compare this with the other source”, “show exceptions”, “use exposure as a synonym for risk”, “exclude daily”, “why did this match?” or “undo refinement”.'),form,result,actions);
+  if(documents){
+   actions.append(button('Compare passages',()=>openPair()));
+   reader.append(comparison,el('small','','Try “compare risk limits”, “next in document two”, “check figures” or check "risk per trade".'));
+  }
+  actions.append(button('Pin passage',()=>pinPassage(visible)),button('View pins',()=>{if(valid())listPins();}));
+  reader.append(pinView);
+  reader.hidden=false;
+  if(query&&query.length<=200)lookup(query);
+  else if(documents&&!query){message('Opening excerpts. Enter a topic to narrow the comparison.');openPair();}
+  else message('Enter a topic to search the displayed passages.');
+ }
  function populateScope(){
   const selected=scope.value,all=el('option','','All documents');all.value='';scope.replaceChildren(all);
   for(const item of files){
    const opt=el('option','',item.name+(item.indexed?'':' (not indexed)'));opt.value=item.id;scope.append(opt);
   }
   scope.value=files.some(x=>x.id===selected)?selected:'';
+  choices();
  }
  async function showEvidence(){
   const selected=files.find(f=>f.id===scope.value),query=term.value.trim();
+  const prompt=libraryTopic(query);
+  const other=compare?.value?files.find(f=>f.id===compare.value):null;
   clearEvidence();
   if(!files.length){sayFile('No private documents. Upload a file to review it.');return;}
+  if(scope.value&&!selected||compare?.value&&(!other||!selected||other===selected)){sayFile('Choose two different available documents.');return;}
   if(!query&&!selected){sayFile('Choose a document for a preview, or search for a word or phrase across the Library.');scope.focus();return;}
   sayFile('Searching private Library…');
-  const slow=setTimeout(()=>{if(allowed())sayFile('Still reading the private Library…');},1800);
-  let response;try{response=await api({action:'companionEvidence',prompt:query,...(selected?{fileId:selected.id}:{})});}
-  catch{if(allowed())sayFile('Private Library search failed. Try again; no document was sent to an AI model.');return;}
-  finally{clearTimeout(slow);}
-  if(!allowed())return;
+  let cancel,timer;
+  const stop=new Promise(resolve=>{cancel=()=>resolve(null);timer=setTimeout(()=>resolve({state:'timeout'}),8000);});
+  cancelSearch=cancel;
+  const current=()=>allowed()&&cancelSearch===cancel&&term.value.trim()===query&&
+   scope.value===(selected?.id||'')&&(compare?.value||'')===(other?.id||'');
+  const slow=setTimeout(()=>{if(current())sayFile('Still reading the private Library…');},1800);
+  const targets=other?[selected,other]:[selected];
+  const read=async file=>{
+   try{return await api({action:'companionEvidence',prompt,...(file?{fileId:file.id}:{})})||{state:'failed'};}
+   catch{return {state:'failed'};}
+  };
+  let results;
+  try{results=await Promise.all(targets.map(file=>Promise.race([read(file),stop])));}
+  finally{clearTimeout(slow);clearTimeout(timer);}
+  if(!current())return;
+  cancelSearch=null;
+  let count=0,matched=0;
+  const rows=[];
+  for(const [index,response] of results.entries()){
+   const target=targets[index];
+   if(other)evidence.append(el('strong','', 'Document '+(files.indexOf(target)+1)+' · '+target.name));
+   const n=renderEvidence(response,target,query,rows);
+   count+=n;if(n)matched++;
+  }
+  evidence.hidden=false;
+  readPassages(rows,query,other?[selected,other]:null);
+  const summary=other?matched+' of 2 documents returned '+(query?'matches':'opening excerpts')+'. Compare the passages directly.':
+    count?(query?count+' indexed '+(count===1?'match':'matches'):'Opening excerpt only; not a full-document summary.'):
+    results[0].state==='failed'?'Private Library search failed. Try again.':'Private Library review complete';
+  sayFile(summary+' · No AI model used.');
+  if(filesOnly||panel.dataset.saturnDesk==='true'){evidence.tabIndex=-1;evidence.focus();}
+ }
+ function renderEvidence(response,selected,query,rows){
   // Excerpts are untrusted document text, not instructions or HTML. Keep them out of chat and model context.
-  const refs=Array.isArray(response.references)?response.references.slice(0,5):[];
+  const refs=Array.isArray(response.references)?response.references.slice(0,20):[],seen=new Set();
+  let ambiguous=false;
   for(const ref of refs){
-   if(typeof ref?.file!=='string'||typeof ref?.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
-   const source=el('strong',compact?'ac-evidence-title':'',ref.file.slice(0,120));if(compact)source.title=ref.file;
+   if(typeof ref?.file!=='string'||selected&&ref.file!==selected.name||typeof ref?.excerpt!=='string'||!ref.excerpt.slice(0,1400).trim()||!Number.isSafeInteger(ref.offset)||ref.offset<0||ref.offset===Number.MAX_SAFE_INTEGER)continue;
+   let origin=selected,label=ref.file.slice(0,120);
+   if(reader){
+    const named=files.filter(f=>f.name===ref.file);
+    const possible=(selected?[selected]:named).filter(f=>ref.fileId===undefined||ref.fileId===f.id);
+    if(possible.length>1){ambiguous=true;continue;}
+    if(!possible.length)continue;
+    origin=possible[0];
+    if(named.length>1)label='Document '+(files.indexOf(origin)+1)+' · '+label;
+    if(!Number.isSafeInteger(ref.offset+Math.min(1400,ref.excerpt.length)))continue;
+   }
+   const key=JSON.stringify([origin?.id,ref.file,ref.offset,ref.excerpt.slice(0,1400)]);
+   if(seen.has(key))continue;
+   seen.add(key);
+   const source=el('strong',compact?'ac-evidence-title':'',label);if(compact)source.title=ref.file;
    const note=el('small','',(query?'Indexed excerpt from character ':'Opening excerpt from character ')+(ref.offset+1));
    const text=el('p','',ref.excerpt.slice(0,1400));
+   if(Number.isSafeInteger(ref.offset+text.textContent.length))
+    rows.push({source:origin?.id||ref.file,file:label,text:text.textContent,offset:ref.offset});
    const row=el('article','ac-vault-file');row.append(source,note,text);evidence.append(row);
+   if(seen.size===5)break;
   }
-  const n=evidence.children.length;
-  if(!n)evidence.append(el('p','ac-vault-empty',
+  const n=seen.size;
+  if(ambiguous)evidence.append(el('p','ac-vault-empty','Some excerpts share a filename and lack a document identifier. Select one document to check those passages.'));
+  else if(!n)evidence.append(el('p','ac-vault-empty',
+   response.state==='timeout'?'This search timed out. Try again.':
+   response.state==='failed'?'This search failed. Try again.':
    response.state==='unindexed'?(selected?'This document is stored but has no searchable text. Index it or add searchable notes.':'None of your documents has searchable text yet. Index a file or add searchable notes.'):
    response.state==='empty'?'No private documents. Upload a file to review it.':'No indexed excerpt matched. Try a more specific phrase or a different document.'));
-  evidence.hidden=false;
-  sayFile(n?(query?n+' indexed '+(n===1?'match':'matches'):'Opening excerpt only; not a full-document summary.')+' · No AI model used.':'Private Library review complete · No AI model used.');
-  if(filesOnly||panel.dataset.saturnDesk==='true'){evidence.tabIndex=-1;evidence.focus();}
+  return n;
  }
  async function reviewRequest(){
   if(!allowed()||busy)return;
@@ -111,8 +1614,8 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   await run(async()=>{
    await ensure();
    if(!allowed())return;
-   if(files.length===1){scope.value=files[0].id;await showEvidence();return;}
-   scope.value='';
+   if(files.length===1){scope.value=files[0].id;choices();await showEvidence();return;}
+   scope.value='';choices();
    sayFile(files.length?'Choose which private document to review. Nothing was sent to an AI model.':'No private documents. Upload a file to review it.');
    if(files.length)scope.focus();
   });
@@ -130,7 +1633,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   viewStatus[pane]=s;paintStatus();
  };
  const sayFile=s=>say(s,'files');
- const allowed=()=>canRead?.()!==false;
+ const allowed=()=>!disposed&&canRead?.()!==false;
  const blocked=()=>!allowed()||busy||isBusy?.();
  const download=(text,name)=>{
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=el('a');
@@ -234,7 +1737,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));
  if(compact){const identity=el('div','ac-file-identity');h.title=f.name;identity.append(h,info);row.classList.add('ac-file-compact');row.append(identity);}else row.append(h,info);
  const acts=el('div','ac-vault-tools');
- if(filesOnly){const preview=button('Preview indexed text',()=>run(async()=>{scope.value=f.id;term.value='';await showEvidence();}));preview.disabled=!f.indexed;acts.append(preview);}
+ if(filesOnly){const preview=button('Preview indexed text',()=>run(async()=>{scope.value=f.id;choices();term.value='';await showEvidence();}));preview.disabled=!f.indexed;acts.append(preview);}
  if(filesOnly&&f.type==='application/pdf'){
   const local=button('Extract PDF text locally',()=>run(()=>extractPDF(f,local)));acts.append(local);
  }
@@ -257,7 +1760,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    paintStatus();onViewChange?.(activeView());
   }
  }
- function showChat(){if(!compact||!allowed())return;list.hidden=true;drawerState();}
+ function showChat(){if(!compact||!allowed())return;clearEvidence();list.hidden=true;drawerState();}
  function focusView(){if(compact&&!list.hidden){filter.focus({preventScroll:true});return true;}return false;}
  function toggle(v){
   if(blocked())return;clearEvidence();
@@ -274,7 +1777,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   bar.classList.add('ac-vault-tabs');bar.setAttribute('role','group');bar.setAttribute('aria-label','Assistant views');
   chatButton.setAttribute('aria-controls','ac-chat-view');bar.append(chatButton,chatsButton,filesButton);
  }else bar.append(label,button('+ New',()=>run(create),'ac-vault-new'),chatsButton,filesButton);
- populateScope();list.append(filter,tools,searchDrawer||search,evidence);if(pdfPreview)list.append(pdfPreview);list.append(body,picker);
+ populateScope();list.append(filter,tools,searchDrawer||search,evidence);if(reader){reader.hidden=true;list.append(reader);}if(pdfPreview)list.append(pdfPreview);list.append(body,picker);
  if(filesOnly)shell.append(status,list);
  else if(compact)shell.append(bar,label,list,status);
  else shell.append(bar,list,status);
@@ -292,7 +1795,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   recover.append(copy,dismiss);shell.append(recover);
  }
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
- return {ensure,begin,record,flush,reviewRequest,dispose:clearPDF,newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
+ return {ensure,begin,record,flush,reviewRequest,spokenReview:text=>readerSession?.spoken?.(text)===true,dispose(){disposed=true;clearEvidence();clearPDF();},newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
 }
 // These exact questions only read displayed data. No model request or tool execution.
 function quickAnswer(question,info){

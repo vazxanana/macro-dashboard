@@ -14,6 +14,7 @@ import { EmailMessage } from 'cloudflare:email';
 import { DurableObject } from 'cloudflare:workers';
 import { run } from './adapter.mjs';
 import { rewrite, headersFor } from './routes.mjs';
+import { weeklyCalendar } from './weekly-calendar.mjs';
 import { readBody } from './request-body.mjs';
 import { blobBackup } from './backup.mjs';
 import { storeMirror } from './store-mirror.mjs';
@@ -250,6 +251,7 @@ async function dispatch(request, env, ctx) {
   signup.useMail(env && env.EMAIL); email.useMail(env && env.EMAIL);
   battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE)); studioDoor.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
+  if (orig.pathname === '/api/weekly-calendar') return weeklyCalendar(request);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
   if (orig.pathname === '/api/live-ws') return liveWs(request, env, orig);
   if (orig.pathname === '/api/studio-ws') return studioWs(request, env, orig);

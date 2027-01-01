@@ -1100,7 +1100,16 @@ function briefPlayer(){
  const box=nodes.find(e=>e.className==='ac-voice');box.open=true;box.ontoggle();
  const click=text=>nodes.find(e=>e.textContent===text).onclick();
  click('Preview');click('Speak replies');assert.ok(v.ready());
- return {read(text){v.reply(text);timers.get(280)();return calls.at(-1);},dispose:()=>v.dispose()};
+ return {read(text){
+  const before=calls.length;
+  v.reply(text);
+  // This idle fixture has no animation frames. Speech uses the immediate
+  // fallback, reserving the 280ms delay for interruptions.
+  assert.equal(timers.has(280),false);
+  timers.get(0)();
+  assert.equal(calls.length,before+1);
+  return calls.at(-1);
+ },dispose:()=>v.dispose()};
 }
 test('Brief local voice reads complete quote rows while keeping mixed code out of speech',t=>{
  const v=briefPlayer();t.after(v.dispose);

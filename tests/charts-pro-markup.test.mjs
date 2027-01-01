@@ -32,7 +32,7 @@ test('markup switches: stored state is cleaned, off by default', () => {
 
 test('the markup module draws from candles alone: items for each timeframe, a cycle reading, no network of its own', () => {
   const src = rd('assets/cp-markup.js');
-  assert.doesNotMatch(src, /XMLHttpRequest|localStorage|\/api\/|\/md\//, 'candles come through the host (its two reads: test below)');
+  assert.doesNotMatch(src.replace("const NEWS_URL = '/api/weekly-calendar';", ''), /XMLHttpRequest|localStorage|\/api\/|\/md\//, 'candles come through the host (its two reads: test below)');
   const ctx = { console, Math, Date, JSON, Number, String, Array, Object, Set, Map, WeakMap, isFinite, parseFloat, Infinity, NaN, setTimeout, clearTimeout };
   ctx.window = ctx; ctx.CPC = C; ctx.document = { documentElement: { dataset: {} } };
   vm.createContext(ctx); vm.runInContext(engineSrc(), ctx); vm.runInContext(src, ctx);
@@ -59,7 +59,7 @@ test('the markup module draws from candles alone: items for each timeframe, a cy
 test('step 1b: ICT replaces the Meridian layers, key levels and council trades as lines, sessions as markers', async () => {
   const src = rd('assets/cp-markup.js');
   assert.deepEqual([...src.matchAll(/fetch\('([^'?]+)/g)].map((m) => m[1]).concat([...src.matchAll(/fetch\(([A-Z_]+)/g)].map((m) => m[1])).sort(), ['/cdata/trades.json', 'NEWS_URL'], 'only the council trades and the public calendar');
-  assert.match(src, /NEWS_URL = 'https:\/\/nfs\.faireconomy\.media\//);
+  assert.match(src, /NEWS_URL = '\/api\/weekly-calendar'/);
   for (const k of ['ict', 'sess', 'news', 'kl', 'piv', 'ct']) assert.ok(C.MK_KEYS.includes(k), k);
   const ctx = { console, Math, Date, JSON, Number, String, Array, Object, Set, Map, WeakMap, Intl, isFinite, parseFloat, Infinity, NaN, setTimeout, clearTimeout };
   ctx.window = ctx; ctx.CPC = C; ctx.document = { documentElement: { dataset: {} } };

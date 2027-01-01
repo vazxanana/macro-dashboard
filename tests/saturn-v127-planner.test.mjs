@@ -176,3 +176,136 @@ test('overlaps, the nearest zone, another timeframe and a paused memory',async()
   const l=page();assert.equal(await l.say('pause learning'),null,'the older memory answers');for(const x of ['demand zone, vwap and ema 9/21 crosses','approve'])await l.ok(x);l.tick(86400);for(const x of ['yesterday high low, vwap and ema 9/21 crosses','approve'])await l.ok(x);
   assert.match((await l.say('ema crosses and vwap')).text,/Which two averages/,'nothing was learned while paused');
 });
+
+test('only an approved live plan checks upcoming events and reports the nearest one',async()=>{
+  const p=page();let requests=0;
+  const event=(key,seconds)=>({key,at:new Date((NOW+seconds)*1000).toISOString()});
+  p.env.events=async()=>{requests++;return [event('USD|Later',200),event('USD|Past',-20),
+    event('AUD|Other',2),event('ALL|Soon',12),event('USD|',1)];};
+  await p.ok(full);assert.equal(requests,0);
+  const result=await p.ok('approve');
+  assert.match(result,/Soon in less than a minute/);
+  assert.doesNotMatch(result,/Later|Past|Other/);
+  await p.ok('just change the slow one to 55');
+  p.tick(15);
+  const next=await p.ok('approve');
+  assert.equal(requests,1);
+  assert.match(next,/Later in 4 minutes/);
+  assert.doesNotMatch(next,/Soon/);
+});
+test('an unresponsive calendar cannot block completion or undo', {timeout:3000},async()=>{
+  const p=page();p.env.events=()=>new Promise(()=>{});
+  await p.ok(full);
+  const text=await p.ok('approve');
+  assert.match(text,/checked each one/);
+  assert.doesNotMatch(text,/Heads-up/);
+  await p.ok('undo only your last change');
+  assert.deepEqual(p.inds,[]);
+});
+test('a failed event lookup can be retried on the next approval',async()=>{
+  const p=page();let calls=0;
+  p.env.events=async()=>{
+    if(++calls===1)throw Error('offline');
+    return [{key:'USD|Report',at:new Date((NOW+60)*1000).toISOString()}];
+  };
+  await p.ok(full);assert.doesNotMatch(await p.ok('approve'),/Heads-up/);
+  await p.ok('just change the slow one to 55');
+  assert.match(await p.ok('approve'),/Report in 1 minute\./);
+  assert.equal(calls,2);
+});
+test('historical plans never fetch a live calendar',async()=>{
+  const p=page();let calls=0;
+  p.env.events=async()=>{calls++;return [];};
+  p.replay(NOW-24*H);await p.ok('yesterday high low, demand and vwap');
+  await p.ok('approve');assert.equal(calls,0);
+});
+
+test('a restated timeframe stays with its own drawing',()=>{
+  const r=P.parse('draw 4h demand, sorry 1h, and 15m supply and vwap');
+  assert.deepEqual(r.spec.items.filter(x=>x.frame).map(x=>x.frame),['1h','15m']);
+  assert.ok(r.notes.some(x=>x.includes('Correction heard')));
+});
+test('restating both moving averages removes the superseded pair',()=>{
+  const r=P.parse('mark EMA 20/50, sorry EMA 9/21 crosses and vwap');
+  const g=r.spec.items.find(x=>x.kind==='signal');
+  assert.deepEqual([g.a,g.b],[9,21]);
+  assert.ok(!r.spec.items.some(x=>x.kind==='ma'&&[20,50].includes(x.n)));
+});
+test('a spoken correction picks the final market without applying the drawing',async()=>{
+  const p=page();
+  assert.match((await p.say('draw demand and vwap on gold and silver')).text,/one market/i);
+  assert.match(await p.ok('gold, no, I meant silver'),/XAG|silver/i);
+  assert.deepEqual(p.log,[]);
+});
+test('an ambiguous or unfinished reply leaves the original choices available',async()=>{
+  const p=page();
+  await p.say('draw demand and vwap on gold and silver');
+  for(const answer of ['gold or silver','gold, sorry...','gold, actually silver then approve']){
+    assert.match((await p.say(answer)).text,/one clear answer/i);
+  }
+  assert.match(await p.ok('the second one'),/XAG|silver/i);
+  assert.deepEqual(p.log,[]);
+});
+test('old replies and cancellations cannot replace a newer choice',async()=>{
+  const p=page();
+  await p.say('draw demand and vwap on gold and silver');
+  const old=P.turn('gold',p.env),cancel=P.turn('cancel',p.env);
+  assert.match(await p.ok('the last one'),/XAG|silver/i);
+  assert.equal((await old.run()).ok,false);
+  assert.equal((await cancel.run()).ok,false);
+  assert.deepEqual(p.log,[]);
+});
+
+async function stagedChart(){
+  const p=page();
+  await P.propose(p.env,{items:[9,21,34,55].map(n=>({kind:'ma',type:'ema',n}))});
+  return p;
+}
+test('the execution list previews actual changes and stepping does not run ahead',async()=>{
+  const p=await stagedChart();
+  assert.match(await p.ok('show the execution order'),/1\. Next — EMA 9[\s\S]*4\. Waiting — EMA 55/);
+  assert.deepEqual(p.log,[]);
+  assert.match(await p.ok('approve step by step'),/Paused after action 1 of 4/);
+  assert.deepEqual(p.inds,['ema9']);
+  assert.match(await p.ok('what happens if I continue?'),/one action at a time/);
+  assert.match(await p.ok('continue'),/Paused after action 2 of 4/);
+  assert.deepEqual(p.inds,['ema9','ema21']);
+  assert.match(await p.ok('which steps are left?'),/3\. Next — EMA 34/);
+  await p.ok('continue all');
+  assert.deepEqual(p.inds,['ema9','ema21','ema34','ema55']);
+});
+test('skip and pause keeps the next action waiting and out of the completed list',async()=>{
+  const p=await stagedChart();
+  p.fail(a=>a.do==='ind'&&a.list[0].n===21);
+  assert.equal((await p.say('approve')).ok,false);
+  await p.ok('skip that step and pause');
+  assert.match(await p.ok('which steps did you skip?'),/2\. Skipped — EMA 21/);
+  assert.doesNotMatch(await p.ok('list completed steps'),/EMA (?:21|34|55)/);
+  assert.deepEqual(p.inds,['ema9']);
+  await p.ok('next step');
+  assert.deepEqual(p.inds,['ema9','ema34']);
+  assert.match(await p.ok('continue all'),/Skipped — EMA 21/);
+  assert.deepEqual(p.inds,['ema9','ema34','ema55']);
+});
+test('retrying only the stopped action does not repeat the completed drawing',async()=>{
+  const p=await stagedChart();
+  p.fail(a=>a.do==='ind'&&a.list[0].n===21);
+  await p.say('approve');p.fail(null);
+  await p.ok('retry just that step');
+  assert.equal(p.log.filter(a=>a.do==='ind'&&a.list[0].n===9).length,1);
+  assert.match(await p.ok('what would undo remove?'),/EMA 9, EMA 21/);
+  assert.match(await p.ok('what happens if I cancel?'),/EMA 9, EMA 21/);
+  assert.deepEqual(p.inds,['ema9','ema21']);
+  await p.ok('undo');
+  assert.deepEqual(p.inds,[]);
+});
+test('queued next-step requests expire after a detour or candle change',async()=>{
+  const p=await stagedChart();
+  await p.ok('approve the first step only');
+  const queued=P.turn('next step',p.env);
+  await p.ok('show plan progress');
+  assert.equal((await queued.run()).ok,false);
+  p.panels[1].frame='4h';
+  assert.equal((await p.say('next step')).ok,false);
+  assert.deepEqual(p.inds,['ema9']);
+});

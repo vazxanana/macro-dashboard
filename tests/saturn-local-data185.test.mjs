@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {historyPage} from './helpers/setupHistory55.mjs';
+const tasks=createRequire(import.meta.url)('../assets/pet-tasks.js');
+const scan='show a trade oppurtunity',audit='check setup data';
+
+test('screenshot request with incomplete candles reports a shortfall and compares restored coverage without drawing',async()=>{
+ const p=historyPage(),old=p.bars.splice(0,175);
+ const failed=await p.ask(scan);
+ assert.equal(failed.ok,false);
+ assert.match(failed.text,/Found 25 of 50.*what blocked the scan/);
+ const request=tasks.chartRequest('what blocked the scan?',p.env);
+ assert.equal(request.owns(),true);
+ assert.match((await tasks.run(request.review(),p.env)).text,/Short by 25/);
+ p.bars.unshift(...old);
+ const r=await p.ask('check the candles again');
+ assert.match(r.text,/Ready for a setup scan.*Completed count \+25/s);
+ assert.doesNotMatch(r.text,/Possible demand retest/);
+ assert.deepEqual(p.layers,[]);
+ assert.match((await p.ask(scan)).text,/Panel 1/);
+ assert.equal(tasks.setupReviewTurn('check the candles again',p.env),null);
+});
+test('field, geometry, ordering and sparse data diagnoses use oldest-first numbers',async()=>{
+ const p=historyPage();
+ p.bars[150].open=0;p.bars[151].high=9;p.bars[152].low=13;
+ p.bars[153].time=p.bars[152].time;
+ p.bars[154].time=p.bars[151].time;
+ delete p.bars[155];
+ p.bars[200].time=Infinity;
+ assert.equal((await p.ask(scan)).ok,false);
+ const r=await p.ask('which candles are invalid?');
+ assert.match(r.text,/bar 1 .*invalid open.*high below body.*low above body.*duplicate timestamp.*reversed timestamp.*bar 6.*invalid timestamp.*forming bar/s);
+ assert.deepEqual(p.layers,[]);
+});
+test('a flat range and irregular spacing have different implications',async()=>{
+ const p=historyPage();
+ for(const b of p.bars)Object.assign(b,{open:10,close:10,high:10,low:10});
+ assert.match((await p.ask(audit)).text,/no price movement/);
+ p.bars[190].high=11;
+ for(const b of p.bars.slice(191))b.time+=3600;
+ const r=await p.ask('show candle gaps');
+ assert.match(r.text,/Ready for a setup scan.*1 irregular interval.*7200 seconds/s);
+ assert.match((await p.ask('why fifty candles?')).text,/first 49.*forming candle/);
+});
+test('bound page navigation refuses changed evidence and never renews the original deadline',async()=>{
+ const p=historyPage();
+ for(const b of p.bars.slice(150,173))b.close=NaN;
+ await p.ask(audit);
+ assert.match((await p.ask('show candle errors')).text,/Page 1 of 3/);
+ assert.match((await p.ask('next candle errors')).text,/bar 11 .*Page 2 of 3/s);
+ assert.match((await p.ask('last invalid bars')).text,/bar 21 .*Page 3 of 3/s);
+ p.bars[150].close=10;
+ assert.match((await p.ask('previous candle errors')).text,/errors changed/);
+ p.setNow(121000);
+ assert.match((await p.ask('show candle errors')).text,/expired/);
+});
+test('a queued recheck stays on the original chart and cannot supersede a new review',async()=>{
+ const p=historyPage();await p.ask(audit);
+ const old=tasks.setupReviewTurn('recheck scan data',p.env);
+ p.state.activeChart=2;
+ assert.equal((await tasks.run(old,p.env)).ok,false);
+ p.state.activeChart=1;
+ await p.ask(audit);
+ assert.equal((await tasks.run(old,p.env)).ok,false);
+ await p.ask('close data check');
+ assert.equal(tasks.setupReviewTurn('show candle errors',p.env),null);
+});
+test('original retry preserves the failed checklist without switching or creating drawings',async()=>{
+ const p=historyPage(),removed=p.bars.splice(0,175);
+ let reads=0;p.cx.bars=()=>{reads++;return p.bars;};
+ assert.equal((await p.ask(scan+' and show which checks failed')).ok,false);
+ assert.match((await p.ask('retry the original scan?')).text,/panel 1.*failed checks.*Nothing ran/);
+ assert.equal(reads,1);
+ p.bars.unshift(...removed);
+ assert.match((await p.ask(audit)).text,/retry the original scan/);
+ const result=await p.ask('retry the original scan');
+ assert.equal(result.ok,true);
+ assert.match(result.text,/Failed touch.*No order placed/s);
+ assert.equal(reads,3);
+ assert.equal(tasks.setupReviewTurn('retry the original scan',p.env),null);
+ assert.deepEqual(p.layers,[]);
+});
+test('repeated failure retains original coverage, scan side and deadline',async()=>{
+ const p=historyPage(),removed=p.bars.splice(0,175);
+ await p.ask('do you see a demand setup on this chart');
+ p.bars.unshift(...removed.slice(-10));p.setNow(60000);
+ assert.equal((await p.ask('retry the setup scan')).ok,false);
+ assert.match((await p.ask('show original scan request')).text,/brief demand review.*25 completed/);
+ assert.match((await p.ask('what changed since the original scan?')).text,/Completed count \+10/);
+ p.setNow(121000);
+ assert.match((await p.ask('retry the original scan')).text,/expired/);
+});
+test('compare in-place price corrections and window rollover separately from forming prices',async()=>{
+ const p=historyPage();
+ p.bars[180].close=NaN;await p.ask(scan);
+ p.bars[180].close=10;
+ p.bars[200].high=50;
+ const fixed=await p.ask('compare this to the failed scan');
+ assert.match(fixed.text,/Invalid completed bars 1 → 0.*entering the window • 0.*changed prices • 1.*UTC • close/s);
+ p.bars.push({...p.bars[200],time:p.bars[200].time+3600});
+ assert.match((await p.ask('check the candles again')).text,/entering the window • 1.*Leaving • 1.*changed prices • 0/s);
+});
+test('retry respects panel identity, supersession, and explicit cancellation',async()=>{
+ const p=historyPage();
+ p.bars[180].close=0;await p.ask(scan);
+ const old=tasks.setupReviewTurn('retry the setup scan',p.env);
+ p.state.activeChart=2;
+ assert.equal((await tasks.run(old,p.env)).ok,false);
+ p.state.activeChart=1;
+ await p.ask('check the candles again');
+ assert.equal((await tasks.run(old,p.env)).ok,false);
+ assert.match((await p.ask('forget the scan retry')).text,/dropped/);
+ assert.match((await p.ask('retry the original scan')).text,/no failed setup scan/);
+ assert.match((await p.ask('show candle errors')).text,/invalid close/);
+});
+test('a data check alone never creates a retry and a mid-read panel change discards the result',async()=>{
+ const p=historyPage();await p.ask(audit);
+ assert.equal((await p.ask('retry the setup scan')).ok,false);
+ p.cx.bars=()=>{p.state.activeChart=2;return p.bars;};
+ assert.equal((await p.ask(scan)).ok,false);
+ assert.deepEqual(p.layers,[]);
+});

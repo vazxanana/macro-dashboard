@@ -307,7 +307,8 @@ function mountVoice(root,panel,badge){
  pace.value='1';
  const preview=button('Preview',()=>speak('Hey, it’s '+({saturn:'Saturn',hyperion:'Hyperion',atassa:'Atassa'}[root.dataset.companion]||'me')+'. Let’s take a look together. What would you like to work on first?',true));
  const auto=button('Speak replies',()=>{enabled=!enabled;if(!enabled)stop();sync();});
- const replay=button('Read latest',()=>speak(latest));
+ let latestSlow=false,automaticSlow=false;
+ const replay=button('Read latest',()=>speak(latest,false,latestSlow));
  const interrupt=button('Stop voice',()=>{stop();sync();});
  (panel.querySelector("header")||badge).prepend(interrupt);interrupt.className="ac-voice-stop";controls.append(select,pace,preview,auto,replay);
  let packBusy=false,packGeneration=0,pack,removePack,packInfo,importVoice,restorePack,packLoad;
@@ -376,15 +377,82 @@ function mountVoice(root,panel,badge){
   const pending=scheduled;
   scheduled=null;
   if(!pending)return;
+  pending.link=null;
   clearTimeout(pending.timer);
   if(pending.frame!=null)window.cancelAnimationFrame?.(pending.frame);
  }
  function stop(){
-  automaticText=null;cancelReply();clearTimeout(timer);
+  automaticText=null;startupLink=null;cancelReply();clearTimeout(timer);
   if(active){const local=active.neural;active=null;if(local)neural.stop();else synth.cancel();}
   sync();
  }
- function reset(){latest='';stop();}
+ // Keep only recent numeric onset samples in memory. An engine start event
+ // measures playback startup, not microphone capture or sound at the speaker.
+ let samples=[],sampleEpoch=0,startupLink=null,notifyClear=null;
+ const privateStarts=new WeakSet();
+ const clock=()=>window.performance?.now?.()??Date.now();
+ function forgetTimings(notify=true){
+  const clear=notifyClear;
+  samples=[];sampleEpoch++;startupLink=notifyClear=null;
+  if(scheduled)scheduled.link=null;
+  if(notify&&clear)try{clear();}catch{}
+ }
+ function recent(at){return samples.filter(s=>at>=s.at&&at-s.at<600000);}
+ function trackStart(queued,engine,token,link){
+  if(queued==null)return;
+  const submitted=clock(),epoch=sampleEpoch;
+  startupLink=link;
+  let recorded=false;
+  return ()=>{
+   if(recorded||epoch!==sampleEpoch||active!==token)return;
+   recorded=true;
+   const at=clock();
+   const changes=observer.takeRecords?.();if(changes?.length)observeVisibility(changes);
+   if(active!==token||epoch!==sampleEpoch)return;
+   const observerLink=startupLink;startupLink=null;
+   if(!enabled||panel.hidden||root.hidden||document.hidden||!root.isConnected||privateStarts.has(token))return;
+   if(!(queued<=submitted&&submitted<=at&&at-queued<=120000))return;
+   samples=recent(at).slice(-9);
+   const wait=Math.round(submitted-queued),total=Math.round(at-queued);
+   samples.push({at,engine,wait,total});
+   // Synchronous numeric handoff only. Neither the utterance nor an
+   // external callback is retained with a sample.
+   if(observerLink?.onClear)notifyClear=observerLink.onClear;
+   if(observerLink?.onStart)try{observerLink.onStart({engine,wait,total});}catch{}
+  };
+ }
+ function timing(raw){
+  if(root.dataset.companion!=='saturn'||typeof raw!=='string'||raw.length>100)return null;
+  let q=raw.toLowerCase().trim().replace(/^(?:please |can you |could you )/,'').replace(/[.!?]+$/,'').replace(/ please$/,'');
+  // Reserve unqualified voice timings for the troubleshooting conversation,
+  // where observations are reported by the user and include listening time.
+  if(!/\b(?:playback|local|speech|last voice delay|voice latency)\b/.test(q))return null;
+  if(/^(?:clear|forget|delete) (?:my |the )?(?:local )?(?:voice|speech|playback) timings$/.test(q)){
+   if(/[?？]\s*$/.test(raw)||/^(?:can|could) you /i.test(raw.trim()))return 'This would clear recent local playback timings. Nothing changed.';
+   forgetTimings();return 'I cleared the local playback timings.';
+  }
+  q=q.replace(/\blocal /,'');
+  const compare=/^compare (?:my |the )?(?:last two |recent )?(?:voice|speech|playback) (?:timings|delays)$/.test(q);
+  const summary=/^(?:show |what is |what was )?(?:my |the )?(?:average|typical|recent) (?:voice|speech|playback) (?:delay|timings|latency)$/.test(q);
+  if(!compare&&!summary&&!/^(?:(?:show|show me|check) (?:my |the )?(?:last )?(?:voice|speech|playback) (?:timings|delay|latency)|how long did (?:your |the )?(?:last )?(?:voice|speech|playback) take to start)$/.test(q))return null;
+  samples=recent(clock());
+  const n=samples.length,last=samples[n-1],prev=samples[n-2];
+  if(!last)return 'No recent chat playback start was recorded. Enable Speak replies and wait for a spoken chat answer. This excludes Live Talk.';
+  const scope=' From chat reply to playback start, excluding listening and answer generation.';
+  if(compare){
+   if(!prev)return 'I have one recent chat playback start. I need two to compare delays.';
+   const d=last.total-prev.total;
+   return 'Previous '+prev.engine+' '+prev.total+' ms, latest '+last.engine+' '+last.total+' ms. '+(d?Math.abs(d)+' ms '+(d>0?'slower':'faster')+'.':'Same delay.')+scope;
+  }
+  if(summary){
+   const sorted=samples.map(s=>s.total).sort((a,b)=>a-b),mid=Math.floor(n/2);
+   const median=n%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+   const mean=pick=>Math.round(samples.reduce((sum,s)=>sum+pick(s),0)/n);
+   return n+' recent chat playback '+(n===1?'start':'starts')+'. Average '+mean(s=>s.total)+' ms, median '+median+' ms, range '+sorted[0]+'–'+sorted[n-1]+' ms. Average wait '+mean(s=>s.wait)+' ms, engine startup '+mean(s=>s.total-s.wait)+' ms.'+scope;
+  }
+  return 'Last '+last.engine+' chat reply took '+last.total+' ms to start playback. '+last.wait+' ms before voice processing and '+(last.total-last.wait)+' ms for startup.'+scope;
+ }
+ function reset(){latest='';latestSlow=false;forgetTimings();stop();}
  function change(){enabled=false;auditioned='';stop();}
  function refresh(){
   const old=select.value;
@@ -396,7 +464,8 @@ function mountVoice(root,panel,badge){
   if(old&&voices.some(v=>v.voiceURI===old))select.value=old;
   if(old!==select.value)change();else sync();
  }
- function speak(value,testing=false){
+ const replyRate=slow=>slow?Math.max(.75,Math.round(Number(pace.value)*85)/100):Number(pace.value);
+ function speak(value,testing=false,slow=false,prepared=null,queued=null,link=null){
   stop();
   if(panel.hidden||document.hidden||root.hidden||!root.isConnected||!value)return;
   const id=neuralId();
@@ -405,19 +474,23 @@ function mountVoice(root,panel,badge){
    const token={neural:true};active=token;sync('Generating speech locally…');
    const fail=()=>{if(active!==token)return;enabled=false;auditioned='';stop();refresh();sync('Voice stopped. Reopen Voice or try a different voice.');};
    timer=setTimeout(fail,120000);
-   neural.say(spokenBrief(value),id,Number(pace.value),()=>{
+   const start=trackStart(queued,'neural',token,link);
+   neural.say(prepared??spokenBrief(value),id,replyRate(slow),()=>{
     if(active!==token)return;
-    active=null;clearTimeout(timer);if(testing)auditioned='kokoro:'+id;sync();
-   },fail);
+    active=null;startupLink=null;clearTimeout(timer);if(testing)auditioned='kokoro:'+id;sync();scheduleIdleReply();
+   },fail,start);
    return;
   }
   if(!native){change();return;}
   const voice=synth.getVoices().find(v=>v.voiceURI===select.value&&v.localService===true&&/^en(?:-|_|$)/i.test(v.lang));
   if(!voice||(!testing&&auditioned!==select.value)){change();return;}
   if(synth.speaking||synth.pending){sync('Audio is busy. Try again in a moment.');return;}
-  const u=new SpeechSynthesisUtterance(spokenBrief(value));
-  u.voice=voice;u.lang=voice.lang;u.rate=Number(pace.value);
+  const u=new SpeechSynthesisUtterance(prepared??spokenBrief(value));
+  u.voice=voice;u.lang=voice.lang;u.rate=replyRate(slow);
   active=u;sync('Speaking…');
+  if(queued!=null){
+   u.onstart=trackStart(queued,'device',u,link);
+  }
   function failed(){
    if(active!==u)return;
    enabled=false;stop();sync('Playback unavailable. Preview another local voice.');
@@ -425,38 +498,91 @@ function mountVoice(root,panel,badge){
   u.onerror=failed;
   u.onend=()=>{
    if(active!==u)return;
-   active=null;clearTimeout(timer);
+   active=null;startupLink=null;clearTimeout(timer);
    if(testing)auditioned=voice.voiceURI;
-   sync();
+   sync();scheduleIdleReply();
   };
   timer=setTimeout(failed,60000);
   try{synth.speak(u);}catch{failed();}
  }
- function reply(value){
+ // Queue at most one preparation per synchronous burst. Read the current
+ // survivor here so cancelled jobs never retain a transcript in this task.
+ let preparing=false;
+ function prepareIdle(){
+  if(preparing||typeof queueMicrotask!=='function')return;
+  preparing=true;
+  queueMicrotask(()=>{
+   preparing=false;
+   const p=scheduled;
+   if(!p||p.private||p.brief!=null||!p.text||!enabled||active||loud||packBusy||
+      panel.hidden||document.hidden||root.hidden||!root.isConnected||auditioned!==select.value)return;
+   const id=neuralId();
+   if(id&&!neural?.ready())return;
+   if(!id&&(!native||synth.speaking||synth.pending))return;
+   // Resume an already auditioned local context while waiting for paint.
+   // Device voice availability is still checked at the instant of playback.
+   if(id)try{neural.wake?.();}catch{}
+   if(scheduled!==p)return;
+   p.brief=spokenBrief(p.text);
+   if(id)try{neural.prime?.(p.brief,id,replyRate(p.slow));}catch{}
+  });
+ }
+ // Once speech finishes naturally, the replacement no longer interrupts it.
+ // Leave the original timer as a fallback if animation frames stall.
+ function scheduleIdleReply(){
+  const pending=scheduled;
+  if(pending&&pending.frame==null&&root.dataset.companion==='saturn'&&!active&&!loud){
+   if(typeof window.requestAnimationFrame==='function')pending.frame=window.requestAnimationFrame(pending.start);
+   else{clearTimeout(pending.timer);pending.timer=setTimeout(pending.start,0);}
+   if(!pending.private)prepareIdle();
+  }
+ }
+ function reply(value,playback=null){
   // Clear stale playback before scheduling a fresh post-reopen reply.
   const changes=observer.takeRecords?.();if(changes?.length)observeVisibility(changes);
   const text=String(value||'');
-  latest=text;sync();
+  const saturn=root.dataset.companion==='saturn',slow=saturn&&playback?.slow===true;
+  const privateReply=!!playback?.private;
+  latest=text;latestSlow=slow;
+  // A message changes only the replay control. Leave the engine status
+  // intact while speaking or waiting for a new voice preview.
+  if(saturn)replay.disabled=!text||!auditioned||auditioned!==select.value;
+  else sync();
   // The latest notification can revert to what is still playing while
   // a different reply waits for the interruption delay.
-  if(root.dataset.companion==='saturn'&&active&&text===automaticText){
+  if(saturn&&active&&text===automaticText&&automaticSlow===slow&&!playback?.replay){
+   startupLink=null;
+   if(privateReply)privateStarts.add(active);
    cancelReply();return;
   }
   if(!enabled||panel.hidden||document.hidden||root.hidden)return;
+  // A repeated notification must not postpone the pending frame or reset
+  // the interruption delay. A private duplicate can only tighten privacy.
+  if(saturn&&scheduled&&scheduled.text===text&&scheduled.slow===slow&&!playback?.replay){
+   scheduled.link=null;
+   if(privateReply){scheduled.private=true;scheduled.brief=null;}
+   return;
+  }
   cancelReply();
-  const pending=scheduled={};
-  const start=()=>{
+  const queued=saturn&&!privateReply&&!playback?.replay&&text.trim()?clock():null;
+  const link=queued!=null&&playback?{
+   onStart:typeof playback.onStart==='function'?playback.onStart:null,
+   onClear:typeof playback.onClear==='function'?playback.onClear:null
+  }:null;
+  const pending=scheduled={text,slow,private:privateReply,epoch:sampleEpoch,link};
+  pending.start=()=>{
    if(scheduled!==pending)return;
+   const handoff=pending.link;
    cancelReply();
    // Live Talk may still own the local engine when the fallback fires.
    if(!enabled||(root.dataset.companion==='saturn'&&loud))return;
-   speak(text);automaticText=active?text:null;
+   speak(text,false,slow,pending.brief,pending.private||pending.epoch!==sampleEpoch?null:queued,handoff);
+   automaticText=active?text:null;automaticSlow=slow;
   };
   // Coalesce same-frame replies. Keep the original delay when interrupting
   // speech and as a fallback if the browser stalls animation frames.
-  pending.timer=setTimeout(start,280);
-  if(root.dataset.companion==='saturn'&&!active&&!loud)
-   pending.frame=window.requestAnimationFrame?.(start);
+  pending.timer=setTimeout(pending.start,280);
+  scheduleIdleReply();
  }
  function visibility(){if(document.hidden||panel.hidden||root.hidden)stop();}
  // A synchronous close and reopen can leave both elements visible by the
@@ -498,7 +624,11 @@ function mountVoice(root,panel,badge){
  }
  function aloud(value,done,started,nextSentence){
   stop();quiet();if(!value)return false;if(!select.value)refresh();
-  const id=neuralId(),token=loud={neural:!!(id&&neural?.ready())},end=ok=>{if(loud!==token)return;loud=null;clearTimeout(loudTimer);done(ok);};
+  const id=neuralId(),token=loud={neural:!!(id&&neural?.ready())},end=ok=>{
+   if(loud!==token)return;
+   loud=null;clearTimeout(loudTimer);done(ok);
+   if(ok)scheduleIdleReply();
+  };
   if(token.neural){
    token.waitingSince=performance.now();
    loudTimer=setTimeout(()=>{neural.stop();end(false);},120000);
@@ -538,7 +668,7 @@ function mountVoice(root,panel,badge){
   }
  };
  const step=d=>{const i=pace.selectedIndex+d;if(i<0||i>=pace.options.length)return false;pace.selectedIndex=i;return true;};
- return {aloud,quiet,wake,natural,pace:step,rate:()=>Number(pace.value),reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
+ return {aloud,quiet,wake,natural,timing,clearTimings:()=>forgetTimings(false),pace:step,rate:()=>Number(pace.value),reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
   quiet();packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};

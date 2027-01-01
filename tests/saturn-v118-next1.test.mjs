@@ -199,3 +199,37 @@ test('condition-number comparison excludes unrelated conflicts in the same passa
  const r=inspect(f,"Why can't conditions 1 and 3 both be true?");assert.match(r,/Only conditions 1 and 3.*Cannot hold together.*60 < RSI 2 < 40/);
  assert.doesNotMatch(r,/EMA 3/);assert.match(inspect(f,'Can conditions 1 and 9 overlap?'),/Choose two distinct conditions/);
 });
+
+// Batch 134. Read-only follow-ups share the approved citation fixture above.
+test('citation conflict map ranks distinct peers separately from conflicting pairs',()=>{
+ const f=review(high+'\nRSI 2 above 70.',low,'RSI 2 below 30.');
+ const map=inspect(f,'Which citation conflicts with the most others?');
+ assert.match(map,/Citation 1 • 2 other citations • 4 conflicts/);
+ assert.match(map,/Citation 2 • 1 other citation • 2 conflicts/);
+ assert.match(inspect(f,'First citation conflict'),/Selected conflict 1 of 4.*S1.pdf.*S2.pdf/);
+ assert.match(inspect(f,'Last citation conflict'),/Selected conflict 4 of 4.*S1.pdf.*S3.pdf/);
+ assert.match(inspect(f,'Next citation conflict'),/No later conflict/);
+ assert.match(inspect(f,'Previous citation conflict'),/Selected conflict 3 of 4/);
+});
+test('conflict navigation retains the requested subset and original numbers',()=>{
+ const f=review(high,low,'RSI 2 below 30.');
+ inspect(f,'Show conflicts for citation 3');
+ const line=inspect(f,'Next citation conflict');
+ assert.match(line,/Selected conflict 1 of 1.*Conflict 2.*S1.pdf.*S3.pdf/);
+ assert.doesNotMatch(line,/S2.pdf/);
+ assert.match(inspect(f,'Previous citation conflict'),/No earlier conflict/);
+ assert.match(inspect(f,'Repeat citation conflict'),/Conflict 2/);
+ inspect(f,'Show citation exceptions');
+ assert.match(inspect(f,'Next citation conflict'),/Show citation conflicts.*first/);
+});
+test('all pairs beyond the first twelve are accessible without refreshing chart data',()=>{
+ const f=review([51,52,53,54].map(n=>'RSI 2 above '+n+'.').join('\n'),
+  [41,42,43,44].map(n=>'RSI 2 below '+n+'.').join('\n'));
+ assert.match(inspect(f,conflicts),/Conflict page 1 of 2/);
+ const page=inspect(f,'Next citation conflict page');
+ assert.match(page,/Conflict 13.*Conflict 16.*Conflict page 2 of 2/);
+ assert.doesNotMatch(page,/Conflict 12\b/);
+ assert.match(inspect(f,'Next citation conflict'),/Selected conflict 13 of 16/);
+ assert.match(inspect(f,'Back to the conflict list'),/Conflict page 2 of 2/);
+ assert.match(inspect(f,'Previous conflict page'),/Conflict page 1 of 2/);
+});

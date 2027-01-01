@@ -3315,19 +3315,19 @@ function msNextSetup(bars, A) {
     return out;
   }
   async function loadNews() {
-    let list = builtinNews(), live = false;
+    let list = builtinNews(), source = 'built-in dates only (weekly calendar unavailable)';
     try {
-      const j = await getJSON('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
-      if (Array.isArray(j)) {
-        const ff = j.filter((x) => x.impact === 'High' && x.date).map((x) => ({ t: Date.parse(x.date) / 1000, title: x.title, cur: x.country, short: shortName(x.title) })).filter((x) => isFinite(x.t));
+      const j = await getJSON('/api/weekly-calendar');
+      if (['current', 'cached'].includes(j?.status) && Array.isArray(j.events)) {
+        const ff = j.events.map((x) => ({ t: Date.parse(x.date) / 1000, title: x.title, cur: x.country, short: shortName(x.title) })).filter((x) => isFinite(x.t));
         list = ff.concat(list.filter((b) => !ff.some((f) => f.short === b.short && Math.abs(f.t - b.t) < 3 * 86400)));
-        live = true;
+        source = 'Forex Factory weekly calendar' + (j.status === 'cached' ? ' (cached as of ' + new Date(j.at).toUTCString() + ')' : '') + ' and built-in dates';
       }
     } catch (e) { /* calendar feed blocked: built-in dates only */ }
     const cur = instCur();
     NEWS = list.map((x) => Object.assign(x, { rel: cur.includes(x.cur) })).sort((a, b) => a.t - b.t);
     try { window.MS_NEWS = NEWS; document.dispatchEvent(new CustomEvent('ms:news')); } catch (e) {}
-    newsSrc = live ? 'ForexFactory calendar' : 'built-in NFP and FOMC dates (live calendar unavailable)';
+    newsSrc = source;
     renderNews();
     Object.values(panes).forEach((p) => p.A && p.draw()); if (window.msSplitMarkup) window.msSplitMarkup();
   }
@@ -3341,7 +3341,7 @@ function msNextSetup(bars, A) {
       const d = x.t - now, soon = d < 2 * 3600 && d > -3600;
       const when = new Date(x.t * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
       return `<li class="${soon ? 'soon' : ''}"><span>${esc(when)} · ${esc(x.cur)} ${esc(x.title)}</span><b>${d > 0 ? 'in ' + dur(d) : 'just out'}</b></li>`;
-    }).join('') + `<li><span class="ms-note">Source: ${esc(newsSrc)}</span></li>` : `<li>No high-impact ${instCur().join('/')} news in the calendar this week.</li>`;
+    }).join('') + `<li><span class="ms-note">Source: ${esc(newsSrc)}</span></li>` : `<li>No upcoming high-impact ${instCur().join('/')} events listed.</li><li><span class="ms-note">Source: ${esc(newsSrc)}</span></li>`;
     if (!warn) return;
     const hot = rel.find((x) => x.t - now < 30 * 60 && now - x.t < 15 * 60);
     warn.hidden = !hot;

@@ -22,7 +22,9 @@ function start(initial=[]){
   select:{value:initial[0]?.voiceURI||''},pace:{value:1},stop(){},refresh(){},neuralId:()=>null,
   setTimeout:(f,ms)=>{timers.set(f,ms);return f;},clearTimeout:f=>timers.delete(f)};
  runInNewContext(live,host);
- const primary=runInNewContext(avatar.slice(avatar.indexOf('let loud=null'),avatar.indexOf('function wake(){if(neural'))+';({aloud,quiet})',host);
+ const idle=avatar.slice(avatar.indexOf('function scheduleIdleReply(){'),avatar.indexOf('function reply(value,playback='));
+ assert.ok(idle.startsWith('function scheduleIdleReply(){'));
+ const primary=runInNewContext('let scheduled=null;'+idle+avatar.slice(avatar.indexOf('let loud=null'),avatar.indexOf('function wake(){if(neural'))+';({aloud,quiet})',host);
  const output=host.module.exports.deviceOutput(host,()=>true);
  const text='A'.repeat(150);
  assert.equal(output.say(primary,text,1,ok=>done.push(ok)),true);

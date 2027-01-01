@@ -102,3 +102,178 @@ test('before approval a removal by position is not guessed either',async()=>{
   for(const q of ['remove the third demand zone','remove the second trend line','remove the zone at 5000','remove all but the fib','remove the line I drew']){
     const p=page();await p.ok(plan);const r=await p.say(q);assert.doesNotMatch(r?.text||'',/^Change ready/,q);assert.equal(p.drawn.length,0);}
 });
+
+test('removed drawings stay out of rankings and explanations and count as unverified',async()=>{
+  const p=await ready();
+  p.drawn.length=0;
+  const before=p.log.length;
+  const report=await p.ok('check the drawings');
+  assert.match(report,/0 matched, 0 invalidated, [1-9]\d* unverified/);
+  const ranked=await p.ok('rank the levels by evidence');
+  assert.match(ranked,/Not ranked: .*you changed or removed it/);
+  assert.doesNotMatch(ranked,/more turns first/);
+  const why=await p.ok('why is that supply zone there?');
+  assert.match(why,/you changed or removed it/);
+  assert.doesNotMatch(why,/push of [\d.]+ average ranges/);
+  assert.ok(p.log.slice(before).every(a=>a.do==='saved'));
+});
+test('a changed panel invalidates a pending drawing report',async()=>{
+  const p=await ready(),desk=p.env.desk;
+  p.env.desk=async a=>{
+    const r=await desk(a);
+    if(a.do==='saved')p.st.activeChart=2;
+    return r;
+  };
+  const reply=await p.say('check the drawings');
+  assert.equal(reply.ok,false);
+  assert.doesNotMatch(reply.text,/matches the closed candles/);
+});
+
+test('drawing review shortcuts use original numbers and leave the chart untouched',async()=>{
+  const p=await ready(),before=p.log.length;
+  const brief=await p.ok('how many drawings still hold?');
+  assert.match(brief,/[1-9]\d* matched, 0 invalidated, 0 unverified/);
+  assert.equal(brief.split('\n').length,1);
+  assert.match(await p.ok('check drawings by timeframe'),/1h — [1-9]\d* matched/);
+  assert.match(await p.ok('which drawings still hold?'),/1\. Previous day high/);
+  assert.match(await p.ok('which drawings failed?'),/No longer hold \(0\)/);
+  p.drawn.length=0;
+  assert.match(await p.ok('show unverified drawings'),/1\. Previous day high 2142\.46 — you changed or removed it/);
+  assert.match(await p.ok('which drawings are missing?'),/1\. Previous day high/);
+  assert.ok(p.log.slice(before).every(a=>a.do==='saved'));
+  p.env.deskCan=()=>false;
+  assert.equal((await p.say('show missing drawings')).ok,false);
+});
+test('filtered checks distinguish a broken level from an unverified one',async()=>{
+  const p=await ready(),n=number(await p.ok('list my drawings'),/^\d+\. support /);
+  await p.ok('move number '+n+' to 1990');await p.ok('approve');
+  assert.match(await p.ok('show only invalidated drawings'),/1990\.00/);
+  assert.doesNotMatch(await p.ok('show valid drawings'),/1990\.00/);
+  assert.doesNotMatch(await p.ok('show unverified drawings'),/1990\.00/);
+});
+
+async function failedLevel(){
+  const p=await ready();
+  const n=number(await p.ok('list my drawings'),/^\d+\. support /);
+  await p.ok('move number '+n+' to 1990');await p.ok('approve');
+  assert.match(await p.ok('check the drawings'),/1990\.00: NO LONGER HOLDS/);
+  return p;
+}
+test('failed drawing cleanup is previewed, rechecked, and reversible without replacing siblings',async()=>{
+  const p=await failedLevel(),before=p.drawn.slice(),start=p.log.length;
+  const preview=await p.ok('remove the ones that failed');
+  assert.match(preview,/1990\.00/);assert.doesNotMatch(preview,/resistance/);
+  assert.match(await p.ok('repeat the removal preview'),/1990\.00/);
+  assert.equal((await p.say('yes')).ok,false);
+  assert.equal((await p.say('approve?')).ok,false);
+  assert.deepEqual(p.drawn,before);
+  assert.match(await p.ok('approve'),/Removed 1 failed drawing/);
+  assert.equal(p.log.slice(start).filter(a=>a.do==='shapes').length,1);
+  assert.ok(p.shapes().some(x=>x.text==='resistance'));
+  const user=JSON.stringify({type:'h',price:2011});
+  p.drawn.push(user);
+  await p.ok('undo');
+  assert.deepEqual(p.drawn.slice().sort(),[...before,user].sort());
+  assert.deepEqual(p.log.filter(a=>a.do==='shapes').at(-1).drop,[]);
+});
+test('only a recent applicable drawing check can initiate a removal',async()=>{
+  const p=await ready(),before=p.drawn.slice();
+  assert.equal((await p.say('remove failed drawings')).ok,false);
+  await p.ok('check drawings');
+  assert.match((await p.say('remove failed drawings')).text,/No drawing/);
+  await p.ok('show valid drawings');
+  assert.equal((await p.say('remove the ones that failed')).ok,false);
+  assert.deepEqual(p.drawn,before);
+});
+test('a changed panel, candle, saved drawing, expired request or reset invalidates consent',async()=>{
+  for(const reason of ['panel','candle','saved','duplicate','expired','reset','cancel']){
+    const p=await failedLevel();await p.ok('remove failed drawings');
+    const approve=P.turn('approve',p.env);
+    if(reason==='panel')p.st.activeChart=2;
+    if(reason==='candle')p.all[0].high+=1;
+    if(reason==='saved')p.drawn.length=0;
+    if(reason==='duplicate')p.drawn.push(...p.drawn);
+    if(reason==='expired')p.env.now=()=>(NOW+120)*1000;
+    if(reason==='reset')P.drop(p.env);
+    if(reason==='cancel')await p.ok('cancel');
+    const before=p.drawn.slice();
+    assert.equal((await approve.run()).ok,false,reason);
+    assert.deepEqual(p.drawn,before,reason);
+  }
+});
+test('approval is rejected if evidence goes missing during the last saved-shape read',async()=>{
+  const p=await failedLevel();await p.ok('remove failed drawings');
+  let reads=0;const desk=p.env.desk,before=p.drawn.slice();
+  p.env.desk=async a=>{
+    if(a.do==='saved'&&++reads===2)return [];
+    return desk(a);
+  };
+  assert.equal((await p.say('approve')).ok,false);
+  assert.deepEqual(p.drawn,before);
+});
+
+async function failedPair(){
+  const p=await failedLevel();
+  const other=number(await p.ok('list my drawings'),/^\d+\. resistance /);
+  await p.ok('move number '+other+' to 2500');await p.ok('approve');
+  await p.ok('check the drawings');
+  const preview=await p.ok('remove failed drawings');
+  const a=number(preview,/^\d+\. support .*1990\.00/),b=number(preview,/^\d+\. resistance .*2500\.00/);
+  return {p,a,b,before:p.drawn.slice()};
+}
+test('keep uses original drawing numbers and invalidates old approvals',async()=>{
+  const {p,a,b,before}=await failedPair();
+  const old=P.turn('approve',p.env);
+  const next=await p.ok('keep number '+a);
+  assert.match(next,new RegExp('^'+b+'\\. resistance','m'));
+  assert.doesNotMatch(next,/1990\.00/);
+  assert.equal((await old.run()).ok,false);
+  assert.match(await p.ok('which drawings will stay?'),/Would keep .*1990\.00/);
+  assert.match(await p.ok('why remove number '+b+'?'),/Would remove .*2500\.00.*turns/);
+  assert.deepEqual(p.drawn,before);
+  await p.ok('approve removal');
+  assert.ok(p.shapes().some(x=>x.text==='support'));
+  assert.deepEqual(p.shapes().filter(x=>x.text==='resistance'),before.map(JSON.parse).filter(x=>x.text==='resistance'&&x.p1!==2500));
+  assert.ok(!p.shapes().some(x=>x.type==='hr'&&x.p1===2500));
+  await p.ok('undo');assert.deepEqual(p.drawn.slice().sort(),before.sort());
+});
+test('restore, add back and step back adjust only the removal preview',async()=>{
+  const {p,a,b,before}=await failedPair();
+  assert.doesNotMatch(await p.ok('only remove #'+a),/2500\.00/);
+  assert.match(await p.ok('add back drawing '+b),/2500\.00/);
+  assert.doesNotMatch(await p.ok('undo last selection'),/2500\.00/);
+  assert.match(await p.ok('restore the original preview'),/2500\.00/);
+  assert.match(await p.ok('keep numbers '+a+' and '+b),/cancelled/);
+  assert.notEqual((await p.say('approve'))?.ok,true);
+  assert.deepEqual(p.drawn,before);
+});
+test('unrecognized, repeated or unrelated drawing numbers cannot leave a wider removal pending',async()=>{
+  for(const value of ['999','one hundred and two','one and 999','a couple']){
+    const {p,before}=await failedPair();
+    assert.equal((await p.say('only remove number '+value)).ok,false);
+    assert.notEqual((await p.say('approve'))?.ok,true);
+    assert.deepEqual(p.drawn,before);
+  }
+  const {p,a,before}=await failedPair();
+  assert.equal((await p.say('keep '+a+' and '+a)).ok,false);
+  assert.notEqual((await p.say('approve'))?.ok,true);
+  assert.deepEqual(p.drawn,before);
+});
+test('changing a selection never extends its evidence window',async()=>{
+  const {p,a,before}=await failedPair();
+  p.env.now=()=>(NOW+65)*1000;
+  await p.ok('remove only number '+a);
+  p.env.now=()=>(NOW+121)*1000;
+  assert.equal((await p.say('approve')).ok,false);
+  assert.deepEqual(p.drawn,before);
+});
+test('a spoken type can narrow the failed list without selecting a healthy drawing',async()=>{
+  const {p,before}=await failedPair();
+  const text=await p.ok('only remove the resistance');
+  assert.match(text,/2500\.00/);assert.doesNotMatch(text,/1990\.00/);
+  assert.equal((await p.say('why keep number 999')).ok,false);
+  assert.match(await p.ok('why the support?'),/Would keep .*1990\.00/);
+  assert.equal((await p.say('include the Fibonacci')).ok,false);
+  assert.notEqual((await p.say('approve'))?.ok,true);
+  assert.deepEqual(p.drawn,before);
+});

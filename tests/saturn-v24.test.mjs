@@ -296,7 +296,7 @@ function prepare24(){
  const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
  const f={calls:[],timers:new Map(),identityReady:true,disposed:false,AbortController,stop:{hidden:true},planning:null};
  f.setTimeout=(cb,ms)=>{f.timers.set(ms,cb);return ms};f.clearTimeout=id=>f.timers.delete(id);
- f.skills={mood:()=>new Promise(resolve=>{f.calls.push('context');f.context=resolve})};
+ f.window={AureumPetDesk:{mood:()=>new Promise(resolve=>{f.calls.push('context');f.context=resolve})}};
  f.vault={begin:()=>new Promise((resolve,reject)=>{f.calls.push('chat');f.chat=resolve;f.reject=reject})};
  f.start=runInNewContext('('+src.slice(src.indexOf('async function prepareTalk('),src.indexOf(' async function getPlan('))+')',f);
  return f;

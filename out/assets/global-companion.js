@@ -89,6 +89,132 @@ async function loadCompanionModules(){
   });
  }));
 }
+// Time ordinary chat delivery separately from microphone capture and playback.
+// No request, answer, market, account or voice content is retained here.
+function chatDeliveryClock(now,clearAudio){
+ let active=null,history=[],epoch=0;
+ const recent=at=>history.filter(item=>at>=item.at&&at-item.at<600000);
+ function begin(){
+  const start=now();
+  active={start,at:start,parts:[],stage:'Request handling',heard:false};
+  return active;
+ }
+ function stage(label){
+  if(!active)return;
+  const at=now();
+  if(!Number.isFinite(at)||at<active.at||at-active.start>120000){active=null;return;}
+  const elapsed=Math.round(at-active.start)-Math.round(active.at-active.start);
+  if(elapsed||!active.parts.length)active.parts.push({label:active.stage,elapsed});
+  active.at=at;active.stage=label;
+ }
+ function delivered(role,eligible){
+  if(!active)return;
+  if(!eligible){active=null;return;}
+  if(role==='user'){active.heard=true;return;}
+  if(role!=='assistant'||!active.heard)return;
+  stage('Finished');
+  if(!active)return;
+  const {at,start,parts}=active;
+  history=recent(at).slice(-9);
+  const row={at,total:Math.round(at-start),parts};
+  history.push(row);
+  active=null;
+  const generation=epoch;
+  return {onClear:clearLinked,onStart(sample){
+   if(epoch!==generation||row.audio||!history.includes(row)||!sample)return;
+   const {engine,wait,total}=sample,stamp=now(),elapsed=Math.round(stamp-start);
+   if(!['device','neural'].includes(engine)||![wait,total,elapsed].every(Number.isSafeInteger)||
+      wait<0||total<wait||stamp<at||elapsed>120000||elapsed<row.total+total-1)return;
+   // Independently rounded times can straddle the same millisecond.
+   const end=Math.max(elapsed,row.total+total);
+   row.audio={engine,end,queue:end-row.total-total+wait,startup:total-wait};
+  }};
+ }
+ function clearLinked(){
+  epoch++;
+  for(const row of history)delete row.audio;
+ }
+ function spokenReport(q){
+  const mode=new Map([
+   ['show spoken reply timing','last'],['how long until you started speaking','last'],
+   ['what slowed the spoken reply down','slow'],['show slowest spoken reply','worst'],
+   ['compare spoken replies','compare'],['show recent spoken replies','summary'],
+   ['compare reply stages','stages'],['show fastest spoken reply','best'],
+   ['how many replies were timed','count']
+  ]).get(q);
+  if(!mode)return null;
+  history=recent(now());
+  const rows=history.filter(r=>r.audio),n=rows.length;
+  if(mode==='count')return n+' of '+history.length+' recent timed chat replies have a matching playback start. Missing starts can include text-only or interrupted answers.';
+  if(!n)return 'No recent chat reply has a matching playback start. Enable Speak replies and let a chat answer start playing. Live Talk is separate.';
+  const scope=' From request handling to the playback start event. Microphone time and speaker output are excluded.';
+  const last=rows[n-1],previous=rows[n-2];
+  const label=last===history.at(-1)?'Latest spoken reply':'Last matched spoken reply (newer chat replies lack a matching start)';
+  const stages=r=>[r.total,r.audio.queue,r.audio.startup];
+  const names=['Chat delivery','Playback wait','Voice startup'];
+  const breakdown=r=>stages(r).map((ms,i)=>names[i]+' '+ms+' ms').join(', ');
+  const describe=(r,title)=>title+' • '+r.audio.engine+' • '+r.audio.end+' ms. '+breakdown(r)+'.';
+  if(mode==='compare'||mode==='stages'){
+   if(!previous)return 'One matched reply so far. I need two to compare spoken replies.';
+   const change=ms=>ms?Math.abs(ms)+' ms '+(ms>0?'slower':'faster'):'unchanged';
+   const before=stages(previous),delta=stages(last).map((ms,i)=>ms-before[i]);
+   const summary='Previous '+previous.audio.end+' ms, latest '+last.audio.end+' ms • '+change(last.audio.end-previous.audio.end)+'. ';
+   const details=delta.map((ms,i)=>names[i]+' '+change(ms)).join(', ')+'.';
+   const engines=previous.audio.engine===last.audio.engine?'':' Engines changed from '+previous.audio.engine+' to '+last.audio.engine+'.';
+   return summary+details+engines+(mode==='stages'?' Previous • '+breakdown(previous)+'. Latest • '+breakdown(last)+'.':'')+scope;
+  }
+  if(mode==='summary'){
+   const values=rows.map(r=>r.audio.end).sort((a,b)=>a-b);
+   const median=(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
+   return n+' matched spoken '+(n===1?'reply':'replies')+'. Median '+median+' ms, average '+Math.round(values.reduce((a,b)=>a+b,0)/n)+' ms. Range '+values[0]+'–'+values[n-1]+' ms.'+scope;
+  }
+  if(mode==='worst'||mode==='best'){
+   const limit=(mode==='worst'?Math.max:Math.min)(...rows.map(r=>r.audio.end));
+   const selected=rows.filter(r=>r.audio.end===limit);
+   return describe(selected.at(-1),mode==='worst'?'Slowest':'Fastest')+(selected.length>1?' Tied across '+selected.length+' replies. Showing the newest.':'')+scope;
+  }
+  const summary=describe(last,label);
+  if(mode!=='slow')return summary+scope;
+  const values=stages(last),peak=Math.max(...values),index=values.indexOf(peak);
+  if(values.filter(v=>v===peak).length>1)return summary+' No single stage took longest.'+scope;
+  const advice=['Ask “show last reply timing” for the chat stages.','This includes scheduling and waiting for the voice player.','This covers submission to the engine until its start event.'];
+  return summary+' Longest stage • '+names[index]+'. '+(index===0&&last!==history.at(-1)?'That timing belongs to an earlier reply.':advice[index])+scope;
+ }
+ function answer(raw){
+  if(typeof raw!=='string'||raw.length>85)return null;
+  const q=raw.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.?!]+$/,'');
+  if(/^(?:clear|forget) (?:all |my )?spoken reply timings$/.test(q)){
+   if(/[?？]\s*$/.test(raw))return 'This would clear chat and playback timings. Nothing changed.';
+   reset();clearAudio?.();return 'Cleared chat and playback timings on this page.';
+  }
+  if(/\b(?:spoken|speaking|stages|timed)\b/.test(q))return spokenReport(q);
+  if(/^(?:clear|forget) (?:the |my )?(?:chat|response|reply) timings$/.test(q)){
+   if(/[?？]\s*$/.test(raw))return 'This clears recent chat delivery timings. Nothing changed.';
+   reset();return 'Cleared chat delivery timings on this page.';
+  }
+  const compare=/^compare (?:the |my )?(?:last two )?(?:chat|response|reply) (?:timings|delays|times)$/.test(q);
+  const summary=/^(?:show |what is )?(?:my |the )?(?:recent|average|typical) (?:chat|response|reply) (?:timings|delays?|times?)$/.test(q);
+  if(!compare&&!summary&&!/^(?:how long did (?:your |the )?last (?:reply|answer|response) take|what slowed (?:that|the last) reply down|(?:show|check|explain) (?:my |the )?(?:last )?(?:chat|response|reply) (?:timing|timings|delay|time))$/.test(q))return null;
+  history=recent(now());
+  const last=history.at(-1),prev=history.at(-2);
+  if(!last)return 'No recent ordinary chat reply was timed on this page.';
+  const scope=' Timed from request handling to adding the first answer to chat. Listening and audio startup are separate.';
+  if(compare){
+   if(!prev)return 'I have one reply time so far. I need two for a comparison.';
+   const diff=last.total-prev.total;
+   return 'Previous reply '+prev.total+' ms, latest '+last.total+' ms. '+(diff?Math.abs(diff)+' ms '+(diff>0?'slower':'faster')+'.':'Same time.')+scope;
+  }
+  if(summary){
+   const values=history.map(r=>r.total).sort((a,b)=>a-b),n=values.length;
+   const median=(values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2;
+   return n+' recent '+(n===1?'reply':'replies')+'. Median '+median+' ms, average '+Math.round(values.reduce((x,y)=>x+y,0)/n)+' ms. Range '+values[0]+'–'+values[n-1]+' ms.'+scope;
+  }
+  const parts=last.parts.filter(p=>p.elapsed>0);
+  return 'Last reply '+last.total+' ms.'+(parts.length?' '+parts.map(p=>p.label+' '+p.elapsed+' ms').join(', ')+'.':'')+scope;
+ }
+ function reset(){active=null;epoch++;history=[];}
+ return {begin,stage,delivered,answer,reset,end:token=>{if(active===token)active=null;}};
+}
 async function start(){
  if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
  let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
@@ -175,12 +301,19 @@ async function start(){
  const coachContext=()=>{let s=null,market=null;try{s=JSON.parse(localStorage.getItem('aureum.pet.session.v1:'+who.u)||'null');}catch{}if(!s?.on||Date.now()-s.at>=14*36e5)s=null;try{market=chartPage?context(false).market:null;}catch{}return {session:s,market};};
  // What he says unasked, from the reader's own alerts, open chart, releases and journal (assets/saturn-proactive.js): every account its own, off by words
  const proactive=window.AureumSaturnProactive&&window.AureumPetDesk?window.AureumSaturnProactive.create({u:who.u,store:()=>localStorage,
-  desk:{key:v=>window.AureumPetDesk.marketIn(String(v||'').toLowerCase()),name:k=>window.AureumPetDesk.called(k)},
+  desk:{key:v=>Object.hasOwn(window.AureumPetDesk.markets||{},v)?v:window.AureumPetDesk.marketIn(String(v||'').toLowerCase()),name:k=>window.AureumPetDesk.called(k)},
   world:{alerts:()=>petWorld.alerts(),candles:(k,tf,n)=>petWorld.candles(k,tf,n),events:()=>petWorld.events(),
    lines:()=>Object.keys(localStorage).filter(n=>n.startsWith('ms-dr-')).flatMap(n=>{try{return JSON.parse(localStorage.getItem(n)).filter(d=>d&&d.type==='h'&&d.alert).map(d=>({k:n.slice(6),p:d.price}));}catch{return [];}}),
    journal:async()=>{if(coach?.isPaused?.())return null;const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
- // an alert made during this visit is this account's: noted before the page is left
- if(proactive){addEventListener('pagehide',()=>proactive.claim());document.addEventListener('mk:alerts',()=>proactive.claim());}
+ // Shared list notifications can invalidate a receipt but cannot create one.
+ if(proactive){
+  addEventListener('pagehide',()=>proactive.clearSession());
+  addEventListener('storage',e=>{
+   if(e.key===null||e.key==='ms-acct')proactive.clearSession();
+   else if(e.key==='mkAlerts')proactive.claim();
+  });
+  document.addEventListener('mk:alerts',()=>proactive.claim());
+ }
  // Results live outside the transcript, planner, saved turns and text-to-speech.
  // A single, explicitly saved focus list per account and browser. No source,
  // answer, chart value or candle identifier goes into the stored record.
@@ -213,6 +346,7 @@ async function start(){
  async function libraryApi(body,signal){
   const response=await api(body,signal);
   if(body.action==='companionFileDelete'||body.action==='companionIndex'){
+   if(typeof leaveStrategy==='function')leaveStrategy(true);
    reader?.reset();
    try{forgetPractice();}catch{status.textContent='Unable to clear practice data. Clear this site’s browser storage.';}
   }
@@ -223,8 +357,26 @@ async function start(){
  const reading=element('section','ac-review-box');reading.hidden=true;
  reading.setAttribute('aria-label','Private Library results');reading.setAttribute('aria-live','polite');
  reading.style.cssText='max-height:32vh;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0';
+ // X Charts may omit the readiness flag. Verify the exact active panel before
+ // exposing its local history to a Library follow-up. Never include bars in lookup.
+ function libraryChart(withBars=false){
+  if(!chartPage||!identityReady||disposed||localOnly.checked||document.hidden)return null;
+  const state=context(false);
+  if(!withBars&&state.ready!==undefined)return state;
+  if(state.ready===false||state.page!=='X Charts'||!state.activeChart||state.activeChart>state.layout)return null;
+  const matches=window.msCharts?.list?.filter(p=>p.id==='cp'+(state.activeChart-1));
+  if(matches?.length!==1)return null;
+  const panel=matches[0];
+  if(panel.market()!==state.market||panel.interval()!==state.frame||panel.replay()!==false||panel.visible?.()===false)return null;
+  const raw=panel.smartBars();
+  if(!Array.isArray(raw)||raw.length<2||raw.length>50000||!Number.isFinite(raw.at(-1)?.time))return null;
+  if(!withBars)return {...state,ready:true};
+  return {state:{...state,ready:true},seconds:panel.sec(),bars:raw.slice(-601)};
+ }
  const reader=brain&&window.AureumPetTasks.sourceReader?.({
-  chartStudies:()=>chartPage&&identityReady&&!disposed&&!localOnly.checked?context(false):null,
+  chartStudies:()=>libraryChart(),
+  chartCandles:()=>libraryChart(true),
+  drawingWorld:()=>chartPage&&identityReady&&!disposed&&!localOnly.checked&&!document.hidden?petWorld:null,
   resolve:subject=>brain.referenceSubject?.(subject,chartPage&&context(false).market),
   lookup:api,clock:Date.now,storage:()=>localStorage,allowed:()=>identityReady&&!disposed&&!localOnly.checked,
   paint(data){
@@ -2835,7 +2987,128 @@ async function start(){
       }
       // A settings comparison belongs to this quote and one approved scope.
       // Keep only the cited verdicts, never the chart snapshot or a write handle.
-      let inspected=null,readingResult=null;
+      let inspected=null,readingResult=null,changes=null;
+      // Identify the same panel across user-approved reads without retaining a
+      // driver, snapshot, chart object or settings outside the quoted scope.
+      const identities=new WeakMap();
+      let serial=0;
+      function panelKey(live){
+       if(!live?.panel||!live.adapter)return null;
+       const id=obj=>{
+        if(!identities.has(obj))identities.set(obj,++serial);
+        return identities.get(obj);
+       };
+       const d=live.data;
+       return JSON.stringify([id(live.panel),id(live.adapter),d.page,d.market,d.frame,d.layout,d.activeChart,d.replay]);
+      }
+      function recheckIntent(q){
+       const repair=/^(?:show (?:the )?(setting gaps|period gaps|source gaps|visibility gaps|setting tradeoffs|unverified settings|non-disruptive options)|(?:explain|compare|show) (?:the )?(?:options|fixes|setting changes) for (?:requirement|group) #?(\d{1,2})|what if (?:study )?position ([1-8]) matched requirement #?(\d{1,2})|how (?:could|can) i match (?:this|the focused) requirement)$/.exec(q);
+       if(repair)return {mode:'repair',repair};
+       if(/^(?:compare (?:requirement|group) coverage|what changed in (?:the )?group coverage)$/.test(q))return {mode:'groupChanges'};
+       const coverage=/^(?:show (?:the )?(requirement coverage|uncovered groups|shared study positions|minimum study sets|essential study positions|copy limit evidence)|which (requirements share a study|groups still need evidence)|what if (?:study )?position ([1-8]) (?:was|were) unavailable|what (?:does|did) (?:study )?position ([1-8]) (?:cover|match)|explain (?:requirement )?group #?(\d{1,2}))$/.exec(q);
+       if(coverage)return {mode:'coverage',coverage};
+       const names=new Map([
+        ['recheck approved settings','preview'],['recheck the same requirements','preview'],['check those settings again','preview'],
+        ['what changed in the settings','all'],['compare approved readings','all'],['show settings changes','all'],
+        ['which requirements now match','gained'],['which requirements stopped matching','lost'],
+        ['which requirements are still missing','missing'],['which results are uncertain','uncertain'],
+        ['which settings changed without changing the result','details'],['which alternatives changed','options'],
+        ['did the copy limits change','limits'],['what changed for this requirement','focus'],
+        ['forget the settings comparison','clear']
+       ]);
+       const direct=/^what changed for requirement #?(\d{1,2})$/.exec(q);
+       return direct?{mode:'row',id:+direct[1]}:names.has(q)?{mode:names.get(q)}:null;
+      }
+      function compareReadings(before,after){
+       const entries=[];
+       for(const [id,current] of after.results){
+        const prior=before.results.get(id);
+        if(!prior)continue;
+        const kind=prior.status==='Uncertain'||current.status==='Uncertain'?'uncertain':
+         prior.status!==current.status?current.status==='Matched'?'gained':'lost':
+         current.status==='Not matched'?'missing':'matched';
+        entries.push({id,kind,prior,current,different:prior.text!==current.text||prior.status!==current.status});
+       }
+       return {entries,limits:before.restrictions};
+      }
+      function showChanges(request){
+       const {mode}=request;
+       if(mode==='clear'){
+        changes=null;readingResult=null;
+        say('Cleared the settings readings for this review. Your quote and chart are unchanged.');return;
+       }
+       if(!readingResult){say('Preview a settings comparison first. No chart settings read.');return;}
+       if(mode==='coverage'){showCoverage(request.coverage);return;}
+       if(mode==='repair'){showRepairs(request.repair);return;}
+       if(mode==='groupChanges'){
+        if(!changes){say('Preview a second reading of the same scope with “recheck approved settings”.');return;}
+        const prior=coverageGroups(new Map(changes.entries.map(e=>[e.id,e.prior])));
+        say('Group coverage across two approved readings • '+readingResult.description+'. Settings only. No live refresh.');
+        let different=0;
+        for(const g of coverageGroups()){
+         const before=prior[g.id-1];
+         const detail=x=>x.status+(x.positions.length?' at positions '+x.positions.join(', '):'');
+         if(detail(g)===detail(before))continue;
+         source(g.ref);
+         say('Group '+g.id+' • '+detail(before)+' → '+detail(g)+'.'+
+          (g.status===before.status?' Still covered. Position evidence changed.':
+           [g.status,before.status].some(s=>s==='uncertain'||s==='outside approval')?' Insufficient evidence for a definite gain or loss.':''));
+         different++;
+        }
+        if(!different)say('No change in group status or supporting positions.');
+        say('Different alternatives can match in the same position. Ask “which alternatives changed?” or “did the copy limits change?” for separate checks.');
+        return;
+       }
+       if(mode==='preview'){
+        previewSettings(rows.filter(r=>readingResult.results.has(r.id)),readingResult);return;
+       }
+       if(!changes){say('One approved reading. Say “recheck approved settings” to preview a second reading of the same requirements.');return;}
+       const {entries,limits:priorLimits}=changes;
+       const id=mode==='focus'?inspected?.id:request.id;
+       const one=mode==='row'||mode==='focus';
+       if(one&&!entries.some(e=>e.id===id)){say('Choose a requirement in both approved readings.');return;}
+       say('Two approved readings • '+readingResult.description+'. Settings only. No live refresh.');
+       const ids=xs=>xs.map(e=>e.id).join(', ')||'none';
+       if(mode==='all'){
+        say('New matches • '+ids(entries.filter(e=>e.kind==='gained'))+'. Stopped matching • '+ids(entries.filter(e=>e.kind==='lost'))+'.');
+        say('Still missing • '+ids(entries.filter(e=>e.kind==='missing'))+'. Uncertain in either reading • '+ids(entries.filter(e=>e.kind==='uncertain'))+'.');
+        say('Same recorded evidence • '+ids(entries.filter(e=>!e.different))+'.');
+       }
+       const chosen=entries.filter(e=>one?e.id===id:mode==='all'?e.different:mode==='details'?
+        e.different&&e.current.status===e.prior.status:e.kind===mode);
+       for(const e of chosen){
+        source(rows[e.id-1]);
+        say('Before • '+e.prior.status+' • '+e.prior.text);
+        say('Now • '+e.current.status+' • '+e.current.text);
+        if(e.kind==='uncertain')say('Incomplete evidence. I can’t establish a gain or loss.');
+        if(one)inspected=rows[e.id-1];
+       }
+       if(mode==='options'||mode==='all'){
+        let shown=0;
+        for(const ref of new Set(entries.map(e=>rows[e.id-1].alternative).filter(Boolean))){
+         const group=rows.filter(r=>r.alternative===ref);
+         const parts=entries.filter(e=>group.includes(rows[e.id-1]));
+         if(mode==='all'&&!parts.some(e=>e.different))continue;
+         if(mode==='options'&&!parts.some(e=>e.current.status!==e.prior.status)&&parts.length===group.length)continue;
+         shown++;source(ref);
+         if(parts.length!==group.length){say('Only part of this alternative group was checked.');continue;}
+         const matched=key=>ids(parts.filter(e=>e[key].status==='Matched'));
+         say('Matching options • '+matched('prior')+' → '+matched('current')+'. '+
+          (parts.some(e=>e.kind==='uncertain')?'Some settings are uncertain. ':
+           matched('prior')!=='none'&&matched('current')!=='none'?'At least one option matched both times. ':'')+'No option selected.');
+        }
+        if(mode==='options'&&!shown)say('No recorded alternative changed match status.');
+       }
+       if(mode==='limits'||mode==='all'){
+        if(mode==='limits'&&!priorLimits.size)say('No copy limits in this approved scope.');
+        for(const [t,old] of priorLimits){
+         const current=readingResult.restrictions.get(t);
+         if(mode==='all'&&old===current)continue;
+         source(limits.get(t));say('Before • '+old+' Now • '+current);
+        }
+       }
+       if(!chosen.length&&!['all','options','limits'].includes(mode))say('No requirements in this category across the two readings.');
+      }
       function assess(row,live,settings){
        const spec={study:row,title:row.t.toUpperCase()+(row.n?' '+row.n:'')};
        if(row.negative)return {status:'Uncertain',text:'An exclusion may restrict use as well as visibility. No compliance inferred.'};
@@ -2849,7 +3122,199 @@ async function start(){
        const status=!check.known?'Uncertain':check.pass?'Matched':'Not matched';
        const text=(positions.length?'Matching study positions • '+positions.map(k=>k+1).join(', ')+'. ':'')+check.text+
         (!row.n?' Period unspecified by the quote.':'');
-       return {status,text};
+       return {status,text,positions:positions.map(k=>k+1)};
+      }
+      // Group explicit alternatives once. A slot may witness several compatible
+      // requirements. Only use the approved snapshot, even for hypotheticals.
+      function coverageGroups(results=readingResult.results){
+       const groups=new Map();
+       for(const row of rows){
+        const key=row.alternative||row;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(row);
+       }
+       return [...groups.values()].map((members,i)=>{
+        const read=members.map(r=>results.get(r.id));
+        const positions=[...new Set(read.flatMap(r=>r?.positions||[]))].sort((a,b)=>a-b);
+        const status=positions.length?'covered':read.some(r=>!r)?'outside approval':
+         read.some(r=>r.status==='Uncertain')?'uncertain':'no match';
+        return {members,positions,status,id:i+1,ref:members[0].alternative||members[0]};
+       });
+      }
+      // Derive only the setting differences and group impacts while the
+      // approved snapshot is in scope. Do not keep a mutable chart handle.
+      function studyRepairs(scope,results,settings,live){
+       const groups=coverageGroups(results),plans=new Map();
+       for(const row of scope){
+        if(row.negative||!settings||results.get(row.id).status==='Matched')continue;
+        const options=[];
+        settings.rows.forEach((x,k)=>{
+         if(x.t!==row.t||row.slot&&+row.slot!==k+1)return;
+         const edits=[],unknown=[];
+         const next={...x};
+         for(const [field,label] of [['n','period'],['src','source']]){
+          if(!row[field]||row[field]===x[field])continue;
+          if(x[field]==null)unknown.push(label);
+          else{
+           edits.push({field:label,text:label+' '+x[field]+' → '+row[field]});
+           next[field]=row[field];
+          }
+         }
+         if(x.visibility==='unknown')unknown.push('visibility');
+         else if(x.visibility!=='enabled'){
+          edits.push({field:'visibility',text:x.visibility+' → visible on this interval'});
+          next.visibility='enabled';
+         }
+         if(x.higher)unknown.push('separate timeframe');
+         const gained=[],lost=[],backed=[],unclear=[];
+         if(!unknown.length){
+          for(const g of groups){
+           if(!g.members.some(r=>r.t===row.t&&results.has(r.id)))continue;
+           const matched=g.members.some(r=>results.has(r.id)&&!r.negative&&r.t===row.t&&(!r.slot||+r.slot===k+1)&&
+            checkSourceStudy({study:r,title:''},live,{rows:[next]}).pass);
+           if(!g.positions.length&&matched)gained.push(g.id);
+           if(g.positions.includes(k+1)&&!matched){
+            if(g.positions.length>1)backed.push(g.id);
+            else lost.push(g.id);
+           }
+           if(g.members.some(r=>r.t===row.t&&(!results.has(r.id)||r.negative||results.get(r.id).status==='Uncertain'))&&!matched)
+            unclear.push(g.id);
+          }
+         }
+         options.push({slot:k+1,edits,unknown,gained,lost,backed,unclear});
+        });
+        plans.set(row.id,options.sort((a,b)=>Number(!!a.unknown.length)-Number(!!b.unknown.length)||
+         a.lost.length-b.lost.length||b.gained.length-a.gained.length||a.edits.length-b.edits.length||a.slot-b.slot));
+       }
+       return plans;
+      }
+      function showRepairs([raw,topic,number,position,target]){
+       const {results,repairs,restrictions}=readingResult,groups=coverageGroups();
+       const groupRequest=!!number&&raw.includes('for group');
+       const group=groupRequest?groups[+number-1]:null;
+       const focused=raw.startsWith('how '),id=focused?inspected?.id:Number(target||number);
+       const singled=!!(number||target||focused);
+       const scope=group?group.members:singled?[rows[id-1]]:
+        groups.filter(g=>!g.positions.length).flatMap(g=>g.members);
+       say('Hypothetical settings only • '+readingResult.description+'. One position at a time. No chart read or edit. Existing copies stay in place.');
+       if((groupRequest&&!group)||(singled&&!scope[0])){say('Choose a listed group or requirement number.');return;}
+       if(gaps.length)say('Unsupported source lines are outside this comparison.');
+       if(results.size<rows.length)say('Partial approval. Other requirements may depend on these settings.');
+       if(topic==='non-disruptive options'&&(gaps.length||results.size<rows.length||
+        [...results.values()].some(r=>r.status==='Uncertain')||!readingResult.limitsClear)){
+        say('I can’t rule out disruption with partial, uncertain or conflicting evidence. Review the full scope and copy limits first.');return;
+       }
+       const filter={'period gaps':'period','source gaps':'source','visibility gaps':'visibility'}[topic];
+       let shown=0;
+       for(const r of scope){
+        const result=results.get(r.id),options=repairs.get(r.id);
+        const describe=()=>{source(r);shown++;};
+        if(!result||!options?.length){
+         if(!singled&&topic!=='setting gaps'&&!(topic==='unverified settings'&&(!result||result.status==='Uncertain')))continue;
+         describe();
+         say(!result?'Outside approval. Preview this requirement separately.':result.status==='Matched'?
+          'Already matched at '+result.positions.join(', ')+'. '+(position&&!result.positions.includes(+position)?
+           'The chosen position is not a confirmed match. Changes to move an already covered requirement are outside this gap review.':'No change needed.'):
+          result.text+' No verified same-type position to adjust for this requirement.');
+         if(restrictions.has(r.t)){source(limits.get(r.t));say(restrictions.get(r.t));}
+         continue;
+        }
+        const eligible=options.filter(o=>position?o.slot===+position:
+         filter?o.edits.some(e=>e.field===filter):topic==='setting tradeoffs'?o.lost.length:
+         topic==='unverified settings'?o.unknown.length:topic==='non-disruptive options'?
+          o.gained.length&&!o.unknown.length&&!o.lost.length&&!o.unclear.length: true);
+        if(!eligible.length){
+         if(position){describe();say('No eligible copy at that position in the approved scope.');}
+         continue;
+        }
+        describe();
+        if(restrictions.has(r.t)){source(limits.get(r.t));say(restrictions.get(r.t));}
+        if(eligible.length>1)say('Verified settings first, then fewer lost groups, more newly covered groups and fewer field changes. No position selected.');
+        for(const o of eligible){
+         say('Position '+o.slot+' • '+(o.edits.map(e=>e.text).join(', ')||'no confirmed field difference')+'.');
+         if(o.unknown.length){say('Verify '+o.unknown.join(', ')+' before estimating impact.');continue;}
+         say('Newly covered groups • '+(o.gained.join(', ')||'none')+'. Groups losing their only confirmed match • '+(o.lost.join(', ')||'none')+'.');
+         if(o.backed.length)say('Another position still covers groups '+o.backed.join(', ')+'.');
+         if(o.unclear.length)say('Review unresolved constraints in groups '+o.unclear.join(', ')+'.');
+         if(position)for(const n of [...o.gained,...o.lost,...o.backed])source(groups[n-1].ref);
+        }
+       }
+       if(!shown)say('No matching gaps or options in the approved evidence.');
+       say('These examples are independent. Visibility assumes all display controls allow the study. Ask “show setting tradeoffs” or “explain options for group 1”.');
+      }
+      function showCoverage([,topic,which,without,at,group]){
+       const groups=coverageGroups(),covered=groups.filter(g=>g.positions.length);
+       const list=xs=>xs.join(', ')||'none';
+       const ids=xs=>list(xs.map(g=>g.id));
+       const positions=[...new Set(covered.flatMap(g=>g.positions))].sort((a,b)=>a-b);
+       const describe=g=>{
+        say('Group '+g.id+' • requirement '+g.members.map(x=>x.id).join(' or ')+' • '+g.status+
+         (g.positions.length?' at positions '+list(g.positions):'')+'.');
+        source(g.ref);
+       };
+       say('Approved settings only • '+readingResult.description+'. No live refresh or chart edit. Alternatives count once. No option selected.');
+       say(covered.length+' of '+groups.length+' groups have a confirmed match. This does not verify the entire passage.');
+       if(gaps.length)say(gaps.length+' unsupported lines remain outside this review.');
+       for(const [t,ref] of limits){
+        source(ref);
+        say(t.toUpperCase()+' • '+(readingResult.restrictions.get(t)||'Copy limit outside this approval.'));
+       }
+       if(topic==='copy limit evidence'){
+        if(!limits.size)say('No supported one-copy restriction in the quote.');
+        return;
+       }
+       if(group){
+        const g=groups[Number(group)-1];
+        if(!g){say('Choose a group from 1 to '+groups.length+'.');return;}
+        describe(g);
+        for(const r of g.members){
+         const result=readingResult.results.get(r.id);
+         say('Requirement '+r.id+' • '+(result?result.status+' • '+result.text:'outside approval.'));
+        }
+        return;
+       }
+       if(at||without){
+        const k=Number(at||without),affected=covered.filter(g=>g.positions.includes(k));
+        if(!affected.length){say('Position '+k+' has no confirmed match in this reading. Its presence cannot be inferred.');return;}
+        if(at){say('Position '+k+' supports groups '+ids(affected)+'.');affected.forEach(describe);return;}
+        const lost=affected.filter(g=>g.positions.length===1);
+        say('Hypothetical only, keeping all other position numbers fixed. Without evidence from position '+k+
+         ', groups losing their only confirmed match • '+ids(lost)+'. Still covered elsewhere • '+ids(affected.filter(g=>!lost.includes(g)))+'. Copy limits are not recalculated.');
+        lost.forEach(describe);
+        return;
+       }
+       if(topic==='shared study positions'||which==='requirements share a study'){
+        let shared=false;
+        for(const k of positions){
+         const matches=rows.filter(r=>readingResult.results.get(r.id)?.positions?.includes(k));
+         if(matches.length<2)continue;
+         shared=true;say('Position '+k+' matches requirements '+list(matches.map(r=>r.id))+'.');
+         matches.forEach(source);
+        }
+        if(!shared)say('No confirmed shared position.');
+        return;
+       }
+       if(topic==='minimum study sets'||topic==='essential study positions'){
+        if(!covered.length){say('No confirmed positions to compare.');return;}
+        // The chart adapter verifies at most eight settings, so at most 255 subsets.
+        let best=Infinity,sets=[];
+        for(let mask=1;mask<(1<<positions.length);mask++){
+         const selected=positions.filter((k,j)=>mask&(1<<j));
+         if(selected.length>best||!covered.every(g=>g.positions.some(k=>selected.includes(k))))continue;
+         if(selected.length<best){sets=[];best=selected.length;}
+         sets.push(selected);
+        }
+        const essential=positions.filter(k=>covered.some(g=>g.positions.length===1&&g.positions[0]===k));
+        say('Only confirmed groups are included. Essential across all covers • '+list(essential)+'. Present in every minimum set • '+
+         list(positions.filter(k=>sets.every(set=>set.includes(k))))+'.');
+        say('Minimum positions • '+best+'. Equally small sets • '+sets.length+'. Evidence only. This does not recommend removing studies.');
+        if(topic==='minimum study sets')sets.forEach((set,j)=>say('Set '+(j+1)+' • positions '+list(set)+'.'));
+        return;
+       }
+       const shown=topic==='uncovered groups'||which?groups.filter(g=>!g.positions.length):groups;
+       if(!shown.length)say('Every group has at least one confirmed match. Check any separate restrictions above.');
+       shown.forEach(describe);
+       say('Ask “explain group 1”, “show minimum study sets” or “what if position 1 were unavailable?”');
       }
       function showReading(target){
        if(!readingResult){say('No approved chart evidence yet. Preview a settings comparison.');return;}
@@ -2875,16 +3340,20 @@ async function start(){
        for(const [t,text] of restrictions)if(shown.some(x=>x.t===t)){source(limits.get(t));say(text);}
        if(gaps.length)say(gaps.length+' unsupported lines remain outside the comparison.');
       }
-      function previewSettings(scope){
+      function previewSettings(scope,prior=null){
        if(incomplete||!scope.length){say('No comparison. Select complete supported requirements without unresolved conditions.');return;}
        const target=checklistChart({});
        if(!target){say('No ready active panel. Review the quoted requirements without chart evidence.');return;}
+       if(prior&&(!prior.key||panelKey(target)!==prior.key)){
+        say('The original panel, market, interval or replay mode changed. Start a new settings comparison.');return;
+       }
        const start=Date.now(),buttons=element('div');
        say('Read-only settings preview • '+target.description+' • requirements '+scope.map(r=>r.id).join(', ')+'.');
        for(const row of scope)source(row);
        if(scope.some(row=>row.slot))say('Explicit study positions refer to the full ordered indicator list.');
        for(const [t,ref] of limits)if(scope.some(x=>x.t===t))source(ref);
-       say('Uses the stated requirements, independent of your hypothetical choices. A new reading replaces the previous scope. Confirm within 60 seconds.');
+       say(prior?'Compare against the previous reading of this exact scope. Only the latest two verdicts per requirement stay in this review. Confirm within 60 seconds.':
+        'Uses the stated requirements, independent of your hypothetical choices. A new reading replaces the previous scope. Confirm within 60 seconds.');
        const confirm=element('button','','Compare approved settings'),cancel=element('button','','Cancel settings comparison');
        confirm.type=cancel.type='button';buttons.append(confirm,cancel);box.append(buttons);
        const valid=()=>selected===choice&&canNavigate()&&!busy&&reading.contains(box)&&box.contains(buttons)&&
@@ -2902,14 +3371,22 @@ async function start(){
         if(!valid()||!same(checklistChart({}))||!valid())return stop();
         const results=new Map(scope.map(row=>[row.id,assess(row,live,settings)]));
         const restrictions=new Map();
+        let limitsClear=true;
         for(const t of limits.keys())if(scope.some(row=>row.t===t)){
          const count=settings?.rows.filter(x=>x.t===t).length;
+         if(count==null||count>1)limitsClear=false;
          restrictions.set(t,count==null?'Copy limit unverified.':count+' configured copies including hidden studies. '+
           (count>1?'Quoted one-copy limit exceeded.':'No excess configured copies.'));
         }
-        readingResult={description:live.description,results,restrictions};
-        inspected=scope[0];
-        box.replaceChildren();showReading(null);navigation();
+        if(prior&&(prior!==readingResult||prior.key!==panelKey(live)))return stop();
+        const next={description:live.description,results,restrictions,limitsClear:limitsClear&&restrictions.size===limits.size,
+         key:panelKey(live),repairs:studyRepairs(scope,results,settings,live)};
+        changes=prior?compareReadings(prior,next):null;
+        readingResult=next;
+        if(!prior||!results.has(inspected?.id))inspected=scope[0];
+        box.replaceChildren();
+        if(prior)showChanges({mode:'all'});else showReading(null);
+        navigation();
        };
       }
       function navigation(){
@@ -2924,23 +3401,41 @@ async function start(){
        action('Preview all settings','compare all requirements with the chart');
        if(readingResult){
         action('Show approved evidence','show approved evidence');
-        if([...readingResult.results.values()].some(r=>r.status!=='Matched'))action('Next unresolved requirement','next unresolved requirement');
+        action('Review requirement coverage','show requirement coverage');
+        action('Show uncovered groups','show uncovered groups');
+        action('Explain setting gaps','show setting gaps');
+        action('Check tradeoffs','show setting tradeoffs');
+        action('Find shared positions','show shared study positions');
+        action('Preview same settings again','recheck approved settings');
+        if(changes){
+         action('Compare readings','compare approved readings');
+         action('Compare group coverage','compare group coverage');
+         action('New matches','which requirements now match');
+         action('Lost matches','which requirements stopped matching');
+         action('Still missing','which requirements are still missing');
+         action('Uncertain comparisons','which results are uncertain');
+        }
+        action('Clear settings readings','forget the settings comparison');
+        if(coverageGroups().some(g=>!g.positions.length&&g.members.some(r=>readingResult.results.has(r.id))))action('Next unresolved requirement','next unresolved requirement');
        }
        for(const row of rows)action('Focus on requirement '+row.id,'focus on requirement '+row.id);
        action('Return to source review','show all requirements');
       }
       function inspect(q){
+       const recheck=recheckIntent(q);
+       if(recheck){showChanges(recheck);navigation();return true;}
        const direct=/^(?:focus on|choose|inspect|show evidence for) requirement #?(\d+)$/.exec(q);
        const direction=/^(next|previous) (?:requirement|alternative)$/.exec(q);
        const chart=/^(?:compare|check|preview) (all requirements|these alternatives|this pair|this requirement|requirement #?(\d+))(?: with| against| on) (?:the |my |the current |my current )?(?:chart|panel|chart settings)$/.exec(q);
        if(q==='next unresolved requirement'||q==='which requirements are missing'){
         if(!readingResult)say('No approved chart evidence yet. Preview a settings comparison.');
         else{
-         const unresolved=rows.filter(x=>readingResult.results.has(x.id)&&readingResult.results.get(x.id).status!=='Matched');
+         const unresolved=coverageGroups().filter(g=>!g.positions.length).flatMap(g=>g.members).filter(x=>readingResult.results.has(x.id));
          if(q==='next unresolved requirement'&&unresolved.length){
           inspected=unresolved.find(x=>x.id>(inspected?.id||0))||unresolved[0];
           showReading(inspected);
          }else{
+          if(!unresolved.length)say('No unresolved approved requirements. A matching alternative covers its group. Copy limits and unsupported lines need separate review.');
           for(const status of ['Not matched','Uncertain']){
            const ids=unresolved.filter(x=>readingResult.results.get(x.id).status===status).map(x=>x.id);
            say(status+' • '+(ids.join(', ')||'none')+'.');
@@ -3055,7 +3550,7 @@ async function start(){
        }
        if(history.length){action('Undo interpretation','undo interpretation');action('Reset interpretations','reset interpretations');}
       }
-      reading.followup.indicatorReview={box,turn};
+      reading.followup.indicatorReview={box,turn,recheckIntent};
       turn(question);box.scrollIntoView?.({block:'nearest'});
       return 'Indicator review shown in private results.';
      }
@@ -3166,7 +3661,9 @@ async function start(){
          if(!distance)boundary='Equal at the boundary. This comparator requires strictly '+(up?'above':'below')+'.';
          else if(Number.isFinite(distance))boundary='Recorded gap to '+(kind==='rsi'?'threshold':'EMA '+n)+' • '+Number(distance.toPrecision(8))+' '+unit+' '+(up?'below':'above')+'.'+(inclusive?' Equality counts.':' Equality alone would not meet the rule.');
         }
-        return {known:true,closed:true,pass,boundary,exercise:depth?last.text:null,distance:depth?Math.abs(last.left-last.right):null,text:last.text+' “'+op+'” • '+(pass?'met':'not met')+'. '+(inclusive?'Equality counts.':'Equality excluded.')};
+        return {known:true,closed:true,pass,boundary,exercise:depth?last.text:null,distance:depth?Math.abs(last.left-last.right):null,
+         ...(!depth?{observed:last.left,reference:last.right}:{}),
+         text:last.text+' “'+op+'” • '+(pass?'met':'not met')+'. '+(inclusive?'Equality counts.':'Equality excluded.')};
        }
        // Each transition ends inside the requested window. Keep only bounded
        // evidence strings, never chart objects or unapproved future bars.
@@ -3375,6 +3872,12 @@ async function start(){
       // Compare the predicates themselves. A reading that meets one but
       // fails another does not establish that the two cannot hold together.
       let reviewedConflicts=!baseline;
+      // Navigation belongs to one approved comparison. Keep only positions
+      // and citation numbers, never another copy of private source text.
+      let conflictWalk=null;
+      const conflictMove=q=>/^(?:show (?:me )?(?:the )?)?(first|last|next|previous|repeat|back to)(?: (?:the|this))? (?:citation )?(conflict|conflict list|conflict page)$/.exec(q);
+      const conflictMap=q=>/^(?:show (?:the )?citation conflict map|which citation conflicts with (?:the )?most (?:others|citations)|how many conflicts does each citation have)$/.test(q);
+      session.conflictFollow=q=>conflictMap(q)||!!(conflictMove(q)&&(conflictWalk||q.includes('citation')));
       // Interval overlap is necessary, not sufficient for different studies
       // to produce those values on the same price path. Only a shared
       // recorded close can witness all of the supported tests together.
@@ -4179,6 +4682,9 @@ async function start(){
        tell('The approved comparison is unchanged. Ask “What remains without citation '+scope[0]+'?” for a separate hypothetical.');
       }
       function inspectConflicts(q,tell,together,history,inspect){
+       const move=!inspect&&!together&&conflictMove(q);
+       if(move&&!conflictWalk){tell('Ask “Show citation conflicts” first to choose a comparison.');return;}
+       if(move)q=conflictWalk.query;
        const pair=/\bcitations? #?(\d+) (?:and|with|vs) (?:citation )?#?(\d+)/.exec(q);
        const single=/\bcitation #?(\d+)/.exec(q);
        const selected=pair?pair.slice(1).map(Number):single?[Number(single[1])]:[];
@@ -4270,18 +4776,59 @@ async function start(){
        const conflicts=visible.filter(r=>r.conflict);
        tell('Incompatible pairs • '+conflicts.length+' of '+visible.length+' comparable pairs. Different metrics and periods are kept separate.');
        if(withheld.length)tell('Withheld lines • '+withheld.length+'. No conflict inferred from missing or qualified evidence. Ask “Show citation exceptions”.');
-       const number=/\bconflict #?(\d+)\b/.exec(q);
+       if(conflictMap(q)){
+        const paths=new Map(scope.map(id=>[id,new Map()]));
+        allConflicts.forEach(({a,b},i)=>{
+         for(const [from,to] of [[a.e.id,b.e.id],[b.e.id,a.e.id]]){
+          const links=paths.get(from);
+          if(!links.has(to))links.set(to,[]);
+          links.get(to).push(i+1);
+         }
+        });
+        tell('Ranked by distinct citations with incompatible rules. Repeated rules do not add extra peers. This does not rank source reliability.');
+        for(const [id,links] of [...paths].sort((a,b)=>b[1].size-a[1].size||a[0]-b[0])){
+         const count=[...links.values()].reduce((sum,refs)=>sum+refs.length,0);
+         tell('Citation '+id+' • '+links.size+' other citation'+(links.size===1?'':'s')+' • '+count+' conflict'+(count===1?'':'s')+'. '+
+          ([...links].map(([peer,refs])=>'With '+peer+' — '+refs.map(n=>'#'+n).join(', ')).join('. ')||'No explicit conflict established.'));
+        }
+        reviewedConflicts=true;
+        conflictWalk=conflicts.length?{query:'show citation conflicts',at:null,page:0}:null;
+        if(conflictWalk)tell('Ask “first citation conflict” to see the exact lines.');
+        return;
+       }
+       let number=/\bconflict #?(\d+)\b/.exec(q);
        const all=/\b(?:polarity|bounds|compatible|differences)\b/.test(q)||!!pair;
        if(number&&!reviewedConflicts){
         tell('Citations changed. Ask “Show citation conflicts” before choosing a conflict number again.');return;
        }
        if(!number)reviewedConflicts=true;
-       const list=number?conflicts.filter(r=>allConflicts.indexOf(r)+1===Number(number[1])):all?visible:conflicts;
+       const size=12;
+       let page=0;
+       if(move){
+        const [,direction,kind]=move;
+        const one=kind==='conflict',total=one?conflicts.length:Math.ceil(conflicts.length/size);
+        const position=one?(conflictWalk.at??conflictWalk.page*size):conflictWalk.page;
+        const dest=direction==='first'?0:direction==='last'?total-1:
+         direction==='next'?position+Number(!one||conflictWalk.at!=null):direction==='previous'?position-1:position;
+        if(dest<0||dest>=total){
+         tell('No '+(dest<0?'earlier':'later')+' '+(one?'conflict':'page')+' in this selection. The position is unchanged.');return;
+        }
+        if(one)number=[null,allConflicts.indexOf(conflicts[dest])+1];
+        else{number=null;page=dest;}
+       }
+       const chosen=number&&allConflicts[Number(number[1])-1];
+       const list=number?(chosen&&conflicts.includes(chosen)?[chosen]:[]):all&&!move?visible:conflicts;
+       if(list.length&&conflicts.length){
+        const at=number?conflicts.indexOf(list[0]):null;
+        const query=pair?'show conflicts between citations '+selected.join(' and '):single?'show conflicts for citation '+selected[0]:'show citation conflicts';
+        conflictWalk={query,at,page:at==null?page:Math.floor(at/size)};
+        if(number)tell('Selected conflict '+(at+1)+' of '+conflicts.length+' in this selection. Original conflict numbers are preserved.');
+       }else if(!number)conflictWalk=null;
        if(!list.length){
         if(number)tell('No such conflict in this selection. Ask “Show citation conflicts” for the current list.');
         else tell('No explicit incompatibility established. This does not prove agreement.');
        }
-       for(const row of list.slice(0,12)){
+       for(const row of list.slice(page*size,(page+1)*size)){
         tell((row.conflict?'Conflict '+(allConflicts.indexOf(row)+1):'No conflict established')+' • '+row.reason);
         for(const r of [row.a,row.b]){
          const measured=r.e.group?.result;
@@ -4292,7 +4839,11 @@ async function start(){
          else tell('Wording analysis only. No chart verdict for this negation.');
         }
        }
-       if(list.length>12)tell('Showing 12 of '+list.length+'. Narrow to two citations or ask for a conflict number.');
+       if(list.length>size){
+        if(list===conflicts)tell('Conflict page '+(page+1)+' of '+Math.ceil(list.length/size)+'. Ask for the next or previous conflict page.');
+        else tell('Showing 12 of '+list.length+'. Narrow to two citations or ask for a conflict number.');
+       }
+       if(conflictWalk&&list.length)tell('Ask “next citation conflict”, “previous citation conflict” or “show citation conflict map”.');
        if(!number)for(const e of withheld.slice(0,5))cite(result,e);
       }
       // Manual review belongs to this approval only. Never edit measured results.
@@ -4864,8 +5415,40 @@ async function start(){
        tell('Try “Mark condition 1 checked”, “Mark condition 1 unresolved”, “Next manual check” or “Undo manual check”.');
       }
       let dialogue=null,anchor=null;
+      function explainBoundary(g,kind,tell){
+       const c=g.spec.closed,r=g.result;
+       const up=/above|greater|least|>|≥/.test(c.op),inclusive=/at least|at most|=|≥|≤/.test(c.op);
+       const left=c.kind==='rsi'?'RSI '+c.n:c.other?'EMA '+c.n:'Closing price';
+       const right=c.kind==='rsi'?String(c.limit):'EMA '+(c.other||c.n);
+       const side=up?'above':'below';
+       const unreachable=c.kind==='rsi'&&!inclusive&&c.limit===(up?100:0);
+       if(unreachable)tell('RSI stays between 0 and 100. A strict reading '+side+' '+c.limit+' is impossible. Check the quoted threshold and wording.');
+       if(c.cross){
+        tell('A gap alone cannot establish a crossing. '+left+' must start '+(up?'at or below ':'at or above ')+right+
+         ' and finish strictly '+side+' it on the next closed bar. Equality can start the crossing but cannot finish it.');
+        tell('The check covers '+(c.lookback||1)+' closed-bar transition(s). '+r.text);
+        return;
+       }
+       tell((inclusive?'Equality counts. ':'Equality alone falls short. ')+left+' must be '+(inclusive?'at or ':'strictly ')+side+' '+right+'.');
+       if(kind==='equality')return;
+       if(!r.known||!Number.isFinite(r.observed)||!Number.isFinite(r.reference)){
+        tell('I can’t measure a gap from this recording. '+r.text);return;
+       }
+       const gap=Math.abs(r.observed-r.reference);
+       if(!Number.isFinite(gap)){tell('The recorded difference is outside the measurable range.');return;}
+       const distance=Number(gap.toPrecision(8)),unit=c.kind==='rsi'?'RSI points':'price units';
+       tell('Recorded '+left+' '+r.observed+' against '+right+(c.kind==='rsi'?'':' at '+r.reference)+'. '+
+        (gap?(distance===gap?'':'About ')+distance+' '+unit+' '+(r.observed>r.reference?'above':'below')+' the boundary. ':'Exactly on the boundary. ')+
+        (r.pass?'This condition was met.':'This condition was not met.'));
+       if(kind==='change'&&!r.pass&&!unreachable)tell('Holding the recorded boundary fixed, '+left+' would need to '+
+        (up?'rise':'fall')+' to '+(inclusive?'at or ':'strictly ')+side+' '+r.reference+'.');
+       if(c.kind!=='rsi')tell('The moving average can change with each new close. This comparison uses the recorded values only.');
+      }
       function explainPassages(intent,tell){
        const {kind,target}=intent;
+       const boundary=['margin','change','equality'].includes(kind);
+       const follow=boundary||['why','quote','next','back','jump'].includes(kind);
+       if(kind==='jump'&&!dialogue){tell('Ask “Explain all passages” first to number the points.');return;}
        if(kind==='conflict'&&!target&&dialogue){
         const refs=dialogue.cards[dialogue.index].refs;
         if(refs.every(e=>e.group===refs[0].group))anchor=refs[0].group?{group:refs[0].group}:{id:refs[0].id};
@@ -4878,15 +5461,15 @@ async function start(){
        }
        if(pending.children.length)tell('Pending changes excluded. Using the last approved passages.');
        tell('Recorded comparison • '+snapshot.description+'. '+approved.evidence+' No refresh.');
-       if(['why','quote','next','back'].includes(kind)&&!dialogue&&!anchor){
+       if(follow&&!dialogue&&!anchor){
         tell('Which point do you mean? Ask “Explain condition 1” or “What should I check first?”');return;
        }
-       if(!dialogue||!['why','quote','next','back'].includes(kind)){
+       if(!dialogue||!follow){
         if(intent.reset&&!target)anchor=null;
         const relevant=e=>!anchor||(anchor.group?e.group===anchor.group:e.id===anchor.id);
         const cards=[];
         const add=(line,why,refs)=>cards.push({line,why,refs});
-        if(!['plain','why','quote'].includes(kind)){
+        if(!boundary&&!['plain','why','quote'].includes(kind)){
          inspectConflicts('',()=>{},false,null,rows=>{
           for(const {a,b,reason,conflict} of rows){
            if(!conflict||![a.e,b.e].some(relevant))continue;
@@ -4925,18 +5508,24 @@ async function start(){
 
        }
        const {cards}=dialogue;
-       const next=dialogue.index+(kind==='next'?1:kind==='back'?-1:0);
+       const next=kind==='jump'?(intent.point==='last'?cards.length-1:Number(intent.point)-1):dialogue.index+(kind==='next'?1:kind==='back'?-1:0);
+       if(kind==='jump'&&(!Number.isInteger(next)||next<0||next>=cards.length)){tell('Choose a point from 1 to '+cards.length+'. Keeping the current point.');return;}
        if(next<0||next>=cards.length)tell('No further point in that direction. Keeping the current point.');
        else dialogue.index=next;
        const card=cards[dialogue.index];
        tell('Point '+(dialogue.index+1)+' of '+cards.length+' • '+card.line);
-       if(kind!=='quote')tell(card.why);
+       if(boundary){
+        const groups=[...new Set(card.refs.map(e=>e.group))];
+        if(groups.length!==1||!groups[0])tell('This point has no single measurable rule. Name one condition from the approved comparison.');
+        else explainBoundary(groups[0],kind,tell);
+       }else if(kind!=='quote')tell(card.why);
        for(const e of card.refs)cite(result,e);
        if(kind==='plain')cards.forEach((other,i)=>{if(i)tell('Point '+(i+1)+' • '+other.line);});
-       tell('Ask “Why?”, “Show the original lines”, “Next point” or “Explain all passages”.');
+       tell('Ask “Why?”, “How far off was it?”, “Show the original lines”, “Next point” or “Explain all passages”.');
       }
       function answer(q,correct=false,conflict=false,together=false,history=null){
        if(!fresh()){box.replaceChildren();return 'Reopen these private results to renew the comparison.';}
+       if(!conflict||together||/\b(?:exceptions?|qualifiers?)\b/.test(q))conflictWalk=null;
        if(!history?.manual)manualFocus=null;
        if(!history?.dialogue){dialogue=null;anchor=null;}
        if(history?.proof){
@@ -5054,7 +5643,7 @@ async function start(){
        say(controls,'Ask “Rehearse my checklist over the last 6 closed bars” to practice in order.');
        say(controls,'Ask “Preview citation history over the last 20 closed bars” for a separate historical review.');
        say(controls,'Ask “Which requirements can hold together?” or “What remains without citation '+ids[0]+'?”');
-       say(controls,'Ask “Show citation conflicts”, “Compare polarity” or “Show citation exceptions”.');
+       say(controls,'Ask “Show citation conflicts”, “Show citation conflict map”, “Compare polarity” or “Show citation exceptions”.');
        say(controls,'To revise this comparison, ask “Replace citation '+ids[0]+' with citation 4” or name a file and starting character.');
       };
       box.scrollIntoView?.({block:'nearest'});
@@ -7565,27 +8154,139 @@ async function start(){
    if(focusInside&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)close.focus({preventScroll:true});
   }
  });
- localOnly.addEventListener('change',()=>reader?.reset());
+ localOnly.addEventListener('change',()=>{leaveStrategy(true);reader?.reset();});
+ const deskReview=window.AureumPetDesk?.readingReview?.();
+ function pausedSource(id){
+  if(!identityReady||disposed)return null;
+  if(id==='page'){
+   if(typeof pageRun==='undefined'||!pageRun||pageRun.paused==null||localOnly.checked||retryPage.hidden)return null;
+   const age=Date.now()-pageRun.paused;
+   if(!Number.isFinite(age)||age<0||age>=300000||pageRun.url!==location.href||
+      pageRun.adapter!==window.AureumPageCompanion||pageRun.target!==pageTarget())return null;
+   return {token:pageRun.attempt,remainingMs:300000-age};
+  }
+  if(id==='reflection')return coach?.pausedReview?.();
+  if(id==='journal')return proactive?.pausedReview?.();
+  if(id==='feedback')return proactive?.pausedFeedback?.();
+  if(id==='quiz')return vault&&!localOnly.checked?window.AureumSaturnStrategy?.pausedQuiz?.(petWorld):null;
+  if(id==='price')return deskReview?.pausedReview?.();
+  if(!chartPage)return null;
+  if(id==='goal')return window.AureumSaturnPlanner?.pausedGoalCheck?.(petWorld);
+  if(id==='timeframe')return window.AureumSaturnMtf?.pausedReview?.(petWorld);
+  if(id==='controls')return window.AureumSaturnControl?.pausedReview?.({previewScope:petWorld,page:window.AureumPageCompanion});
+  if(id==='plan')return window.AureumSaturnPlanner?.pausedReview?.(petWorld);
+  if(id==='indicator')return window.AureumSaturnIndicators?.pausedReview?.(petWorld);
+  return null;
+ }
+ function pausedProgress(id,token){
+  if(!token||pausedSource(id)?.token!==token)return null;
+  if(id==='page'){
+   const n=pageRun.index+1;
+   return pageRun.index+' of '+pageRun.actions.length+' steps confirmed. '+(pageRun.reason==='data'?
+    'Step '+n+' needs chart data.':pageRun.reason?'Step '+n+' is unconfirmed. Check the page before retrying.':'Paused before step '+n+'.');
+  }
+  if(id==='reflection')return coach?.pausedProgress?.(token);
+  if(id==='journal'||id==='feedback')return proactive?.pausedProgress?.(token);
+  if(id==='price')return 'Two recorded readings ready to compare. No new prices requested.';
+  if(id==='quiz')return window.AureumSaturnStrategy?.pausedQuizProgress?.(petWorld,token);
+  if(id==='goal')return window.AureumSaturnPlanner?.pausedGoalProgress?.(petWorld,token);
+  if(id==='plan')return window.AureumSaturnPlanner?.pausedPlanProgress?.(petWorld,token);
+  if(id==='indicator')return window.AureumSaturnIndicators?.pausedProgress?.(petWorld,token);
+  if(id==='timeframe')return window.AureumSaturnMtf?.pausedProgress?.(petWorld,token);
+  if(id==='controls')return window.AureumSaturnControl?.pausedControlProgress?.({previewScope:petWorld,page:window.AureumPageCompanion},token);
+  return null;
+ }
+ const pausedMenu=window.AureumSaturnTalk?.reviewMenu?.(pausedSource,Date.now,pausedProgress);
+ async function resumeSelectedReview(selection){
+  const {id,token,variant}=selection;
+  const quizChoice=id==='quiz'&&['missed questions','unanswered questions','next unanswered question'].includes(variant);
+  const controlChoice=id==='controls'&&['blocker','pending question','first skipped step','last reachable step'].includes(variant);
+  if(variant!==undefined&&!quizChoice&&!controlChoice)return null;
+  // Only the original owner can resume a review. Never send a menu entry
+  // or a private reflection through free-form command interpretation.
+  if(!token||pausedSource(id)?.token!==token)return null;
+  if(id==='page'){
+   const summary=pausedProgress(id,token);
+   if(!summary)return null;
+   const rest=pageRun.actions.slice(pageRun.index).map((a,i)=>(i+pageRun.index+1)+'. '+pageActionName(a));
+   const hint=pageRun.reason?'Check step '+(pageRun.index+1)+' first.':'Say “run the next page step” to continue one step at a time.';
+   return {text:[summary,...rest,hint,'Nothing ran.'].join('\n')};
+  }
+  if(id!=='controls')window.AureumSaturnControl?.leaveReview?.(petWorld);
+  if(id!=='timeframe')window.AureumSaturnMtf?.leaveReview?.(petWorld);
+  if(id!=='plan'&&id!=='goal')window.AureumSaturnPlanner?.release?.(petWorld);
+  if(id==='quiz'){
+   const strategy=window.AureumSaturnStrategy;
+   const suffix=quizChoice?(variant==='next unanswered question'?' at the ':' with ')+variant:'';
+   const task=strategy?.turn?.('resume strategy quiz'+suffix,petWorld,libraryApi);
+   return task?runChartTask(task,strategy):null;
+  }
+  window.AureumSaturnStrategy?.release?.(petWorld);
+  if(id==='feedback')return proactive.heard('resume feedback review');
+  if(id==='reflection'){
+   coach.heard('resume reflection');
+   return coach.practiceFollowup('resume reflection');
+  }
+  if(id==='journal')return proactive.heard('resume journal review');
+  if(id==='price')return {text:deskReview.follow('resume price review')};
+  const page=window.AureumPageCompanion;
+  const command={
+   plan:[window.AureumSaturnPlanner,'resume plan review'],
+   goal:[window.AureumSaturnPlanner,'resume goal check'],
+   indicator:[window.AureumSaturnIndicators,'resume the indicator comparison'],
+   timeframe:[window.AureumSaturnMtf,'resume timeframe review'],
+   controls:[window.AureumSaturnControl,'resume controls review'+(controlChoice?' at the '+variant:''),{previewScope:petWorld,page,
+     cancelled:()=>disposed||!identityReady||window.AureumPageCompanion!==page}]
+  }[id];
+  if(!command)return null;
+  const [owner,words,env=petWorld]=command;
+  const task=owner?.turn(words,env);
+  if(task)return task.run();
+  return null;
+ }
+ let strategyEpoch=0;
+ function leaveStrategy(purge=false){
+  strategyEpoch++;
+  const owner=window.AureumSaturnStrategy;
+  if(purge&&owner?.drop)owner.drop(petWorld);
+  else owner?.release?.(petWorld);
+ }
  const greetingHeading=hello.querySelector('b'),defaultGreeting=greetingHeading.textContent;
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
- stop.onclick=()=>planning?.abort();
- async function prepareTalk(q){
+ function resetConversation(){window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
+ stop.onclick=stopActive;
+ // Short, complete social turns in a live call don't need a planner, a
+ // market snapshot or a saved conversation. Never match an extra request.
+ function spokenCourtesy(raw){
+  if(typeof raw!=='string'||raw.length>80||/[\r\n]/.test(raw))return '';
+  const q=raw.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?]+$/,'')
+   .replace(/^(?:hey )?saturn[, ]+/,'').replace(/,? saturn$/,'');
+  if(/^(?:hello|hi|hey)(?: there)?$/.test(q))return 'Hey, I’m here. What’s on your mind?';
+  if(/^good (?:morning|afternoon|evening)$/.test(q))return 'Good '+q.slice(5)+'. How’s it going?';
+  if(/^(?:are you (?:still )?there|you there|are you listening)$/.test(q))return 'I’m here. Go ahead.';
+  if(/^can you hear me(?: now)?$/.test(q))return 'I got that question. Go ahead.';
+  if(/^(?:thank you|thanks)(?: so much| a lot| very much| mate)?$/.test(q))return 'You’re welcome.';
+  if(/^(?:see you later|good ?night|goodbye|bye for now)$/.test(q))return /^good ?night$/.test(q)?'Good night. Sleep well.':'See you later.';
+  return '';
+ }
+ async function prepareTalk(q,includeMarket=true){
   const controller=new AbortController();
   planning=controller;stop.hidden=false;
   let timer;
   const interrupted=new Promise(resolve=>controller.signal.addEventListener('abort',()=>resolve(''),{once:true}));
-  const optional=Promise.race([
-   Promise.resolve().then(()=>skills?.mood()||'').catch(()=>''),
+  // The public desk is mounted on window. The request-local skills binding
+  // inside ask() is not in scope here. Never pass the prompt to the desk.
+  const optional=includeMarket?Promise.race([
+   Promise.resolve().then(()=>controller.signal.aborted?'':window.AureumPetDesk?.mood?.()||'').catch(()=>''),
    new Promise(resolve=>{timer=setTimeout(()=>resolve(''),180);}),interrupted
-  ]);
+  ]):'';
   try{
    const firstSaved=await vault?.begin(q);
    const now=await optional;
    if(controller.signal.aborted||disposed||!identityReady)return null;
-   return {firstSaved,now};
+   return {firstSaved,now:typeof now==='string'?now:''};
   }catch(error){
    if(controller.signal.aborted||disposed||!identityReady)return null;
    throw error;
@@ -7599,14 +8300,15 @@ async function start(){
   let timedOut=false;
   const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
   try{
-   const plan=await api(payload,controller.signal);
+   const cancelled=new Promise(resolve=>controller.signal.addEventListener('abort',()=>resolve(null),{once:true}));
+   const plan=await Promise.race([api(payload,controller.signal),cancelled]);
    if(controller.signal.aborted)throw Error('Planning stopped');
    return plan;
   }catch(error){
    if(!controller.signal.aborted)throw error;
    if(timedOut)throw Error('Planning timed out. No workspace actions were applied.');
    return null;
-  }finally{clearTimeout(timer);planning=null;stop.hidden=true;}
+  }finally{clearTimeout(timer);if(planning===controller){planning=null;stop.hidden=true;}}
  }
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
@@ -7615,7 +8317,7 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null,spokenLead=null,playback=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -7651,6 +8353,19 @@ async function start(){
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ if(chartPage&&window.AureumSaturnMap){
+  const tools=element('button','','Mark chart');tools.type='button';tools.setAttribute('aria-expanded','false');shortcuts.prepend(tools);
+  let base;
+  tools.onclick=()=>{
+   if(base){shortcuts.replaceChildren(...base);base=null;tools.classList.remove('ac-map-open');tools.textContent='Mark chart';tools.setAttribute('aria-expanded','false');tools.focus();return;}
+   base=[...shortcuts.children];shortcuts.replaceChildren(tools);tools.classList.add('ac-map-open');tools.textContent='Back';tools.setAttribute('aria-expanded','true');
+   for(const [label,cmd] of [['Key levels','mark the key levels'],['Structure','mark market structure'],['Liquidity','mark the liquidity'],['Support & resistance','mark support and resistance'],['Fair value gaps','mark fair value gaps'],['Supply & demand','mark supply and demand'],['High trend line','draw a trend line through the last two swing highs over 50 candles'],['Low trend line','draw a trend line through the last two swing lows over 50 candles'],['Live depth','show live liquidity'],['Undo drawing','undo Saturn drawing']]){
+    const b=element('button','',label);b.type='button';b.title=cmd;
+    b.onclick=()=>{if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}tools.click();ask(cmd);};
+    shortcuts.append(b);
+   }
+  };
+ }
  const nextIdea=element('button','','Next idea');nextIdea.type='button';nextIdea.onclick=()=>{const saved=input.value;ask('What should we do next?');input.value=saved;};shortcuts.append(nextIdea);
  const reviewBox=element('section','ac-review-box');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
  const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
@@ -7748,7 +8463,11 @@ async function start(){
   row.append(box);if(follow)scrollLatest();
  }
  let lastTopicAt=0,refreshCancel=null;
- const seen=()=>lastDesk||(chartPage&&context(false).market?{intent:'price',market:context(false).market}:null);
+ const seen=()=>{
+  if(lastDesk)return lastDesk;
+  const market=chartPage&&context(false).market;
+  return market?{intent:'price',market}:null;
+ };
  let pendingDeparture=null,carriedRequest=null;
  function queueDeparture(target,source,carried,siteLink=false,ready=null){
   pendingDeparture?.();
@@ -8195,6 +8914,7 @@ async function start(){
   if(follow)scrollLatest();else refreshJump();
  }
  async function doSteps(steps,before='',voiceCheck=null){
+  message.delivery?.stage('Task execution');
   clearTrendHelp();
   const source=location.href;carriedRequest=null;
   let done=null;
@@ -8206,13 +8926,20 @@ async function start(){
   const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
   if(typeof talk!=='undefined')talk?.outcome?.(!!done?.ok,done?.private?'':done?.text||'the page gave no confirmation');
   const single=!before&&steps.length===1?steps[0].do:null;
-  const routeStatus=single==='nextGoal'?done:single==='chartDrawing'?(
+  // A successful single-chart reading now owns short questions about its
+  // checks. Preserve any explicitly parked multi-timeframe comparison.
+  if(single==='chartDrawing'&&(steps[0].kind==='setup'||steps[0].kind==='setupDiagnostics'&&steps[0].retry)&&done?.ok&&!window.AureumSaturnMtf?.pausedReview?.(petWorld))
+   window.AureumSaturnMtf?.release?.(petWorld);
+  const routeStatus=single==='nextGoal'?done:single==='routeHabit'||single==='routeLesson'?
+   (steps[0].action==='evidence'&&window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:null):single==='chartDrawing'?(
     // These conversational turns return the chart engine's direct response.
     // Keep it tied to this single request, never infer success from spoken text.
-    (done?.text===reply&&typeof done.ok==='boolean'&&['jointStudy','atrTurn','spreadTurn','timedWickTurn','opportunitySwitch','setup','setupAnswer','approve'].includes(steps[0].kind))||
+    (done?.text===reply&&typeof done.ok==='boolean'&&['jointStudy','atrTurn','spreadTurn','timedWickTurn','opportunitySwitch','setup','setupAnswer','setupDiagnostics','approve'].includes(steps[0].kind))||
     window.AureumPetTasks.drawingFailure?.(done)||window.AureumPetTasks.drawingPreviewMatches?.(done)||window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:null):
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
-  message('assistant',reply,false,true,true,false,routeStatus);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics'].includes(steps[0].kind)&&routeStatus?.ok===true?
+    window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
+  message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
    if(done?.sampleOptions)showSampleChoices(log.lastElementChild,done);
    else if(['chartBrief','panelReading','briefWatch'].includes(steps[0].kind))showBriefChoices(log.lastElementChild,steps[0],done);
@@ -9117,6 +9844,39 @@ async function start(){
  }
  // Page checkpoints live only in this conversation. Never re-plan a partial request.
  let pageRun=null,pageGeneration=0;
+ let activeStop=null;
+ function stopActive(){
+  if(activeStop){
+   if(activeStop.requested)return true;
+   if(!activeStop.interrupt()){
+    status.textContent='Waiting for the current action to finish.';
+    return false;
+   }
+   activeStop.requested=true;
+   if(typeof stop!=='undefined')stop.textContent='Stopping…';
+   status.textContent='Stopping. Waiting for the current result.';
+   return true;
+  }
+  if(planning){planning.abort();return true;}
+  return false;
+ }
+ async function stoppable(run,interrupt,label='Stop'){
+  const handle={interrupt,requested:false};
+  activeStop=handle;
+  if(typeof stop!=='undefined'){stop.textContent=label;stop.hidden=false;}
+  try{return await run();}
+  finally{
+   if(activeStop===handle){
+    activeStop=null;
+    if(typeof stop!=='undefined'){stop.hidden=true;stop.textContent='Stop planning';}
+   }
+  }
+ }
+ function runChartTask(task,owner){
+  if(typeof message==='function')message.delivery?.stage('Chart processing');
+  return stoppable(()=>task.run(),()=>!!(owner?.interrupt?.(petWorld)||
+   owner!==window.AureumSaturnPlanner&&window.AureumSaturnPlanner?.interrupt?.(petWorld)||window.AureumSaturnMtf?.interrupt?.(petWorld)));
+ }
  const retryPage=element('button','ac-restore'),cancelPage=element('button','ac-restore','Cancel remaining');
  retryPage.type=cancelPage.type='button';
  feedback.append(retryPage,cancelPage);
@@ -9137,6 +9897,7 @@ async function start(){
   }
  }
  function clearPageRun(){
+  pageRun?.releaseNavigation?.();
   pageGeneration++;pageRun=null;
   showPageControls(false);
  }
@@ -9174,18 +9935,52 @@ async function start(){
   pageRun={actions,index:0,url:location.href,adapter:window.AureumPageCompanion};
   await advancePageRun(pageRun);
  }
- async function advancePageRun(job){
+ async function advancePageRun(job,one=false,through=null){
+  job.attempt={};
+  job.stopRequested=false;
+  job.stopAfter=one?job.index+1:through;
+  job.range=null;
+  job.paused=null;
+  job.reason=null;
+  return stoppable(()=>runPageSteps(job),()=>{
+   if(pageRun!==job)return false;
+   job.stopRequested=true;
+   job.releaseNavigation?.();
+   return true;
+  },'Pause');
+ }
+ function pausePageRun(job){
+  if((!job.stopRequested&&job.index!==job.stopAfter)||job.index>=job.actions.length)return false;
+  job.target=pageTarget();job.paused=Date.now();
+  retryPage.textContent='Resume step '+(job.index+1);
+  showPageControls(true);
+  pageNotice('Paused after '+job.index+' of '+job.actions.length+' steps. Next is '+pageActionName(job.actions[job.index])+'. Resume within 5 minutes or cancel the rest. Say “show remaining page steps” or “run the next page step”.'+
+    (job.actions.length-job.index>1?' You can also say “preview the next two page steps”.':''));
+  return true;
+ }
+ async function runPageSteps(job){
   const total=job.actions.length;
   while(job.index<total&&currentPageRun(job)){
+   if(pausePageRun(job))return;
    const a=job.actions[job.index],step='Step '+(job.index+1)+' of '+total;
+   const before=pageTarget();
    const label=a.type.slice(0,60);
    status.textContent=step+' - '+label;
    let result,uncertain=false;
    try{
     if(a.type==='page'){
      if(allowedDestination(a)){
-      await vault?.flush();
+      const target=pageTarget();
+      // Let persistence finish independently if the user pauses. A late
+      // flush can never start navigation after this checkpoint is retired.
+      const pause=new Promise(resolve=>{job.releaseNavigation=resolve;});
+      try{await Promise.race([vault?.flush(),pause]);}
+      finally{delete job.releaseNavigation;}
       if(!currentPageRun(job))return;
+      if(target!==pageTarget()){
+       clearPageRun();pageNotice('Page selection changed. I stopped before opening the destination.');return;
+      }
+      if(pausePageRun(job))return;
       if(allowedDestination(a)){
        location.assign(a.route);
        clearPageRun();
@@ -9200,18 +9995,35 @@ async function start(){
    if(!currentPageRun(job))return;
    const unavailable=a.type==='chartResearchReport'&&typeof result==='string'&&
     /: no (?:candles are loaded yet|matching completed chart backtest)\./i.test(result);
+   // A successful control may deliberately select another panel. A report or
+   // an unconfirmed action cannot establish that as the intended retry target.
+   if((a.type==='chartResearchReport'||typeof result!=='string'||!result.trim())&&before!==pageTarget()){
+    clearPageRun();
+    pageNotice(step+' stopped. The page selection changed during this step. Check the original page before making another request.');return;
+   }
    if(unavailable||typeof result!=='string'||!result.trim()){
     job.target=pageTarget();job.paused=Date.now();
+    job.reason=unavailable?'data':uncertain?'error':'unconfirmed';
     retryPage.textContent='Retry step '+(job.index+1);
     showPageControls(true);
     pageNotice(step+' ('+label+') paused. '+job.index+' completed, '+(total-job.index-1)+' waiting. '+
      (unavailable?result:uncertain?'The action may have taken effect. Check the page and retry only if it did not.':'No confirmation from this page. Check the control before retrying.')+
-     ' Retry within 5 minutes or cancel the remaining steps.');
+     ' Retry within 5 minutes or cancel the remaining steps. Say “show page progress” to review the plan.');
     moods?.outcome('error');return;
    }
    job.index++;
    lastTask=step+' - '+result;
    message('assistant',lastTask);context();
+   if(job.index<total&&!job.stopRequested&&typeof document!=='undefined'){
+    // Let a click or spoken interruption arrive even for synchronous adapters.
+    const target=pageTarget();
+    if(typeof globalThis.scheduler?.yield==='function')await globalThis.scheduler.yield();
+    else await new Promise(resolve=>setTimeout(resolve,0));
+    if(!currentPageRun(job))return;
+    if(target!==pageTarget()){
+     clearPageRun();pageNotice('Page selection changed between steps. Completed steps were kept.');return;
+    }
+   }
   }
   if(!currentPageRun(job))return;
   clearPageRun();
@@ -9220,50 +10032,293 @@ async function start(){
  }
  cancelPage.onclick=()=>{
   if(busy||cancelPage.hidden||!pageRun)return;
-  clearPageRun();pageNotice('Remaining steps cancelled. Completed steps were kept.');
+  const uncertain=['error','unconfirmed'].includes(pageRun.reason);
+  clearPageRun();pageNotice('Remaining steps cancelled. Completed steps were kept.'+
+   (uncertain?' The last attempted step is unconfirmed. Check the page for changes.':''));
  };
- retryPage.onclick=async()=>{
-  const job=pageRun;
-  if(busy||retryPage.hidden||!job||!currentPageRun(job))return;
+ function validPagePause(job){
+  if(busy||retryPage.hidden||!job||job.paused==null||!currentPageRun(job))return false;
   const age=Date.now()-job.paused;
   if(age<0||age>=300000||job.target!==pageTarget()){
-   clearPageRun();pageNotice('Checkpoint expired or page selection changed. Request the remaining steps again.');return;
+   clearPageRun();pageNotice('Checkpoint expired or page selection changed. Request the remaining steps again.');return false;
   }
+  return true;
+ }
+ async function resumePageRun(job,one=false,through=null){
+  if(!validPagePause(job))return;
+  if(through!==null&&(!Number.isSafeInteger(through)||through<=job.index||through>job.actions.length||job.reason))return;
   showPageControls(false);
   working(true);
-  try{await advancePageRun(job);}
+  try{await advancePageRun(job,one,through);}
   finally{working(false);}
- };
+ }
+ retryPage.onclick=()=>resumePageRun(pageRun,true);
+ function pageActionName(a){
+  // Use a bounded description. Never repeat submitted prompts or note contents.
+  if(a.type==='layout'&&Number.isInteger(a.count)&&a.count>=1&&a.count<=4)
+   return 'change the layout to '+a.count+' panel'+(a.count===1?'':'s');
+  if(a.type==='generateCode'&&['pine','python'].includes(a.language)&&['strategy','indicator'].includes(a.kind))
+   return 'generate '+(a.language==='pine'?'Pine':'Python')+' '+a.kind+' code';
+  if(a.type==='replay'&&Number.isSafeInteger(a.trade)&&a.trade>0)return 'open replay for trade '+a.trade;
+  if(a.type==='page'&&allowedDestination(a))return 'open '+a.route;
+  const names={configure:'configure the chart',navigate:'switch views',openTool:'open a tool',layout:'change the layout',
+   generateCode:'generate code',astraeaRunReport:'read the run report',researchSuite:'open research',
+   diagnose:'review the editor',replay:'open replay',note:'save a note',page:'open another page',
+   chartResearchReport:a.topic==='backtest'?'review the chart backtest':'review candle coverage'};
+  return Object.hasOwn(names,a.type)?names[a.type]:a.type.replace(/([a-z])([A-Z])/g,'$1 $2').slice(0,60).toLowerCase();
+ }
+ function pageRangeRequest(q,numbers){
+  const text=q.replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,s=>String(numbers.indexOf(s)+1));
+  const command=/^(preview|show|run|resume|continue|what happens if i run|what would happen if i ran|can you run) (.+)$/.exec(text);
+  if(!command)return null;
+  const preview=!['run','resume','continue'].includes(command[1]);
+  const target=command[2].replace(/^only /,'').replace(/ only$/,'');
+  if(/^(?:that|the previewed) page range$/.test(target))return {preview,prior:true};
+  const count=/^(?:the )?next (\d{1,2}) page (?:steps|actions)$/.exec(target);
+  if(count)return {preview,count:+count[1]};
+  const span=/^page (?:steps|actions) (\d{1,2}) (?:through|to|thru|-) (\d{1,2})$/.exec(target);
+  if(span)return {preview,start:+span[1],end:+span[2]};
+  const limit=/^(?:the page plan )?(?:through|up to and including|until before|up to but not including|to just before|before) page step (\d{1,2})$/.exec(target);
+  if(limit)return {preview,end:+limit[1]-Number(/before|not including/.test(target)),boundary:+limit[1]};
+  const stop=/^(?:the page plan )?(?:and )?(?:(?:pause|stop) )?before (saving (?:a |the )?note|leaving (?:this |the )?page|generating code|changing the layout|opening replay)$/.exec(target);
+  if(stop)return {preview,before:({saving:'note',leaving:'page',generating:'generateCode',changing:'layout',opening:'replay'})[stop[1].split(' ')[0]]};
+  return null;
+ }
+ function pagePauseTurn(raw){
+  const job=pageRun;
+  if(!job||job.paused==null||busy||retryPage.hidden||raw.length>160||/[\r\n]/.test(raw))return null;
+  const numbers=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+  const q=raw.toLowerCase().trim().replace(/’/g,"'").replace(/\s+/g,' ').replace(/^please /,'').replace(/[.?!？]+$/,'')
+   .replace(/\bpage (step|action) (?:number )?([a-z]+|\d+)\b/,(all,unit,n)=>numbers.includes(n)?
+    'page '+unit+' '+(numbers.indexOf(n)+1):/^\d+$/.test(n)?'page '+unit+' '+n:all);
+  const review=/^(?:show|list|read)(?: me)? (?:the |my )?(?:(completed|remaining|pending) )?page (?:steps|actions|progress|plan)$/.exec(q);
+  const range=pageRangeRequest(q,numbers),priorRange=job.range;
+  const why=/^(?:why did (?:you|the page plan) (?:stop|pause)|what happened|what(?:'s| is) (?:left|next)|where did we stop|how much time (?:is left|do i have)|can (?:i|we|you) (?:continue|resume)(?: the page plan)?)$/.test(q);
+  const detail=/^(?:explain|show|what is) page (?:step|action) #?(\d{1,2})$/.exec(q)||
+   (/^(?:what (?:would|will) (?:the )?next page (?:step|action) do|(?:explain|preview|show) (?:the )?next page (?:step|action))$/.test(q)?[q,job.index+1]:null);
+  const cancel=/^(?:cancel|discard) (?:the )?(?:remaining page (?:steps|actions)|page plan|rest)$/.test(q)||q==='cancel';
+  const consequences=/^what (?:happens|will happen|would happen) if (?:i|we) (?:cancel|stop)(?: (?:the )?(?:page plan|rest))?$/.test(q);
+  const one=/^(?:do|run|resume|continue with) (?:just |only )?(?:the )?next page (?:step|action)(?: only)?$/.test(q);
+  const all=/^(?:resume|continue|finish) (?:the )?(?:page plan|remaining page (?:steps|actions))$/.test(q);
+  const retry=/^retry (?:only )?page step #?(\d{1,2})(?: only)?$/.exec(q);
+  const vague=/^(?:resume|continue|retry|try again|next step|keep going|do it|continue all)$/.test(q);
+  const unclear=/^(?:retry|resume|continue|run|finish|cancel|discard) (?:the |only |just )*(?:next |remaining )?page (?:plan|steps?|actions?)\b/.test(q);
+  if(!range&&!review&&!why&&!detail&&!cancel&&!one&&!all&&!retry&&!vague&&!consequences&&!unclear)return null;
+  const paused=job.paused,index=job.index,attempt=job.attempt;
+  return async()=>{
+   if(job!==pageRun||job.attempt!==attempt||job.paused!==paused||job.index!==index||!validPagePause(job))return;
+   const n=index+1,total=job.actions.length;
+   const reason=job.reason==='data'?'The report needs chart data.':job.reason?
+    'Step '+n+' is unconfirmed and may have taken effect. Check the page first.':'Paused before step '+n+'.';
+   const hint=job.reason?'If needed, say “retry page step '+n+'” for that step alone.':
+    'Say “run the next page step” or “resume the page plan”.';
+   const question=/[?？]/.test(raw);
+   if(range){
+    if(priorRange!==job.range){pageNotice('The selected range changed. Preview it again. Nothing ran.');return;}
+    if(range.prior&&!priorRange){pageNotice('Preview a page range first. Nothing ran.');return;}
+    job.range=null;
+    const start=range.prior?priorRange.start:range.start??n;
+    let end=range.prior?priorRange.end:range.end??(index+range.count);
+    if(range.before){
+     end=job.actions.findIndex((a,i)=>i>=index&&a.type===range.before);
+     if(end<0){pageNotice('That action is absent from the remaining plan. Nothing ran.');return;}
+     if(end===index){pageNotice('Already paused before '+pageActionName(job.actions[index])+'. Nothing ran.');return;}
+    }
+    if(start<1||start>end||end>total||range.boundary>total||!Number.isInteger(end)){
+     pageNotice('Choose a forward range within page steps 1 to '+total+'. The next step is '+n+'. Nothing ran.');return;
+    }
+    const preview=range.preview||question;
+    const blocked=job.reason?reason+' '+hint:start!==n?
+     (start<n?'I won’t repeat confirmed steps.':'I won’t skip intervening steps.')+' Start at page step '+n+'.':'';
+    if(!preview){
+     if(blocked){pageNotice(blocked+' Nothing ran.');return;}
+     await resumePageRun(job,false,end);return;
+    }
+    const lines=['Page steps '+start+' through '+end+' • preview only.'];
+    for(let i=start-1;i<end;i++){
+     const a=job.actions[i];
+     const state=i<index?'Confirmed':i===index&&job.reason?(job.reason==='data'?'Needs data':'Unconfirmed'):'Pending';
+     lines.push((i+1)+'. '+state+' — '+pageActionName(a)+(a.type==='page'?' (leaves this page)':a.type==='note'?' (saves a note)':''));
+    }
+    if(blocked)lines.push(blocked);
+    else{
+     job.range={start,end};
+     lines.push(end===total?'This reaches the end of the plan.':'I would pause before step '+(end+1)+' — '+pageActionName(job.actions[end])+'.');
+     lines.push('Say “run that page range” to proceed.');
+    }
+    pageNotice(lines.join('\n'));return;
+   }
+   if(consequences){
+    pageNotice(reason+' Cancelling would discard the remaining instructions and leave completed changes in place. Nothing changed.');return;
+   }
+   if(cancel||one||all||retry||vague||unclear){
+    if(question||vague||!(cancel||one||all||retry)){pageNotice(reason+' '+hint+' Say “cancel the page plan” to stop here.');return;}
+    if(cancel){cancelPage.onclick();return;}
+    if(retry&&(!job.reason||Number(retry[1])!==n)||!retry&&job.reason){
+     pageNotice(reason+' '+hint+' Nothing ran.');return;
+    }
+    await resumePageRun(job,!all);return;
+   }
+   if(detail&&(!Number(detail[1])||Number(detail[1])>total)){pageNotice('Choose a page step from 1 to '+total+'.');return;}
+   const lines=[index+' of '+total+' page steps confirmed. '+reason];
+   const filter=review?.[1];
+   job.actions.forEach((a,i)=>{
+    if(detail&&i+1!==Number(detail[1])||filter&&(filter==='completed')!==(i<index))return;
+    lines.push((i+1)+'. '+(i<index?'Confirmed':i>index?'Waiting':job.reason==='data'?'Needs data':job.reason?'Unconfirmed':'Next')+' — '+pageActionName(a));
+   });
+   if(detail){
+    const action=job.actions[Number(detail[1])-1];
+    if(action.type==='page')lines.push(allowedDestination(action)?'This leaves the current page.':'That destination is no longer available.');
+    else if(['chartResearchReport','astraeaRunReport'].includes(action.type))lines.push('This reads a report without starting a new backtest.');
+    else if(action.type==='generateCode')lines.push('The coding prompt stays out of this summary.');
+   }
+   const seconds=Math.max(0,Math.ceil((paused+300000-Date.now())/1000));
+   lines.push('Time left '+Math.floor(seconds/60)+'m '+seconds%60+'s. '+hint);
+   pageNotice(lines.join('\n'));
+  };
+ }
  async function ask(q,voiceCheck=null,trendToken=null){
   // stale(): a person at risk was answered after this request began, so it stops where it is
   const era=typeof careEra==='number'?careEra:0,stale=()=>typeof careEra==='number'&&era!==careEra;
   // a person at risk is answered before anything else, also while something is running (assets/saturn-talk.js)
   if(typeof talk!=='undefined'&&!disposed&&identityReady&&q.trim()){
-   talk||=window.AureumSaturnTalk?.create()||null;const care=talk?.support?.(q.trim());
-   if(care){live?.stopDictation?.();moods?.voice?.stop();planning?.abort();clearRecovery();careEra++;careMute=false;message('user',q.trim(),false);message('assistant',care,false);careMute=asking>1||busy;input.value='';status.textContent='Ready';return;}
+   talk||=window.AureumSaturnTalk?.create(typeof name==='string'?{name}:undefined)||null;const care=talk?.support?.(q.trim());
+   if(care){message.opening=false;message.delivery?.end(message.clockToken);if(typeof deskReview!=='undefined')deskReview?.clear();if(typeof leaveStrategy==="function")leaveStrategy(true);live?.stopDictation?.();moods?.voice?.stop();stopActive();clearRecovery();careEra++;careMute=false;message('user',q.trim(),false);message('assistant',care,false);careMute=asking>1||busy;input.value='';status.textContent='Ready';return;}
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
+  const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&window.AureumSaturnMap?.turn){
+   const exchange=window.AureumSaturnMap.turn(q,localOnly.checked?{}:petWorld);
+   if(exchange){
+    clearRecovery();message('user',q,false,false,true,true);input.value='';working(true);
+    let report;
+    try{report=await exchange;}catch{report='The live exchange connection was interrupted. No current data is available.';}
+    if(!disposed&&identityReady){working(false);if(!stale())message('assistant',report,false,false,true,true);}
+    return;
+   }
+  }
+  const timingReply=!voiceCheck&&!trendToken&&(message.delivery?.answer(q)||moods?.voice?.timing?.(q));
+  if(timingReply){
+   if(typeof talk!=='undefined')talk?.hear();
+   clearRecovery();message('user',q,false,false,true,true);
+   message('assistant',timingReply,false,false,true,true);
+   input.value='';status.textContent='Ready';return;
+  }
+  const reviewSelection=!voiceCheck&&!trendToken&&typeof pausedMenu!=='undefined'&&pausedMenu?.resolve(q,latestReply);
+  if(reviewSelection){
+   pendingDeparture?.();talk?.hear();
+   if(reviewSelection.id!=='price')deskReview?.follow('');
+   if(reviewSelection.id!=='reflection')coach?.heard(q);
+   if(reviewSelection.id!=='journal'&&reviewSelection.id!=='feedback')proactive?.leaveTopic?.();
+   message('user',q,false,false,true,true);input.value='';
+   if(reviewSelection.text){
+    message('assistant',reviewSelection.text,false,false,true,!!reviewSelection.silent,null,reviewSelection.speech);status.textContent='Ready';return;
+   }
+   working(true);
+   try{
+    let result;
+    const quiz=reviewSelection.id==='quiz',epoch=quiz?strategyEpoch:null;
+    try{result=await resumeSelectedReview(reviewSelection);}catch{}
+    if(disposed||!identityReady||stale())return;
+    if(quiz&&(epoch!==strategyEpoch||!vault||localOnly.checked))return;
+    const text=result?.text||'That review is no longer available. Ask “what can I resume?” for the current list.';
+    const personal=['reflection','journal','goal','feedback','quiz','page'].includes(reviewSelection.id);
+    message('assistant',text,false,false,true,personal);
+    if(quiz&&result?.view)log.lastElementChild?.append(window.AureumSaturnStrategy.render(result.view,document,command=>{
+     if(!busy&&!disposed&&identityReady&&vault&&!localOnly.checked&&strategyEpoch===epoch)ask(command);
+    }));
+    status.textContent='Ready';
+   }finally{if(!disposed)working(false);}
+   return;
+  }
+  // Resolve a short answer against the visible chart question or review
+  // before interpreting it as a new chart command.
+  const choosingChart=typeof chartPage!=='undefined'&&chartPage&&typeof latestReply!=='undefined'&&
+   (window.AureumSaturnPlanner?.routeDestination?.(voiceCheck||trendToken?'':q,petWorld,latestReply)||
+    window.AureumSaturnPlanner?.routeReview?.(voiceCheck||trendToken?'':q,petWorld,latestReply)||
+    !!window.AureumSaturnPlanner?.explainedPlan?.(voiceCheck||trendToken?'':q));
+  // A visible question can give a short answer like “M5” or “21” a
+  // different meaning from an independent command on the same chart.
+  const chartReply=!choosingChart&&!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof latestReply!=='undefined'&&
+   (window.AureumSaturnMtf?.ownsIntervalReply?.(q,petWorld,latestReply)||window.AureumSaturnMtf?.ownsReadingChange?.(q,petWorld)?'interval':
+    window.AureumSaturnIndicators?.ownsPeriodReply?.(q,petWorld,latestReply)?'period':
+    window.AureumSaturnControl?.ownsStepReply?.(q,petWorld,latestReply)?'screen':null);
+  const refreshDesk=!voiceCheck&&!trendToken&&!choosingChart&&!chartReply&&typeof deskReview!=='undefined'&&deskReview?.refreshTurn?.(q);
+  const recordedDesk=!refreshDesk&&typeof deskReview!=='undefined'&&deskReview?.follow(voiceCheck||trendToken||choosingChart||chartReply?'':q);
+  const pausedPage=!voiceCheck&&!trendToken&&typeof pagePauseTurn==='function'&&pagePauseTurn(q);
+  if(pausedPage){
+   talk?.hear();message('user',q,false);input.value='';
+   await pausedPage();return;
+  }
   if(typeof coach!=='undefined')coach?.heard(q);
   const unasked=typeof proactive!=='undefined'&&proactive?.heard(q);
-  if(unasked){clearRecovery();message('user',q,false);input.value='';message('assistant',unasked.text,false,false,true,true);status.textContent='Ready';return;}
+  if(unasked){
+   if(typeof leaveStrategy==="function")leaveStrategy();
+   clearRecovery();message('user',q,false);input.value='';
+   if(!unasked.pending){message('assistant',unasked.text,false,false,true,true);status.textContent='Ready';return;}
+   working(true);status.textContent='Checking the latest quote…';
+   try{
+    let cancel;
+    const stopped=new Promise(resolve=>{cancel=resolve;});
+    const answer=await stoppable(()=>Promise.race([unasked.pending,stopped]),()=>{
+     cancel(null);proactive?.leaveTopic?.();return true;
+    },'Stop checking');
+    if(!disposed&&identityReady&&!stale()&&answer?.text)message('assistant',answer.text,false,false,true,true);
+   }finally{
+    if(!disposed){working(false);if(!stale())status.textContent='Ready';}
+   }
+   return;
+  }
+  // "Go back" inside a guided reflection refers to the previous question.
+  const practice=!voiceCheck&&!trendToken&&typeof coach!=='undefined'&&coach?.practiceFollowup?.(q);
+  if(practice){
+   if(typeof leaveStrategy==="function")leaveStrategy();
+   talk?.hear();clearRecovery();message('user',q,false,false,true,true);input.value='';
+   message('assistant',practice.text,false,false,true,true);status.textContent='Ready';return;
+  }
   // a statement about the writer's own life is never taken for a desk question (assets/saturn-talk.js)
   const mine=!voiceCheck&&!!window.AureumSaturnTalk?.personal?.(q);
   const reflection=brain?.reflectionTurn?.(q);
-  if(reflection){
+  if(reflection){if(typeof leaveStrategy==="function")leaveStrategy();
    clearRecovery();message('user',q,false,false,true,true);input.value='';
    message('assistant',reflection.text,false,false,true,true);status.textContent='Ready';return;
   }
   brain?.releaseJournalTopic?.(q);
   pendingDeparture?.();
   // follow-ups and bad moments (assets/saturn-talk.js): it is told of every message, so an old one is never taken for the last
-  if(typeof talk!=='undefined'){talk||=window.AureumSaturnTalk?.create()||null;talk?.hear();}
+  if(typeof talk!=='undefined'){talk||=window.AureumSaturnTalk?.create(typeof name==='string'?{name}:undefined)||null;talk?.hear();}
+  if(refreshDesk){
+   message('user',q,false);input.value='';working(true);
+   try{
+    const result=await refreshDesk.run();
+    if(disposed||!identityReady||stale())return;
+    message('assistant',result,false);status.textContent='Ready';
+   }finally{if(!disposed)working(false);}
+   return;
+  }
+  if(recordedDesk){
+   clearRecovery();message('user',q,false);input.value='';
+   message('assistant',recordedDesk,false);status.textContent='Ready';return;
+  }
+  // An uninterrupted opening exchange cannot have started a chart draft.
+  // Keep subsequent task turns on their normal path so their owners see them.
+  if(opening&&!voiceCheck&&!trendToken&&!choosingChart&&!chartReply&&!mine&&!carriedRequest&&
+     !session?.on?.()&&!session?.waiting?.()&&!coach?.asking?.()&&!lastTask&&!history.length&&!talked.length){
+   const fast=talk?.instant?.(q);
+   if(fast){
+    clearRecovery();message('user',q,false);message('assistant',fast,false);
+    message.opening=true;input.value='';status.textContent='Ready';moods?.outcome('success');return;
+   }
+  }
+  message.delivery?.stage('Local routing');
   // rules read from a Library document, approved, checked and previewed (assets/saturn-strategy.js): the reader's own private workspace only
-  const strategy=window.AureumSaturnStrategy&&!voiceCheck&&!trendToken&&vault&&!localOnly.checked&&window.AureumSaturnStrategy,ruled=strategy&&strategy.turn(q,petWorld,libraryApi);
+  const strategy=!choosingChart&&!chartReply&&window.AureumSaturnStrategy&&!voiceCheck&&!trendToken&&vault&&!localOnly.checked&&window.AureumSaturnStrategy,ruled=strategy&&strategy.turn(q,petWorld,libraryApi);
   if(ruled){
+   const requestEpoch=strategyEpoch;
    window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
-   let done=null;try{done=await ruled.run();}catch{}
+   let done=null;try{done=await runChartTask(ruled,strategy);}catch{}
    if(disposed||!identityReady)return;
-   if(stale()){working(false);return;}
+   if(stale()||strategyEpoch!==requestEpoch||localOnly.checked||!vault){working(false);return;}
    const text=done?.text||'That didn’t work just now. Nothing was changed.';
    message('assistant',text,false,true,true,true);const row=log.lastElementChild,span=row?.querySelector('span');if(span){layOut(span,text);row.classList.add('ac-rich');}
    // the card carries the document's words: it is never saved, spoken or sent anywhere
@@ -9273,21 +10328,31 @@ async function start(){
   window.AureumSaturnStrategy?.release?.(petWorld);
   // the chart and screen by words: type, layout, scroll, dates, replay, panels (assets/saturn-control.js)
   // a request the established chart commands understand whole is theirs (assets/pet-tasks.js ownsRequest)
-  const kept=!!window.AureumPetTasks?.ownsRequest?.(q);
-  const ruledView=!kept&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnControl?.turn(q,{doc:document,page:window.AureumPageCompanion});
+  const comparison=!choosingChart&&!chartReply&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnIndicators?.ownsComparison?.(q,petWorld);
+  const older=window.AureumPetTasks;
+  const taskRoute=!choosingChart&&!chartReply&&chartPage&&!voiceCheck&&!trendToken&&older?.chartRequest?.(q,petWorld);
+  const kept=!choosingChart&&!chartReply&&!comparison&&(taskRoute?taskRoute.owns():!!older?.ownsRequest?.(q));
+  const controlPage=window.AureumPageCompanion;
+  const ruledView=!choosingChart&&(!chartReply||chartReply==='screen')&&!comparison&&!kept&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnControl?.turn(q,{doc:document,page:controlPage,previewScope:petWorld,
+   pendingTarget:()=>window.AureumSaturnPlanner?.pendingTarget?.(petWorld),
+   cancelled:()=>disposed||!identityReady||stale()||window.AureumPageCompanion!==controlPage});
+  if(kept||ruledView||choosingChart)window.AureumSaturnIndicators?.release?.(petWorld);
+  if(choosingChart&&!window.AureumSaturnMtf?.pausedReview?.(petWorld))window.AureumSaturnMtf?.release?.(petWorld);
+  if(comparison)window.AureumSaturnControl?.drop?.(petWorld);
   if(ruledView){
    window.AureumSaturnPlanner?.release?.(petWorld);window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
-   let done=null;try{done=await ruledView.run();}catch{}
+   let done=null;try{done=await runChartTask(ruledView,window.AureumSaturnControl);}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
    const text=done?.text||'That didn’t work just now. Check the chart.';
    message('assistant',text,false,true,true,false,null);lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
   }
   // several chart parts in one message, and the talk about that plan (assets/saturn-planner.js)
-  const planner=!kept&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
+  const planner=!kept&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner;
+  const basicPlan=t=>taskRoute&&t===q?taskRoute.basic():older?.plan?.(t);
   // an indicator of the reader's own, made from plain words, previewed, then applied on "approve" (assets/saturn-indicators.js)
-  const indicators=!kept&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnIndicators;
-  const made=indicators&&indicators.turn(q,petWorld,{plan:t=>older?.plan?.(t),planner:t=>{const r=window.AureumSaturnPlanner?.parse?.(t);return !!(r?.ok&&!r.asks?.length&&r.spec.items.some(x=>x.kind==='signal'));}});
+  const indicators=!choosingChart&&(!chartReply||chartReply==='period')&&!kept&&chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnIndicators;
+  const made=indicators&&indicators.turn(q,petWorld,{plan:basicPlan,planner:t=>{const r=window.AureumSaturnPlanner?.parse?.(t);return !!(r?.ok&&!r.asks?.length&&r.spec.items.some(x=>x.kind==='signal'));}});
   if(made){
    planner?.release?.(petWorld);window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await made.run();}catch{}
@@ -9299,11 +10364,15 @@ async function start(){
   }
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
   let earlySetup,earlyContext;
+  const readSetup=()=>earlySetup!==undefined?earlySetup:
+    (earlySetup=taskRoute?taskRoute.setup():older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null);
+  const readContext=()=>earlyContext!==undefined?earlyContext:
+    (earlyContext=taskRoute?taskRoute.context():older?.planContext?.(q,petWorld)||null);
   // a reading across timeframes, and drawing it, come first (assets/saturn-mtf.js)
-  const planned=planner&&window.AureumSaturnMtf?.turn(q,petWorld)||planner&&planner.turn(q,petWorld,{asked:()=>/approv/i.test([...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||''),context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
+  const planned=!choosingChart&&planner&&window.AureumSaturnMtf?.turn(q,petWorld)||planner&&planner.turn(q,petWorld,{asked:()=>/approv/i.test(latestReply),context:()=>readSetup()||readContext(),plan:()=>basicPlan(q)});
   if(planned){
    window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();message('user',q,false);input.value='';working(true);
-   let done=null;try{done=await planned.run();}catch{}
+   let done=null;try{done=await runChartTask(planned,planner);}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
    const text=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
@@ -9315,7 +10384,7 @@ async function start(){
   // commands. A guarded study preview must still take its own validation path.
   const field=!voiceCheck&&chartPage&&/^(?:(?:please|use|the) )?(open|high|low|close)(?:,? please)?[.!?]*$/i.exec(q);
   const trendResponse=field&&trendAnswer(field[1].toLowerCase());
-  const setupReply=trendResponse?[trendResponse]:!voiceCheck&&chartPage&&(earlySetup!==undefined?earlySetup:window.AureumPetTasks?.setupReviewTurn?.(q,petWorld)||window.AureumPetTasks?.setupTurn?.(q,petWorld));
+  const setupReply=trendResponse?[trendResponse]:!voiceCheck&&chartPage&&readSetup();
   if(trendToken&&setupReply?.[0]?.token!==trendToken){
    clearTrendHelp();status.textContent='The point question changed. Nothing was edited.';return;
   }
@@ -9348,7 +10417,7 @@ async function start(){
    clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
   }
   if(brain&&lastDesk&&Date.now()-lastTopicAt>=1800000)lastDesk=null;
-  const contextual=chartPage&&!voiceCheck&&(earlyContext!==undefined?earlyContext:window.AureumPetTasks?.planContext?.(q,petWorld));
+  const contextual=chartPage&&!voiceCheck&&readContext();
   if(contextual){
    clearRecovery();message('user',q,false);input.value='';working(true);await doSteps(contextual);return;
   }
@@ -9377,6 +10446,14 @@ async function start(){
    return;
   }
   if(!mine&&!focus&&extra&&window.AureumCompanionMore.match(q)&&!localOnly.checked){const kept=input.value;input.value='';if(await extra.ask(q))return;if(stale())return;input.value=kept;}
+  if(message.delivery&&!opening&&!voiceCheck&&!trendToken&&!mine&&!session?.on?.()&&!session?.waiting?.()&&!coach?.asking?.()){
+   const social=talk?.instant?.(q);
+   if(social){
+    clearRecovery();message('user',q,false);message('assistant',social,false);
+    input.value='';status.textContent='Ready';moods?.outcome('success');return;
+   }
+  }
+  message.delivery?.stage('Page context and local answers');
   const current=context(),plannedUrl=location.href,plannedTarget=pageTarget(current);
   const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
   const normalized=q.toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
@@ -9392,8 +10469,8 @@ async function start(){
   const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
   const answer=moods?.coach?.answer(q);
   // "no, I meant silver", "back to gold": the earlier request again with one thing changed, shown as it was read
-  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,{toString:()=>[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||''});
-  if(again?.text){clearRecovery();message('user',q,false);message('assistant',again.text,false);input.value='';status.textContent='Ready';return;}
+  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,message.replayAllowed?latestReply:'',{replayAllowed:!!message.replayAllowed});
+  if(again?.text){clearRecovery();message('user',q,false);message('assistant',again.text,false,false,true,false,null,null,again.replay?{replay:true,slow:again.slow===true}:null);input.value='';status.textContent='Ready';return;}
   if(again?.ask)q=again.ask;
   const heard=()=>{message('user',said,false);if(again?.note)message('assistant',again.note,false);};
   // the desk's own figures (assets/pet-desk.js): answered here, never sent to a planner, never saved as chat
@@ -9408,12 +10485,23 @@ async function start(){
    if(told){clearRecovery();message('user',q,false);input.value='';if(starting&&session.on()){const tip=brain.recap?.(true);if(tip)message('assistant',tip,false,false,true,true);}message('assistant',told,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,told);log.lastElementChild.classList.add('ac-rich');}status.textContent='Ready';moods?.outcome('success');working(false);live?.mine();return;}
    working(false);
   }
-  const steps=!mine&&!again?.pass&&!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
+  if(!voiceCheck&&!trendToken&&!again&&!focus&&!answer&&!idea&&!denied&&live?.on()){
+   const quick=spokenCourtesy(q);
+   if(quick){
+    clearRecovery();heard();input.value='';message('assistant',quick,false);
+    status.textContent='Ready';moods?.outcome('success');return;
+   }
+  }
+  // The task and desk parsers run back to back. Resolve their shared
+  // reference only after any session response has finished.
+  let reference;
+  const deskReference=()=>reference===undefined?(reference=seen()):reference;
+  const steps=!mine&&!again?.pass&&!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,deskReference());
   if(steps){
    talk?.did(q,'do');clearRecovery();heard();input.value='';working(true);status.textContent='Doing it…';
    return await doSteps(steps,'',voiceCheck);
   }
-  const deskAsk=!mine&&!again?.pass&&!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,seen()));
+  const deskAsk=!mine&&!again?.pass&&!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,deskReference()));
   if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
   // small talk and a bad day go to the conversation when there is one; the ready answer stands by for when it cannot be reached
   const small=deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)?await skills.answer(deskAsk):'';
@@ -9422,7 +10510,7 @@ async function start(){
   if(deskAsk&&!small){
    talk?.did(q,'read',deskAsk);clearRecovery();heard();input.value='';working(true);status.textContent='Reading the desk…';
    let text=null;
-   try{text=await skills.answer(deskAsk);}catch{}
+   try{text=await (deskReview&&['price','levels'].includes(deskAsk.intent)?deskReview:skills).answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
    talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?(text.trim().match(/^[\s\S]*?\.(?=\s|$)/)||[text.trim()])[0]:'the desk figures could not be read just then');
@@ -9439,7 +10527,7 @@ async function start(){
    });
    status.textContent='Ready';moods?.outcome(text?'success':'error');working(false);return;
   }
-  const words=!voiceCheck&&!answer&&!idea&&!deskAsk&&!target&&!info&&talk?.reply(q,{lastAnswer:[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||''});
+  const words=!voiceCheck&&!answer&&!idea&&!deskAsk&&!target&&!info&&talk?.reply(q,{lastAnswer:message.replayAllowed?latestReply:''});
   if(words){clearRecovery();message('user',q,false);message('assistant',words,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;}
   const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
    target?'That destination is not available from this page or account. Use the site navigation to check access.':
@@ -9453,14 +10541,13 @@ async function start(){
   working(true);let firstSaved=false,talkInput;
   const speaking=!!live?.on();
   try{
-   if(speaking){
-    talkInput=await prepareTalk(q);
-    if(!talkInput){
-     if(!disposed&&identityReady)status.textContent='Stopped before planning. No page actions requested.';
-     working(false);return;
-    }
-    firstSaved=talkInput.firstSaved;
-   }else firstSaved=await vault?.begin(q);
+   message.delivery?.stage('Chat preparation');
+   talkInput=await prepareTalk(q,!small);
+   if(!talkInput||localOnly.checked){
+    if(!disposed&&identityReady&&!stale())status.textContent='Stopped before planning. No page actions requested.';
+    working(false);return;
+   }
+   firstSaved=talkInput.firstSaved;
    if(disposed||!identityReady||stale()){working(false);return;}
   }catch(e){
    if(disposed||!identityReady){working(false);return;}
@@ -9475,11 +10562,13 @@ async function start(){
   const generation=pageGeneration;
   let planReady=false;
   try{
-   let now=talkInput?.now||'';if(!speaking)try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
+   const now=talkInput.now;
    if(disposed||!identityReady)return;
+   message.delivery?.stage('Planner response');
    const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady||stale())return;
    if(generation!==pageGeneration)return;
+   message.delivery?.stage('Result handling');
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    planReady=true;if(p.source==='ai'&&p.reply&&!p.actions.length)keepTalk(q,p.reply);
@@ -9497,10 +10586,10 @@ async function start(){
     // action result even if the model phrases it as already completed.
     message('assistant',p.actions.length?'Planner note (not a completed action): '+p.reply:p.reply);
    }
+   if(p.actions.length&&(plannedUrl!==location.href||plannedTarget!==pageTarget())){
+    pageNotice('Page selection changed during planning. No steps applied.');return;
+   }
    if(p.actions.length>1&&!p.actions.some(a=>a?.type==='ictDesk'||a?.type==='ictTool')){
-    if(plannedUrl!==location.href||plannedTarget!==pageTarget()){
-     pageNotice('Page selection changed during planning. No steps applied.');return;
-    }
     await startPageRun(p.actions);return;
    }
    let unsupported=[];
@@ -9515,10 +10604,17 @@ async function start(){
     }
     const adapter=window.AureumPageCompanion;
     const result=adapter?await adapter.execute(a):null;
-    if(typeof result==='string'){lastTask=result;message('assistant',result);context();}
+    if(disposed||!identityReady||stale()||generation!==pageGeneration)return;
+    if(typeof result==='string'&&result.trim()){lastTask=result;message('assistant',result);context();}
     else unsupported.push(a.type);
    }
-   if(unsupported.length){lastTask='Not executed: '+unsupported.join(', ')+'. These controls are not connected on this page. Open Astraea for its full strategy and code tools.';message('assistant',lastTask);}
+   if(unsupported.length){
+    const partial=unsupported.length<p.actions.length;
+    lastTask=talk?.unsupported?.(q,partial,!!chartPage)||(partial?
+     'Some steps may have run. Check the page before asking for any missing changes.':
+     'I couldn’t confirm that action here. Ask “what can you see?” to check the available page controls.');
+    message('assistant',lastTask);
+   }
    if(!p.actions.length&&!p.reply)message('assistant','Ready for your next request.');
    status.textContent='Ready';moods?.outcome(unsupported.length?'error':'success');
   }catch(e){
@@ -9540,8 +10636,28 @@ async function start(){
   // Handle private follow-ups before the ordinary Ask path can save or send them.
   // Reserve explicit excerpt searches even when results just closed.
  // older requests stay hidden until they have all ended (message() below)
- ask=(answer=>async(...args)=>{asking++;try{return await answer(...args);}finally{if(!--asking&&!busy)careMute=false;}})(ask);
+ if(name==='Saturn'){
+  message.delivery=chatDeliveryClock(()=>window.performance?.now?.()??Date.now(),()=>moods?.voice?.clearTimings?.());
+  message.opening=!latestReply&&!history.length&&!talked.length;
+ }
+ ask=(answer=>async(...args)=>{
+  asking++;
+  const clock=message.delivery;
+  const token=asking===1&&!busy&&identityReady&&!disposed&&!args[1]&&!args[2]?clock?.begin():null;
+  if(clock){if(!token)clock.end(message.clockToken);message.clockToken=token;}
+  try{return await answer(...args);}
+  finally{
+   clock?.end(token);
+   if(message.clockToken===token)message.clockToken=null;
+   if(!--asking&&!busy)careMute=false;
+  }
+ })(ask);
   function typedLibraryFollowup(raw){
+   if(typeof pausedMenu!=='undefined'&&pausedMenu?.owns(raw,latestReply))return false;
+   if(typeof coach!=='undefined'&&coach?.ownsPractice?.(raw))return false;
+   if(typeof chartPage!=='undefined'&&chartPage&&typeof latestReply!=='undefined'&&
+      (window.AureumSaturnPlanner?.ownsDestination?.(raw,petWorld,latestReply)||window.AureumSaturnPlanner?.ownsReview?.(raw,petWorld,latestReply)))return false;
+   if(typeof vault!=='undefined'&&vault&&!localOnly.checked&&window.AureumSaturnStrategy?.hasFollowup?.(raw,petWorld))return false;
    const q=raw.trim().replace(/^(?:(?:hey\s+)?saturn[,:]?\s+)?(?:please,?\s+)?(?:(?:can|could|would) you\s+)?(?:please,?\s+)?/i,'');
    const scope=String.raw`(?:these|those|my|(?:the )?(?:current|displayed)|the)\s+(?:excerpts|passages|(?:private )?(?:library )?results)`;
    const prefix=new RegExp('^(?:in|within)\\s+'+scope+'[,:]?\\s+(?:find|look for|search for)\\s+','i');
@@ -9589,7 +10705,12 @@ async function start(){
    if(approvedCitations&&reading.contains(approvedCitations.box)){
     const phrase=question.replace(/^(?:so|okay|ok|and|then|well)[, ]+/, '').replace(/\b(?:for me|in these excerpts|from these passages)$/,'').trim();
     const target=/\b(condition|citation|passage) #?(\d+)\b/.exec(phrase);
-    const kind=/^(?:why|why is that|how come|what makes you say that|why (?:did|does) (?:it|that|this|condition #?\d+) (?:fail|pass)|why that first)$/.test(phrase)?'why':
+    const point=/^(?:go to|jump to|show|explain|repeat|read) (?:the )?(?:point #?(\d+)|(last) point)$/.exec(phrase);
+    const kind=point?'jump':
+     /^(?:how (?:far off|close) (?:was|is) (?:it|this|that|condition #?\d+)|how far (?:was|is) (?:it|this|that|condition #?\d+) (?:from|off) (?:the )?(?:threshold|boundary)|(?:show|what was|what is|what's) (?:the )?(?:recorded )?(?:gap|margin)(?: for (?:this|that|condition #?\d+))?)$/.test(phrase)?'margin':
+     /^(?:does equality count|would equality (?:count|pass|be enough)|is equality enough|what if (?:they were equal|it was equal|it was exactly on the boundary))(?: for (?:that|this|condition #?\d+))?$/.test(phrase)?'equality':
+     /^(?:what (?:would (?:have|need) to|needs to) change(?: for (?:this|that|it|condition #?\d+) to (?:pass|qualify))?|what would it take (?:for (?:this|that|condition #?\d+) )?to pass)$/.test(phrase)?'change':
+     /^(?:why|why is that|how come|what makes you say that|why (?:did|does) (?:it|that|this|condition #?\d+) (?:fail|pass)|why that first)$/.test(phrase)?'why':
      /^(?:show |quote |give me |where are )?(?:me )?(?:the |those )?(?:exact |actual )?(?:original |supporting |source )?(?:lines?|wording|quotes?)(?: for (?:that|this|citation #?\d+|condition #?\d+))?$/.test(phrase)||/^(?:where did (?:that|this) come from|where does it say that)$/.test(phrase)?'quote':
      /^(?:what else|next point|next issue|go on|keep going|what about the next one)$/.test(phrase)?'next':
      /^(?:previous point|go back one point|previous issue)$/.test(phrase)?'back':
@@ -9600,7 +10721,7 @@ async function start(){
     if(kind){
      if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
      input.value='';live?.stopDictation?.();
-     status.textContent=localOnly.checked?'Private comparison unavailable.':reading.followup({action:'chartCitations',question,history:{dialogue:{kind,target,reset:/\b(?:all passages|these passages|these citations)\b/.test(phrase)}}});
+     status.textContent=localOnly.checked?'Private comparison unavailable.':reading.followup({action:'chartCitations',question,history:{dialogue:{kind,target,point:point?.[1]||point?.[2],reset:/\b(?:all passages|these passages|these citations)\b/.test(phrase)}}});
      return true;
     }
    }
@@ -9647,7 +10768,7 @@ async function start(){
     return true;
    }
    const together=/^(?:can|why can't|why cannot|why do) conditions? #?\d+ (?:and|with|vs) (?:condition )?#?\d+ (?:both )?(?:hold together|be true|conflict|overlap)$/.test(question)||/^(?:(?:which|what) (?:of the |of these )?(?:approved |chart )?(?:requirements|conditions|rules|citations) (?:can|could|do) (?:hold|work|be true|apply) together|(?:show|find|explain) (?:the )?(?:compatible requirements|compatible citations|common range|joint requirements)|(?:can|could|why can['’]t|why cannot|why do|why don['’]t) citations? #?\d+ (?:and|with|vs) (?:citation )?#?\d+ (?:both )?(?:hold together|be true(?: together)?|work together|conflict|disagree|overlap)|(?:what remains (?:if (?:i|we) (?:omit|exclude|leave out)|without|if)|what if (?:i|we) (?:omit|exclude|leave out)|leave out|exclude|omit|what remains after excluding) (?:citation #?\d+|source #?\d+|(?:file|source) .{1,120})(?: is left out)?)$/.test(question);
-   const citationConflict=together||/^(?:(?:show|explain|inspect|list|compare|check|find) (?:the )?(?:(?:citation|chart|source|rule) )?(?:conflicts?|conflicting (?:rules|conditions)|conflict #?\d+|polarity|bounds|exceptions?|qualifiers?)(?: (?:for|in|between|across) citations? #?\d+(?: (?:and|with|vs) (?:citation )?#?\d+)?)?|do citations? #?\d+ (?:and|with|vs) (?:citation )?#?\d+ (?:conflict|disagree|contradict each other)|which (?:citations|chart rules|conditions) (?:conflict|disagree)|are there (?:any )?(?:conflicts|exceptions))$/.test(question);
+   const citationConflict=together||approvedCitations?.conflictFollow?.(question)||/^(?:(?:show|explain|inspect|list|compare|check|find) (?:the )?(?:(?:citation|chart|source|rule) )?(?:conflicts?|conflicting (?:rules|conditions)|conflict #?\d+|polarity|bounds|exceptions?|qualifiers?)(?: (?:for|in|between|across) citations? #?\d+(?: (?:and|with|vs) (?:citation )?#?\d+)?)?|do citations? #?\d+ (?:and|with|vs) (?:citation )?#?\d+ (?:conflict|disagree|contradict each other)|which (?:citations|chart rules|conditions) (?:conflict|disagree)|are there (?:any )?(?:conflicts|exceptions))$/.test(question);
    const citationCorrection=/^(?:i meant|use|choose) (?:citation|character) #?\d+$/.test(question)||/^(?:(?:replace|change|swap) (?:citation|passage) #?\d+\b.*|(?:cancel|discard) (?:the )?(?:citation )?correction|restore previous citations|show citation changes|what changed in the comparison|explain the correction)$/.test(question);
    if((citationConflict||citationCorrection)&&(approvedCitations&&reading.contains(approvedCitations.box)||/\bcitations?\b/.test(question))||compareCitations||citationFollow&&(approvedCitations&&reading.contains(approvedCitations.box)||/\bcitations?\b/.test(question))){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
@@ -9733,7 +10854,7 @@ async function start(){
    const activeIndicators=indicatorSession&&reading.contains(indicatorSession.box);
    const requirementComparison=/^(?:compare|check|preview) (?:all requirements|these alternatives|this pair|this requirement|requirement #?\d+)(?: with| against| on) (?:the |my |the current |my current )?(?:chart|panel|chart settings)$/.test(question);
    const evidenceTurn=/^(?:next unresolved requirement|which requirements are missing|(?:focus on|choose|inspect|show evidence for) requirement #?\d+|(?:next|previous) (?:requirement|alternative)|show approved evidence|which (?:of (?:these|the) )?(?:requirements?|alternatives?|options?) (?:match|matches|matched)(?: (?:my|the|this) (?:chart|panel))?|what was checked|why did (?:it|this requirement) (?:fail|match)|show (?:its|the focused) evidence)$/.test(question);
-   if(requirementComparison||evidenceTurn&&(activeIndicators||/requirement|alternative|approved evidence/.test(question))){
+   if(activeIndicators&&indicatorSession.recheckIntent?.(question)||requirementComparison||evidenceTurn&&(activeIndicators||/requirement|alternative|approved evidence/.test(question))){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
     input.value='';live?.stopDictation?.();
     status.textContent=localOnly.checked||!reading.followup||!activeIndicators&&!requirementComparison?'Review indicator requirements in a selected private quote first.':
@@ -10039,7 +11160,7 @@ async function start(){
   if(view!=='chat')reader?.reset();
   const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
- },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){message.replayAllowed=false;latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));
  // the world the tasks act in: this device's storage and the page's own controls
  const memoryKey='aureum.pet.tasks.v1:'+who.u;
@@ -10061,6 +11182,12 @@ async function start(){
   return Array.isArray(j?.bars)?j.bars:null;
  }
  petWorld={
+  matchEvidenceAllowed:()=>who.u==='owner'&&identityReady&&!disposed&&!localOnly.checked&&!document.hidden,
+  plannerLearningAllowed:()=>identityReady&&!disposed&&coach?.isPaused?.()===false,
+  previewHintsAllowed:()=>{
+   try{return petWorld.plannerLearningAllowed()&&proactive?.previewHintsAllowed?.()===true&&petWorld.load()?.planner?.learn!==false;}
+   catch{return false;}
+  },
   sessionDrawingBrain:()=>identityReady&&!disposed&&who.u==='owner'&&coach?.isPaused?.()===false?brain:null,
   goalPreference:source=>identityReady&&!disposed?brain?.goalPreference?.(source):null,
   updateGoalPreference:(source,stop)=>identityReady&&!disposed&&brain?.updateGoalPreference?.(source,stop),
@@ -10075,6 +11202,12 @@ async function start(){
   load(){try{const m=JSON.parse(localStorage.getItem(memoryKey)||'{}');return m&&typeof m==='object'?m:{};}catch{return {};}},
   save(m){localStorage.setItem(memoryKey,JSON.stringify(m));},
   alerts(){try{const a=JSON.parse(localStorage.getItem('mkAlerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.k&&+x.p>0):[];}catch{return [];}},
+  alertUserReady(){
+   try{const account=JSON.parse(localStorage.getItem('ms-acct')||'null')?.u;
+    return identityReady&&!disposed&&!!who.u&&(account==null||account===who.u);
+   }catch{return false;}
+  },
+  recordCreatedAlerts(added){if(this.alertUserReady())proactive?.recordCreatedAlerts?.(added);},
   saveAlerts(a){localStorage.setItem('mkAlerts',JSON.stringify(a));document.dispatchEvent(new CustomEvent('mk:alerts'));},
   strategyCandles,
   async candles(k,tf,n){try{return await strategyCandles(k,tf,n);}catch{return null;}},
@@ -10130,7 +11263,7 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+ live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();return ask(q,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){
@@ -10239,11 +11372,30 @@ async function start(){
     const note=brain.nudge();if(note){speakUp(note);return;}
    }
    // last: something from the reader's own context, once a day, only while nothing else is going on
-   const free=()=>!disposed&&identityReady&&!document.hidden&&!coach?.isPaused?.()&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
-   if(proactive&&free()){
-    let market=null,coachDay=0;try{market=chartPage?context(false).market:petWorld.shown();}catch{}
+   const idle=()=>!disposed&&identityReady&&!document.hidden&&!coach?.isPaused?.()&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
+   if(proactive&&idle()){
+    // Re-read the same account and panel before consuming the daily remark
+    // and once more before showing it. The feed may have waited on the network.
+    const noticeContext=()=>{
+     try{
+      const user=who.u,account=JSON.parse(localStorage.getItem('ms-acct')||'null')?.u;
+      if(!user||account!=null&&account!==user)return null;
+      const st=chartPage?context(false):{market:petWorld.shown()};
+      if(chartPage&&(!st.market||st.ready===false||st.replay))return null;
+      if(chartPage&&st.activeChart){
+       const cx=petWorld.drawingChart(st);
+       if(!cx||cx.replay?.()||cx.market?.()!==st.market||cx.interval?.()!==st.frame||
+          typeof cx.smartBars==='function'&&!cx.smartBars()?.length)return null;
+      }
+      return {market:st.market,key:JSON.stringify([user,account,chartPage,st.activeChart,st.market,st.frame])};
+     }catch{return null;}
+    };
+    const start=noticeContext();if(!start)return;
+    const sameChart=()=>identityReady&&!disposed&&!coach?.isPaused?.()&&noticeContext()?.key===start.key;
+    const free=()=>idle()&&sameChart();
+    let market=start.market,coachDay=0;
     try{coachDay=JSON.parse(localStorage.getItem('aureum.saturn.coach.v1:'+who.u)||'null')?.told||0;}catch{}
-    const note=await proactive.suggest({market,coachDay,free});if(note&&free()){speakUp(note);heads.textContent=note.split('\n')[0];}   // the bubble says the fact, the talk keeps the source
+    const note=await proactive.suggest({market,coachDay,free,sameChart});if(note&&free()){speakUp(note);heads.textContent=note.split('\n')[0];}   // the bubble says the fact, the talk keeps the source
    }
    return;
   }
@@ -10258,11 +11410,11 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
-  clearTrendHelp();
-  live?.stopDictation?.();pendingDeparture?.();handoffGeneration++;reader?.reset();planning?.abort();clearBacktest();
-  if(e.persisted){clearPageRun();identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);}
+  clearTrendHelp();leaveStrategy(true);
+  live?.stopDictation?.();pendingDeparture?.();handoffGeneration++;reader?.reset();stopActive();clearBacktest();
+  if(e.persisted){clearPageRun();identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);}
  });
  window.addEventListener('pageshow',async e=>{
   if(!e.persisted||disposed)return;identityReady=false;root.hidden=true;

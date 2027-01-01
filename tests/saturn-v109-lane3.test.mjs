@@ -20,8 +20,17 @@ test('natural voice requests need no drawing adapter and never create a note',as
  assert.deepEqual(p.layers,[]);
 });
 test('negated, compound and unrelated requests do not start opportunity scan',()=>{
- for(const q of ['do not show me a trade opportunity','show a trade opportunity and buy','show a trade opportunity then save a note','show job opportunities','show a trade opportunity on EURUSD']){
+ for(const q of ['do not show me a trade opportunity','show a trade opportunity and buy','show a trade opportunity then save a note','show job opportunities','show a trade opportunity on an unknown market']){
  assert.equal(tasks.setupReviewTurn(q,historyPage().env),null);}
+});
+test('an explicitly requested instrument never borrows the selected chart candles',async()=>{
+ const p=historyPage();let reads=0;
+ p.cx.bars=()=>{reads++;return p.bars;};
+ const result=await tasks.run(tasks.setupReviewTurn('show a trade opportunity on EURUSD',p.env),p.env);
+ assert.equal(result.ok,false);
+ assert.match(result.text,/EUR\/USD.*Select the requested chart.*No chart was switched or scanned/);
+ assert.equal(reads,0);
+ assert.deepEqual(p.layers,[]);
 });
 test('tie and exact proximity distinguish threshold from confirmation',async()=>{
  const p=await page();assert.match(p.first.text,/Close is 2 price units above demand.*2 price units below supply.*equally close/);

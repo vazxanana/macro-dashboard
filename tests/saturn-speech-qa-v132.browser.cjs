@@ -138,6 +138,26 @@ for(const pack of [false,true]){
   assert.deepEqual((await log()).heard.map(x=>x.text),['Second.','Third.']);
  });
 
+ test(engine+': a natural finish releases the latest replacement on the next frame',async t=>{
+  const {page,reply,tick,log}=await mount(t,pack);
+  await reply('First.');await tick(50);
+  await reply('Discarded.');await reply('Next.');await tick(40);
+  const end=await page.evaluate(()=>{finish();return performance.now();});
+  await tick(500);
+  const {starts,heard,stops}=await log();
+  assert.deepEqual(starts.map(x=>x.text),['First.','Next.']);
+  assert.deepEqual(stops,[]);
+  t.diagnostic('Dispatch after natural end '+(starts[1].at-end)+' ms; simulated onset '+(heard[1].at-end)+' ms');
+  assert.ok(starts[1].at-end<=16);
+ });
+
+ test(engine+': stopping after a natural finish cancels the replacement frame and timer',async t=>{
+  const {page,reply,tick,log}=await mount(t,pack);
+  await reply('First.');await tick(50);
+  await reply('Pending.');await page.evaluate(()=>{finish();voice.stop();});await tick(500);
+  assert.deepEqual((await log()).starts.map(x=>x.text),['First.']);
+ });
+
  test(engine+': returning to the currently playing reply cancels the pending replacement without repeating',async t=>{
   const {reply,tick,log}=await mount(t,pack);
   await reply('Current.');await tick(50);

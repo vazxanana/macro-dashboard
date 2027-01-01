@@ -36,8 +36,12 @@ test('unsupported middle action pauses, then resumes from the original action on
  assert.equal(f.retry.hidden,false);
  f.selection.quote='updated';
  await Promise.all([f.retry.onclick(),f.retry.onclick()]);
- assert.deepEqual(f.calls,['select','filter','filter','show']);
+ assert.deepEqual(f.calls,['select','filter','filter']);
  assert.match(f.messages.at(-2),/Step 2 of 3.*filter 3/);
+ assert.match(f.messages.at(-1),/Paused after 2 of 3 steps/);
+ assert.equal(f.retry.textContent,'Resume step 3');
+ await f.retry.onclick();
+ assert.deepEqual(f.calls,['select','filter','filter','show']);
  assert.match(f.w.status.textContent,/Completed all 3/);
  assert.ok(f.retry.hidden&&f.cancel.hidden&&!f.w.busy);
 });
@@ -118,6 +122,9 @@ for(const reason of ['no candles are loaded yet.','no matching completed chart b
   await f.run([steps[0],{type:'chartResearchReport'},steps[2]]);
   assert.deepEqual(f.calls,['select','chartResearchReport']);
   assert.ok(f.messages.at(-1).includes(reason));
+  await f.retry.onclick();
+  assert.deepEqual(f.calls,['select','chartResearchReport','chartResearchReport']);
+  assert.equal(f.retry.textContent,'Resume step 3');
   await f.retry.onclick();
   assert.deepEqual(f.calls,['select','chartResearchReport','chartResearchReport','show']);
   assert.equal(f.retry.hidden,true);

@@ -31,8 +31,10 @@ function selectEvidence(files,prompt,limit=7000){
  const stop=new Set('the this that with what when how for and from are my your can you about please show explain does did have there which library file files document documents search find'.split(' '));
  const qs=tokens(prompt).filter(t=>!stop.has(t));
  if(!qs.length)return [];
- const rank=[],phrase=qs.join(' ');
+ const rank=[],phrase=qs.join(' '),names=new Set(),duplicates=new Set();
  for(const f of files){
+  if(names.has(f.name))duplicates.add(f.name);
+  names.add(f.name);
   if(!f.text)continue;
   const filename=new Set(tokens(f.name));
   const titleHits=qs.filter(q=>filename.has(q)).length;
@@ -50,10 +52,12 @@ function selectEvidence(files,prompt,limit=7000){
  const out=[],seen=new Set();let used=0;
  for(const {f,at} of rank){
   const raw=f.text.slice(at,at+1400),excerpt=raw.trim();
-  if(!excerpt||seen.has(excerpt))continue;
-  const entry={file:f.name,offset:at+raw.indexOf(excerpt),excerpt},size=JSON.stringify(entry).length;
+  const identify=duplicates.has(f.name)&&typeof f.id==='string'&&f.id.length>0;
+  const key=identify?JSON.stringify([f.id,excerpt]):excerpt;
+  if(!excerpt||seen.has(key))continue;
+  const entry={file:f.name,...(identify?{fileId:f.id}:{}),offset:at+raw.indexOf(excerpt),excerpt},size=JSON.stringify(entry).length;
   if(used+size>limit)continue;
-  seen.add(excerpt);used+=size;out.push(entry);if(out.length===5)break;
+  seen.add(key);used+=size;out.push(entry);if(out.length===5)break;
  }
  return out;
 }

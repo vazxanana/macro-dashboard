@@ -49,7 +49,7 @@
     return out; }
   // high-impact news: the public weekly calendar the Desk reads, with the built-in NFP and FOMC dates when it cannot be read
   const FOMC = ['2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16', '2026-10-28', '2026-12-09'];
-  const NEWS_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+  const NEWS_URL = '/api/weekly-calendar';
   let NEWS = [], newsAt = 0, newsBusy = false, GV = 0;   // GV: bumped when news or council trades change (part of each chart's signature)
   function shortName(title) {
     if (/non-farm/i.test(title)) return 'NFP'; if (/FOMC|federal funds|fed chair|powell/i.test(title)) return 'FOMC'; if (/core cpi|^cpi|consumer price/i.test(title)) return 'CPI';
@@ -66,7 +66,7 @@
     if (newsBusy || Date.now() - newsAt < 30 * 60e3) return; newsBusy = true;
     let list = builtinNews();
     try { const r = await fetch(NEWS_URL, { cache: 'no-store' }); const j = r.ok ? await r.json() : null;
-      if (Array.isArray(j)) { const ff = j.filter((x) => x.impact === 'High' && x.date).map((x) => ({ t: Date.parse(x.date) / 1000, title: x.title, cur: x.country, short: shortName(x.title) })).filter((x) => isFinite(x.t));
+      if (['current', 'cached'].includes(j?.status) && Array.isArray(j.events)) { const ff = j.events.map((x) => ({ t: Date.parse(x.date) / 1000, title: x.title, cur: x.country, short: shortName(x.title) })).filter((x) => isFinite(x.t));
         list = ff.concat(list.filter((b) => !ff.some((f) => f.short === b.short && Math.abs(f.t - b.t) < 3 * 86400))); } } catch (e) { /* calendar blocked: built-in dates only */ }
     NEWS = list.sort((a, b) => a.t - b.t); newsAt = Date.now(); newsBusy = false; GV++; if (HOST && HOST.redraw) HOST.redraw(); }
   // the currencies a market moves with: both sides of a forex pair, the dollar for everything else (as the Desk)

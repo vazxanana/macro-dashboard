@@ -149,9 +149,90 @@
     return got ? out : null;
   }
 
+  // Keep calculation context on the exact request the conversation retained.
+  // No amounts, history or deadlines are added to persisted desk topics.
+  const sizeContexts=new WeakMap();
+  const sizeOwner=()=>typeof module!=='undefined'&&module.exports?null:scope().token;
+  function validSize(ctx){
+    const age=ctx&&Date.now()-ctx.time;
+    return !!ctx&&age>=0&&age<120000&&ctx.owner===sizeOwner();
+  }
+  const expiredSize='That sizing calculation is no longer in focus. Give the market, risk and stop again.';
+  function sizeCorrection(q,last){
+    const prefix=/^(?:(?:no|sorry|actually|wait),? )?(?:i mean(?:t)?|make that|recalculate with|change|correct|actually,?|use) (.+)$/.exec(q);
+    const undo=/^undo (?:the |my )?(?:last )?(?:size|sizing|lot size) (?:edit|change|correction)$/.test(q);
+    if(!prefix&&!undo)return null;
+    const words=prefix?.[1].replace(/ instead$/,'').replace(/^(?:the |my )/,'');
+    if(!undo&&!/^(?:(?:risk|stop|sl|account|balance|equity|entry|market)\b|[$\d])/.test(words))return null;
+    const ctx=sizeContexts.get(last);
+    if(!validSize(ctx))return {intent:'size',sizeIssue:expiredSize};
+    const copy=()=>{
+      const out={intent:'size'};
+      for(const key of ['market','cash','pct','account','move','pips','entry'])if(last[key]!=null)out[key]=last[key];
+      return out;
+    };
+    const save=(ask,state)=>{sizeContexts.set(ask,state);return ask;};
+    const clarify=msg=>save(copy(),{...ctx,issue:msg+' I kept the previous calculation.'});
+    if(undo)return ctx.before?save({...ctx.before},{time:ctx.time,owner:ctx.owner,mode:ctx.previousMode}):
+      clarify('There is no sizing correction to undo.');
+    const out=copy(),seen=new Set();
+    let mode=ctx.mode;
+    const parts=words.split(/(?:,? and |, +(?=[a-z]))/);
+    const help='Name the risk, account balance, entry, stop price or stop distance with its units.';
+    for(const phrase of parts){
+      const part=phrase.replace(/^(?:the |my )/,'').replace(/ (?:to|is) /,' ');
+      let m,key,value;
+      const market=/^market (.+)$/.exec(part);
+      if(market){
+        key='market';value=WORDS.find(([alias])=>alias===market[1])?.[1];
+        if(!value)return clarify('Name one market.');
+      }else if((m=/^(?:risk )?(\d+(?:[.,]\d+)?) ?(?:%|percent)(?: of \$?(\d+(?:,\d{3})*(?:\.\d+)?[km]?))?$/.exec(part))){
+        key='pct';value=Number(m[1].replace(',','.'));
+        if(value>100)return clarify('Risk cannot exceed 100%.');
+        if(m[2]){
+          if(seen.has('account'))return clarify('Give one account balance.');
+          out.account=num(m[2]);seen.add('account');
+        }
+        delete out.cash;
+      }else if((m=/^risk (?:\$ ?(\d+(?:,\d{3})*(?:\.\d+)?[km]?)|(\d+(?:,\d{3})*(?:\.\d+)?[km]?) (?:usd|dollars?))$/.exec(part))){
+        key='cash';value=num(m[1]||m[2]);delete out.pct;
+      }else if((m=/^(?:account(?: balance)?|balance|equity) \$?(\d+(?:,\d{3})*(?:\.\d+)?[km]?)$/.exec(part))){
+        key='account';value=num(m[1]);
+      }else if((m=/^(?:stop |sl )?(\d+(?:\.\d+)?) ?pips?(?: stop)?$/.exec(part))){
+        key='pips';value=+m[1];delete out.move;mode=null;
+      }else if((m=/^(entry(?: price)?|stop price|stop at|stop distance|sl at) \$?(\d+(?:,\d{3})*(?:\.\d+)?)$/.exec(part))){
+        key=m[1].startsWith('entry')?'entry':'move';value=num(m[2]);
+        if(key==='move'){mode=m[1]==='stop distance'?'distance':'price';delete out.pips;}
+      }else return clarify(help);
+      const slot=['pct','cash'].includes(key)?'risk':['pips','move'].includes(key)?'stop':key;
+      if(seen.has(slot))return clarify('Give only one value for the '+slot+'.');
+      if(key!=='market'&&(!Number.isFinite(value)||value<=0||value>Number.MAX_SAFE_INTEGER))return clarify('Use a positive amount within the calculation range.');
+      seen.add(slot);out[key]=value;
+    }
+    if(seen.has('account')&&!(Number.isFinite(out.account)&&out.account>0&&out.account<=Number.MAX_SAFE_INTEGER))return clarify('Give a positive balance within the calculation range.');
+    if(seen.has('account')&&out.cash)return clarify('Give a percentage to use with the balance. Cash risk is fixed.');
+    if(seen.has('risk')&&out.pct&&!out.account)return clarify('Include the balance with the percentage.');
+    if(out.market!==last.market&&last.market){
+      if(!seen.has('stop'))return clarify('Include a new stop for the new market.');
+      if(!seen.has('entry'))delete out.entry;
+    }
+    if(seen.has('entry')&&(out.pips||mode==='distance'))return clarify('Include a stop price to calculate from an entry.');
+    if(mode==='price'&&out.entry===out.move)return clarify('The stop price equals the entry.');
+    return save(out,{time:ctx.time,owner:ctx.owner,mode,before:copy(),previousMode:ctx.mode});
+  }
   function parse(question, last) {
-    var a = read(question, last), q = String(question || '').toLowerCase().trim(); if ((a && a.intent !== 'price') || q.split(' ').length > 7) return a;
-    var m = mend(q); return (m !== q && read(m, last)) || a;
+    var q = String(question || '').toLowerCase().trim();
+    if(last?.intent==='size'&&q.length<=160){
+      const correction=sizeCorrection(q.replace(/[?!. ]+$/,'').replace(/\s+/g,' '),last);
+      if(correction)return correction;
+      if(!validSize(sizeContexts.get(last)))last=null;
+    }
+    var a = read(question, last);
+    if ((!a || a.intent==='price') && q.split(' ').length<=7) {
+      var m = mend(q); a=(m !== q && read(m, last)) || a;
+    }
+    if(a?.intent==='size')sizeContexts.set(a,{time:Date.now(),owner:sizeOwner()});
+    return a;
   }
   function read(question, last) {
     var q = String(question || '').toLowerCase().replace(/[’]/g, "'").replace(/^(?:hey|hi|ok|okay|please|pls)[ ,]+/, '').replace(/[?!. ]+$/, '').replace(/\s+/g, ' ').trim();
@@ -246,10 +327,19 @@
   function upcoming(events, now, ask) {
     var cur = ask.market && M[ask.market] ? [M[ask.market][4] || 'USD'].concat(M[ask.market][5] === 100000 ? [ask.market.slice(0, 3).toUpperCase()] : []) : null;
     var d0 = span('today', now)[0], from = ask.period === 'tomorrow' ? d0 + 864e5 : now - 30 * 6e4, to = ask.period === 'today' ? d0 + 864e5 : ask.period === 'tomorrow' ? d0 + 2 * 864e5 : ask.period === 'week' ? span('week', now)[0] + 7 * 864e5 : ask.period === 'month' ? Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1) : Infinity;
-    return (Array.isArray(events) ? events : []).filter(function (e) {
-      var t = Date.parse(e && e.at), parts = String((e && e.key) || '').split('|');
-      return t >= from && t < to && (!cur || cur.indexOf(parts[0]) >= 0) && isRelease(ask.key, parts[1]);
-    }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
+    var rows = [], ordered = true;
+    for (var e of Array.isArray(events) ? events : []) {
+      var t = Date.parse(e && e.at);
+      if (!(t >= from && t < to)) continue;
+      if (cur || ask.key) {
+        var parts = String(e.key || '').split('|');
+        if ((cur && cur.indexOf(parts[0]) < 0) || !isRelease(ask.key, parts[1])) continue;
+      }
+      if (rows.length && t < rows[rows.length - 1].time) ordered = false;
+      rows.push({ time: t, event: e });
+    }
+    if (!ordered) rows.sort(function (a, b) { return a.time - b.time; });
+    return rows.map(function (r) { return r.event; });
   }
   function eventLine(e, now) {
     var p = String(e.key).split('|'), t = Date.parse(e.at), left = (t - now) / 6e4;
@@ -471,7 +561,13 @@
       return a.intent === 'open' ? openTrades(d.records, a.market) : results(d.records, a.period || 'today', a.market, now, a.more);
     }
     if (a.intent === 'news') { var ev = await json('macro/events.json'); return Array.isArray(ev) ? newsText(withSched(ev), now, a) : none('the calendar'); }
-    if (a.intent === 'price' || a.intent === 'levels') { var b = await daily(a.market); return b ? (a.intent === 'price' ? priceText : levelsText)(a.market, b, now) : none('the ' + name(a.market) + ' candles'); }
+    if (a.intent === 'price' || a.intent === 'levels') {
+      var b = await daily(a.market);
+      if (!b) return none('the ' + name(a.market) + ' candles');
+      var text = (a.intent === 'price' ? priceText : levelsText)(a.market, b, now);
+      deps.observeDaily?.(b.at(-1),b.at(-2));
+      return text;
+    }
     if (a.intent === 'past') { var bp = await daily(a.market); return bp ? pastText(a.market, bp, now, a.week) : none('the ' + name(a.market) + ' candles'); }
     if (a.intent === 'trend') {
       var sn = await json('snapshot.json'), t = sn && sn.markets && sn.markets[a.market] && sn.markets[a.market].trend;
@@ -491,12 +587,17 @@
       return (h.brief.status === 'ok' ? 'The last health check was clean.' : 'The last health check found problems: ' + h.brief.line) + '\nChecked ' + hm((now - Date.parse(h.at)) / 6e4) + ' ago.';
     }
     if (a.intent === 'size') {
+      const ctx=sizeContexts.get(a);
+      if(a.sizeIssue||ctx&&!validSize(ctx))return expiredSize;
+      if(ctx?.issue)return ctx.issue;
       var s = positionSize(a), at = '';
       if (typeof s === 'string') return s;
       // "stop at 3,640" is a price, not a distance: measured from the entry given, else from the price now
-      if (a.move) {
+      if (a.move && ctx?.mode!=='distance') {
         var pj = a.entry ? null : await safe(deps.bars(a.market, '1h', 2)), from = a.entry || (pj && pj.bars && pj.bars.length && pj.bars[pj.bars.length - 1].close);
-        if (from && a.move > from * 0.5) {
+        if(ctx&&!validSize(ctx))return expiredSize;
+        if(ctx?.mode==='price'&&!(Number.isFinite(from)&&from>0))return none('the entry reference for that stop price');
+        if (from && (ctx?.mode==='price'||a.move > from * 0.5)) {
           var gap = Math.abs(from - a.move); if (!(gap > 0)) return 'The stop is at the entry. Give me a stop some distance away.';
           at = 'Stop at ' + px(a.market, a.move) + (a.entry ? ', entry ' + px(a.market, from) : ', measured from the price now, ' + px(a.market, from)) + '.\n';
           s = positionSize(Object.assign({}, a, { move: gap }));
@@ -505,6 +606,7 @@
       if (s.quote === 'USD') return at + sizeText(s, 1);
       var leg = M[s.quote.toLowerCase() + 'usd'] ? [s.quote.toLowerCase() + 'usd', false] : ['usd' + s.quote.toLowerCase(), true];
       var lj = await safe(deps.bars(leg[0], '1h', 2)), last = lj && lj.bars && lj.bars.length && lj.bars[lj.bars.length - 1].close;
+      if(ctx&&!validSize(ctx))return expiredSize;
       return last ? at + sizeText(s, leg[1] ? 1 / last : last) : none('the exchange rate I need for ' + s.quote);
     }
     if (a.intent === 'brief') {
@@ -557,20 +659,332 @@
   var api = Object.freeze({ against: against, called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, withSched: withSched, isRelease: isRelease, thousands: thousands, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
-  var cache = {};
-  function get(url, ttl) {
-    var c = cache[url];
-    if (c && Date.now() - c.at < ttl) return c.p;
-    var p = fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(12000) }).then(function (r) { if (!r.ok) throw Error(String(r.status)); return r.json(); });
-    cache[url] = { at: Date.now(), p: p };
-    p.catch(function () { delete cache[url]; });
-    return p;
+  // Reuse raw inputs only. Render position, freshness and calendar answers
+  // against the current question and clock. Never share an unidentified cache.
+  var activeScope;
+  const requestedAt=new WeakMap();
+  function retire() { activeScope = null; }
+  root.addEventListener?.('pagehide', retire);
+  root.addEventListener?.('storage', function (e) { if (!e.key || e.key === 'ms-acct') retire(); });
+  function scope() {
+    var user = null;
+    try {
+      var account = JSON.parse(root.localStorage.getItem('ms-acct') || 'null');
+      if (typeof account?.u === 'string' && account.u.trim()) user = account.u;
+    } catch (_) {}
+    if (!activeScope || activeScope.user !== user) activeScope = { user: user, cache: new Map(), token:{} };
+    return activeScope;
   }
-  var deps = {
-    json: function (p) { return get('/cdata/' + p, 60000); },
-    bars: function (s, tf, n) { return get('/md/bars?sym=' + encodeURIComponent(s) + '&tf=' + tf + '&n=' + n, 15000); },
-    now: function () { return Date.now(); }
-  };
-  deps.held = function () { return held(Date.now()); };
-  root.AureumPetDesk = Object.freeze(Object.assign({}, api, { against: function (a) { if (!M[a.market]) return Promise.resolve([]); return Promise.all([deps.bars(a.market, '1d', 30).then(realDays, function () { return null; }), deps.json('macro/events.json').catch(function () { return null; })]).then(function (g) { return against(a, g[0], g[1], deps.held(), Date.now()); }); }, answer: function (a) { return run(a, deps); }, mood: function () { return mood(deps); }, soon: function () { return deps.json('macro/events.json').then(function (e) { return headsUp(e, Date.now(), held(Date.now())); }, function () { return null; }); } }));
+  function fresh(entry, now, ttl, interval) {
+    return entry && now >= entry.at && now - entry.at < ttl &&
+      (!interval || Math.floor(entry.at / interval) === Math.floor(now / interval));
+  }
+  function get(owner, url, ttl, interval, count, since) {
+    if (owner !== activeScope) return Promise.reject(Error('Desk session changed'));
+    var now = Date.now(), cache = owner.cache, prior = cache.get(url);
+    if (fresh(prior, now, ttl, interval)&&(since==null||prior.at>=since)) return prior.p;
+    var entry = { at: now };
+    function discard() { if (cache.get(url) === entry) cache.delete(url); }
+    entry.p = fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(12000),...(since==null?{}:{cache:'no-store'}) })
+      .then(function (r) { if (!r.ok) throw Error(String(r.status)); return r.json(); })
+      .then(function (data) {
+        if (owner !== activeScope || !fresh(entry, Date.now(), ttl, interval)) throw Error('Expired desk reading');
+        if (count && (!Array.isArray(data?.bars) || !data.bars.length ||
+            data.bars.some(function (b, i, rows) {
+              return !Number.isFinite(b?.time) || !Number.isFinite(b.close) || (i > 0 && b.time <= rows[i - 1].time);
+            }))) {
+          discard();
+          return null;
+        }
+        if (!data) discard();
+        else if(count&&interval===86400000)requestedAt.set(data.bars.at(-1),entry.at);
+        return data;
+      });
+    if (owner.user) cache.set(url, entry);
+    entry.p.catch(discard);
+    return entry.p;
+  }
+  function bars(owner, symbol, tf, n, since) {
+    var base = '/md/bars?sym=' + encodeURIComponent(symbol) + '&tf=' + tf + '&n=';
+    var interval = tf === '1d' ? 86400000 : 3600000;
+    function load() { return get(owner, base + n, 15000, interval, n, since); }
+    // Rankings need the same four latest daily bars as a longer price
+    // question. Keep the original request time; a subset never renews it.
+    if (tf === '1d' && n === 4) {
+      var now = Date.now(), long = owner.cache.get(base + 30), short = owner.cache.get(base + n);
+      if (fresh(long, now, 15000, interval) && (!short || long.at >= short.at)) {
+        return long.p.then(function (data) {
+          if (!data || data.bars.length < n || !fresh(long, Date.now(), 15000, interval)) {
+            return owner === scope() ? load() : null;
+          }
+          return { bars: data.bars.slice(-n) };
+        });
+      }
+    }
+    return load();
+  }
+  async function deskRead(read, fallback, since) {
+    var owner = scope();
+    var deps = {
+      json: function (p) { return get(owner, '/cdata/' + p, 60000); },
+      bars: function (s, tf, n) { return bars(owner, s, tf, n, since); },
+      now: function () { return Date.now(); },
+      held: function () { return owner === scope() ? held(Date.now()) : []; }
+    };
+    var result = await read(deps);
+    return owner === scope() ? result : fallback;
+  }
+  // A comparison is local to one conversation. Persist no requests, private
+  // positions or raw feeds. Reusing the same feed is not a second observation.
+  function readingReview(){
+    const pairs=new Map(),ttl=15*60000;
+    let focus=null,comparison=false,selectedAt=null,token=null,generation=0,held=null,detail=null,resumed=null;
+    function clear(){pairs.clear();focus=null;comparison=false;selectedAt=null;token=null;held=null;detail=null;resumed=null;generation++;}
+    function current(){
+      const owner=scope();
+      if(token!==owner.token){clear();token=owner.token;}
+      const now=Date.now();
+      for(const [k,pair] of pairs){
+        const recent=pair.filter(r=>r.at<=now&&now-r.at<ttl);
+        if(recent.length)pairs.set(k,recent);else pairs.delete(k);
+      }
+      if(!pairs.has(focus))focus=null;
+      return owner.user;
+    }
+    async function observe(a,since){
+      let observed;
+      const result=await deskRead(deps=>run(a,{...deps,observeDaily:(bar,previous)=>{
+        const at=requestedAt.get(bar);
+        if(!Number.isFinite(at)||!Number.isSafeInteger(bar.time)||bar.time<=0||
+          ![bar.low,bar.high,bar.close,previous.close].every(Number.isFinite)||
+          bar.low>bar.close||bar.high<bar.close||bar.time>at/1000)return;
+        observed={at,time:bar.time,low:bar.low,high:bar.high,price:bar.close,prior:previous.close,
+          priorTime:Number.isSafeInteger(previous.time)&&previous.time>0&&previous.time<bar.time?previous.time:null};
+      }}),'The desk session changed. Ask again on the current account.',since);
+      return {result,observed};
+    }
+    async function answer(a){
+      const user=current(),ticket=++generation,k=a.market;
+      focus=null;comparison=false;selectedAt=null;held=null;detail=null;resumed=null;
+      const {result,observed}=await observe(a);
+      if(!observed||!user||user!==current()||ticket!==generation)return result;
+      const pair=pairs.get(k)||[];
+      if(!pair.length||observed.at>pair.at(-1).at)pair.push(observed);
+      pairs.delete(k);pairs.set(k,pair.slice(-2));focus=k;
+      if(pairs.size>4)pairs.delete(pairs.keys().next().value);
+      return result;
+    }
+    const stamp=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ')+' UTC';
+    function evidenceQuestion(q){
+      if(/^(?:how do you know(?: that)?|where did (?:that price|those prices|those numbers|that quote) come from|what(?:'s| is) (?:the |your )?(?:price source|source for (?:that|those) (?:price|prices|quote|readings))|show (?:the )?price evidence)$/.test(q))return 'source';
+      if(/^(?:how (?:old|recent|fresh) (?:is (?:that|the) (?:price|quote|reading)|are (?:these|those) (?:prices|readings))|(?:is|was) that (?:price |quote )?live|when did you (?:get|check) that (?:price|quote))$/.test(q))return 'age';
+      if(/^(?:which (?:side|end) (?:of the range )?(?:changed|moved)|did (?:the )?(?:high|low|high or low) change|explain (?:the |that )?range change)$/.test(q))return 'range';
+      if(/^(?:how did you (?:work that out|calculate (?:that|the (?:move|change|percentage)))|show (?:me )?the (?:price )?math|explain (?:that|the) percentage)$/.test(q))return 'math';
+      if(/^(?:which (?:close|baseline) did you use|why (?:are|were) (?:the |those )?percentages different|compare (?:the )?(?:baselines|daily and observed changes))$/.test(q))return 'basis';
+      const pick=/^(?:show|read|explain|repeat) (?:me )?(?:the )?(earlier|first|older|latest|second|newer) (recorded )?(one|reading|quote|price)$/.exec(q);
+      if(!pick||pick[1]==='latest'&&!pick[2]||pick[3]==='one'&&!comparison)return null;
+      return pick[1];
+    }
+    function evidence(k,pair,mode){
+      const a=pair[0],b=pair.at(-1),two=pair.length===2;
+      const heading=name(k)+' • recorded desk evidence. No fresh quote requested.\n';
+      const missing='I need two distinct recent readings. A cached quote counts once.';
+      const date=t=>stamp(t*1000).slice(0,10)+' UTC';
+      const age=r=>Math.floor((Date.now()-r.at)/1000);
+      const price=n=>px(k,n);
+      const observed=r=>stamp(r.at)+' ('+age(r)+' seconds ago) • '+price(r.price)+' on the '+date(r.time)+' daily candle.';
+      if(/^(?:earlier|first|older|latest|second|newer)$/.test(mode)){
+        if(!two&&mode!=='latest')return heading+missing;
+        const r=/^(?:earlier|first|older)$/.test(mode)?a:b;
+        selectedAt=r.at;
+        return heading+observed(r)+' Range '+price(r.low)+' to '+price(r.high)+'. Previous close '+price(r.prior)+'.';
+      }
+      if(mode==='basis'||mode==='range'){selectedAt=null;comparison=true;}
+      const selected=selectedAt===null?b:pair.find(r=>r.at===selectedAt);
+      if(!selected)return heading+'The selected reading expired. Ask for the latest quote separately.';
+      const available=comparison&&selectedAt===null?pair:[selected];
+      if(mode==='source'||mode==='age'){
+        const what=mode==='age'?'These are request times. I can’t verify live tick times or current prices.':
+          'The desk uses OANDA daily mid prices. I used the latest candle’s close as recorded on each request. Broker bid and ask prices can differ.';
+        return heading+what+'\n'+available.map(observed).join('\n');
+      }
+      const backwards='The newer request returned an older daily candle. I can’t infer a change.';
+      if(mode==='math'||mode==='basis'){
+        const difference=(from,to,digits)=>{
+          const move=to-from,ratio=move/from*100;
+          if(from<=0||!Number.isFinite(ratio))return 'No reliable percentage from this baseline.';
+          return '('+to+' − '+from+') ÷ '+from+' × 100 = '+ratio.toFixed(digits)+'%.';
+        };
+        const lines=[];
+        if(mode==='basis'||!comparison||selectedAt!==null){
+          lines.push('Daily change from the previous close'+(selected.priorTime?' on '+date(selected.priorTime):'')+' — '+difference(selected.prior,selected.price,2));
+        }
+        if(comparison&&selectedAt===null){
+          lines.push(!two?missing:b.time<a.time?backwards:'Between requests, using the earlier recorded price — '+difference(a.price,b.price,3));
+        }
+        return heading+lines.join('\n');
+      }
+      if(mode==='range'){
+        if(!two||b.time<a.time)return heading+(two?backwards:missing);
+        if(a.time!==b.time)return heading+'The candles cover different dates ('+date(a.time)+' and '+date(b.time)+'). I can’t call that an expansion of one range.';
+        const change=(label,x,y)=>label+(x===y?' stayed at '+price(y):' moved '+(x<y?'up':'down')+' from '+x+' to '+y)+'.';
+        return heading+change('High',a.high,b.high)+' '+change('Low',a.low,b.low)+
+          (b.high<a.high||b.low>a.low?' A narrowing boundary indicates revised candle data.':'');
+      }
+    }
+    // The active comparison may span three requests when the user explicitly
+    // chooses the older baseline. The ordinary last-two history stays separate.
+    function reviewPair(key){
+      return resumed?.key===key?resumed.pair:pairs.get(key);
+    }
+    function refreshTurn(raw){
+      if(!resumed||focus!==resumed.key||held||typeof raw!=='string'||raw.length>140||/[\r\n]/.test(raw))return null;
+      const q=raw.toLowerCase().trim().replace(/’/g,"'").replace(/\s+/g,' ').replace(/^(?:please |can you |could you )/,'').replace(/[.!?]+$/,'');
+      const direct=/^(?:refresh|update|recheck) (?:this |that |the |my )?(?:price (?:review|comparison)|quote)(?: now)?$/.test(q);
+      const change=/^(?:what(?:'s| has)? changed|how (?:much|far) has (?:it|the price) moved) since (then|the (?:first|earlier|second|later|last) (?:reading|quote|price))$/.exec(q);
+      const request=/^compare (?:the )?(earlier|first|second|later|last|selected) (?:one|quote|reading|price) (?:with|to) (?:now|(?:the )?(?:current|latest|fresh) (?:price|quote))$/.exec(q);
+      if(!direct&&!change&&!request)return null;
+      const ticket=++generation,session=token,previous=resumed,key=focus,pair=previous.pair;
+      const ref=change?.[1]||request?.[1]||'then';
+      const explicit=/earlier|first/.test(ref)?0:/second|later|last/.test(ref)?1:null;
+      const base=explicit!==null?pair[explicit]:selectedAt!==null?pair.find(x=>x.at===selectedAt):
+        ref==='selected'?null:pair[1];
+      const valid=()=>generation===ticket&&resumed===previous&&focus===key&&
+        !!current()&&token===session&&pairs.get(key)?.at(-1)===pair[1];
+      const unavailable='That price review changed or expired. Ask for a current price before comparing.';
+      let used=false;
+      return {run:async()=>{
+        if(used||!valid())return unavailable;
+        used=true;
+        const start=Date.now();
+        if(!base)return 'Choose the earlier or later reading first. No quote requested.';
+        if(start<pair[1].at||start-base.at>=ttl)return unavailable;
+        if(start===pair[1].at)return 'The latest request has the same timestamp. Ask again in a moment.';
+        let next;
+        try{next=(await observe({intent:'price',market:key},start)).observed;}catch{}
+        if(!valid()||Date.now()<start||Date.now()-base.at>=ttl)return unavailable;
+        const baseline=base===pair[0]?'earlier':'later';
+        const retry=' Say “compare the '+baseline+' reading with now” to try again.';
+        if(!next||next.at<start||next.at>Date.now())
+          return 'I couldn’t get a newer '+name(key)+' reading. I kept the recorded comparison.'+retry;
+        if(next.time<pair[1].time)return 'The feed returned an older daily candle. I kept the recorded comparison and did not infer a move.'+retry;
+        pairs.set(key,[pair[1],next]);
+        resumed={key,pair:[base,next]};
+        comparison=true;selectedAt=null;detail=null;
+        return describeComparison(key,resumed.pair,baseline);
+      }};
+    }
+    // A pause stores only a cursor into the existing pair. It never adds
+    // another observation, copies a feed or extends the older request's TTL.
+    function pausedReview(){
+      if(!held)return null;
+      const owner=scope(),now=Date.now();
+      if(!owner.user||owner.token!==token||!Number.isFinite(now)||now<held.at)return null;
+      const pair=reviewPair(held.key);
+      if(pair?.length!==2||pair[0].at!==held.first||pair[1].at!==held.second)return null;
+      const remainingMs=ttl-(now-held.first);
+      return remainingMs>0?{token:held.token,remainingMs}:null;
+    }
+    function reviewCommand(q,raw,last){
+      const action=/^(pause|hold|resume|continue|return to|discard|forget|end) (?:the |my |this )?(?:paused |recorded )?(?:desk )?price (?:review|comparison)$/.exec(q)?.[1];
+      const status=/^(?:is (?:the |my )?price review paused|how (?:long|much time) (?:is left|do i have) (?:on|for|to resume) (?:the |my )?(?:paused )?price review)$/.test(q);
+      if(!action&&!status)return null;
+      const session=token;
+      if(!current()||session!==token)return 'No recent price review is available for this session.';
+      const old=pausedReview();
+      if(!old)held=null;
+      const time=remaining=>Math.ceil(remaining/1000)+' seconds left. Say “resume price review” to return to the recorded readings.';
+      if(status||raw.includes('?')&&!['resume','continue','return to'].includes(action)){
+        focus=last&&pairs.has(last)?last:null;
+        return old?'Price review paused. '+time(old.remainingMs):'No price review is paused. Nothing changed.';
+      }
+      if(action==='discard'||action==='forget'||action==='end'){
+        if(!old){focus=last&&pairs.has(last)?last:null;return 'There is no paused price review to discard.';}
+        held=null;
+        return 'Dropped the paused price review. The original desk readings keep their normal expiry.';
+      }
+      if(action==='pause'||action==='hold'){
+        if(old)return 'Price review already paused. '+time(old.remainingMs);
+        const pair=reviewPair(last),at=Date.now();
+        if(!comparison||pair?.length!==2||at<pair[1].at||at-pair[0].at>=ttl){
+          focus=last&&pairs.has(last)?last:null;
+          return 'Compare two recent price readings first. One cached quote cannot form a comparison.';
+        }
+        held={token:Object.freeze(Object.create(null)),at,key:last,first:pair[0].at,second:pair[1].at,selectedAt,detail};
+        selectedAt=null;comparison=false;detail=null;
+        return 'Price review paused. '+time(ttl-(at-pair[0].at));
+      }
+      if(!old){focus=last&&pairs.has(last)?last:null;return 'No paused price comparison is available. Ask for two recent readings.';}
+      focus=held.key;selectedAt=held.selectedAt;detail=held.detail;comparison=true;held=null;
+      const pair=reviewPair(focus);
+      resumed={key:focus,pair};
+      return detail?evidence(focus,pair,detail):describeComparison(focus,pair);
+    }
+    function follow(raw){
+      generation++;
+      const last=focus;focus=null;
+      if(typeof raw!=='string'||raw.length>140||/[\r\n]/.test(raw))return null;
+      const q=raw.toLowerCase().trim().replace(/’/g,"'").replace(/\s+/g,' ').replace(/^please /,'').replace(/[.!?]+$/,'');
+      const review=reviewCommand(q,raw,last);
+      if(review)return review;
+      const mode=last&&evidenceQuestion(q);
+      const specific=/^(?:compare|show|explain) (?:my |the )?last two (.+?) (?:readings|prices|quotes)$/.exec(q)||
+        /^what (?:has )?changed (?:for|in) (.+?) since (?:last time|the last quote)$/.exec(q);
+      const generic=/^(?:what (?:has )?changed(?: since (?:last time|then|the last (?:reading|quote)))?|how (?:far|much) (?:did it move|has it moved)|did (?:the|its) range (?:change|expand)|when were (?:these|those) (?:prices|readings) (?:taken|checked)|(?:compare|show|explain) (?:my |the )?last two (?:price readings|prices|quotes))$/.test(q);
+      if(!mode&&!specific&&(!generic||!last))return null;
+      if(specific&&['chart','strategy','timeframe'].includes(specific[1]))return null;
+      const key=generic||mode?last:WORDS.find(([alias])=>alias===specific[1])?.[1]||
+        Object.keys(M).find(k=>name(k).toLowerCase()===specific[1]);
+      if(!key)return null;
+      const session=token;
+      if(!current()||(generic||mode)&&session!==token)return 'I couldn’t verify this desk session. No saved readings were used.';
+      if(!pairs.has(key))return 'No recent desk readings for '+name(key)+' in this conversation. Ask for its price first.';
+      if(specific||/last two/.test(q)||resumed?.key!==key)resumed=null;
+      const pair=reviewPair(key);
+      if(resumed&&(Date.now()<pair[1].at||Date.now()-pair[0].at>=ttl)){
+        resumed=null;
+        return 'That recorded comparison expired. Ask for the latest price separately.';
+      }
+      focus=key;detail=mode;held=null;
+      if(mode)return evidence(key,pair,mode);
+      comparison=true;selectedAt=null;
+      return describeComparison(key,pair);
+    }
+    function describeComparison(key,pair,baseline){
+      const b=pair.at(-1),a=pair[0];
+      const heading=name(key)+(baseline?' • new desk request compared with the '+baseline+' reading. Request times are not live tick times.':
+        ' • recorded desk readings only. No fresh quote requested.');
+      if(pair.length<2)return heading+'\nOne snapshot requested at '+stamp(b.at)+' — '+px(key,b.price)+'. A cached answer counts once. Ask for the price again after the feed updates.';
+      const lines=[heading,stamp(a.at)+' — '+px(key,a.price)+' → '+stamp(b.at)+' — '+px(key,b.price)+'.'];
+      if(b.time<a.time)return lines.join('\n')+'\nThe newer request returned an older daily candle. I can’t infer a move from these readings.';
+      const change=b.price-a.price;
+      const percent=a.price>0?' ('+(change/a.price*100).toFixed(3)+'%)':'';
+      lines.push(!change?'The recorded price was unchanged.':(change>0?'Up ':'Down ')+px(key,Math.abs(change))+percent+' between these readings.');
+      if(b.time!==a.time)lines.push('Different daily candles. Their highs and lows cover separate periods.');
+      else{
+        const wider=b.high>a.high||b.low<a.low,corrected=b.high<a.high||b.low>a.low;
+        lines.push((corrected?'The daily range was revised':wider?'The daily range expanded':'The daily range was unchanged')+
+          ' — '+px(key,a.low)+' to '+px(key,a.high)+' → '+px(key,b.low)+' to '+px(key,b.high)+'.');
+        if(a.prior!==b.prior)lines.push('The previous close was revised. Daily percentage changes use different baselines.');
+      }
+      lines.push('Times show when the desk requested the data. Daily candle dates — '+[...new Set([a.time,b.time].map(t=>stamp(t*1000).slice(0,10)))].join(' and ')+' UTC.');
+      return lines.join('\n');
+    }
+    return Object.freeze({answer,follow,clear,pausedReview,refreshTurn});
+  }
+  root.AureumPetDesk = Object.freeze(Object.assign({}, api, {
+    readingReview,
+    against: function (a) {
+      if (!M[a.market]) return Promise.resolve([]);
+      return deskRead(async function (deps) {
+        var g = await Promise.all([deps.bars(a.market, '1d', 30).then(realDays, function () { return null; }), deps.json('macro/events.json').catch(function () { return null; })]);
+        return against(a, g[0], g[1], deps.held(), Date.now());
+      }, []);
+    },
+    answer: function (a) { return deskRead(function (deps) { return run(a, deps); }, 'The desk session changed. Ask again on the current account.'); },
+    mood: function () { return deskRead(mood, ''); },
+    soon: function () { return deskRead(function (deps) {
+      return deps.json('macro/events.json').then(function (e) { return headsUp(e, Date.now(), deps.held()); }, function () { return null; });
+    }, null); }
+  }));
 })(typeof window !== 'undefined' ? window : this);

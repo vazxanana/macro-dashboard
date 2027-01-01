@@ -40,6 +40,10 @@ test('skip preview removes dependent copies and keeps deferred work for separate
   assert.match(choice.text,/Excluded from this continuation • 2, 4/);
   assert.match(choice.text,/Still deferred • 5/);
   assert.equal(calls.length,2);
+  // A question can illustrate a recovery without selecting it for approval.
+  assert.equal((await ask('resume reviewed chart batch')).ok,false);
+  assert.equal(calls.length,2);
+  assert.match((await ask('skip the failed step')).text,/Excluded from this continuation • 2, 4/);
   const done=await ask('resume reviewed chart batch');
   assert.ok(done.ok,done.text);
   assert.deepEqual(calls,['xau15m','ind','xag1h']);
