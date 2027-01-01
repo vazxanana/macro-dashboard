@@ -3257,15 +3257,16 @@
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
         if(!canTrade())return fail('Demo trading is unavailable for this account.');
-        if(!command||!['show','draft','close','cancel','modify','half','breakeven'].includes(command.action))
+        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk'].includes(command.action))
           return fail('Choose a demo ticket or open orders.');
         const i=S.act,cell=CELLS[i],token=cell?.token,user=ACCT_U,layout=S.n;
         const market=S.cells[i]?.k,frame=S.cells[i]?.tf,review=command.action!=='show';
-        const current=()=>guard.current()&&!guard.signal.aborted&&!document.hidden&&canTrade()&&user===ACCT_U&&
+        const reviewCurrent=()=>!document.hidden&&canTrade()&&user===ACCT_U&&
           S.act===i&&S.n===layout&&cell&&cell===CELLS[i]&&token===cell.token&&
           S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
           (!review||(!cell.replay&&!cell.past&&!cell.stale&&cell.fresh&&cell.key===market+'|'+frame&&
             cell.studyKey===cell.key&&cell.bars?.length>0));
+        const current=()=>guard.current()&&!guard.signal.aborted&&reviewCurrent();
         if(command.market&&market!==command.market)return fail('Select the requested market in X Charts first. No order was sent.');
         if(!current())return fail('Return to the active chart with current data and exit replay before reviewing a demo order.');
         const request=review?{...command,market}:{action:command.action,tab:command.tab};
@@ -3274,7 +3275,7 @@
         if(!panel?.saturn)return fail('The demo trading panel did not load. Try opening Trade on the chart.');
         mountTrade(panel);
         if(!current())return fail('The chart changed before review. No order was sent.');
-        return panel.saturn(request,{current,signal:guard.signal});
+        return panel.saturn(request,{current,reviewCurrent,signal:guard.signal});
       },
       // Local-only transaction. Provider actions cannot supply the two callbacks.
       // Indicator changes affect every panel, so restore only a matching snapshot.

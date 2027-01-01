@@ -66,3 +66,31 @@ test('a description cannot silently discard a qualifier or select multiple trade
  for(const q of ['do not close my position','cancel my pending order if price falls','should I move my stop to breakeven?'])
   assert.equal(parse(q),undefined,q);
 });
+test('bulk reviews default to the active chart and retain exact market and action',()=>{
+ for(const [q,mode,market] of [
+  ['cancel all pending orders','cancel'],['cancel all my orders','cancel'],
+  ['Cancel all orders on NQ.','cancel','nq'],['cancel all working orders on NAS100','cancel','nas100'],
+  ['close all positions','positions'],['close all my open trades','positions'],
+  ['close all open positions on EUR/USD','positions','eurusd'],
+  ['close all positions and cancel all pending orders','flatten'],
+  ['cancel all my pending orders and close all positions on MNQ','flatten','mnq'],
+  ['flatten this chart','flatten'],['flatten on NQ','flatten','nq'],
+  ['Saturn, please close all positions on this chart.','positions']
+ ])assert.deepEqual(parse(q),{action:'bulk',mode,scope:'chart',...(market?{market}:{})},q);
+});
+test('only an explicit all-market suffix expands the bulk scope',()=>{
+ for(const [q,mode] of [
+  ['cancel all pending orders across all markets','cancel'],
+  ['close all my open trades across all markets','positions'],
+  ['flatten across all markets','flatten'],
+  ['close all positions and cancel all pending orders across all markets','flatten']
+ ])assert.deepEqual(parse(q),{action:'bulk',mode,scope:'all'},q);
+ for(const q of ['cancel all orders','cancel all buy orders','close all positions on ES and NQ',
+  'cancel all pending orders on NQ across all markets','close all trades on for NQ',
+  'close all positions on ES and cancel all pending orders on NQ','close all positions and buy NQ',
+  'flatten this chart across all markets','flatten this chart on NQ','cancel all pending orders on unknown',
+  'cancel all my orders except one','close all positions if price drops','do not flatten this chart',
+  'never cancel all pending orders','how do I close all positions?','flatten','close all positions for all markets'])
+  assert.notEqual(parse(q)?.action,'bulk',q);
+ for(const q of ['cancel all drawings','close all panels','clear all marks'])assert.equal(parse(q),undefined,q);
+});

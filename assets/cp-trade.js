@@ -314,14 +314,91 @@
     const f = (k, t) => `<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-e="${k}" value="${E[k] == null ? '' : esc(fp(E[k], E.k))}"${k === 'target' ? ' placeholder="None"' : ''}></label>`;
     return `<div class="ct-ed"><div class="ct-f">${E.rest ? f('entry', 'Entry') : ''}${f('stop', 'Stop')}${f('target', 'Target')}</div><p class="ct-hint ct-eh" role="status"></p><div class="ct-act"><button type="button" data-a="undo">Cancel</button><button type="button" class="ct-save" data-a="save">${busy === 'act' ? 'Saving…' : 'Save'}</button></div></div>`;
   }
+  // The assistant can request a preview. Only the panel's own button may consume it.
+  let group = null, groupNotice = '';
+  const groupNames = {cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
+  function groupRows(book, q) {
+    if (book?.checkedGroups !== true) throw Error('Group checks are unavailable. Refresh X Charts and try again.');
+    if (book.incomplete !== false || !Array.isArray(book.bad) || book.bad.length || !Array.isArray(book.trades))
+      throw Error('Some accounts could not be verified. Refresh Open first.');
+    const rows = [], seen = new Set();
+    for (const t of book.trades) {
+      if (q.scope === 'chart' && t.market !== q.market) continue;
+      if (!H.C.BY[t.market] || !['buy','sell'].includes(t.side) || !/^[A-Za-z0-9_-]{16}$/.test(t.ticket) ||
+          seen.has(t.ticket) || !t.copies?.length || t.copies.length > 12)
+        throw Error('Check the listed tickets in Open before trying again.');
+      seen.add(t.ticket);
+      const copies = t.copies.map(({key,state,lots,price,stop,target}) => ({key,state,lots,price,stop,target}))
+        .sort((a,b)=>a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+      if (copies.some((c,i)=>!['open','resting'].includes(c.state) || !/^[A-Za-z0-9_-]{43}$/.test(c.key) ||
+        c.key === copies[i-1]?.key || !Number.isFinite(c.lots) || c.lots <= 0))
+        throw Error('Check the account copies in Open before trying again.');
+      if (q.mode !== 'flatten') {
+        if (copies.some(c=>c.state !== copies[0].state)) throw Error('One ticket has both waiting and filled copies. Review it separately under Open.');
+        if (copies[0].state !== (q.mode === 'cancel' ? 'resting' : 'open')) continue;
+      }
+      rows.push({ticket:t.ticket,market:t.market,side:t.side,kind:t.kind,copies});
+    }
+    return rows.sort((a,b)=>a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0);
+  }
+  function sameGroup(g) {
+    try { return JSON.stringify(groupRows(BK,g)) === JSON.stringify(g.rows); } catch { return false; }
+  }
+  function groupView(g) {
+    const list = g.rows.map(t=>'<li class="ct-t"><b>'+esc(H.C.labelOf(t.market))+' · '+esc(t.side)+'</b> <small>'+esc(t.ticket)+'</small><ul>'+
+      t.copies.map(c=>'<li>'+(ACC?.accounts?.some(a=>a.key===c.key)?tag(c.key):'<b>Demo …'+esc(c.key.slice(-6))+'</b>')+'<span>'+(c.state==='open'?'Close':'Cancel')+' · '+esc(String(c.lots))+' lots'+
+        (c.price?' at '+fp(c.price,t.market):'')+'</span></li>').join('')+'</ul></li>').join('');
+    return '<h4>Demo review</h4><p class="ct-n">'+esc(g.summary)+'</p><ul class="ct-l">'+list+
+      '</ul><button type="button" class="ct-go" data-a="group-review">Review and confirm</button>'+
+      '<button type="button" class="ct-q" data-a="group-back">Back to open orders</button>';
+  }
+  async function confirmGroup(g) {
+    if (group !== g || busy) return;
+    group = null;
+    await run('group', async () => {
+      const current = () => g.current() && !el.hidden && !small && tab === 'open' && !offline && !document.hidden;
+      const expired = 'The review expired or the chart changed. Ask again.';
+      if (!current()) throw Error(expired);
+      const question = g.summary+' Apply these changes to the listed demo accounts now?';
+      if (!(await (root.msConfirm ? root.msConfirm(question,{title:'Confirm demo changes',ok:groupNames[g.mode],danger:true}) : root.confirm(question)))) {
+        groupNotice = 'Review dismissed. Nothing sent.'; return;
+      }
+      if (!current()) throw Error(expired);
+      const fresh = await ask('chart-book');
+      if (!current()) throw Error(expired);
+      BK = fresh;
+      if (JSON.stringify(groupRows(fresh,g)) !== JSON.stringify(g.rows)) throw Error('The order list changed. Nothing sent. Review it again.');
+      const act = {positions:'close-open',cancel:'cancel',flatten:'close'}[g.mode];
+      let done = 0, stopped = false;
+      for (const t of g.rows) {
+        if (!current()) { stopped = true; break; }
+        const expectedKeys = t.copies.map(c=>c.key);
+        try {
+          const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys});
+          if (results.length !== expectedKeys.length || !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
+            r.state===(c.state==='open'?'closed':'cancelled')))) { stopped = true; break; }
+          done++;
+        } catch { stopped = true; break; }
+      }
+      await readBook(true);
+      groupNotice = stopped ? 'Stopped. Confirmed '+done+' of '+g.rows.length+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
+        : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupNames[g.mode]+' completed.';
+    });
+  }
   function openTab() {
+    if (busy === 'group') return '<p role="status" class="ct-n">Reviewing demo changes…</p>';
+    if (group) {
+      if (group.current() && sameGroup(group)) return groupView(group);
+      group = null; groupNotice = 'Review expired or orders changed. Ask again.';
+    }
+
     if (!BK) return `<p class="ct-n">${err || offline ? '' : 'Reading your accounts…'}</p>`;
     const T = BK.trades.map((t) => { const O = t.copies.filter((c) => c.state === 'open'), W = t.copies.filter((c) => c.state === 'resting'), by = totals([t]), R = inR(t.copies);
       return `<li class="ct-t" data-trade="${esc(t.ticket)}"><small style="user-select:text;overflow-wrap:anywhere">Ticket ${esc(t.ticket)}</small><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${by.map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}${R == null ? '' : ` <small class="ct-r">${rr(R)}</small>`}</span></div>
         <ul>${first(t.copies).map((c) => `<li>${tag(c.key)}<span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots ? c.lots + ' lots, ' : ''}${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}${c.target ? '<br>target ' + fp(c.target, t.market) : ''}</small></span></li>`).join('')}</ul>
         ${E && E.id === t.ticket ? editor() : `<div class="ct-act">${O.length ? '<button type="button" data-act="edit">Modify</button><button type="button" data-act="breakeven">Breakeven</button><button type="button" data-act="half">Close half</button><button type="button" class="dn" data-act="close">Close all</button>' : W.length ? '<button type="button" data-act="edit">Modify</button><button type="button" class="dn" data-act="cancel">Cancel all</button>' : ''}</div>`}</li>`; }).join('');
     const sum = totals(BK.trades), all = BK.trades.length > 1 ? `<div class="ct-sum"><span>All open${sum.map(([c, v]) => ` <em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join('') || ' <em>waiting only</em>'}</span><button type="button" class="dn" data-a="flat">${busy === 'flat' ? 'Closing…' : 'Close everything'}</button></div>` : '';
-    return `${all}${T ? `<ul class="ct-l">${T}</ul>` : `<p class="ct-n">Nothing of yours is open${boss() ? '' : ' from the chart'}. Your bots’ trades are not listed here.</p>`}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
+    return (groupNotice ? '<p class="ct-n" role="status">'+esc(groupNotice)+'</p>' : '') + `${all}${T ? `<ul class="ct-l">${T}</ul>` : `<p class="ct-n">Nothing of yours is open${boss() ? '' : ' from the chart'}. Your bots’ trades are not listed here.</p>`}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
       ${BK.done.length ? `<h4>Closed</h4><ul class="ct-d">${BK.done.slice(0, 8).map((d) => `<li><span>${d.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(d.market))}<small>${esc(nameOf(d.key))}</small></span><em class="${d.net < 0 ? 'dn' : 'up'}">${cash(d.net, d.ccy)}</em></li>`).join('')}</ul>` : ''}
       ${(BK.missed || []).length ? `<h4>Not copied today</h4><ul class="ct-d">${BK.missed.slice(0, 5).map((d) => `<li><span>${d.side === 'sell' ? 'Sell' : 'Buy'} ${d.market ? esc(H.C.labelOf(d.market)) : ''}<small>${d.key ? esc(nameOf(d.key)) + ': ' : ''}${esc(d.why)}</small></span></li>`).join('')}</ul>` : ''}`;
   }
@@ -385,6 +462,12 @@
   }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.a === 'group-review') {
+      if (e.isTrusted && group && b === el.querySelector('[data-a="group-review"]')) return confirmGroup(group);
+      return;
+    }
+    if (d.a === 'group-back') { group = null; groupNotice = ''; draw(); return; }
+    if (d.tab || d.a === 'fold') { if (group || busy === 'group') saturnEpoch++; group = null; groupNotice = ''; }
     if (d.label !== undefined) return rename(d.label,d.account);
     if (d.a === 'hide') return hide(); if (d.tab) { el.querySelector('.ct-b').scrollTop = 0; tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
     if (d.a === 'fold' && snapshot?.accounts.length) return hide();
@@ -406,7 +489,7 @@
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; settingsEpoch++; renderMonitor(); });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
-  function hide() { el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
+  function hide() { saturnEpoch++; group = null; groupNotice = ''; el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
   function returnToChart() {
     const button = document.getElementById('cp-b-trade');
     (button?.offsetParent ? button : document.querySelector('#cp-tabs [data-tab=more]'))?.focus({preventScroll:true});
@@ -433,6 +516,9 @@
   let saturnEpoch = 0;
   async function saturn(command, guard = {}) {
     const fail = text => ({ok:false, text}), success = text => ({ok:true, text});
+    if (busy === 'group') return fail('Finish the current demo review first.');
+    groupNotice = '';
+    if (group) { group = null; draw(); }
     const tick = ++saturnEpoch, network = networkEpoch;
     const fresh = () => tick === saturnEpoch && network === networkEpoch && !offline && !document.hidden &&
       !busy && !drag && !guard.signal?.aborted && (!guard.current || guard.current());
@@ -480,6 +566,27 @@
         const button = el.querySelector('[data-a="check"]');
         if (!button || button.disabled || D !== order) return fail('Check the ticket on the chart. Nothing was sent.');
         return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Check the size on each account, then review and confirm in Trade. Nothing sent.');
+      }
+      if (action === 'bulk') {
+        if (!only('mode','market','scope') || !Object.hasOwn(groupNames,q.mode) || !['chart','all'].includes(q.scope) ||
+            typeof q.mode !== 'string' || typeof guard.reviewCurrent !== 'function') return fail('Choose which demo tickets to review.');
+        const version = ++seq, panel = tab, hidden = el.hidden;
+        const book = await ask('chart-book', undefined, guard.signal);
+        if (!fresh() || version !== seq || tab !== panel || hidden !== el.hidden || mk() !== market ||
+            H.act() !== cell || cell.token !== token || P || E || el.querySelector('input:focus')) return stale();
+        BK = book;
+        let rows;
+        try { rows = groupRows(book,q); } catch (e) { reveal('open',true); return fail(e.message); }
+        if (!rows.length) { reveal('open',true); return fail('No matching demo tickets. Nothing sent.'); }
+        const until = Date.now()+60000;
+        const current = () => tick === saturnEpoch && network === networkEpoch && Date.now() < until &&
+          guard.reviewCurrent() && mk() === market && H.act() === cell && cell.token === token;
+        const count = rows.reduce((n,t)=>n+t.copies.length,0);
+        const summary = groupNames[q.mode]+' · '+(q.scope==='all'?'all markets':H.C.labelOf(market))+' · '+
+          rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.';
+        group = {...q,rows,current,summary};
+        reveal('open',true);
+        return group ? success(summary+' Check the list and confirm in Trade within one minute. Nothing sent.') : stale();
       }
       const labels = {cancel:'Cancel all',close:'Close all',half:'Close half',breakeven:'Breakeven',modify:'Save'};
       const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{16}$/.test(value);
@@ -556,7 +663,7 @@
       root.addEventListener('offline', () => networkChanged(true));
       root.addEventListener('online', () => networkChanged(false));
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { suspend(); return; }
+        if (document.hidden) { saturnEpoch++; group = null; groupNotice = ''; suspend(); return; }
         connect();
         if (!el.hidden && !offline && !busy) { readBook(); if (!ACC || tab === 'accounts') readAcc(); }
       });

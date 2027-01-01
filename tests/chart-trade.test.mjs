@@ -156,6 +156,80 @@ test('a resting order is cancelled on every account; once filled it is followed'
   const b = await CT.book(x); assert.deepEqual(b.trades[0].copies.map((c) => c.state).sort(), ['open', 'resting']);
   r = await CT.manage(x, { ticket: TK, act: 'cancel' }); assert.deepEqual(r.map((y) => y.state).sort(), ['cancelled', 'open']); assert.equal(B.acc[12].orders.length, 0); assert.equal(B.acc[11].positions.length, 1);
 });
+test('position-only close refuses waiting orders and cancel refuses filled copies after a price change', async () => {
+  const B = broker(), x = await desk(B);
+  await CT.submit(x, { ...BUY, kind: 'limit', entry: 3995 }, TK, [K(11), K(12)]);
+  const manage = (act, key) => CT.manage(x, { ticket: TK, act, key });
+  const blocked = await manage('close-open');
+  assert.equal(blocked.length, 2);
+  assert.ok(blocked.every(r => r.state === 'resting' && r.why));
+  const w = B.acc[11].orders.pop();
+  B.acc[11].positions.push({ positionId: 555, price: 3995, stopLoss: 3990, tradeData: w.tradeData });
+  B.acc[11].deals.push({ orderId: w.orderId, positionId: 555 });
+  const [filled] = await manage('cancel', K(11));
+  assert.equal(filled.state, 'open'); assert.ok(filled.why);
+  assert.equal(B.sent.some(m => m.type === T.close || m.type === T.cancel), false);
+  const mixed = await manage('close-open');
+  assert.deepEqual(mixed.map(r => r.state).sort(), ['closed', 'resting']);
+  assert.equal(B.acc[11].positions.length, 0);
+  assert.equal(B.acc[12].orders.length, 1);
+  assert.equal(B.sent.filter(m => m.type === T.cancel).length, 0);
+  assert.equal(B.sent.filter(m => m.type === T.close).length, 1);
+  assert.equal((await manage('close', K(12)))[0].state, 'cancelled');
+});
+test('chart-manage position-only close is owner-only, same-origin and respects the requested account', async () => {
+  const B = broker(), x = await desk(B);
+  await CT.submit(x, BUY, TK, [K(11), K(12)]);
+  const close = (body = {}, opts) => ask(B, x.db, { action: 'chart-manage', trade: TK, act: 'close-open', account: K(12), ...body }, opts);
+  assert.equal((await close({}, { u: 'fred' })).code, 403);
+  assert.equal((await close({}, { origin: 'https://evil.test' })).code, 403);
+  assert.equal((await close({ account: 'invalid' })).code, 400);
+  assert.equal((await close({ trade: 'invalid' })).code, 400);
+  assert.equal(B.sent.some(m => m.type === T.close || m.type === T.cancel), false);
+  const r = await close();
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.body.results.map(x => x.state), ['closed']);
+  assert.equal(B.acc[11].positions.length, 1);
+  assert.equal(B.acc[12].positions.length, 0);
+});
+test('reviewed ticket requests reject invalid copy lists before the broker and bind the exact current set', async () => {
+  const B = broker(), x = await desk(B), keys = [K(11), K(12)];
+  await CT.submit(x, BUY, TK, keys);
+  const count = B.sent.length;
+  const go = (expectedKeys, extra = {}) => ask(B, x.db, { action: 'chart-manage', trade: TK, act: 'close-open', expectedKeys, ...extra });
+  for (const bad of [[], null, 'bad', {}, [K(11), K(11)], ['invalid'], [null], Array.from({length:13}, (_,i) => K(i+1))])
+    assert.equal((await go(bad)).code, 400);
+  for (const extra of [{ account: K(11) }, { account: null }, { act: 'half' }, { act: 'edit', stop: 3991 }])
+    assert.equal((await go(keys, extra)).code, 400);
+  for (const changed of [[K(11)], [K(11), K(13)], [...keys, K(13)]]) {
+    const r = await go(changed);
+    assert.equal(r.code, 409); assert.match(r.body.error, /review/i);
+  }
+  assert.equal((await go(keys, { act: 'cancel' })).code, 409);
+  assert.equal((await go(keys, { trade: 'ticketticket2222' })).code, 409);
+  assert.equal(B.sent.length, count);
+  assert.deepEqual((await go([...keys].reverse())).body.results.map(r => r.state), ['closed', 'closed']);
+});
+test('reviewed cancel and position close both reject mixed copied states, while flatten deliberately handles both', async () => {
+  const B = broker(), x = await desk(B), keys = [K(11), K(12)];
+  await CT.submit(x, { ...BUY, kind: 'limit', entry: 3995 }, TK, keys);
+  const go = act => ask(B, x.db, { action: 'chart-manage', trade: TK, act, expectedKeys: keys });
+  assert.equal((await go('close-open')).code, 409);
+  const w = B.acc[11].orders.pop();
+  B.acc[11].positions.push({ positionId: 555, price: 3995, stopLoss: 3990, tradeData: w.tradeData });
+  B.acc[11].deals.push({ orderId: w.orderId, positionId: 555 });
+  await CT.book(x);
+  const count = B.sent.length;
+  for (const act of ['close-open', 'cancel']) assert.equal((await go(act)).code, 409);
+  assert.equal(B.sent.length, count);
+  assert.deepEqual((await go('close')).body.results.map(r => r.state).sort(), ['cancelled', 'closed']);
+});
+test('reviewed cancel accepts all matching waiting copies', async () => {
+  const B = broker(), x = await desk(B), keys = [K(11), K(12)];
+  await CT.submit(x, { ...BUY, kind: 'limit', entry: 3995 }, TK, keys);
+  const r = await ask(B, x.db, { action: 'chart-manage', trade: TK, act: 'cancel', expectedKeys: keys });
+  assert.deepEqual(r.body.results.map(y => y.state), ['cancelled', 'cancelled']);
+});
 test('an account switched off, or an approval for viewing only, sends nothing', async () => {
   const B = broker(), x = await desk(B, [11]); await CT.set(x.db, { key: K(11), accountId: '11', on: false, riskBps: 50, dayBps: 300, now: 2 }); assert.deepEqual(await CT.submit(x, BUY, TK, [K(11)]), []);
   B.scope = 0; const y = await desk(B, [11]); await assert.rejects(CT.submit(y, BUY, TK, [K(11)]), /trading access/);

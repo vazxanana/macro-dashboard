@@ -337,12 +337,25 @@ async function book(x) {
     const visible = new Map(copies.map(y => [JSON.stringify([y.r.ticket, y.r.account_key]), y.state]));
     incomplete = live.length !== copies.length || live.some(r => visible.get(JSON.stringify([r.ticket, r.account_key])) !== r.status);
   }
-  return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad, incomplete };
+  return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad, incomplete, checkedGroups: true };
 }
 // close | cancel | half | breakeven | stop | edit, on every copy of one ticket (or on one account's)
-async function manage(x, { ticket, act, price, key, entry, stop, target }) {
+function expectedKeysOk(keys, act, key) {
+  return keys === undefined || (key === undefined && ['cancel', 'close', 'close-open'].includes(act) &&
+    Array.isArray(keys) && keys.length > 0 && keys.length <= LIM.accounts &&
+    new Set(keys).size === keys.length && [...keys].every(keyOk));
+}
+async function manage(x, { ticket, act, price, key, entry, stop, target, expectedKeys }) {
+  if (!expectedKeysOk(expectedKeys, act, key)) throw why('Choose the reviewed copies of one ticket.');
   await ensure(x.db);
-  const mine = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND ticket=?`, ticket)).filter((r) => !key || r.account_key === key); if (!mine.length) return [];
+  const mine = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND ticket=?`, ticket)).filter((r) => !key || r.account_key === key);
+  if (expectedKeys) {
+    const keys = new Set(mine.map(r => r.account_key));
+    const states = act === 'cancel' ? ['resting'] : act === 'close-open' ? ['open'] : ['open', 'resting'];
+    if (mine.length !== expectedKeys.length || expectedKeys.some(k => !keys.has(k)) || mine.some(r => !states.includes(r.status)))
+      throw Object.assign(why('The copies or their status changed. Refresh Open and review this ticket again.'), { chartConflict: true });
+  }
+  if (!mine.length) return [];
   return withBroker(x, async (c, granted) => {
     const go = (l) => each(l, async (a) => actOn(x, c, await join(c, granted, a.accountId, x.token), mine.find((y) => y.account_key === a.key), { act, price, entry, stop, target })), accs = accountsOf(mine);
     if (act !== 'half' || !x.master) return go(accs);
@@ -354,7 +367,9 @@ async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target }) 
   const f = { ctidTraderAccountId: ctid }, ticket = r.ticket, y = (await refresh(x, c, ctid, [r])).out[0];
   if (!y) return { state: 'gone' };
   if (y.state === 'unconfirmed') return { why: 'This copy is not confirmed yet: look in cTrader' };
-  if (act === 'cancel' || act === 'close') {
+  // Position-only requests must never cancel an order on another copy of the same ticket.
+  if (act === 'close-open' && y.state !== 'open') return { state: y.state, why: 'No open position on this copy. The waiting order was left alone.' };
+  if (act === 'cancel' || act === 'close' || act === 'close-open') {
     if (y.state === 'resting') { await c.send(T.cancel, { ...f, orderId: +r.order_id }); await patch(x.db, ticket, r.account_key, { status: 'cancelled', note: 'by hand' }); return { state: 'cancelled' }; }
     if (act === 'cancel') return { state: 'open', why: 'Already filled: close it instead' };
     await c.send(T.close, { ...f, positionId: +r.position_id, volume: +y.p.tradeData.volume });
@@ -420,5 +435,5 @@ async function editOrder(x, c, ctid, r, y, { entry, stop, target }) {
 // may this demo account be switched on? signed in on the demo server with trading access, and not a one-net-position account
 const verify = (x, accountId) => withBroker(x, async (c, granted) => { const ctid = await join(c, granted, accountId, x.token); if (netted((await c.send(T.trader, { ctidTraderAccountId: ctid })).trader)) throw why('This account keeps one net position a market: use a hedged demo account'); return true; });
 
-module.exports = { LIM, HOST, T, keyOk, wordsOk, editOk, namesOf, symbolOf, levels, size, dayRoom, closer, list, set, preview, submit, book, manage, verify, connect, between,
+module.exports = { LIM, HOST, T, keyOk, expectedKeysOk, wordsOk, editOk, namesOf, symbolOf, levels, size, dayRoom, closer, list, set, preview, submit, book, manage, verify, connect, between,
   _in: { LIVE_ROWS, SIDE, sideOf, norm, ALIAS, flat, wait, rows, claim, patch, signIn, join, plan, sendCopy, refresh, bookOf, actOn, ensure, pos } };

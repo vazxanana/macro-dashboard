@@ -53380,6 +53380,26 @@
       const market=exact.test(s)?s:Object.hasOwn(aliases,s)?aliases[s]:marketNames.get(s)||marketLabels.get(s);
       return market?{market}:null;
     };
+    // Match the complete request before resolving scope. A plural order request
+    // stays on the active chart unless the user explicitly names all markets.
+    if(/^(?:flatten\b|(?:cancel|close) all\b.*\b(?:orders?|trades?|positions?)\b)/.test(lower)){
+      const across=lower.endsWith(' across all markets');
+      const suffix=!across&&/ (?:on|for) (.+)$/.exec(lower);
+      const body=across?lower.slice(0,-' across all markets'.length):suffix?lower.slice(0,suffix.index):lower;
+      const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
+      const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
+      const parts=body.split(' and ');
+      const both=parts.length===2&&((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
+      const flatten=body==='flatten this chart'||body==='flatten'&&(across||suffix);
+      const mode=both||flatten?'flatten':close.test(body)?'positions':cancel.test(body)?'cancel':null;
+      if(!mode||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
+        return clarify('Choose one chart or say “across all markets”. Specify pending orders, open positions or both.');
+      if(body==='cancel all orders'&&!across&&!suffix)
+        return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
+      const market=instrument(suffix?suffix[1]:'');
+      if(!market)return clarify('Choose one chart market or explicitly say “across all markets”.');
+      return {action:'bulk',mode,scope:across?'all':'chart',...market};
+    }
     // Consume every field exactly once. A malformed comma or trailing token
     // invalidates the entire draft, including the rest of a compound command.
     function fields(words){
