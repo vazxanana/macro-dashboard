@@ -3602,6 +3602,54 @@
     // The two lists have different numbering. Only a still-current review
     // can activate a choice or remove a background copy.
     let salVersion=0,salView,salBusy=false;
+    let markView,markRevision=0;
+    async function chartMarks(cmd){
+      const bad=summary=>({ok:false,summary});
+      const action=cmd?.action,read=action==='status';
+      if(!['status','remove','focus'].includes(action)||!Object.hasOwn(cmd,'action')||
+        Object.keys(cmd).some(k=>!(read?['action']:['action','index','revision']).includes(k))||
+        !read&&(!Object.hasOwn(cmd,'index')||!Object.hasOwn(cmd,'revision')||!Number.isSafeInteger(cmd.index)||cmd.index<1||
+          typeof cmd.revision!=='string'))return bad('Choose a mark from the current list.');
+      const c=act(),user=ACCT_U,cell=S.cells[S.act],draw=window.MSDraw;
+      let hint;
+      try{hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;}catch{}
+      if(!user||hint&&hint!==user||GUEST||VT||VIEW||POP||!WIDE.matches||!c||S.act!==c.i||S.act>=S.n||!cell)
+        return bad('Open your own signed-in laptop chart to manage Saturn marks.');
+      const cx=window.msCharts?.list?.find(x=>x.id==='cp'+c.i),mk=cell.k;
+      const snapshot=()=>{
+        if(!cx||cx.market()!==mk||!draw?.saturnMarks)return null;
+        const data=draw.saturnMarks(cx);
+        if(!data)return null;
+        const {rows,snapshot}=data;
+        if(!markView||markView.user!==user||markView.chart!==cx||markView.cell!==cell||markView.panel!==S.act||
+          markView.mk!==mk||markView.tf!==cell.tf||markView.snapshot!==snapshot||markView.rows.length!==rows.length||
+          rows.some((r,i)=>r.shape!==markView.rows[i].shape)){
+          markView={user,chart:cx,cell,panel:S.act,mk,tf:cell.tf,snapshot,rows};markRevision++;
+        }
+        return rows;
+      };
+      const unavailable=()=>bad('I could not verify the saved marks. Reload this chart and check again.');
+      let rows=snapshot();
+      if(!rows)return unavailable();
+      const market=C.labelOf(mk);
+      let summary=rows.length?market+' · '+rows.length+' saved Saturn '+(rows.length===1?'mark':'marks')+'.':'No saved Saturn marks on '+market+'.';
+      if(!read){
+        const row=rows[cmd.index-1];
+        if(!row||cmd.revision!==String(markRevision))return bad('The chart or marks changed. Refresh Saturn marks first.');
+        const problem=draw.actSaturnMark(cx,row.shape,action);
+        if(problem)return bad(problem);
+        if(action==='remove'){
+          if(row.shape.type==='h'){
+            const at=drawn.findIndex(([k,p])=>k===mk&&p===row.shape.price);
+            if(at>=0)drawn.splice(at,1);
+          }
+          rows=snapshot();
+          if(!rows||rows.some(r=>r.shape===row.shape))return unavailable();
+          summary='Removed '+row.label+' on '+market+'. Use chart Undo to restore it.';
+        }else summary='Selected '+row.label+' on '+market+'.';
+      }
+      return {ok:true,summary,revision:String(markRevision),items:rows.map(({label,removable},i)=>({index:i+1,label,removable}))};
+    }
     // Use the same layout tracks, watchlist ordering and screen-reader region as the laptop controls.
     let desktopView,desktopRevision=0;
     async function chartDesktop(cmd){
@@ -4334,7 +4382,7 @@
       }
     }
     return Object.freeze({
-      chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,
+      chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
       chartStudy,
       chartSetup,
       chartLook,

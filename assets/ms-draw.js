@@ -67,12 +67,12 @@
       list.forEach((d,i) => { if (raw[i]?.saturnOwned === true) rememberSaturn(d); });
     return list;
   }
-  const load = (mk) => { if (!ST[mk]) { let a = []; try { a = JSON.parse(ls.get(KEY(mk)) || '[]'); } catch (e) {} ST[mk] = BT() ? restoredShapes(a) : []; } return ST[mk]; };
+  const load = (mk) => { if (!ST[mk]) { let a = []; try { a = JSON.parse(savedOf(mk)); } catch (e) {} ST[mk] = BT() ? restoredShapes(a) : []; } return ST[mk]; };
   // undo / redo (27 Nov 2026): every save keeps the market's previous saved drawings; memory only, 100 steps, cleared on a reload
   const SAVED = {}, UNDO = [], REDO = [];
   let MULTI = null;   // several drawings of one market in hand (25 Dec 2026): { mk, cx, s: Set of the drawings }
   const savedOf = (mk) => (mk in SAVED ? SAVED[mk] : (SAVED[mk] = ls.get(KEY(mk)) || '[]'));
-  const save = (mk) => { const now = storedShapes(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); udState(); try { document.dispatchEvent(new CustomEvent('ms:lines')); } catch (e) {} if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
+  const save = (mk, verified) => { const now = storedShapes(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; if (now === verified) window.CPSYNC?.touch(); else ls.set(KEY(mk), now); udState(); try { document.dispatchEvent(new CustomEvent('ms:lines')); } catch (e) {} if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
   // the account's copy moved (assets/cp-sync.js): the markets named are read again; the undo steps of an older copy go
   api.reload = (mks) => { for (const mk of mks) { delete ST[mk]; delete SAVED[mk]; } UNDO.length = REDO.length = 0; SEL = HOV = GES = MULTI = null;
     try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) {} readTpl(); if (document.getElementById('ms-dr-bar')) { favMark(); favs(); } bar(); paintAll(); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
@@ -86,6 +86,44 @@
     SEL = HOV = MULTI = null; save(mk); bar(); paintAll(); let saved = []; try { saved = JSON.parse(ls.get(KEY(mk)) || '[]').map(({saturnOwned,...d}) => text(d)); } catch (e) {}
     return { added: added.filter((s) => saved.includes(s)), kept }; };
   api.isSaturn = unchangedSaturn;
+  // Keep shape identity local. A row number is only meaningful in this exact saved list.
+  const canRemoveMark = d => unchangedSaturn(d) && !d.lock && !d.alert && !d.fired;
+  api.saturnMarks = cx => {
+    if (VIEW || !BT() || !cx?.visible()) return null;
+    const mk = mkOf(cx), list = load(mk);
+    if ((ls.get(KEY(mk)) || '[]') !== savedOf(mk)) return null;
+    const rows = list.filter(unchangedSaturn).map(d => {
+      const name = NAME[d.zone?.kind] || NAMES[d.type] || d.type;
+      const point = fmtP(cx, d.price ?? d.p1 ?? d.vertices?.[0]?.[1]);
+      const detail = [point, fmtP(cx,d.p2)].filter(Boolean).join(' → ');
+      const label = [name, detail, fmtT(d.t1 ?? d.vertices?.[0]?.[0]), d.lock ? 'locked' : d.alert || d.fired ? 'alert' : ''].filter(Boolean).join(' · ');
+      return {shape:d, label, removable:canRemoveMark(d)};
+    });
+    return {rows, snapshot:storedShapes(list)};
+  };
+  api.actSaturnMark = (cx, d, action) => {
+    if (VIEW || !BT() || !cx?.visible() || GES || DRAFT || FIB_EDIT || POS_EDIT || (SETD && !SETD.hidden))
+      return 'Finish editing your drawing first.';
+    const mk = mkOf(cx), list = load(mk), i = list.indexOf(d);
+    if (i < 0 || !unchangedSaturn(d) || (ls.get(KEY(mk)) || '[]') !== savedOf(mk))
+      return 'The drawing changed. Refresh Saturn marks.';
+    if (action === 'focus') {
+      if (HIDE || !onInterval(cx,d)) return 'Show this drawing on the current timeframe first.';
+      if (TOOL) setTool(null);
+      MULTI = HOV = null; SEL = {mk,i}; SELC = LASTCX = cx;
+      focusOn(cx,d); paintAll(); bar(); listDraw();
+      return '';
+    }
+    if (action !== 'remove' || !canRemoveMark(d)) return 'This drawing is protected.';
+    // Check the write before changing selection, in-memory shapes or undo history.
+    const next = list.slice(); next.splice(i,1);
+    const now = storedShapes(next);
+    try { localStorage.setItem(KEY(mk),now); } catch { return 'I could not save this change. The mark is still there.'; }
+    if (ls.get(KEY(mk)) !== now) return 'I could not verify storage. Reload this chart.';
+    ST[mk] = next; SEL = HOV = MULTI = null;
+    save(mk,now); bar(); paintAll();
+    return '';
+  };
   api.clearSaturn = mk => {
     if (VIEW || !BT() || GES || DRAFT) return null;
     const list = load(mk);

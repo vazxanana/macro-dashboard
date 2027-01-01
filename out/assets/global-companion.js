@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Desktop controls','show chart panel sizes']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Saved drawings','manage Saturn drawings'],['Desktop controls','show chart panel sizes']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,74 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ async function chartMarksTurn(q,command,page=0){
+  const driver=window.AureumPageCompanion?.pet;
+  log.querySelector('[data-marks-buttons]')?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  const request=log.lastElementChild;
+  let result,local=[],notice='';
+  working(true);
+  try{
+   if(command.action==='local'){
+    const removed=await command.remove();
+    notice=removed?.text||'Check the drawing on your chart.';
+    command={action:'status'};
+   }
+   const read=await interruptibleRead(driver?.chartMarks?.(command),3500);
+   if(read.reason==='stop')return;
+   result=read.value;
+   if(result?.ok&&typeof petWorld!=='undefined')local=window.AureumPetTasks?.chartLocalMarks?.(petWorld)||[];
+  }catch{}
+  finally{if(!disposed&&identityReady)working(false);}
+  if(disposed||!identityReady||!request?.isConnected||request!==log.lastElementChild||driver!==window.AureumPageCompanion?.pet)return;
+  message('assistant',[notice,result?.summary||'I couldn’t verify the saved marks. Refresh to check the chart.',local.length?local.length+' session drawing'+(local.length===1?'':'s')+'.':''].filter(Boolean).join(' '),false,false,true,false,null,'Check the drawing details on screen.',{private:true});
+  status.textContent='Ready';
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant')return;
+  const saved=result?.ok&&result.revision&&Array.isArray(result.items)?result.items:[];
+  const entries=[...saved.map(item=>({item})),...local.map(item=>({item,temporary:true}))];
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.marksButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Saturn drawings');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const render=offset=>{
+   controls.replaceChildren();
+   page=Math.max(0,Math.min(offset,Math.ceil(entries.length/3)-1));
+   const add=(label,action,item,wide=false)=>{
+    const b=element('button','',label);
+    b.type='button';b.dataset.marksAction=action;
+    b.style.cssText='min-width:0;justify-content:center;padding:6px;min-height:34px;font-size:12px;white-space:normal';
+    if(wide)b.style.gridColumn='1 / -1';
+    if(item){
+     b.dataset.marksIndex=String(item.index);
+     b.setAttribute('aria-label',label+' '+item.label);
+    }
+    b.onclick=()=>{
+     if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+     if(action==='prev'||action==='next')return render(page+(action==='next'?1:-1));
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+     live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+     return chartMarksTurn(item?label+' '+(action==='local'?'session':'saved')+' drawing '+item.index:label,
+       action==='local'?{action,remove:item.remove}:item?{action,index:item.index,revision:result.revision}:{action},page);
+    };
+    controls.append(b);
+   };
+   for(const {item,temporary} of entries.slice(page*3,page*3+3)){
+    const canRemove=temporary?typeof item.remove==='function':item.removable;
+    const title=element('div','',(temporary?'Session ':'Saved ')+item.index+' · '+item.label+(canRemove?'':' (protected)'));
+    title.style.cssText='grid-column:1 / -1;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin-top:4px';
+    controls.append(title);
+    if(!temporary)add('Select','focus',item,!canRemove);
+    if(canRemove)add('Remove',temporary?'local':'remove',item,temporary);
+   }
+   if(page>0)add('Previous','prev');
+   if(page*3+3<entries.length)add('Next','next');
+   add('Refresh drawings','status',null,true);
+   scrollLatest();
+  };
+  row.append(controls);render(page);
+ }
  async function chartDesktopTurn(q,command){
   const driver=window.AureumPageCompanion?.pet;
   log.querySelector('[data-desktop-buttons]')?.remove();
@@ -11071,6 +11139,10 @@ async function start(){
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
   }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartMarksTurn==='function'){
+    const marks=window.AureumPetTasks?.chartMarksIntent?.(q);
+    if(marks)return chartMarksTurn(q,marks);
+   }
    if(typeof chartDesktopTurn==='function'){
     const desktop=window.AureumPetTasks?.chartDesktopIntent?.(q);
     if(desktop)return chartDesktopTurn(q,desktop);
