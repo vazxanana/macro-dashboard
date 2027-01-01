@@ -514,3 +514,41 @@ test('a failed visibility operation has no undo and a retry starts from fresh ch
  assert.match((await ask('undo indicators')).panelError,/expired/);
  assert.equal(changes.length,1);
 });
+
+test('a mixed request binds a correction to the new slot after removing an earlier study',async()=>{
+ const {ask,p,changes,buttons}=await visibilityChat();
+ const info={ok:true,text:'Updated EMA 30',undo:()=>true,editedIndices:[0],nativeChoices:[
+  {t:'ema',name:'EMA 30',fields:['length'],adjust(inputs){changes.push(inputs[0].value);return {ok:true,text:'Updated EMA 35',undo:()=>true};}}
+ ]};
+ p.driver.chartStudyVisibility=()=>({
+  choices:[{t:'wma',name:'WMA 30'},{t:'ema',name:'EMA 20'},{t:'rsi',name:'RSI 14'}],
+  apply(group){changes.push(group);return info;}
+ });
+ const count=buttons.length;
+ await ask('change EMA to 30, hide RSI and remove WMA');
+ assert.equal(buttons.length,count+1);
+ await ask('make that 35');
+ assert.deepEqual(changes,[[{index:1,action:'edit',inputs:[{field:'length',value:30}]},{index:2,action:'hide'},{index:0,action:'remove'}],35]);
+ assert.deepEqual(p.drawn,[]);
+});
+test('mixed study changes undo as one unit and do not guess when the edited study is hidden',async()=>{
+ for(const command of ['show RSI and change EMA to 50','change EMA to 30 and hide RSI']){
+  const {ask,changes,buttons}=await visibilityChat();
+  await ask(command);
+  assert.equal(changes.length,1);
+  assert.equal(await ask('make that 35'),null);
+  buttons.at(-1).onclick();
+  assert.deepEqual(changes.slice(1),['undo']);
+ }
+ const {ask,changes}=await visibilityChat();
+ await ask('hide RSI then change EMA to 50');
+ await ask('undo indicators');
+ assert.deepEqual(changes.slice(1),['undo']);
+});
+test('mixed edits neither dispatch partial requests nor pick one of two actions on the same study',async()=>{
+ for(const q of ['change EMA to 20 and hide RSI then sell','hide RSI and set EMA to 10 and remove EMA','change EMA to 20 and hide RSI and remove unknown']){
+  const {ask,changes}=await visibilityChat();
+  assert.equal(await ask(q),null,q);
+  assert.deepEqual(changes,[]);
+ }
+});

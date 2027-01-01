@@ -9042,7 +9042,7 @@ async function start(){
    const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
    if(visibility&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
     const view=driver.chartStudyVisibility(petWorld.chartState(),active);
-    const changes=view&&api.chartStudyVisibility(q,view.choices);
+    const changes=view&&(api.chartMixedStudies?.(q,view.choices)||api.chartStudyVisibility(q,view.choices));
     if(changes?.length)return {visibility:{driver,view,changes}};
     return null;
    }
@@ -9065,11 +9065,11 @@ async function start(){
   chartMarkupTurn.saved=null;
   if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
   previous.controls?.forEach(b=>{b.disabled=true;});
-  if(previous.visibility){
-   if(!/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim()))return null;
+  if(previous.restore&&/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim())){
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
    return {adjustment:{previous,restore:true}};
   }
+  if(previous.visibility)return null;
   const native=previous.receipt?.nativeChoices;
   const choices=native||previous.receipt?.savedChoices;
   const displayed=previous.visible?.map(i=>native[i])||native;
@@ -9189,6 +9189,16 @@ async function start(){
    const fields=receipt?.nativeChoices&&inputs?.map(x=>x.field).filter(f=>f!=='anchor');
    if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires,field,index,fields};
   };
+  const rememberEdits=(driver,result,edits)=>{
+   if(edits.length===1)return rememberStudy(driver,result,edits[0].inputs,undefined,edits[0].index);
+   rememberStudy(driver,result,[]);
+   const saved=chartMarkupTurn.saved;
+   if(saved){
+    saved.options=edits.flatMap(({index,inputs})=>inputs.filter(x=>x.field!=='anchor').map(({field})=>
+     ({index,field,name:result.nativeChoices[index].name+' '+field})));
+    saved.fields=saved.options.map(o=>o.name);
+   }
+  };
   const rememberGroup=driver=>{
    if(!savedCount&&latestStudy?.nativeChoices?.length){
     const hasLength=latestStudy.nativeChoices.every(c=>!c.fields||c.fields.includes('length'));
@@ -9242,7 +9252,12 @@ async function start(){
    if(result?.ok&&typeof result.undo==='function'){
     const row=log.lastElementChild;
     if(row?.isConnected){
-     chartMarkupTurn.saved={visibility:true,driver,receipt:result,row,expires:Date.now()+300000};
+     // Removals can shift indices. Only use the chart's verified post-edit slots.
+     const edits=changes.filter(x=>x.action==='edit');
+     const indices=result.editedIndices;
+     if(edits.length&&indices?.length===edits.length&&indices.every(i=>result.nativeChoices?.[i]))
+      rememberEdits(driver,result,edits.map(({inputs},i)=>({index:indices[i],inputs})));
+     else chartMarkupTurn.saved={visibility:true,driver,receipt:result,row,expires:Date.now()+300000};
      studyChanges.push(result);
      showStudyUndo(row,driver);
     }
@@ -9317,15 +9332,8 @@ async function start(){
      }
      return;
     }
-    if(edits&&result.nativeChoices?.length){
-     rememberStudy(driver,result,[]);
-     const saved=chartMarkupTurn.saved;
-     if(saved){
-      saved.options=edits.flatMap(({index,inputs})=>inputs.filter(x=>x.field!=='anchor').map(({field})=>
-       ({index,field,name:result.nativeChoices[index].name+' '+field})));
-      saved.fields=saved.options.map(o=>o.name);
-     }
-    }else if(typeof result.adjustSaved==='function'||result.nativeChoices?.length)rememberStudy(driver,result,inputs,undefined,index);
+    if(edits&&result.nativeChoices?.length)rememberEdits(driver,result,edits);
+    else if(typeof result.adjustSaved==='function'||result.nativeChoices?.length)rememberStudy(driver,result,inputs,undefined,index);
     if(typeof result.undo==='function')studyChanges.push(result);
     showStudyUndo(log.lastElementChild,driver);
     context();

@@ -4654,6 +4654,21 @@
       copp:{'long roc':'a','short roc':'b'},vprof:{rows:'rows','value area':'va'},
       piv:{anchor:'a'},vwap:{anchor:'a',multiplier:'k'}
     };
+    function nativeKeys(t,p){
+      const keys=Object.create(null);
+      if(Object.hasOwn(p,'n'))keys.length='n';
+      return Object.assign(keys,nativeStudyFields[t]);
+    }
+    function nativePatch(keys,inputs){
+      const edits=studyInputList(inputs),patch=Object.create(null);
+      if(!edits)return null;
+      for(const {field,value} of edits){
+        const key=keys[field==='period'?'length':field];
+        if(!key||Object.hasOwn(patch,key))return null;
+        patch[key]=value;
+      }
+      return patch;
+    }
     // Corrections edit the exact native slots rendered by the last
     // request. Keep the original group order even when chart order differs.
     function nativeStudyChoices(specs,wanted,after,undone,permitted){
@@ -4661,9 +4676,7 @@
       for(const [j,{t,p,label}] of specs.entries()){
         const index=wanted[j].index;
         if(slots.includes(index))continue;
-        const keys=Object.create(null);
-        if(Object.hasOwn(p,'n'))keys.length='n';
-        Object.assign(keys,nativeStudyFields[t]);
+        const keys=nativeKeys(t,p);
         if(!Object.keys(keys).length)continue;
         slots.push(index);studies.push({t,p,label,keys});
       }
@@ -4693,15 +4706,9 @@
             const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
             if(!Number.isInteger(index)||index<0||index>=studies.length||indices.has(index))return invalid;
             indices.add(index);
-            const {keys,label}=studies[index],patch=Object.create(null);
-            const edits=studyInputList(Object.getOwnPropertyDescriptor(change,'inputs')?.value);
-            const unsupported={ok:false,text:label+' supports these settings once each: '+Object.keys(keys).join(', ')+'.'};
-            if(!edits)return unsupported;
-            for(const {field,value} of edits){
-              const key=keys[field==='period'?'length':field];
-              if(!key||Object.hasOwn(patch,key))return unsupported;
-              patch[key]=value;
-            }
+            const {keys,label}=studies[index];
+            const patch=nativePatch(keys,Object.getOwnPropertyDescriptor(change,'inputs')?.value);
+            if(!patch)return {ok:false,text:label+' supports these settings once each: '+Object.keys(keys).join(', ')+'.'};
             Object.assign(proposed[index],patch);
           }
           // Validate the final configuration, then render once for the entire request.
@@ -4931,10 +4938,10 @@
         if(!choices.length)return null;
         const ready=()=>sameGrid()&&loaded();
         const reject=text=>({ok:false,text});
-        const invalid=()=>reject('Choose each indicator once and specify hide, show or remove.');
+        const invalid=()=>reject('Choose each indicator once and group its settings, or specify hide, show or remove.');
         const stale=()=>reject('The chart or indicator list changed. Ask me again on the current chart.');
         const usable=row=>row&&!row.bad&&row.vals?.some((line,k)=>line&&!line.hid&&C.lineOn(row.x,k,line)&&line.v?.some(Number.isFinite));
-        function swap(expected,replacement,required,profile){
+        function swap(expected,replacement,required,profile,plots=[]){
           if(!ready()||JSON.stringify(S.ind)!==expected)return false;
           let committed=false;
           try{
@@ -4943,6 +4950,13 @@
               // Stale rows would leave a removed or hidden plot on the page.
               if(!cell.rows?.every(row=>S.ind.includes(row.x)&&!row.x.off))return false;
               if(!required[j].every(i=>usable(cell.rows.find(r=>r.x===S.ind[i]))))return false;
+              for(const {index,lines} of plots){
+                const row=cell.rows.find(r=>r.x===S.ind[index]);
+                for(let k=0;k<lines;k++){
+                  const line=row?.vals?.[k];
+                  if(!line||line.hid||!C.lineOn(row.x,k,line)||!line.v?.some(Number.isFinite))return false;
+                }
+              }
               if(!profile)return true;
               const cx=window.msCharts?.list?.find(v=>v.id==='cp'+cell.i&&v.chart===cell.chart);
               if(!cx||typeof window.msVprofVerify!=='function')return false;
@@ -4964,39 +4978,68 @@
             if(applied||!ready()||JSON.stringify(S.ind)!==before)return stale();
             if(!Array.isArray(changes)||!changes.length||changes.length>slots.length||
               Reflect.ownKeys(changes).length!==changes.length+1)return invalid();
-            const actions=new Map(),groups={hide:[],show:[],remove:[]};
+            const actions=new Map(),edits=new Map(),groups={edit:[],hide:[],show:[],remove:[]};
             let profile;
             for(let i=0;i<changes.length;i++){
               const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
-              if(!change||typeof change!=='object'||Reflect.ownKeys(change).length!==2)return invalid();
+              if(!change||typeof change!=='object'||Array.isArray(change))return invalid();
               const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
               const action=Object.getOwnPropertyDescriptor(change,'action')?.value;
               if(!Number.isInteger(index)||index<0||index>=slots.length||actions.has(slots[index])||
-                 typeof action!=='string'||!Object.hasOwn(groups,action))return invalid();
+                 typeof action!=='string'||!Object.hasOwn(groups,action)||
+                 Reflect.ownKeys(change).length!==(action==='edit'?3:2))return invalid();
               const slot=slots[index];
               if(S.ind[slot].t==='vprof')profile=S.ind[slot].p;
-              actions.set(slot,action);groups[action].push(choices[index].name);
+              actions.set(slot,action);
+              if(action==='edit'){
+                const {t,p,off}=S.ind[slot];
+                const patch=nativePatch(nativeKeys(t,p),Object.getOwnPropertyDescriptor(change,'inputs')?.value);
+                if(!patch)return invalid();
+                const item=t==='vwap'?{t,a:p.a,...patch}:{t,...p,...patch};
+                const spec=studyGroup([item],true,true)?.[0];
+                if(!spec)return reject('Check the settings for '+choices[index].name+'. No indicators changed.');
+                edits.set(slot,spec);
+                groups.edit.push(spec.label+(off?' (hidden)':''));
+              }else groups[action].push(choices[index].name);
             }
             const original=panels.map(({cell})=>cell.rows.filter(r=>r.x.t!=='vprof'&&usable(r)).map(r=>S.ind.indexOf(r.x)));
-            const required=panels.map(()=>[]),next=[];
+            const required=panels.map(()=>[]),next=[],plots=[];
             for(const [i,x] of JSON.parse(before).entries()){
               const action=actions.get(i);
               if(action==='remove')continue;
               if(action==='hide')x.off=true;
               if(action==='show')delete x.off;
+              if(action==='edit'){
+                const spec=edits.get(i);
+                spec.index=next.length;
+                Object.assign(x.p,spec.p);
+                if(x.t==='vwap'&&spec.lines===3){
+                  x.on=[...(x.on||[])];
+                  x.on[1]=x.on[2]=true;
+                }
+                if(!x.off&&x.t!=='vprof')plots.push(spec);
+              }
               if(!x.off&&x.t!=='vprof')required.forEach((list,j)=>{
-                if(action==='show'||original[j].includes(i))list.push(next.length);
+                if(action==='show'||action==='edit'||original[j].includes(i))list.push(next.length);
               });
               next.push(x);
             }
-            const after=JSON.stringify(C.cleanInd(next));
-            if(after===before)return reject('Those indicators already have the requested visibility.');
-            if(!swap(before,after,required,profile))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
+            const clean=C.cleanInd(next);
+            if(clean.length!==next.length)return invalid();
+            for(const {t,p,index} of edits.values()){
+              const same=x=>x.t===t&&Object.keys(p).every(k=>x.p[k]===p[k]);
+              if(!same(clean[index])||clean.some((x,j)=>j!==index&&same(x)))
+                return reject('That indicator already exists with those settings. No indicators changed.');
+            }
+            const after=JSON.stringify(clean);
+            if(after===before)return reject('Those indicators already have the requested settings and visibility.');
+            if(!swap(before,after,required,profile,plots))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
             applied=true;
             let done=false;
-            const words={hide:'Hidden',show:'Shown',remove:'Removed'};
+            const words={edit:'Updated',hide:'Hidden',show:'Shown',remove:'Removed'};
             const text=Object.keys(groups).filter(k=>groups[k].length).map(k=>words[k]+' '+groups[k].join(', ')+'.').join(' ');
-            return {ok:true,text,undo(){
+            const refresh=edits.size?readExistingStudies(state,()=>!done&&ready(),Array.from(edits.values(),x=>x.index)):null;
+            return {ok:true,text,...refresh,undo(){
               if(done)return false;
               try{done=swap(after,before,original,profile);return done;}catch{return false;}
             }};
@@ -5007,6 +5050,9 @@
     // A fresh request may refer to studies added with the chart controls.
     // Snapshot the visible slots without applying defaults or replaying an add.
     function chartExistingStudies(state,active=()=>true){
+      return readExistingStudies(state,active);
+    }
+    function readExistingStudies(state,active,editedSlots){
       try{
         const grid=currentStudyGrid(state,active);
         if(!grid)return null;
@@ -5030,7 +5076,10 @@
           specs.push(spec);
           wanted.push({index});
         }
-        return nativeStudyChoices(specs,wanted,JSON.stringify(S.ind),()=>false,permitted);
+        const result=nativeStudyChoices(specs,wanted,JSON.stringify(S.ind),()=>false,permitted);
+        if(!editedSlots||!result)return result;
+        const editedIndices=editedSlots.map(slot=>wanted.findIndex(x=>x.index===slot));
+        return editedIndices.every(i=>i>=0)&&result.nativeChoices.length===wanted.length?{...result,editedIndices}:null;
       }catch{return null;}
     }
     const localDriver=Object.freeze({

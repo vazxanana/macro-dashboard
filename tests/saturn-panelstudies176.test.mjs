@@ -733,3 +733,61 @@ test('showing an oscillator cannot silently replace another visible pane',async(
  assert.equal(visibility(g).apply([visibilityAction(0,'show')]).ok,false);
  assert.deepEqual(g.settings(),before);
 });
+
+const visibilityEdit=(index,fields)=>({index,action:'edit',inputs:settingsPatch(fields)});
+test('mixed edits use original slots, refresh surviving indices in request order and undo together',async()=>{
+ const g=await grid(4,[{t:'wma',p:{n:30}},{t:'ema',p:{n:20},w:3},{t:'rsi',p:{n:14}},
+  {t:'custom',sid:'abcd',off:true,in:{Length:13}},{t:'macd',p:{f:12,s:26,g:9}}]);
+ const before=g.settings();
+ const result=visibility(g).apply([visibilityAction(0,'remove'),visibilityEdit(3,{fast:8,slow:21}),
+  visibilityAction(2,'hide'),visibilityEdit(1,{length:30})]);
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(g.renders,[0,1,2,3]);
+ assert.equal(result.text,'Updated MACD 8/21/9, EMA 30. Hidden RSI 14. Removed WMA 30.');
+ assert.deepEqual(Array.from(result.editedIndices),[1,0]);
+ assert.deepEqual(Array.from(result.nativeChoices,c=>c.name),['EMA 30','MACD 8/21/9']);
+ const after=g.settings();
+ assert.deepEqual(after,[{...before[1],p:{n:30}},{...before[2],off:true},before[3],{...before[4],p:{f:8,s:21,g:9}}]);
+ const corrected=result.nativeChoices[result.editedIndices[1]].adjust(periodEdit(40));
+ assert.ok(corrected.ok,corrected.text);
+ assert.deepEqual(g.settings()[0].p,{n:40});
+ assert.equal(result.undo(),false);
+ assert.ok(corrected.undo());
+ assert.deepEqual(g.settings(),after);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+ assert.equal(result.nativeChoices[0].adjust(periodEdit(50)).ok,false);
+});
+test('hidden study edits preserve visibility, never bind a follow-up to an unrelated slot',async()=>{
+ const g=await grid(2,[hidden,{t:'rsi',p:{n:14}},{t:'ema',p:{n:50}}]);
+ const before=g.settings();
+ const result=visibility(g).apply([visibilityEdit(0,{length:30}),visibilityAction(1,'hide')]);
+ assert.ok(result.ok,result.text);
+ assert.match(result.text,/EMA 30 \(hidden\)/);
+ assert.equal(result.editedIndices,undefined);
+ assert.equal(result.nativeChoices,undefined);
+ assert.deepEqual(g.settings(),[{...before[0],p:{n:30}},{...before[1],off:true},before[2]]);
+ for(const cell of g.CELLS)assert.deepEqual(Array.from(cell.rows,r=>r.x.p.n),[50]);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+});
+test('invalid mixed actions cannot delete or hide a chart study even temporarily',async()=>{
+ const g=await grid(2,[hidden,{t:'rsi',p:{n:14}},{t:'ema',p:{n:50}}, {t:'obv'}]);
+ const before=g.settings(),read=visibility(g);
+ for(const bad of [visibilityEdit(0,{length:50}),visibilityEdit(2,{period:20}),visibilityEdit(2,{period:22,length:23}),
+   visibilityEdit(2,{signal:8}),visibilityEdit(2,{length:501}),visibilityEdit(1,{length:21}),
+   visibilityEdit(3,{length:2}),{...visibilityEdit(2,{length:4}),extra:true},{index:2,action:'edit'}]){
+  assert.equal(read.apply([visibilityAction(1,'remove'),bad]).ok,false,JSON.stringify(bad));
+ }
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+});
+test('a failed secondary MACD plot rolls back the entire mixed change on all panels',async()=>{
+ const g=await grid(2,[{t:'macd',p:{f:12,s:26,g:9}},hidden]);
+ const before=g.settings(),render=g.ctx.inds;
+ g.ctx.inds=c=>{render(c);if(c.i===1&&g.S.ind[0].p.g===6)c.rows[0].vals[2].v=[];};
+ const result=visibility(g).apply([visibilityEdit(0,{signal:6}),visibilityAction(1,'remove')]);
+ assert.equal(result.ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[0,1,0,1]);
+});
