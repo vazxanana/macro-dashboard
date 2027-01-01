@@ -446,25 +446,55 @@
       await readBook(true);
     });
   }
-  async function submitGroup(g,current,onUnfinished) {
+  // Reads can be stopped immediately. A submitted operation may already
+  // have reached the broker, so wait for its receipt and never resend it.
+  async function groupRead(control) {
+    const controller=new AbortController();
+    const cancel=()=>controller.abort();
+    if(control)control.cancelRead=cancel;
+    const timer=setTimeout(cancel,10000);
+    try{
+      const cancelled=new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(Error('Read stopped')),{once:true}));
+      return await Promise.race([cancelled,Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)))]);
+    }finally{
+      clearTimeout(timer);
+      if(control)control.cancelRead=null;
+    }
+  }
+  async function groupWrite(body,control) {
+    const controller=new AbortController();
+    let timer;
+    try{
+      const deadline=new Promise((_,reject)=>{
+        timer=setTimeout(()=>{
+          if(control)control.timedOut=true;
+          controller.abort();
+          reject(Error('No receipt'));
+        },20000);
+      });
+      return await Promise.race([ask('chart-manage',body,controller.signal),deadline]);
+    }finally{clearTimeout(timer);}
+  }
+  async function submitGroup(g,current,onUnfinished,control) {
     const paired=g.mode==='halfProtect', remaining=paired?[]:null;
-    const done=await runGroupPass(g,current,remaining);
+    const done=await runGroupPass(g,current,remaining,control);
     const total=g.rows.length;
     if(paired){
       const check=' Check Open and cTrader before retrying.';
       if(done!==total)return 'Stopped. Verified reductions on '+done+' of '+total+' tickets. Some sizes may have changed. No stops submitted.'+check;
       const reduced='Reduced '+done+' demo tickets.';
       const stale=reduced+' Could not verify the remaining positions. No stops submitted.'+check;
-      if(!current())return stale;
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+      const cancelled=reduced+' Stopped before moving any stops.'+check;
+      if(!current())return control?.stopped?cancelled:stale;
       try{
-        const [book,accounts]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
-        if(controller.signal.aborted||!current()||!g.sameAccounts(accounts)||
+        control?.notify('Checking all remaining sizes before moving stops…');
+        if(!current())return control?.stopped?cancelled:stale;
+        const [book,accounts]=await groupRead(control);
+        if(!current()||!g.sameAccounts(accounts)||
             JSON.stringify(groupRows(book,g))!==JSON.stringify(remaining))return stale;
         BK=book;
-      }catch{return stale;}
-      finally{clearTimeout(timer);}
-      const moved=await runGroupPass({...g,mode:'breakeven',rows:remaining},current);
+      }catch{return control?.stopped?cancelled:stale;}
+      const moved=await runGroupPass({...g,mode:'breakeven',rows:remaining},current,null,control);
       if(moved<total&&current())onUnfinished?.(remaining.slice(moved));
       return moved===total?reduced+' Moved the remaining stops to entry on all '+total+' tickets.':
         reduced+' Stopped. Verified stops at entry on '+moved+' of '+total+' tickets.'+check;
@@ -472,7 +502,7 @@
     return done!==total ? 'Stopped. Confirmed '+done+' of '+total+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
       : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupLabel(g)+' completed.';
   }
-  async function runGroupPass(g,current,remaining=null) {
+  async function runGroupPass(g,current,remaining,control) {
     let done = 0;
     for (const t of g.rows) {
       const mode=remaining?'half':groupMode(g,t);
@@ -482,7 +512,10 @@
       try {
         const move=act==='breakeven';
         const sizes=(move||act==='half')?{expectedLots:Object.fromEntries(t.copies.map(c=>[c.key,c.lots]))}:{};
-        const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys,...sizes});
+        const action={half:'Close half',positions:'Close position',cancel:'Cancel pending',flatten:'Close or cancel',breakeven:'Move stop to entry'}[mode];
+        control?.notify(action+' · ticket '+(done+1)+' of '+g.rows.length+' · '+H.C.labelOf(t.market));
+        if(!current())break;
+        const {results} = await groupWrite({trade:t.ticket,act,expectedKeys,...sizes},control);
         if (!Array.isArray(results)||results.length !== expectedKeys.length ||
           !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
             (act==='half'?r.state==='part':move?r.state==='moved'&&Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-c.price)<=1e-9:
@@ -537,35 +570,47 @@
         ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(!moving&&c.price?' at '+fp(c.price,t.market):''));
     }
     const stale='The demo review expired or the tickets or accounts changed. Nothing sent. Refresh Open and review again.';
-    const execute=async connected=>{
+    let running=false;
+    const control={stopped:false,timedOut:false,cancelRead:null};
+    const stop=()=>{
+      if(!running||control.stopped)return false;
+      control.stopped=true;
+      control.cancelRead?.();
+      return true;
+    };
+    const execute=async (connected,progress)=>{
       if(!valid()||!connected())return stale;
-      // Claim before the first await, including against the button in Trade.
       group=null;
+      running=true;
+      control.notify=text=>{if(!control.stopped&&typeof progress==='function')progress(text);};
       let result=stale;
-      await run('group',async()=>{
-        const version=++seq,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-        let book,latest;
-        try{
-          [book,latest]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
-        }catch{return;}
-        finally{clearTimeout(timer);}
-        if(controller.signal.aborted||version!==seq||!current()||!connected()||!sameAccounts(latest))return;
-        BK=book;
-        if(!sameGroup(g))return;
-        result=await submitGroup(g,()=>current()&&connected()&&seq===version,rows=>{unfinished=rows;});
-        groupNotice=result;
-        if(g.current())void readBook(true);
-      });
-      return result;
+      try{
+        await run('group',async()=>{
+          const version=++seq;
+          const active=()=>!control.stopped&&current()&&connected()&&seq===version;
+          control.notify('Checking demo tickets and accounts…');
+          let book,latest;
+          if(!active())return;
+          try{[book,latest]=await groupRead(control);}catch{return;}
+          if(!active()||!sameAccounts(latest))return;
+          BK=book;
+          if(!sameGroup(g))return;
+          result=await submitGroup(g,active,rows=>{unfinished=rows;},control);
+          if(control.timedOut)result='Broker response timed out. The last request may still complete. '+result;
+          groupNotice=result;
+          if(g.current())void readBook(true);
+        });
+        return control.stopped&&result===stale?'Stopped before submission. Nothing sent.':result;
+      }finally{running=false;control.notify=null;}
     };
     const review={title:g.stopTickets?'Review remaining demo stops':'Review demo changes',
       button:g.stopTickets?'Confirm stop changes only':['combined','halfProtect'].includes(g.mode)?'Confirm '+g.rows.length+' demo tickets':'Confirm demo · '+groupLabel(g),
-      lines,valid,execute};
+      lines,valid,execute,stop};
     // Keep only verified remainders from an interrupted stop pass. A new
     // review cannot select a different ticket or invoke the reduction again.
     let unfinished=null;
     if(g.mode==='halfProtect'){
-      review.canRecover=()=>!!unfinished&&!busy&&!group&&current();
+      review.canRecover=()=>!!unfinished&&!control.stopped&&!control.timedOut&&!busy&&!group&&current();
       review.recover=async connected=>{
         const denied={ok:false,text:'The positions changed or the review expired. Check Open. No additional changes sent.'};
         if(!review.canRecover()||!connected())return denied;
@@ -1240,13 +1285,37 @@
           finish(expired);return;
         }
         used=true;clearInterval(timer);confirm.disabled=dismiss.disabled=true;
-        status.textContent='Checking the demo request…';
-        const slow=setTimeout(()=>{status.textContent='Still waiting for confirmation. Check Trade before retrying.';},10000);
-        let result;
-        try{result=await review.execute(live);}catch{}
-        clearTimeout(slow);
+        let result,slow,finished=false,stopping=false;
+        const progress=text=>{
+          if(finished||stopping||!connected()||typeof text!=='string'||!text.trim())return;
+          status.textContent=text;
+          clearTimeout(slow);
+          slow=setTimeout(()=>{
+            if(!finished&&!stopping&&connected()&&status.textContent===text)
+              status.textContent=text+' Still waiting for confirmation. Check Trade before retrying.';
+          },10000);
+        };
+        progress('Checking the demo request…');
+        if(typeof review.stop==='function'){
+          // Leave the disabled confirmation in place so a second click on it
+          // cannot accidentally cancel the rest of the group.
+          dismiss.hidden=true;
+          const stop=add(actions,'button','Stop remaining',style+'color:inherit;border:1px solid #88969e88;background:transparent');
+          stop.type='button';stop.dataset.demoStop='true';
+          stop.addEventListener('click',e=>{
+            if(!e.isTrusted||e.currentTarget!==stop||finished||stop.disabled||!live()||
+               stop.parentElement!==actions||actions.parentElement!==card||
+               !stop.getClientRects().length||!card.getClientRects().length)return;
+            stop.disabled=true;
+            if(!review.stop())return;
+            stopping=true;clearTimeout(slow);
+            status.textContent='Stopping remaining steps. A request already sent may still complete.';
+          });
+        }
+        try{result=await review.execute(live,progress);}catch{}
+        finished=true;clearTimeout(slow);
         finish(result||'Outcome unverified. Check Trade and cTrader before retrying.');
-        if(!live()||!review.canRecover?.())return;
+        if(stopping||!live()||!review.canRecover?.())return;
         const recover=add(card,'button','Review remaining stops',style+'color:inherit;border:1px solid #88969e88;background:transparent');
         recover.type='button';recover.dataset.demoRecover='true';
         recover.addEventListener('click',async e=>{

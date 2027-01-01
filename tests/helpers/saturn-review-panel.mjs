@@ -27,7 +27,7 @@ export function panel(){
     body:element(),documentElement:element(),querySelector:()=>null,getElementById:()=>null,addEventListener:noop};
   document.getElementById=q=>q==='cp-grid'?document.body:null;
   const window={navigator:{onLine:true},addEventListener:noop};
-  const ctx={window,document,AbortController,setInterval:noop,clearInterval:noop,setTimeout:noop,clearTimeout:noop,
+  const ctx={window,document,AbortController,setInterval:noop,clearInterval:noop,setTimeout:(fn,ms)=>state.schedule?.(fn,ms),clearTimeout:noop,
     getComputedStyle:()=>({getPropertyValue:()=>''}),fetch:async(url,init)=>{
       const body=JSON.parse(init.body);calls.push(body.action==='account-prefs' && Object.keys(body).length>1?'account-prefs-write':body.action);
       if(body.action==='chart-accounts')return {ok:true,json:async()=>({accounts:structuredClone(state.accounts)})};

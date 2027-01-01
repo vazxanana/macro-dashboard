@@ -13,7 +13,8 @@ function node(){
 function setup(reviewOptions=()=>({})){
   const state={calls:0,current:true,valid:true};
   const attach=runInNewContext(src.slice(start,src.indexOf('  async function saturn(',start))+';attachDemoReview',{
-    document:{createElement:node,hidden:false},setInterval(fn){state.tick=fn;return 1},clearInterval(){},setTimeout(){},clearTimeout(){}
+    document:{createElement:node,hidden:false},setInterval(fn){state.tick=fn;return 1},clearInterval(){},
+    setTimeout(fn){state.slow=fn;return 2},clearTimeout(){}
   });
   const row=node(),log=node();log.append(row);
   const out=attach({ok:true},{title:'Demo',lines:['Test account'],button:'Send',valid:()=>state.valid,
@@ -40,6 +41,59 @@ for(const [name,change] of Object.entries({
 test('missing response stays unverified without retries',async()=>{
   const s=setup();s.error=true;await s.click();await s.click();
   assert.equal(s.calls,1);assert.match(s.status.textContent,/unverified/);
+});
+
+function runningGroup(){
+  const s=setup(state=>({
+    execute:(live,progress)=>new Promise(resolve=>{
+      state.calls++;state.progress=progress;state.live=live;state.finish=resolve;
+    }),
+    stop:()=>{state.stops++;return true;},
+    canRecover:()=>true
+  }));
+  s.stops=0;
+  const actions=s.card.lastElementChild;
+  assert.ok(!actions.children.some(b=>b.dataset.demoStop));
+  s.pending=s.click();
+  s.button=actions.children.find(b=>b.dataset.demoStop==='true');
+  assert.equal(s.button.textContent,'Stop remaining');
+  s.stop=(isTrusted=true,currentTarget=s.button)=>s.button.click({isTrusted,currentTarget});
+  return s;
+}
+test('stop remaining keeps the in-flight request current and suppresses automatic recovery',async()=>{
+  const s=runningGroup();
+  const oldTimer=s.slow;
+  s.progress('Ticket 1 of 3');
+  oldTimer();
+  assert.equal(s.status.textContent,'Ticket 1 of 3');
+  s.slow();
+  assert.match(s.status.textContent,/Ticket 1 of 3.*waiting/);
+  s.progress('Ticket 2 of 3');
+  assert.equal(s.status.textContent,'Ticket 2 of 3');
+  s.stop(false);s.stop(true,node());assert.equal(s.stops,0);
+  s.stop();s.stop();await s.click();
+  assert.equal(s.stops,1);assert.equal(s.calls,1);assert.equal(s.live(),true);
+  assert.equal(s.button.disabled,true);
+  s.progress('Ticket 3 of 3');s.slow();
+  assert.match(s.status.textContent,/already sent may still complete/);
+  s.finish('Stopped after 2 tickets.');await s.pending;
+  s.progress('late');s.slow();s.stop();
+  assert.equal(s.status.textContent,'Stopped after 2 tickets.');
+  assert.equal(s.stops,1);
+  assert.ok(!s.card.children.some(b=>b.dataset.demoRecover));
+});
+test('stale, hidden and detached controls cannot stop a request',async()=>{
+  for(const change of [s=>s.current=false,s=>s.log.append(node()),s=>s.button.remove(),
+    s=>s.row.remove(),s=>s.card.getClientRects=()=>[],s=>s.button.getClientRects=()=>[]]){
+    const s=runningGroup();change(s);s.stop();
+    s.finish('Complete');await s.pending;s.stop();
+    assert.equal(s.stops,0,String(change));
+  }
+});
+test('without a stop callback the confirmation has no stop button',async()=>{
+  const s=setup(),actions=s.card.lastElementChild;
+  await s.click();
+  assert.equal(actions.children.length,2);
 });
 
 
