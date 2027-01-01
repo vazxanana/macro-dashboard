@@ -61,7 +61,8 @@ function scopedConditions(text,vocabulary,ask=false,defaultFrame=null){
   return {...condition,frame:scope,label:scope+' · '+condition.label};
  };
  // Group AND before OR. Keep indicator parameters distinct from logical groups.
- const source=text.replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2')
+ const source=text.replace(/\bbetween (\d{1,2}:\d\d) and (\d{1,2}:\d\d)/gi,'from $1 to $2')
+  .replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2')
   .replace(/\b((?:previous )?(?:open|high|low|close|price)|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:is not|isn't) (above|below)\b/gi,'not $1 $2')
   .replace(/\b(close|price|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:does not|doesn't) cross (above|below)\b/gi,'not $1 crosses $2')
   .replace(/\b([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) not /gi,'not $1 ');
@@ -244,7 +245,50 @@ function patternResult(rule,closed){
  }
  return formed&&found;
 }
+// Time gates use the chart's decision boundary in Unix seconds, never the
+// laptop clock. A window spanning midnight belongs to the day it started.
+const sessionZones=new Map(Object.entries({
+ utc:'UTC',gmt:'UTC',london:'Europe/London',uk:'Europe/London','new york':'America/New_York',
+ et:'America/New_York',chicago:'America/Chicago',tokyo:'Asia/Tokyo',sydney:'Australia/Sydney',
+ frankfurt:'Europe/Berlin',singapore:'Asia/Singapore','hong kong':'Asia/Hong_Kong'
+}));
+const sessionDays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function sessionRule(text){
+ if(!text.includes(':'))return null;
+ const q=text.trim().replace(/^(?:(?:session|time window|trading hours|hours)\s*:\s*)/i,'')
+  .replace(/^(?:only )?(?:between |from |during )?/i,'');
+ const m=/^(\d{1,2}):([0-5]\d)(?:\s*[-–—]\s*| (?:to|and|until) )(\d{1,2}):([0-5]\d) ([a-z_/]+(?: [a-z]+)??)(?: time)?(?: (?:on )?(weekdays|weekends|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?))?$/i.exec(q);
+ if(!m||+m[1]>23||+m[3]>23)return null;
+ const start=60*Number(m[1])+Number(m[2]),end=60*Number(m[3])+Number(m[4]);
+ if(start===end)return null;
+ const zone=m[5].replace(/ time$/i,'');
+ let timeZone=sessionZones.get(zone.toLowerCase());
+ if(!timeZone&&/^[a-z_]+\/[a-z_]+(?:\/[a-z_]+)?$/i.test(zone)){
+  try{timeZone=new Intl.DateTimeFormat('en',{timeZone:zone}).resolvedOptions().timeZone;}catch{return null;}
+ }
+ if(!timeZone)return null;
+ const day=m[6]?.toLowerCase().replace(/^(?!week)(.+day)s$/,'$1');
+ const days=!day?null:day==='weekdays'?[1,2,3,4,5]:day==='weekends'?[0,6]:
+  [sessionDays.findIndex(d=>d.toLowerCase()===day.slice(0,3))];
+ const stamp=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ return {session:{start,end,timeZone,days},label:'Chart boundary from '+stamp(start)+' to before '+stamp(end)+' '+timeZone+
+   (days?' · starts '+day:'')+(start>end?' · overnight':'')};
+}
+function sessionPass({start,end,timeZone,days},time){
+ if(!Number.isSafeInteger(time)||time<=0||time>=1e11)return null;
+ try{
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',weekday:'short'});
+  const parts=Object.fromEntries(fmt.formatToParts(new Date(time*1000)).map(p=>[p.type,p.value]));
+  const minute=60*Number(parts.hour)+Number(parts.minute),weekday=sessionDays.indexOf(parts.weekday);
+  if(!Number.isInteger(minute)||minute<0||minute>=1440||weekday<0)return null;
+  const overnight=start>end;
+  const anchor=overnight&&minute<end?(weekday+6)%7:weekday;
+  return (!days||days.includes(anchor))&&(overnight?minute>=start||minute<end:minute>=start&&minute<end);
+ }catch{return null;}
+}
 function strategyCondition(text){
+ const session=sessionRule(text);
+ if(session)return session;
  const pattern=patternRule(text);
  if(pattern)return pattern;
  const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
@@ -311,6 +355,11 @@ function checkStrategyConditions(rules,candles,core,frames){
  const results=[];
  for(const rule of rules){
   const {left,op,right,label}=rule;
+  if(rule.session){
+   const pass=sessionPass(rule.session,candles.at(-1).time);
+   if(pass===null)return null;
+   results.push({label,pass});continue;
+  }
   if(rule.pattern){
    const pass=patternResult(rule,closed);
    if(pass==='ambiguous')return {pass:false,reason:'Two or more gaps had their first retest. Narrow the direction or time window.'};
@@ -377,6 +426,7 @@ function strategyTable(rows,vocabulary){
   market:/^(?:market|symbol|instrument|pair|ticker)$/,
   frame:/^(?:time ?frame|interval|tf)$/,
   gate:/^(?:conditions?|filter|bias|trigger|confirmation|if|when|rules?)$/,
+  session:/^(?:session|time window|trading hours|hours)$/,
   exclude:/^(?:unless|skip if|exclude if|exclusions?|invalidation)$/,
   study:/^(?:indicators?|studies|study)$/,
   drawing:/^(?:draw|drawings?|markup|annotations?)$/,
@@ -395,7 +445,7 @@ function strategyTable(rows,vocabulary){
   const headings=strategyCells(header,sep);
   if(!headings)continue;
   const columns=headings.map(column),kinds=columns.map(c=>c.kind);
-  if(!kinds.some(k=>k==='gate'||k==='exclude')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
+  if(!kinds.some(k=>k==='gate'||k==='exclude'||k==='session')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
   const fail=error=>({error:'Strategy table · '+error});
   if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
   if(columns.length>16||['label','market','frame'].some(k=>kinds.filter(v=>v===k).length>1))
@@ -416,7 +466,10 @@ function strategyTable(rows,vocabulary){
     if(!value&&['study','drawing','action'].includes(kind))continue;
     if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
      return fail(where+'Check the '+headings[j]+' cell.');
-    if(kind==='gate'||kind==='exclude'){
+    if(kind==='session'){
+     if(!sessionRule(value))return fail(where+'Give a time range and zone, e.g. 08:00-11:00 London.');
+     checks.push('Condition: '+value);
+    }else if(kind==='gate'||kind==='exclude'){
      const rule=(scope?scope+' ':'')+value.replace(/^(?:if|when|only if)\s+/i,'').replace(/[.!]$/,'');
      if(!scopedConditions(rule,vocabulary,true).every(Boolean))
       return fail(where+'Check the '+headings[j]+' condition. Put chart actions in a separate column.');
@@ -548,6 +601,10 @@ function compileSingleStrategy(text,tools,vocabulary){
    if(veto.some(r=>!r)||conditionLeaves([...conditions,...veto]).length>8){unresolved.push(raw);continue;}
    conditions.push(exclusion(veto));raw=except[1];
   }
+  const leadingWindow=/^(.+?),\s*((?:draw|mark|add|plot|highlight) .+)$/i.exec(raw);
+  if(leadingWindow&&sessionRule(leadingWindow[1]))raw='If '+leadingWindow[1]+', '+leadingWindow[2];
+  const timed=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?((?:between|from) \d{1,2}:\d\d .+)$/i.exec(raw);
+  if(timed&&sessionRule(timed[2]))raw='If '+timed[2]+', '+timed[1];
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
