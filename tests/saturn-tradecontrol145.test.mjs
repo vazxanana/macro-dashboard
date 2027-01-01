@@ -41,3 +41,28 @@ test('negative, educational, hypothetical and unrelated requests stay out of dem
  'show orders then cancel order '+ticket,'please never sell NQ','cancel drawing','mark liquidity','open charts',null])
   assert.equal(parse(q),undefined,q);
 });
+test('natural requests constrain a unique ticket for review on the selected chart',()=>{
+ for(const [q,expected] of [
+  ['Cancel my pending order',{action:'cancel'}],
+  ['cancel my order',{action:'cancel'}],
+  ['cancel my buy limit on NQ',{action:'cancel',side:'buy',kind:'limit',market:'nq'}],
+  ['cancel my sell stop order for EUR/USD',{action:'cancel',side:'sell',kind:'stop',market:'eurusd'}],
+  ['cancel my pending limit order on NAS100',{action:'cancel',kind:'limit',market:'nas100'}],
+  ['close my position',{action:'close'}],
+  ['close half my long position',{action:'half',side:'buy'}],
+  ['close half of my short trade on MNQ',{action:'half',side:'sell',market:'mnq'}],
+  ['move my stop to breakeven',{action:'breakeven'}],
+  ['move my stop loss on ES to break even',{action:'breakeven',market:'es'}],
+  ['move my stop to 123',{action:'modify',stop:123}],
+  ['change my target to 456',{action:'modify',target:456}],
+  ['change my take profit to 21,000.50 on NQ',{action:'modify',market:'nq',target:21000.5}]
+ ])assert.deepEqual(parse(q),{unique:true,...expected},q);
+});
+test('a description cannot silently discard a qualifier or select multiple trades',()=>{
+ for(const q of ['cancel my stop','cancel my buy limit on invalid','cancel my pending orders','close my position on ES and NQ',
+ 'close half my long positions','move my stop to 0','change my target to breakeven','move my stop on ES to 123 on NQ',
+ 'move my stop to 12,32','move my stop to -5','change my target to 20 and stop to 10','cancel my pending order and close my position'])
+  assert.equal(parse(q)?.action,'clarify',q);
+ for(const q of ['do not close my position','cancel my pending order if price falls','should I move my stop to breakeven?'])
+  assert.equal(parse(q),undefined,q);
+});

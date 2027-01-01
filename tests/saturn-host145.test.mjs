@@ -76,3 +76,19 @@ test('every planner drawing tool activates and the cursor clears it independentl
  c.window.MSDraw.tool=()=>{};
  await assert.rejects(driver.do({do:'tool',id:'f'}),/did not switch/);
 });
+
+test('order help stays local and mixed requests never forward an exact ticket to the planner',async()=>{
+ const {c,calls,messages}=conversation();
+ runInNewContext(section(chat,' function demoTradeRequest(',' async function tradeTurn('),c);
+ const help=c.demoTradeRequest('How do I cancel an order?');
+ assert.equal(help.action,'help');
+ await c.tradeTurn(help,()=>false,false);
+ assert.match(messages.at(-1)[1],/cancel my pending order/);
+ assert.equal(calls.length,0);
+ for(const q of ['cancel order AbCd1234EfGh5678 then buy','What is ticket AbCd1234EfGh5678?']){
+  const r=c.demoTradeRequest(q);
+  assert.equal(r.action,'clarify');
+  assert.doesNotMatch(r.text,/AbCd1234/);
+ }
+ assert.equal(c.demoTradeRequest('draw trade idea then plot fibonacci'),undefined);
+});

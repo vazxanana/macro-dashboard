@@ -53409,6 +53409,33 @@
         return clarify('For a ticket edit, give the exact entry, stop or target price. Review one ticket at a time.');
       return {action,ticket,...market,...params};
     }
+    // A spoken description is a filter for one current-market ticket, never an ID or a bulk request.
+    const waiting=/^cancel my (?:demo )?(?:pending |waiting |working )?(?:(buy|sell) )?(?:(limit|stop)(?: (order))?|order)(?: (?:on|for) (.+))?$/.exec(lower);
+    const position=/^close (half (?:of )?)?my (?:demo )?(?:open )?(?:(long|short|buy|sell) )?(?:position|trade)(?: (?:on|for) (.+))?$/.exec(lower);
+    const adjust=/^(?:move|change|set|modify) my (stop(?:[ -]loss)?|sl|target|take[ -]profit|tp)(?: (?:on|for) (.+?))? to (break ?even|[.,\d]+)(?: (?:on|for) (.+))?$/.exec(lower);
+    if(waiting||position||adjust){
+      const scope=waiting?.[4]||position?.[3]||adjust?.[2]||adjust?.[4]||'';
+      const market=instrument(scope);
+      if(!market||/^(?:on|for) /.test(scope)||adjust?.[2]&&adjust[4])
+        return clarify('Choose one market for the demo trade.');
+      const filter={unique:true,...market};
+      if(waiting){
+        if(waiting[2]==='stop'&&!waiting[1]&&!waiting[3])return clarify('Specify a pending stop order or give its ticket ID.');
+        if(waiting[1])filter.side=waiting[1];
+        if(waiting[2])filter.kind=waiting[2];
+        return {action:'cancel',...filter};
+      }
+      if(position){
+        if(position[2])filter.side=/^(?:long|buy)$/.test(position[2])?'buy':'sell';
+        return {action:position[1]?'half':'close',...filter};
+      }
+      if(adjust[3].startsWith('break')&&/^(?:stop|sl)/.test(adjust[1]))return {action:'breakeven',...filter};
+      const params=fields(adjust[1]+' '+adjust[3]);
+      if(!params)return clarify('Give one exact stop or target price for the demo position.');
+      return {action:'modify',...filter,...params};
+    }
+    if(/^(?:cancel my (?:pending|working|waiting|buy|sell|limit|stop)|close (?:half (?:of )?)?my (?:long|short|buy|sell)|(?:change|move|set|modify) my (?:stop|sl|target|take[ -]profit|tp))\b/.test(lower))
+      return clarify('Review one trade at a time. Give its ticket ID from Open if needed.');
     if(/^(?:cancel|close(?: half)?|modify|edit|change|breakeven|break even) (?:(?:all|of|my|the|demo|open|pending) )*(?:orders?|trades?|tickets?|positions?)\b/.test(lower))
       return clarify('Open Trades and give the exact 16-character ticket ID. No trade was changed.');
     if(/^(?:buy|sell)[ -]side\b/.test(lower))return;

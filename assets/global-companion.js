@@ -8373,7 +8373,7 @@ async function start(){
   };
   conversationTools.append(clearMarks);
   if(window.AureumPageCompanion?.pet?.tradeAvailable?.()){
-   for(const [label,q] of [['Demo ticket','open trade panel'],['Open orders','show open orders']]){
+   for(const [label,q] of [['Demo ticket','open trade panel'],['Open orders','show open orders'],['Trade commands','show trading commands']]){
     const b=element('button','',label);b.type='button';
     b.onclick=()=>{
      if(busy||disposed||!identityReady)return;
@@ -10238,6 +10238,16 @@ async function start(){
    pageNotice(lines.join('\n'));
   };
  }
+ function demoTradeRequest(q){
+  if(/^(?:(?:hey )?saturn[, ]+)?(?:show (?:me )?(?:the )?(?:demo )?(?:trade|trading|order) commands|(?:demo )?(?:trade|trading|order) help|how (?:can|do) i (?:cancel (?:an?|my) order|place (?:an? |my )?(?:trade|order)))[?.!]*$/i.test(q))
+   return {action:'help'};
+  const command=window.AureumPetTasks?.tradeControlIntent?.(q);
+  if(command)return command;
+  // Questions and compound requests bypass the order grammar. Keep ticket IDs out of the remote planner too.
+  if(/(?:^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{16}(?![A-Za-z0-9_-])/.test(q)&&
+     /\b(?:order|ticket|trade|position|cancel|breakeven|close half)\b/i.test(q))
+   return {action:'clarify',text:'Ask for one demo ticket at a time. Try “show open orders” or “cancel order” followed by its ID.'};
+ }
  async function tradeTurn(command,stale,guarded){
   const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
   const current=()=>!disposed&&identityReady&&!stale()&&!controller.signal.aborted&&
@@ -10249,6 +10259,10 @@ async function start(){
   let answer,spoken='Check my reply on screen. No order was sent.';
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
+   else if(command.action==='help'){
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Review the affected accounts and confirm in Trade.';
+    spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
+   }
    else if(command.action==='clarify')answer=command.text;
    else if(localOnly.checked)answer='Trade needs the account connection. Turn off “On this page only” to open it.';
    else if(!driver?.saturnTrade)answer='Demo trading controls are unavailable on this chart.';
@@ -10258,7 +10272,11 @@ async function start(){
     if(result.reason)answer=result.reason==='stop'?'Stopped the review. No order was sent.':'The trading panel took too long. No order was sent.';
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
-     if(result.value?.ok)spoken=command.action==='show'?'The demo panel is open.':'Ready for review in Trade. Nothing sent.';
+     if(result.value?.ok)spoken=({
+      show:'The demo panel is open.',cancel:'Review the cancellation in Trade. Nothing cancelled yet.',
+      close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
+      modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
+     })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';
     }
    }
   }catch{answer='I couldn’t open the demo review. No order was sent.';}
@@ -10280,8 +10298,8 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
-  if(typeof chartPage!=='undefined'&&chartPage&&typeof tradeTurn==='function'){
-   const command=window.AureumPetTasks?.tradeControlIntent?.(q);
+  if(typeof chartPage!=='undefined'&&chartPage&&typeof tradeTurn==='function'&&typeof demoTradeRequest==='function'){
+   const command=demoTradeRequest(q);
    if(command)return tradeTurn(command,stale,!!(voiceCheck||trendToken));
   }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&window.AureumSaturnMap?.turn){

@@ -482,13 +482,39 @@
         return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Check the size on each account, then review and confirm in Trade. Nothing sent.');
       }
       const labels = {cancel:'Cancel all',close:'Close all',half:'Close half',breakeven:'Breakeven',modify:'Save'};
-      if (!Object.hasOwn(labels,action) || !only('ticket','market',...(action==='modify'?levels:[])) ||
-          typeof q.ticket !== 'string' || !/^[A-Za-z0-9_-]{16}$/.test(q.ticket))
+      const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{16}$/.test(value);
+      const unique = q.unique === true;
+      const selector = unique ? ['unique','side','kind'] : ['ticket'];
+      if (!Object.hasOwn(labels,action) || !only(...selector,'market',...(action==='modify'?levels:[])) ||
+          (!unique && !validId(q.ticket)) || (Object.hasOwn(q,'side') && !['buy','sell'].includes(q.side)) ||
+          (Object.hasOwn(q,'kind') && !['limit','stop'].includes(q.kind)))
         return fail('Give the exact ticket ID shown under Open.');
       const version = ++seq, panel = tab, hidden = el.hidden;
       const book = await ask('chart-book', undefined, guard.signal);
       if (!fresh() || version !== seq || panel !== tab || hidden !== el.hidden || mk() !== market ||
           H.act() !== cell || cell.token !== token || !(last() > 0) || P || E || el.querySelector('input:focus')) return stale();
+      if (book.bad.length || book.incomplete || (unique && book.incomplete !== false)) {
+        BK = book;
+        reveal('open', true);
+        return fail('I couldn’t verify every copy. Check Open and refresh before trying again. Nothing sent.');
+      }
+      if (unique) {
+        // Never infer a unique ticket from unreadable or mixed-state copies.
+        const wanted = action === 'cancel' ? 'resting' : 'open';
+        const scope = book.trades.filter(t => t.market === market && (!q.side || t.side === q.side) && (!q.kind || t.kind === q.kind));
+        const uncertain = book.trades.reduce((n,t) => n + t.copies.length,0) > 200 ||
+          scope.some(t => new Set(t.copies.map(c => c.key)).size !== t.copies.length) ||
+          scope.some(t => !validId(t.ticket) || !['buy','sell'].includes(t.side) ||
+            !['resting','open'].includes(t.copies[0]?.state) || t.copies.some(c => c.state !== t.copies[0].state));
+        const candidates = scope.filter(t => t.copies[0]?.state === wanted);
+        if (uncertain || candidates.length !== 1 || book.trades.filter(t => t.ticket === candidates[0].ticket).length !== 1) {
+          BK = book;
+          reveal('open', true);
+          return fail(!uncertain && !candidates.length ? 'No matching ticket on this chart. Check Open. Nothing sent.' :
+            'I couldn’t identify one ticket. Give the exact ticket ID shown under Open. Nothing sent.');
+        }
+        q.ticket = candidates[0].ticket;
+      }
       const matches = book.trades.filter(t => t.ticket === q.ticket && t.market === market);
       const t = matches.length === 1 && matches[0];
       if (!t || !t.copies.length) return fail('No matching chart ticket was found for this market.');

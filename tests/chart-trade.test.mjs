@@ -114,6 +114,42 @@ test('the stop moves closer only, the target stays, and closing closes every cop
   r = await CT.manage(x, { ticket: TK, act: 'close' }); assert.deepEqual(r.map((y) => y.state), ['closed', 'closed']); assert.deepEqual(B.acc[11].positions.map((p) => p.positionId), [7]);
   const b = await CT.book(x); assert.equal(b.trades.length, 0); assert.deepEqual(b.done.map((d) => d.net), [24, 24]);
 });
+test('order book completeness distinguishes a hidden submission from a resolved close', async () => {
+  const B = broker(), x = await desk(B, [11]);
+  assert.equal((await CT.book(x)).incomplete, false);
+  await CT.submit(x, BUY, TK, [K(11)]);
+  const add = x.db.q.prepare("INSERT INTO chart_orders(ticket,account_key,account_id,market,side,kind,status,at) VALUES(?,?,'11','xau','buy','now','sending',?)");
+  add.run('ticketticket0002', K(11), Date.now());
+  const pending = await CT.book(x);
+  assert.equal(pending.trades.length, 1);
+  assert.equal(pending.incomplete, true);
+  x.db.q.exec("UPDATE chart_orders SET status='cancelled' WHERE status='sending'");
+  assert.equal((await CT.book(x)).incomplete, false);
+  await CT.manage(x, { ticket: TK, act: 'close' });
+  const complete = await CT.book(x);
+  assert.equal(complete.incomplete, false);
+  assert.equal(complete.done.length, 1);
+});
+test('unread copies flag the book as incomplete even when another account responds', async () => {
+  const B = broker(), x = await desk(B);
+  await CT.submit(x, BUY, TK, [K(11), K(12)]);
+  delete B.acc[12];
+  const book = await CT.book(x);
+  assert.equal(book.incomplete, true);
+  assert.equal(book.bad.length, 1);
+  assert.deepEqual(book.trades[0].copies.map(c => c.state).sort(), ['open','unread']);
+});
+test('an order book at the 200 copy cap can only be complete if no copies were omitted', async () => {
+  const B = broker(), x = await desk(B, [11]);
+  await CT.submit(x, BUY, TK, [K(11)]);
+  const add = x.db.q.prepare('INSERT INTO chart_orders(ticket,account_key,account_id,market,side,kind,status,at,order_id,position_id,price) SELECT ?,account_key,account_id,market,side,kind,status,at,order_id,position_id,price FROM chart_orders WHERE ticket=?');
+  for (let i = 2; i <= 200; i++) add.run(String(i).padStart(16,'0'), TK);
+  assert.equal((await CT.book(x)).incomplete, false);
+  add.run('ticketticket0201', TK);
+  const clipped = await CT.book(x);
+  assert.equal(clipped.trades.length, 200);
+  assert.equal(clipped.incomplete, true);
+});
 test('a resting order is cancelled on every account; once filled it is followed', async () => {
   const B = broker(), x = await desk(B), o = { ...BUY, kind: 'limit', entry: 3995 }; let r = await CT.submit(x, o, TK, [K(11), K(12)]); assert.deepEqual(r.map((y) => y.state), ['resting', 'resting']); assert.equal(orders(B)[0].limitPrice, 3995);
   const w = B.acc[11].orders.pop(); B.acc[11].positions.push({ positionId: 555, price: 3995, stopLoss: 3990, tradeData: w.tradeData }); B.acc[11].deals.push({ orderId: w.orderId, positionId: 555 });

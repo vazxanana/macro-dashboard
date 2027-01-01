@@ -328,7 +328,16 @@ async function book(x) {
     const left = y.p && +y.r.volume > 0 ? Math.min(1, +y.p.tradeData.volume / +y.r.volume) : 1;   // what is still open after a part was closed
     g.copies.push({ key: y.r.account_key, state: y.state, lots: y.r.lots == null ? null : +(y.r.lots * left).toFixed(4), price: y.r.price, stop: y.state === 'unread' || y.state === 'unconfirmed' ? y.r.stop : y.stop, target: y.target ?? null, risk: y.r.risk == null ? null : +(y.r.risk * left).toFixed(2), ccy: y.r.ccy, typed: y.r.note === TYPED, pnl: y.pnl ?? null }); }
   const done = (await rows(x.db, "WHERE status='closed' ORDER BY at DESC LIMIT 20")).map((r) => ({ ticket: r.ticket, key: r.account_key, market: r.market, side: r.side, lots: r.lots, net: r.net, ccy: r.ccy, at: r.at }));
-  return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad };
+  // A refresh can omit a recent submission, resolve a closed trade, or finish
+  // after a new copy was added. Compare the final live set with the visible
+  // copies before letting the chart infer a unique ticket from this snapshot.
+  let incomplete = bad.length > 0 || copies.some(y => !['open', 'resting'].includes(y.state));
+  if (mine.length && !incomplete) {
+    const live = (await x.db.prepare(`SELECT ticket, account_key, status FROM chart_orders WHERE status IN ${LIVE_ROWS} LIMIT 201`).all()).results || [];
+    const visible = new Map(copies.map(y => [JSON.stringify([y.r.ticket, y.r.account_key]), y.state]));
+    incomplete = live.length !== copies.length || live.some(r => visible.get(JSON.stringify([r.ticket, r.account_key])) !== r.status);
+  }
+  return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad, incomplete };
 }
 // close | cancel | half | breakeven | stop | edit, on every copy of one ticket (or on one account's)
 async function manage(x, { ticket, act, price, key, entry, stop, target }) {
