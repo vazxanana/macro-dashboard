@@ -1,6 +1,26 @@
 {
- "at": "2026-12-31T23:43:47.797Z",
+ "at": "2027-01-01T00:15:47.181Z",
  "markets": {
+  "nq": {
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "src": "cnbc @ND.1",
+   "price": 27471,
+   "at": 1798754400,
+   "lastSignal": {
+    "side": "buy",
+    "at": 1798729200,
+    "entry": 27695.5,
+    "grade": "C"
+   },
+   "pdh": 28196,
+   "pdl": 27631,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 303.366
+   }
+  },
   "gc": {
    "label": "Gold",
    "short": "GC",
@@ -20,7 +40,6 @@
   }
  },
  "errors": {
-  "nq": "Yahoo NQ=F 60m unreachable",
   "es": "Yahoo ES=F 60m unreachable",
   "ym": "Yahoo YM=F 60m unreachable",
   "rty": "Yahoo RTY=F 60m unreachable"
