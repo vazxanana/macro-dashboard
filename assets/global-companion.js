@@ -620,11 +620,16 @@ async function start(){
  }
  // Strategy files stay in the private Library. Only the validated chart command
  // can cross into the existing chart driver, never the raw document or a script.
- function documentPlan(command){
+ function documentPlan(command,triggerGap=false){
   if(typeof command!=='string'||!command.trim()||command.length>480||/[\r\n<>]/.test(command))return null;
   const tools=window.AureumPetTasks;
   const plan=tools.swingChartRequest(command)||tools.chartMarkupIntent(command)||tools.chartBatchIntent(command,{nativeEdits:true,routine:true});
   if(!plan||plan.panels||plan.panelError||plan.adjustment||plan.visibility)return null;
+  if(triggerGap){
+   const steps=plan.drawing?[{drawing:plan.drawing}]:plan.steps;
+   if(!Array.isArray(steps)||steps.filter(s=>s.drawing==='mark fair value gaps').length!==1)return null;
+   return {market:plan.market,frame:plan.frame,steps:steps.map(step=>step.drawing==='mark fair value gaps'?{...step,triggerGap:true}:step)};
+  }
   if(plan.drawing)return plan;
   if(!Array.isArray(plan.steps)||!plan.steps.length||plan.steps.length>8)return null;
   if(plan.steps.some(step=>!step.drawing&&(!step.indicators?.length||step.indicators.some(x=>x.t==='saved'))))return null;
@@ -632,8 +637,8 @@ async function start(){
  }
  function documentExecution(result){
   if(result.unresolved.length)return null;
-  if(!result.branches)return documentPlan(result.command);
-  const branches=result.branches.map(({command,conditions,label})=>({intent:documentPlan(command),conditions,label}));
+  if(!result.branches)return documentPlan(result.command,result.triggerGap);
+  const branches=result.branches.map(({command,conditions,label,triggerGap})=>({intent:documentPlan(command,triggerGap),conditions,label}));
   const first=branches[0]?.intent;
   if(!first||branches.some(({intent,conditions})=>!intent||intent.track||!conditions?.length||
     (intent.market||null)!==(first.market||null)||(intent.frame||null)!==(first.frame||null)))return null;
@@ -11490,6 +11495,7 @@ async function start(){
       verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
    const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
    const chartBars=checks.length?verified.cx.bars():null;
+   const triggerSnapshot=chartBars?.slice(-4,-1).map(b=>[b.time,b.high,b.low]);
    let frames;
    if(checks.some(rule=>rule.frame)){
     const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
@@ -11536,7 +11542,7 @@ async function start(){
     let reason='';
     window.AureumSaturnPlanner?.release?.(petWorld);
     for(const task of batch){
-     const name=caption(task);
+     const name=task.triggerGap?'mark triggering gap':caption(task);
      status.textContent='Step '+(completed.length+1)+' of '+batch.length+' · '+name;
      try{
       if(!same()){reason='The active chart changed.';break;}
@@ -11547,8 +11553,12 @@ async function start(){
        if(typeof result.undo==='function')studyChanges.push(result);
        completed.push((result.text||name).replace(/[.]$/,''));
       }else{
-       const plan=api.directDrawing(task.drawing,petWorld);
+       if(task.triggerGap&&triggerSnapshot?.length!==3){reason='Missing gap candles.';break;}
+       const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
+       if(task.triggerGap){
+        if(plan[0].kind!=='markGaps'||plan[0].triggerSnapshot!==triggerSnapshot){reason='Couldn’t verify the triggering gap.';break;}
+       }
        const receipt=await api.run(plan,petWorld);
        if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
         reason=receipt?.text||'No drawing was confirmed.';break;

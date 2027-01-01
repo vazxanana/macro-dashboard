@@ -35130,6 +35130,10 @@
         selection=(baseline?'View '+baseline.slot+' saved #'+baseline.from+' • '+baseline.field+'. ':'')+(copy?'Keep and copy':'Replace')+' drawing '+index+' ('+presetLabel(recipe)+') with '+presetLabel(studyEdit.next)+'. ';
       }
       const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
+      if(!approve&&!mark&&request.kind==='markGaps'&&steps[0].triggerSnapshot){
+        request.triggerSnapshot=steps[0].triggerSnapshot;
+        request.count=3;
+      }
       if(!approve&&!mark&&steps[0].swingFilter&&['avLevels','aLevels','vLevels'].includes(request.kind))
         request.swingFilter=steps[0].swingFilter;
       if(!approve&&!mark&&Object.hasOwn(drawingPalette,steps[0].initialColour))
@@ -35193,7 +35197,7 @@
           ', next '+window+' completed candles '+events.length+'. Same settings in both windows.');
       }
       const gapLayer=stack.findLast(s=>s.kind==='markGaps'&&s.cx===cx&&s.valid());
-      if(request.kind==='markGaps'&&!approve)request.replace=gapLayer;
+      if(request.kind==='markGaps'&&!approve&&!request.triggerSnapshot)request.replace=gapLayer;
       if(request.kind==='refreshZones'){
         if(!sourceZone)return reply(false,'Mark supply or demand on this chart first.');
         if(stack.some(s=>s.zoneSource===sourceZone))return reply(false,'Undo the linked markers before replacing these zones.');
@@ -35527,7 +35531,7 @@
         if(!gapLayer?.gaps||gapLayer.visibility.hidden||approve&&request.gapSource!==gapLayer)
           return reply(false,'Show the original fair value gap drawing first.');
         const snapshot=gapLayer.gaps,from=snapshot[0].to,index=bars.findIndex(b=>b.time===from);
-        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count);
+        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count,gapLayer.count===3);
         if(!original||JSON.stringify(original.slice(-8))!==JSON.stringify(snapshot))
           return reply(false,'The original gaps changed or their history is missing. Preview a new gap drawing.');
         const result=gapLifecycle(bars,snapshot);
@@ -35541,7 +35545,9 @@
         g={from,to:result.to,crossings:events,summary:crossSummary};
       }else if(kind==='reviewGaps'||kind==='markGaps'){
         if(replace&&stack.some(s=>s.gapSource===replace))return reply(false,'Remove linked gap markers before replacing the gap drawing.');
-        const gaps=openGaps(bars,count);
+        if(request.triggerSnapshot&&JSON.stringify(request.triggerSnapshot)!==JSON.stringify(bars.slice(-4,-1).map(b=>[b.time,b.high,b.low])))
+          return reply(false,'The triggering candles changed. Run the routine again.');
+        const gaps=openGaps(bars,count,!!request.triggerSnapshot);
         if(!gaps)return reply(false,'Load '+count+' valid completed candles before checking gaps.');
         const latest=gaps.at(-1),up=gaps.filter(item=>item.side==='up').length;
         crossSummary=count+' completed candles • open three-candle gaps • upward '+up+', downward '+(gaps.length-up)+
@@ -46329,8 +46335,8 @@
     }
     return events;
   }
-  function openGaps(bars,count){
-    if(!Array.isArray(bars)||!Number.isInteger(count)||count<5||count>300||bars.length<=count)return null;
+  function openGaps(bars,count,triggerOnly=false){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||(triggerOnly?count!==3:count<5)||count>300||bars.length<=count)return null;
     const data=bars.slice(-count-1,-1),gaps=[];
     let previous=0;
     for(let i=0;i<count;i++){
@@ -57149,7 +57155,7 @@
     if(kind&&kind!=='market'&&!params.entry||kind==='market'&&params.entry)return clarify('A pending order needs an entry price. A market order uses the current price.');
     return {action:'draft',...market,side,kind:kind||'market',...params,...(previewFirst||checkSize?{preview:true}:{})};
   }
-  function directDrawing(text,env,swingFilter=null){
+  function directDrawing(text,env,swingFilter=null,triggerSnapshot=null){
     if(typeof text!=='string'||text.length>200)return;
     let q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]+$/,'')
       .replace(/^(?:hey )?saturn[, ]+/, '').replace(/^please /,'').replace(/,? please$/,'');
@@ -57227,6 +57233,11 @@
     if(initialColour){
       if(!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','anchorTrend','freePath','pinCandle'].includes(step.kind))return;
       step.initialColour=initialColour;
+    }
+    if(triggerSnapshot!==null){
+      if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length!==3)return;
+      step.triggerSnapshot=triggerSnapshot;
+      step.count=3;
     }
     if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});

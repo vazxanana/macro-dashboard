@@ -228,8 +228,19 @@ function matchStrategyBranches(branches,candles,core,frames){
  if(matches.length!==1)return {reason:'More than one setup matched. Refine the conditions to select one.'};
  return {index:matches[0]};
 }
+// Bind a singular reference to the pattern that completes the sequence.
+function describedGapSequence(line){
+ const after=/^after (.+?),? (?:mark|draw|highlight|plot) (?:the )?((?:(?:bullish|bearish) )?(?:fair[- ]value gaps?|fvgs?)) (?:if|when) (?:one|it) forms within (.+)$/i.exec(line);
+ const inline=/^after (.+?),? (?:if|when) (.+?) forms within (.+?),? (?:then )?(?:mark|draw|highlight|plot) (?:it|that gap|the gap)$/i.exec(line);
+ const reverse=/^(?:if|when) (.+?) forms within (.+?) (?:of|after) (.+?),? (?:then )?(?:mark|draw|highlight|plot) (?:it|that gap|the gap)$/i.exec(line);
+ const first=after||inline;
+ const rule=first?patternRule(first[1]+' followed by '+first[2].replace(/s$/i,'')+' within '+first[3]):
+  reverse?patternRule(reverse[3]+' followed by '+reverse[1]+' within '+reverse[2]):null;
+ return rule?.pattern.kind==='gap'&&rule.prior?rule:null;
+}
 function compileSingleStrategy(text,tools){
  const lines=[],unresolved=[],conditions=[];
+ let triggerGap=false;
  const stop=reason=>({command:null,lines,unresolved:reason?[...unresolved,reason]:unresolved});
  if(typeof text!=='string'||!text.trim())return stop('No strategy text found.');
  if(text.length>32000)return stop('The strategy is too long to check in full.');
@@ -271,6 +282,11 @@ function compileSingleStrategy(text,tools){
   if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
   raw=raw.replace(/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|filter|confirmation|trigger|condition)\s*:\s*/i,'Condition: $1 ')
    .replace(/^(?:entry|execution|drawing|target) (?:time ?frame|tf)\s*:\s*/i,'Timeframe: ');
+  const described=raw.length<=450&&describedGapSequence(raw);
+  if(described){
+   if(conditions.length>=8){unresolved.push(raw);continue;}
+   conditions.push(described);raw='mark the triggering gap';
+  }
   if(raw.length<=180&&scopedConditions(raw).every(Boolean))raw='Condition: '+raw;
   const gate=/^(?:only if|if|when|require|condition|filter|confirmation|bias|trigger|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
   if(gate&&raw.length<=450){
@@ -279,6 +295,10 @@ function compileSingleStrategy(text,tools){
    conditions.push(...rules);
    if(!gate[2])continue;
    raw=gate[2];
+  }
+  if(/^(?:mark|draw|plot|highlight) (?:it|that gap|(?:the )?(?:matching|triggering|confirmed) (?:gap|fvg|fair value gap))$/i.test(raw)){
+   if(triggerGap||!conditions.some(c=>c.pattern?.kind==='gap'&&!c.frame)){unresolved.push(raw);continue;}
+   triggerGap=true;raw='mark fair value gaps';
   }
   if(raw.length>450||unsupported.test(raw)){
    unresolved.push(raw);continue;
@@ -322,6 +342,10 @@ function compileSingleStrategy(text,tools){
  if(!actions)return stop('No supported chart actions found.');
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
+ if(triggerGap){
+  if(lines.filter(l=>/\b(?:fvgs?|fair value gaps?)\b/i.test(l)).length!==1)return stop('Choose a single gap drawing for this rule.');
+  return {command,lines:lines.map(l=>l==='mark fair value gaps'?'Mark only the triggering gap':l),unresolved,conditions,triggerGap};
+ }
  if(conditions.length)return {command,lines,unresolved,conditions};
  return {command,lines,unresolved};
 }
