@@ -304,14 +304,14 @@ const labels=result=>Array.from(result.nativeChoices,x=>x.name);
 test('native corrections retain request order, exact style and independent undo after refocus',async()=>{
  const prior=[{t:'bb',p:{n:18,k:3},w:3,c:['#123456'],fill:{c:'#aaaaaa',a:.2}},hidden];
  const g=await grid(3,prior),first=g.view.studies([ema,macd,bb,{t:'rsi',n:14}]);
- assert.deepEqual(labels(first),['EMA 20','Bollinger Bands 18/3','RSI 14']);
+ assert.deepEqual(labels(first),['EMA 20','MACD 9/25/7','Bollinger Bands 18/3','RSI 14']);
  assert.equal(first.savedChoices,undefined);
  assert.equal(first.adjustSaved,undefined);
  const before=g.settings();
  assert.ok(g.view.select(1));
- const a=first.nativeChoices[1].adjust(periodEdit(24,'period'));
+ const a=first.nativeChoices[2].adjust(periodEdit(24,'period'));
  assert.ok(a.ok,a.text);
- assert.deepEqual(labels(a),['EMA 20','Bollinger Bands 24/3','RSI 14']);
+ assert.deepEqual(labels(a),['EMA 20','MACD 9/25/7','Bollinger Bands 24/3','RSI 14']);
  const after=g.settings();
  assert.deepEqual(after,[{...before[0],p:{n:24,k:3}},...before.slice(1)]);
  const b=a.nativeChoices[0].adjust(periodEdit(50));
@@ -392,5 +392,68 @@ test('every built-in batch study with an n parameter preserves its other native 
   assert.deepEqual(g.settings(),[{t,p:{...p,n}}],t);
   assert.ok(result.undo(),t);
   assert.deepEqual(g.settings(),[{t,p}],t);
+ }
+});
+
+test('MACD changes all three periods in one render per panel with exact independent undo',async()=>{
+ const g=await grid(4,[{t:'macd',p:{f:9,s:25,g:7},w:3,c:['#123456']}]);
+ const first=g.view.studies([bb,macd]),before=g.settings(),count=g.renders.length;
+ assert.deepEqual(Array.from(first.nativeChoices[1].fields),['fast','slow','signal']);
+ const edit=first.nativeChoices[1].adjust([{field:'fast',value:27},{field:'slow',value:39},{field:'signal',value:10}]);
+ assert.ok(edit.ok,edit.text);
+ assert.deepEqual(labels(edit),['Bollinger Bands 18/3','MACD 27/39/10']);
+ assert.equal(g.renders.length,count+4);
+ const p={f:27,s:39,g:10};
+ assert.deepEqual(g.settings(),[{...before[0],p},before[1]]);
+ for(const cell of g.CELLS){
+  assert.deepEqual(cell.rows[0].vals.map(l=>l.v.at(-1)),C.IND.macd.out(cell.bars,p).map(l=>l.v.at(-1)));
+ }
+ const follow=edit.nativeChoices[1].adjust(periodEdit(8,'signal'));
+ assert.ok(follow.ok,follow.text);
+ assert.deepEqual(g.settings()[0].p,{...p,g:8});
+ assert.ok(follow.undo());assert.ok(edit.undo());
+ assert.deepEqual(g.settings(),before);
+});
+
+test('invalid native combinations and collisions are rejected before drawing',async()=>{
+ const g=await grid(2,[{t:'macd',p:{f:9,s:25,g:5},off:true}]);
+ const first=g.view.studies([macd,bb]),before=g.settings(),count=g.renders.length;
+ const [m,b]=first.nativeChoices;
+ for(const input of [periodEdit(25,'fast'),periodEdit(8,'slow'),periodEdit(5,'signal'),periodEdit(4.2,'signal'),
+  periodEdit(20),periodEdit(2,'width'),[...periodEdit(11,'fast'),...periodEdit(7,'slow')]]){
+  assert.equal(m.adjust(input).ok,false,JSON.stringify(input));
+ }
+ for(const v of [true,'2',0,11,2.12]){
+  assert.equal(b.adjust([...periodEdit(24),...periodEdit(v,'width')]).ok,false);
+ }
+ assert.equal(g.renders.length,count);
+ assert.deepEqual(g.settings(),before);
+});
+
+test('fractional bands and multipliers change without losing length or other slots',async()=>{
+ for(const t of ['bb','bbp','bbw','kc','st']){
+  const g=await grid(),field=t==='kc'||t==='st'?'multiplier':'width';
+  const first=g.view.studies([{t,n:18,k:2},ema]);
+  assert.deepEqual(Array.from(first.nativeChoices[0].fields),['length',field]);
+  const a=first.nativeChoices[0].adjust(periodEdit(2.5,field));
+  assert.ok(a.ok,t+' '+a.text);
+  assert.deepEqual(g.settings()[0].p,{n:18,k:2.5});
+  const b=a.nativeChoices[0].adjust([...periodEdit(22),...periodEdit(3.7,field)]);
+  assert.ok(b.ok,t+' '+b.text);
+  assert.deepEqual(g.settings(),[{t,p:{n:22,k:3.7}},{t:'ema',p:{n:20}}]);
+  assert.ok(b.undo());assert.ok(a.undo());
+ }
+});
+
+test('related oscillators expose only their own supported periods',async()=>{
+ for(const t of ['ppo','cho']){
+  const g=await grid(),first=g.view.studies([{t,f:9,s:25,...(t==='ppo'?{g:7}:{})}]);
+  const choice=first.nativeChoices[0];
+  assert.deepEqual(Array.from(choice.fields),t==='ppo'?['fast','slow','signal']:['fast','slow']);
+  if(t==='cho')assert.equal(choice.adjust(periodEdit(5,'signal')).ok,false);
+  const a=choice.adjust(periodEdit(8,'fast'));
+  assert.ok(a.ok,t+' '+a.text);
+  assert.equal(g.settings()[0].p.f,8);
+  assert.ok(a.undo());
  }
 });

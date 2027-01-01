@@ -4397,7 +4397,7 @@
       mass:['Mass index','n',1],ad:['A/D','',1],cho:['Chaikin oscillator','fs',1],
       pvt:['PVT','',1],force:['Force index','n',1],eom:['Ease of movement','n',1]
     };
-    function studyGroup(list,extended){
+    function studyGroup(list,extended,editing=false){
       if(!Array.isArray(list)||!list.length||list.length>8)return null;
       const specs=[],period=n=>Number.isInteger(n)&&n>=2&&n<=500;
       for(const item of list){
@@ -4459,7 +4459,7 @@
         }else if(t==='macd'&&exact('f','s','g')&&[item.f,item.s,item.g].every(period)&&item.f<item.s){
           const {f,s,g}=item;
           specs.push({t,p:{f,s,g},lines:3,label:'MACD '+[f,s,g].join('/')});
-        }else if(t==='bb'&&exact('n','k')&&period(item.n)&&Number.isInteger(item.k)&&item.k>=1&&item.k<=10){
+        }else if(t==='bb'&&exact('n','k')&&period(item.n)&&Number.isFinite(item.k)&&Number.isInteger(item.k*(editing?10:1))&&item.k>=1&&item.k<=10){
           const {n,k}=item;
           specs.push({t,p:{n,k},lines:3,label:'Bollinger Bands '+n+'/'+k});
         }else if(t==='vwap'&&exact('a')&&[0,1,2].includes(item.a)){
@@ -4643,12 +4643,21 @@
     }
     // Period corrections edit the exact native slots rendered by the last
     // request. Keep the original group order even when chart order differs.
-    function nativePeriodChoices(specs,wanted,after,undone,permitted){
+    function nativeStudyChoices(specs,wanted,after,undone,permitted){
       const slots=[],studies=[];
       for(const [j,{t,p,label}] of specs.entries()){
         const index=wanted[j].index;
-        if(!Object.hasOwn(p,'n')||slots.includes(index))continue;
-        slots.push(index);studies.push({t,p,label});
+        if(slots.includes(index))continue;
+        const keys=Object.create(null);
+        if(Object.hasOwn(p,'n'))keys.length='n';
+        if(['bb','bbp','bbw'].includes(t))keys.width='k';
+        if(t==='kc'||t==='st')keys.multiplier='k';
+        if(t==='macd'||t==='ppo'||t==='cho'){
+          keys.fast='f';keys.slow='s';
+          if(t!=='cho')keys.signal='g';
+        }
+        if(!Object.keys(keys).length)continue;
+        slots.push(index);studies.push({t,p,label,keys});
       }
       if(!slots.length||typeof ACCT_U==='undefined'||!ACCT_U)return [];
       permitted ||= panelPermission(()=>true);
@@ -4656,17 +4665,27 @@
       if(plans.length!==S.n||targets.length!==S.n||targets.some((c,j)=>c?.i!==j||!plans[j]))return [];
       const {sameGrid,loaded}=bindPanelGrid(plans,permitted);
       const ready=()=>sameGrid()&&loaded();
-      return studies.map(({t,label},selected)=>({name:label,t,adjust(inputs,signal,active){
+      return studies.map(({t,label,keys},selected)=>({name:label,t,fields:Object.keys(keys),adjust(inputs,signal,active){
         const stale={ok:false,text:'The chart or its indicators changed. Check the current settings first.'};
         try{
           const current=()=>!undone()&&!signal?.aborted&&(!active||active())&&ready();
           if(!current()||JSON.stringify(S.ind)!==after)return stale;
-          const edits=studyInputList(inputs);
-          if(edits?.length!==1||!['length','period'].includes(edits[0].field))
-            return {ok:false,text:'Choose one length or period for this indicator.'};
-          const n=edits[0].value;
-          const next=studyGroup(studies.map((x,j)=>({t:x.t,...x.p,...(j===selected?{n}:{})})),true);
-          if(!next)return {ok:false,text:'Choose a whole number from '+(['ema','sma','rsi'].includes(t)?1:2)+' to 500 for the period.'};
+          const edits=studyInputList(inputs),patch={};
+          const invalid={ok:false,text:'Use each setting at most once. Supported settings: '+Object.keys(keys).join(', ')+'.'};
+          if(!edits)return invalid;
+          for(const {field,value} of edits){
+            const key=keys[field==='period'?'length':field];
+            if(!key||Object.hasOwn(patch,key))return invalid;
+            patch[key]=value;
+          }
+          // Check the full proposed configuration together. Moving both MACD
+          // periods may be valid even if changing the fast one alone is not.
+          const next=studyGroup(studies.map((x,j)=>({t:x.t,...x.p,...(j===selected?patch:{})})),true,true);
+          if(!next){
+            if(keys.fast)return {ok:false,text:'Use whole periods from 2 to 500, with fast below slow.'};
+            if(keys.width||keys.multiplier)return {ok:false,text:'Use a whole length from 2 to 500 and a '+(keys.width?'width':'multiplier')+' from 1 to 10 in tenths.'};
+            return {ok:false,text:'Choose a whole number from '+(['ema','sma','rsi'].includes(t)?1:2)+' to 500 for the period.'};
+          }
           const {k:market,tf:frame}=plans[S.act],layout=plans.length;
           const state={market,frame,layout,activeChart:S.act+1};
           const result=applyStudyGroup(next,state,current,targets,ready,signal,null,{slots,permitted});
@@ -4675,7 +4694,7 @@
         }catch{return stale;}
       }}));
     }
-    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup,periodEdit){
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup,nativeEdit){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4699,12 +4718,12 @@
               const existing=next.find(x=>x.sid===sid);
               if(existing){existing.t=t;if(over)existing.in=over;}
             }
-            if(periodEdit){
-              const index=periodEdit.slots[wanted.length],item=next[index];
+            if(nativeEdit){
+              const index=nativeEdit.slots[wanted.length],item=next[index];
               if(item?.t!==t||item.off)return reject('The original indicator is no longer visible.');
-              if(item.p.n!==p.n&&next.some((x,j)=>j!==index&&same(x)))
-                return reject('That indicator already exists with those settings. Choose a different period.');
-              item.p.n=p.n;
+              if(!same(item)&&next.some((x,j)=>j!==index&&same(x)))
+                return reject('That indicator already exists with those settings. Choose different settings.');
+              Object.assign(item.p,p);
               if(!same(item))return reject('I could not preserve the other indicator settings.');
               wanted.push({index,same,lines});
               continue;
@@ -4763,7 +4782,7 @@
           });
           if(!swap(before,after,()=>targets.every(visible)&&attach())){
             if(saved)return reject('A saved indicator did not show a usable plot on every chart. Check its inputs and visibility.');
-            if(periodEdit)return reject('I couldn’t verify the new period on every chart. Check the candles and indicator visibility.');
+            if(nativeEdit)return reject('I couldn’t verify the new settings on every chart. Check the candles and indicator visibility.');
             return reject('I could not verify both the indicators and drawing. Check the chart.');
           }
           let done=false;
@@ -4772,7 +4791,7 @@
           if(undoReady){
             const receipt={ok:true},scripts=specs.filter(x=>x.sid);
             if(!scripts.length){
-              const choices=nativePeriodChoices(specs,wanted,after,()=>done,periodEdit?.permitted||(verifyCells&&undoReady));
+              const choices=nativeStudyChoices(specs,wanted,after,()=>done,nativeEdit?.permitted||(verifyCells&&undoReady));
               if(choices.length)receipt.nativeChoices=choices;
             }else{
               // Every edit gets new callbacks bound to the just-rendered state.

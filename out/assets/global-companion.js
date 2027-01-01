@@ -9040,22 +9040,30 @@ async function start(){
   previous.controls?.forEach(b=>{b.disabled=true;});
   const native=previous.receipt?.nativeChoices;
   const choices=native||previous.receipt?.savedChoices;
-  const target=native?api?.chartNativeTarget?.(q,native,!!previous.pending):
+  const displayed=previous.visible?.map(i=>native[i])||native;
+  const target=native?api?.chartNativeTarget?.(q,displayed,!!previous.pending):
     choices&&api?.chartSavedTarget?.(q,choices.map(c=>c.name),!!previous.pending);
   if(previous.pending&&/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
    return {panelError:'Cancelled. No indicator settings changed.'};
-  let inputs=target?target.inputs||previous.pending:api?.chartSavedFollowup?.(q);
+  let inputs=target?target.inputs||previous.pending:native?api?.chartNativeFollowup?.(q):api?.chartSavedFollowup?.(q);
   const correction=!inputs&&api?.chartSavedCorrection?.(q);
   const restore=!inputs&&!correction&&/^(?:please )?(?:undo|revert) (?:that|the last|my last) (?:setting|input)(?: change)?[.!]?$/i.test(q.trim());
   if(!inputs&&!correction&&!restore)return null;
-  if(native&&inputs&&(inputs.length!==1||!['length','period'].includes(inputs[0].field)))return null;
   if(previous.driver!==onDesk()||Date.now()>previous.expires)
    return {panelError:'That indicator request expired or the chart changed. Name the indicator again.'};
   if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
   if(correction&&previous.field)inputs=[{field:previous.field,value:correction.value}];
-  const index=target?.index??previous.index??(native?.length===1?0:null);
+  let index=target?.index==null?previous.index:previous.visible?.[target.index]??target.index;
+  let visible;
+  if(native&&inputs){
+   visible=native.flatMap((choice,i)=>inputs.every(({field})=>
+    (choice.fields||['length']).includes(field==='period'?'length':field))?[i]:[]);
+   if(!visible.length)return null;
+   if(target&&index!=null&&!visible.includes(index))return {panelError:'That indicator does not have this setting.'};
+   if(!visible.includes(index))index=visible.length===1?visible[0]:null;
+  }
   if(index!=null&&!choices?.[index])return {panelError:'Check the indicator name and try again.'};
-  return {adjustment:{previous,inputs,restore,index}};
+  return {adjustment:{previous,inputs,restore,index,visible}};
  }
  async function chartMarkupTurn(q,intent,arrival=null){
   chartMarkupTurn.saved=null;
@@ -9122,7 +9130,8 @@ async function start(){
   };
   const rememberGroup=driver=>{
    if(!savedCount&&latestStudy?.nativeChoices?.length){
-    rememberStudy(driver,latestStudy,[{field:'length'}]);
+    const hasLength=latestStudy.nativeChoices.every(c=>!c.fields||c.fields.includes('length'));
+    rememberStudy(driver,latestStudy,hasLength?[{field:'length'}]:[]);
     return;
    }
    const unique=savedCount===1&&latestStudy?.adjustSaved;
@@ -9164,7 +9173,7 @@ async function start(){
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
   if(intent.adjustment){
-   const {previous,inputs,restore,index}=intent.adjustment,{driver,receipt,row}=previous;
+   const {previous,inputs,restore,index,visible}=intent.adjustment,{driver,receipt,row}=previous;
    const active=()=>alive()&&row.isConnected&&driver===onDesk();
    if(restore){
     if(!previous.restore)return say('There isn’t a separate setting change to undo in that reply.');
@@ -9180,13 +9189,14 @@ async function start(){
    const choices=receipt.nativeChoices||receipt.savedChoices;
    if(choices&&index==null){
     if(!active())return say('The original chart changed. Name the indicator again.');
-    const names=choices.map(c=>c.name);
+    const names=visible?visible.map(i=>choices[i].name):choices.map(c=>c.name);
     const prompt=receipt.nativeChoices?'Which indicator should I change?':'Which saved indicator should I change?';
     say(prompt,prompt+' '+names.map((name,i)=>(i+1)+'. '+name).join('. '));
     rememberStudy(driver,receipt,inputs,previous.expires);
     const question=chartMarkupTurn.saved;
     if(!question)return;
     question.pending=inputs;
+    question.visible=visible;
     const follow=nearLatest(),group=element('div','ac-shortcuts');
     question.controls=[...names,'Cancel'].map((name,i)=>{
      const button=element('button','',i===names.length?'Cancel':(i+1)+'. '+name);

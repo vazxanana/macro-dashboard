@@ -251,7 +251,7 @@ test('cancel, new topics, expired prompts and stale buttons cannot execute a pen
  }
 });
 
-async function nativeChat(text='add EMA 20 and RSI 14'){
+async function nativeChat(text='add EMA 20 and RSI 14',fields={}){
  const p=fixture(),e=p.env,edits=[],buttons=[];
  Object.assign(e,{chartPage:true,nearLatest:()=>false,panel:{hidden:false},element:(tag,cls,textContent)=>{
   const el={textContent,append(){}};
@@ -263,10 +263,10 @@ async function nativeChat(text='add EMA 20 and RSI 14'){
   e.log.lastElementChild={isConnected:true,append(){}};
  };
  const group=items=>({ok:true,text:'Indicators updated',undo:()=>true,nativeChoices:items.map(({t,n},i)=>({
-  t,name:t.toUpperCase()+' '+n,adjust(inputs,signal,active){
+  t,fields:fields[t],name:t.toUpperCase()+(n?' '+n:''),adjust(inputs,signal,active){
    assert.ok(active());
    const value=inputs[0].value;
-   edits.push([t,n,value]);
+   edits.push(fields[t]?[t,...inputs.map(x=>x.field+"="+x.value)]:[t,n,value]);
    if(value>500)return {ok:false,text:'Invalid length'};
    return group(items.map((x,j)=>j===i?{t,n:value}:x));
   }
@@ -308,4 +308,24 @@ test('non-period switches and trading instructions do not become native edits',a
   assert.equal(await ask(text),null,text);
   assert.deepEqual(edits,[]);
  }
+});
+
+test('a compound change stays together and a correction follows the last individual field',async()=>{
+ const {ask,edits}=await nativeChat('add MACD and Bollinger Bands',{macd:['fast','slow','signal'],bb:['length','width']});
+ await ask('set MACD fast to 8 and slow to 21');
+ await ask('make that 6');
+ assert.deepEqual(edits,[['macd','fast=8','slow=21']]);
+ await ask('set the signal to 5');
+ await ask('make that 6');
+ await ask('set the width to 2.5');
+ assert.deepEqual(edits,[['macd','fast=8','slow=21'],['macd','signal=5'],['macd','signal=6'],['bb','width=2.5']]);
+});
+test('a filtered picker maps the displayed ordinal back to the original study',async()=>{
+ const fields=['fast','slow','signal'];
+ const {ask,edits,buttons}=await nativeChat('add EMA 20 and MACD and PPO',{macd:fields,ppo:fields});
+ await ask('set the signal to 5');
+ assert.deepEqual(buttons.slice(1).map(b=>b.textContent),['1. MACD','2. PPO','Cancel']);
+ await buttons[2].onclick();
+ await ask('make that 6');
+ assert.deepEqual(edits,[['ppo','signal=5'],['ppo','signal=6']]);
 });
