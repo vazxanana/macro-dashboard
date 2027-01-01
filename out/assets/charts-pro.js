@@ -4381,7 +4381,7 @@
         return bad(charts?'I could not verify the market change. Check your chart panels.':'I could not update the watchlist. Check it before trying again.');
       }
     }
-    return Object.freeze({
+    const localDriver=Object.freeze({
       chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
       chartStudy,
       chartSetup,
@@ -4544,6 +4544,27 @@
           return fail('Refresh the chart tickets before choosing one.');
         return panel.saturn(request,{current,reviewCurrent,signal:guard.signal,pickCurrent:guard.pickCurrent});
       },
+      // Only the local chart handoff may request an indicator-only batch.
+      // Keep the same visibility checks and rollback as a combined drawing.
+      chartBatchStudies(list,state){
+        const reject=text=>({ok:false,text});
+        if(!Array.isArray(list)||!list.length||list.length>8||!Array.from(list).every(w=>
+          w&&Object.hasOwn(w,'t')&&Object.hasOwn(w,'n')&&Object.keys(w).length===2&&
+          ['rsi','ema','sma'].includes(w.t)&&Number.isInteger(w.n)&&w.n>=1&&w.n<=500))
+          return reject('Choose up to eight EMA, SMA or RSI indicators with periods from 1 to 500.');
+        const i=S.act,c=CELLS[i],slot=S.cells[i],token=c?.token;
+        const current=()=>c&&slot&&i>=0&&i<S.n&&c.i===i&&CELLS[i]===c&&S.cells[i]===slot&&
+          c.token===token&&c.fresh===true&&!c.stale&&!c.past&&!c.replay&&
+          state?.ready!==false&&state?.activeChart===i+1&&state.layout===S.n&&
+          state.market===slot.k&&state.frame===slot.tf&&c.key===slot.k+'|'+slot.tf&&
+          c.studyKey===c.key&&Array.isArray(c.bars)&&c.bars.length>=5;
+        if(!current())return reject('Wait for fresh candles on the requested panel and exit replay first.');
+        const result=localDriver.withStudies(list,state,current);
+        if(!result.ok)return reject(result.text.includes('indicator slots')?result.text:
+          'I could not verify every indicator. Check the available candles, chart and line visibility.');
+        const labels=[...new Set(list.map(({t,n})=>t.toUpperCase()+' '+n))];
+        return {ok:true,text:'Showing '+labels.join(', ')+'.'};
+      },
       // Local-only transaction. Provider actions cannot supply the two callbacks.
       // Indicator changes affect every panel, so restore only a matching snapshot.
       withStudies(list,state,attach){
@@ -4600,6 +4621,7 @@
       snap:()=>({s:JSON.stringify(S),lines:drawn.map((x)=>x.slice()),x:switches()}),
       async put(b){clearLines(b.lines.map((x)=>x.slice()));for(const [k,p,colour] of b.lines)paint(k,p,colour);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });
+    return localDriver;
   }
   // what assets/saturn-control.js reads, and the few view moves no button makes. View only: no order, account or saved data is changed here
   // Keep asynchronous moves on the exact chart and feed that requested them.

@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import tasks from '../assets/pet-tasks.js';
+const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
+const cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+const q='open charts on gold, set timeframe to 1h, add EMA 20 and RSI 14, draw key levels then plot Fibonacci';
+function fixture(){
+ const store=new Map(),calls=[],messages=[],go=[],drawn=[],noop=()=>{};
+ const state={market:'nq',frame:'1h',layout:1,activeChart:1};
+ const cx={market:()=>state.market,visible:()=>true,replay:()=>false,interval:()=>state.frame,bars:()=>Array(100)};
+ const driver={chartBatchStudies(list){drawn.push(list);return {ok:true,text:'EMA 20, RSI 14'};}};
+ const undo=[];
+ const api={...tasks,run:async plan=>{drawn.push(plan[0].kind);return {ok:true,text:'done'};},drawingUndo:()=>()=>{}};
+
+ const env={window:{AureumPetTasks:api},context:noop,log:{lastElementChild:{}},showDrawingUndo:(r,result,name)=>undo.push(name),document:{hidden:false,querySelector:()=>null},
+  localOnly:{checked:false},chartPage:false,identityReady:true,busy:false,disposed:false,
+  input:{value:''},status:{},location:{href:'https://example.test/'},onDesk:()=>driver,
+  sessionStorage:{getItem:k=>store.get(k)??null,removeItem:k=>store.delete(k)},carryKey:'key',
+  message:(...m)=>messages.push(m),clearRecovery:noop,clearPageRun:noop,working:b=>env.busy=b,
+  queueDeparture:(...a)=>go.push(a),carriedRequest:null,setTimeout,clearTimeout,
+  interruptibleRead:async promise=>({value:await promise}),doSteps:steps=>drawn.push(steps),
+  petWorld:{now:Date.now,chartState:()=>state,drawingChart:()=>cx,chart:async(m,f)=>{
+   calls.push([m,f]);state.market=m;state.frame=f||state.frame;
+  },carry:(steps,_,target)=>{
+   env.carriedRequest=JSON.stringify({steps,target,at:Date.now()});store.set('key',env.carriedRequest);return true;
+  }}};
+ runInNewContext(cut(' let handoffGeneration=','  if(!fresh()||!Array.isArray(left?.steps)')+'}',env);
+ return {store,calls,messages,go,drawn,state,cx,env,driver,api,undo,
+  start:()=>env.chartMarkupTurn(q,tasks.chartBatchIntent(q)),
+  arrive:()=>{env.chartPage=true;return env.carryOn();}};
+}
+
+test('handoff keeps indicator and drawing order with a separate undo for each overlay',async()=>{
+ const p=fixture();await p.start();await p.arrive();
+ assert.deepEqual(p.calls,[['xau','1h']]);
+ assert.deepEqual(p.drawn,[[{t:'ema',n:20},{t:'rsi',n:14}],'keyMap','fib']);
+ assert.deepEqual(p.undo,['Undo key levels','Undo fibonacci']);
+ assert.match(p.messages.at(-1)[1],/3 of 3 steps complete/);
+ assert.equal(p.env.busy,false);
+});
+test('failed indicator verification stops all later drawings',async()=>{
+ const p=fixture();p.driver.chartBatchStudies=()=>({ok:false,text:'Missing candles.'});
+ await p.start();await p.arrive();
+ assert.equal(p.drawn.length,0);
+ assert.match(p.messages.at(-1)[1],/0 of 3.*Missing candles/s);
+});
+test('panel changes stop a batch between steps without claiming later successes',async()=>{
+ const p=fixture();
+ p.driver.chartBatchStudies=()=>{p.state.frame='4h';return {ok:true,text:'Showing EMA and RSI.'};};
+ await p.start();await p.arrive();
+ assert.equal(p.drawn.length,0);
+ assert.match(p.messages.at(-1)[1],/1 of 3.*active chart changed/s);
+ assert.equal(p.undo.length,0);
+});
+test('a text-only answer without a drawing receipt is never counted',async()=>{
+ const p=fixture();p.api.drawingUndo=()=>undefined;await p.start();await p.arrive();
+ assert.equal(p.drawn.length,2);
+ assert.match(p.messages.at(-1)[1],/1 of 3.*Stopped at/s);
+ assert.equal(p.undo.length,0);
+});
+test('same-chart requests retain the selected market',async()=>{
+ const p=fixture();p.env.chartPage=true;
+ const text='draw key levels then add EMA 20 then plot fibonacci';
+ await p.env.chartMarkupTurn(text,tasks.chartBatchIntent(text));
+ assert.deepEqual(p.calls,[['nq',null]]);
+ assert.deepEqual(p.drawn,['keyMap',[{t:'ema',n:20}],'fib']);
+});

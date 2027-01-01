@@ -8956,10 +8956,10 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
- function showDrawingUndo(row,receipt){
+ function showDrawingUndo(row,receipt,label='Undo drawing'){
   const undo=window.AureumPetTasks?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
-  const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','','Undo drawing');
+  const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','',label);
   button.type='button';button.title='Remove only the drawing from this reply';
   button.onclick=()=>{
    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
@@ -9013,6 +9013,107 @@ async function start(){
  let handoffGeneration=0,handoffEdits=null;
  const studyEditPattern=/^(?:omit indicator (\d+)|set indicator (\d+) period to (\d+)|append indicator ([a-z0-9 ,/.-]{1,64})|convert averages to (ema|sma|wma|hma)) at step (\d+) in$/;
  const shortStudyEdit=mode=>!mode.includes(' at step ')&&mode.endsWith(' in')&&studyEditPattern.test(mode.slice(0,-3)+' at step 1 in');
+ // Keep a chart-and-draw request intact until the actual destination chart exists.
+ // The direct drawing token belongs to a live panel and cannot travel in storage.
+ async function chartMarkupTurn(q,intent,arrival=null){
+  const api=window.AureumPetTasks;
+  const say=text=>{if(!disposed&&identityReady){status.textContent='Ready';message('assistant',text,false);}};
+  if(!arrival){
+   clearRecovery();clearPageRun();input.value='';message('user',q,false);
+  }
+  if(localOnly.checked)return say('Turn off “On this page only” to open X Charts and draw.');
+  const {frame,drawing,steps:batch}=intent;
+  const market=intent.market||(chartPage&&petWorld.chartState()?.market);
+  if(!market)return say('Tell me which market to open, or ask on the active chart.');
+  if(!chartPage){
+   try{
+    if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
+    if(!petWorld.carry([{do:'chartMarkup',text:q}],[],{market,frame}))throw Error();
+    say(batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
+    // A symbol query opens a restricted pop-out. Use the normal workspace.
+    queueDeparture('/pro',location.href,carriedRequest,false);
+   }catch{say('I couldn’t open X Charts with this drawing. Open the chart and repeat your request.');}
+   return;
+  }
+  let stopped=false;
+  const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
+   (!arrival||arrival.current());
+  const ready=()=>{
+   const state=petWorld.chartState();
+   if(!state?.activeChart||state.ready===false)return;
+   const cx=petWorld.drawingChart(state);
+   return cx?.visible?.()?{state:{...state},cx}:null;
+  };
+  working(true);status.textContent='Loading chart candles…';
+  try{
+   const load=async()=>{
+    let start;
+    for(let n=0;n<100&&alive()&&!(start=ready());n++)await new Promise(ok=>setTimeout(ok,100));
+    if(!start||!alive()||start.cx.replay())return;
+    const driver=onDesk();
+    await petWorld.chart(market,frame);
+    if(!alive()||driver!==onDesk())return;
+    const dest=ready();
+    if(!dest||dest.cx!==start.cx||dest.state.activeChart!==start.state.activeChart||dest.state.layout!==start.state.layout||
+       dest.state.market!==market||dest.cx.market()!==market||dest.cx.replay()||
+       frame&&dest.state.frame!==frame||dest.cx.interval&&dest.cx.interval()!==dest.state.frame||
+       !(dest.cx.bars()?.length>=5))return;
+    return dest;
+   };
+   const read=await interruptibleRead(load(),18000,()=>{stopped=true;});
+   if(read.reason)return say(read.reason==='stop'?'Stopped before drawing.':'The chart took too long to load. No drawing was added.');
+   const verified=ready();
+   if(!alive()||!read.value||verified?.cx!==read.value.cx||verified.state.market!==market||
+      verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
+      verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
+   if(batch){
+    const receipts=[],completed=[],driver=onDesk();
+    const same=()=>{
+     const active=ready();
+     return alive()&&onDesk()===driver&&active?.cx===verified.cx&&active.state.market===market&&
+      active.state.frame===verified.state.frame&&active.state.layout===verified.state.layout&&
+      active.state.activeChart===verified.state.activeChart&&active.cx.market()===market&&!active.cx.replay()&&
+      (!active.cx.interval||active.cx.interval()===verified.state.frame);
+    };
+    const caption=task=>task.drawing||task.indicators.map(x=>x.t.toUpperCase()+' '+x.n).join(' + ');
+    let reason='';
+    window.AureumSaturnPlanner?.release?.(petWorld);
+    for(const task of batch){
+     const name=caption(task);
+     status.textContent='Step '+(completed.length+1)+' of '+batch.length+' · '+name;
+     try{
+      if(!same()){reason='The active chart changed.';break;}
+      if(task.indicators){
+       const result=await driver.chartBatchStudies?.(task.indicators,verified.state);
+       if(!result?.ok){reason=result?.text||'Couldn’t verify the indicators.';break;}
+       completed.push((result.text||name).replace(/[.]$/,''));
+      }else{
+       const plan=api.directDrawing(task.drawing,petWorld);
+       if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
+       const receipt=await api.run(plan,petWorld);
+       if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
+        reason=receipt?.text||'No drawing was confirmed.';break;
+       }
+       receipts.push([receipt,name]);completed.push(name.replace(/^(draw|mark|plot) /,'').replace(/^fibonacci/,'Fibonacci'));
+      }
+     }catch{reason='The chart couldn’t verify this step.';break;}
+    }
+    if(disposed||!identityReady)return;
+    const title=(window.CPC?.labelOf?.(market)||market.toUpperCase())+' '+verified.state.frame;
+    const progress=title+' · '+completed.length+' of '+batch.length+' steps complete.';
+    const summary=completed.length?'\n'+completed.join(' · '):'';
+    say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
+    const row=log.lastElementChild;
+    for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
+    context();return;
+   }
+   const steps=api.directDrawing(drawing,petWorld);
+   if(steps?.length!==1||steps[0].do!=='chartDrawing')return say('The chart opened, but I couldn’t prepare that drawing.');
+   window.AureumSaturnPlanner?.release?.(petWorld);
+   await doSteps(steps);
+  }catch{say('I couldn’t verify the chart drawing. Check the active market and timeframe.');}
+  finally{if(!disposed&&identityReady&&busy)working(false);}
+ }
  async function carryOn(mode='auto'){
   if(!chartPage||disposed||!identityReady)return;
   const generation=++handoffGeneration;
@@ -9039,6 +9140,19 @@ async function start(){
     sessionStorage.removeItem(carryKey);return sessionStorage.getItem(carryKey)===null;
    }catch{return false;}
   };
+  if(Array.isArray(left?.steps)&&left.steps.length===1&&left.steps[0]?.do==='chartMarkup'){
+   const q=left.steps[0].text;
+   const intent=typeof q==='string'&&(window.AureumPetTasks?.chartMarkupIntent?.(q)||window.AureumPetTasks?.chartBatchIntent?.(q));
+   if(!fresh()||!intent||left.target?.market!==intent.market||left.target?.frame!==intent.frame){
+    take();report('Chart drawing request expired or invalid. Ask again.');return;
+   }
+   if(!['auto','resume'].includes(mode)||busy||input.value.trim()||document.hidden||document.querySelector('dialog[open]')||localOnly.checked){
+    report('Drawing pending. Say “resume chart handoff” or “cancel chart handoff”.');return;
+   }
+   if(!take())return;
+   await chartMarkupTurn(q,intent,{current:()=>generation===handoffGeneration&&fresh()&&!input.value.trim()&&!sessionStorage.getItem(carryKey)});
+   return;
+  }
   if(!fresh()||!Array.isArray(left?.steps)||!left.steps.length||
     !left.steps.every(s=>s&&/^(chart|charts|ind|unind|level|mark|unmark|replay|layout|tool|sight|ask)$/.test(s.do))){
    take();report('Chart handoff expired or invalid. Request a fresh setup.');return;
@@ -11253,6 +11367,14 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
+   const api=window.AureumPetTasks;
+   const intent=api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q);
+   if(intent&&(intent.market||chartPage)){
+    const legacy=chartPage&&!intent.market&&!intent.frame&&api.directDrawing?.(q,petWorld)?.[0];
+    if(!legacy||!legacy.indicators&&!['drawingGroup','tradeSketch'].includes(legacy.kind))return chartMarkupTurn(q,intent);
+   }
+  }
   if(typeof chartPage!=='undefined'&&chartPage&&typeof chartPaperTurn==='function'){
    const paper=window.AureumPetTasks?.chartPaperIntent?.(q);
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);

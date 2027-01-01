@@ -305,7 +305,7 @@
     }finally{c.restore();}
     return true;
   }
-  function paint(c,g,x,y,size,cx){
+  function paint(c,g,x,y,size,cx,rows=[]){
     if(!g.extra)return;
     c.save();
     try{
@@ -313,6 +313,18 @@
       const caption=(text,a,b)=>{
         if(g.style?.labels==='none')return;
         if(g.style?.labels==='column'){c.textAlign='right';a=size.width-7;}
+        // Share the right margin with horizontal levels and other pattern labels.
+        if(c.textAlign==='right'||a+(c.measureText?.(text)?.width||text.length*6)>size.width-175){
+          const preferred=Math.max(14,Math.min(size.height-2,b));
+          b=preferred;
+          while(rows.some(top=>Math.abs(top-b)<14))b+=14;
+          if(b>size.height-2){
+            b=preferred;
+            while(rows.some(top=>Math.abs(top-b)<14))b-=14;
+            if(b<14)b=preferred;
+          }
+          rows.push(b);
+        }
         c.fillText(text,a,b);
       };
       // Depth is a transient annotation only while the original chart is connected.
