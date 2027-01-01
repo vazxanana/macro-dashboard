@@ -54422,7 +54422,10 @@
     const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
     const draftText=checkSize?lower.slice(0,checkSize.index):lower;
     const bulkStart=/^(?:(?:cancel|close|move) all\b|reduce (?:all|each|every) |close (?:half|50%) (?:of )?(?:each|every|all) )/;
-    const orderedBulk=bulkStart.test(lower)&&lower.split(' then ').slice(1).some(part=>bulkStart.test(part));
+    // "Their stops" refers to the reduced copies themselves. Only accept a
+    // single explicit reduction followed by this dependent protection step.
+    const protect=bulkStart.test(lower)&&/^(?:reduce |close (?:half|50%) )/.test(lower)&&/,? (?:and then|then|and) move (?:their(?: remaining)?|the remaining) (?:stops|stop[ -]losses) to (?:break[ -]?even|entry)(?=$| across all markets$| (?:on|for) .+$)/.exec(lower);
+    const orderedBulk=protect||bulkStart.test(lower)&&lower.split(' then ').slice(1).some(part=>bulkStart.test(part));
     if(!draftText||(!orderedBulk&&/\bthen\b/.test(draftText))||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|except)\b/.test(draftText))return;
     const draftCommand=/^(?:(place|draft|prepare|open|set up|create|review|preview|prepare and check) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(draftText);
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
@@ -54492,7 +54495,8 @@
     if(/^flatten\b/.test(lower)||bulkStart.test(lower)&&/\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b/.test(lower)){
       // Both "on ES to entry" and "to entry on ES" address the same
       // group. Never move a symbol across a clause boundary.
-      const bulk=lower.replace(/(^| (?:and then|and|then) )(move all [a-z -]+?) ((?:on|for) [a-z0-9./-]+) (to (?:break[ -]?even|entry))(?=$| (?:and|then) )/g,
+      const request=protect?lower.slice(0,protect.index)+lower.slice(protect.index+protect[0].length):lower;
+      const bulk=request.replace(/(^| (?:and then|and|then) )(move all [a-z -]+?) ((?:on|for) [a-z0-9./-]+) (to (?:break[ -]?even|entry))(?=$| (?:and|then) )/g,
         (match,start,subject,target,price)=>/ (?:and|then|on|for|to) /.test(subject)?match:start+subject+' '+price+' '+target)
         .replace(/(^| (?:and then|and|then) )(reduce (?:all|each|every) [a-z ]+?) ((?:on|for) [a-z0-9./-]+) (by (?:half|50%))(?=$| (?:and|then) )/g,
           (match,start,subject,target,size)=>/ (?:and|then|on|for|by) /.test(subject)?match:start+subject+' '+size+' '+target);
@@ -54506,6 +54510,7 @@
       const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
       const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
       const parts=named?clauses:body.split(separator);
+      if(protect&&parts.length!==1)return clarify('Choose one group to reduce by half before moving its stops to entry.');
       // Preserve the original unfiltered "and" request. "Then" means
       // ordered operations, even when neither clause has a filter.
       const both=!named&&parts.length===2&&parts.join(' and ')===body&&
@@ -54531,9 +54536,10 @@
         // single ticket, a direction alone or another size as a bulk reduction.
         const reduce=/^reduce (.+) by (?:half|50%)$/.exec(part);
         const subject=reduce?.[1]||/^close (?:half|50%) (?:of )?(.+)$/.exec(part)?.[1];
-        const half=subject&&(/^(?:each|every) (?:demo )?(?:open )?(?:(long|short|buy|sell) )?(?:position|trade)$/.exec(subject)||
+        const half=subject&&((protect&&/^(?:each|every) (long|short)$/.exec(subject))||/^(?:each|every) (?:demo )?(?:open )?(?:(long|short|buy|sell) )?(?:position|trade)$/.exec(subject)||
           /^all (?:my )?(?:demo )?(?:open )?(?:(?:(long|short|buy|sell) )?(?:positions|trades)|(long|short)s)$/.exec(subject));
-        const mode=half?'half':move?'breakeven':close.test(part)||positions?'positions':waiting||typed?'cancel':null;
+        if(protect&&!half)return clarify('Specify which open positions to reduce by half before moving their stops.');
+        const mode=half?(protect?'halfProtect':'half'):move?'breakeven':close.test(part)||positions?'positions':waiting||typed?'cancel':null;
         if(!mode)return clarify('Specify pending orders or open positions for each step.');
         const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2]||move?.[1]||move?.[2]||half?.[1]||half?.[2];
         const orderKind=waiting?.[3]||typed?.[2];

@@ -234,12 +234,28 @@ test('reviewed cancel accepts all matching waiting copies', async () => {
 async function positionReview(act, ids = [11,12]) {
   const B = broker(), x = await desk(B, ids), expectedKeys = ids.map(K);
   await CT.submit(x, BUY, TK, expectedKeys);
-  const copies = (await CT.book(x)).trades[0].copies;
+  const snapshot = await CT.book(x);
+  assert.equal(snapshot.checkedHalfRemainders,true);
+  const copies = snapshot.trades[0].copies;
   const expectedLots = Object.fromEntries(copies.map(c => [c.key, c.lots]));
   const go = (extra = {}) => ask(B, x.db, { action:'chart-manage', trade:TK, act, expectedKeys, expectedLots, ...extra });
   B.bid = 4005; B.ask = 4005.2;
-  return { B, go, expectedLots, writes: () => B.sent.filter(m => [T.amend,T.close].includes(m.type)) };
+  return { B, x, go, expectedLots, writes: () => B.sent.filter(m => [T.amend,T.close].includes(m.type)) };
 }
+test('verified half-close remainders can protect the same copies only at the new size', async () => {
+  const {go,writes,x}=await positionReview('half');
+  const result=await go();
+  assert.equal(result.code,200);
+  const expectedLots=Object.fromEntries(result.body.results.map(r=>[r.key,r.remainingLots]));
+  assert.equal((await go({act:'breakeven'})).code,409);
+  assert.equal(writes().length,2);
+  const fresh=await CT.book(x);
+  assert.deepEqual(Object.fromEntries(fresh.trades[0].copies.map(c=>[c.key,c.lots])),expectedLots);
+  const moved=await go({act:'breakeven',expectedLots});
+  assert.equal(moved.code,200);
+  assert.deepEqual(moved.body.results.map(r=>[r.state,r.stop]),[['moved',4000.2],['moved',4000.2]]);
+  assert.deepEqual(writes().map(w=>w.type),[T.close,T.close,T.amend,T.amend]);
+});
 for (const act of ['half','breakeven']) {
   test('guarded '+act+' rejects stale or missing lots across the entire set', async () => {
     const {B,go,expectedLots,writes} = await positionReview(act);
@@ -254,13 +270,14 @@ for (const act of ['half','breakeven']) {
     assert.equal(writes().length,0);
   });
   test('guarded '+act+' verifies the remaining demo positions and prevents a repeated change', async () => {
-    const {B,go,writes} = await positionReview(act);
+    const {B,x,go,writes} = await positionReview(act);
     const r = await go();
     assert.equal(r.code,200);
     assert.equal(r.body.results.length,2);
     for (const v of r.body.results) {
       assert.equal(v.state,act==='half'?'part':'moved');
       if (act==='breakeven') assert.equal(v.stop,4000.2);
+      else assert.equal(v.remainingLots,(await CT.book(x)).trades[0].copies.find(c=>c.key===v.key).lots);
     }
     await go();
     assert.equal(writes().length,2);

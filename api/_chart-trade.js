@@ -341,7 +341,7 @@ async function book(x) {
     const visible = new Map(copies.map(y => [JSON.stringify([y.r.ticket, y.r.account_key]), y.state]));
     incomplete = live.length !== copies.length || live.some(r => visible.get(JSON.stringify([r.ticket, r.account_key])) !== r.status);
   }
-  return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad, incomplete, checkedGroups: true };
+  return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad, incomplete, checkedGroups: true, checkedHalfRemainders: true };
 }
 // close | cancel | half | breakeven | stop | edit, on every copy of one ticket (or on one account's)
 function expectedKeysOk(keys, act, key, lots, edits) {
@@ -513,7 +513,7 @@ async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target, ho
         if (!z || +z.tradeData.volume <= now - off) return { state: 'part' };
       } else {
         const remaining = +z?.tradeData?.volume;
-        if (remaining === now - off) return { state: 'part' };
+        if (remaining === now - off) return { state: 'part', remainingLots: remaining / +spec.lotSize };
         if (remaining !== now) return { why: 'The remaining position could not be verified. Check cTrader.' };
       }
     }

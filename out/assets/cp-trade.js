@@ -317,7 +317,7 @@
   }
   // The panel and private review card share a single, consumable group.
   let group = null, groupNotice = '';
-  const groupNames = {half:'Close half of each position',breakeven:'Move stops to breakeven',cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
+  const groupNames = {halfProtect:'Close half of each position then move remaining stops to entry',half:'Close half of each position',breakeven:'Move stops to breakeven',cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
   function validGroupFilter(q) {
     return (!Object.hasOwn(q,'side')||(['buy','sell'].includes(q.side)&&q.mode!=='flatten')) &&
       (!Object.hasOwn(q,'orderKind')||(['limit','stop'].includes(q.orderKind)&&q.mode==='cancel'));
@@ -344,6 +344,7 @@
   }
   function groupLabel(q) {
     if(q.mode==='combined')return q.actions.map(groupStepLabel).join(' → ');
+    if (q.mode==='halfProtect'&&q.side) return 'Close half of each '+(q.side==='buy'?'long':'short')+' position then move remaining stops to entry';
     if (q.mode==='half'&&q.side) return 'Close half of each '+(q.side==='buy'?'long':'short')+' position';
     if (q.mode==='breakeven'&&q.side) return 'Move '+(q.side==='buy'?'long':'short')+' stops to breakeven';
     if (q.mode==='positions'&&q.side) return 'Close '+(q.side==='buy'?'long':'short')+' positions';
@@ -364,6 +365,8 @@
         return matches.map(t=>({...t,step:index}));
       });
     }
+    if(q.mode==='halfProtect'&&book?.checkedHalfRemainders!==true)
+      throw Error('Cannot verify remaining sizes on this connection. Nothing sent.');
     if (book?.checkedGroups !== true) throw Error('Group checks are unavailable. Refresh X Charts and try again.');
     if (book.incomplete !== false || !Array.isArray(book.bad) || book.bad.length || !Array.isArray(book.trades))
       throw Error('Some accounts could not be verified. Refresh Open first.');
@@ -387,12 +390,12 @@
         if (copies.some(c=>c.state !== copies[0].state)) throw Error('One ticket has both waiting and filled copies. Review it separately under Open.');
         if (copies[0].state !== (q.mode === 'cancel' ? 'resting' : 'open')) continue;
       }
-      if(q.mode==='breakeven'){
+      if(q.mode==='breakeven'||q.mode==='halfProtect'){
         if(copies.some(c=>!Number.isFinite(c.price)||c.price<=0||
            (c.stop!=null&&(!Number.isFinite(c.stop)||c.stop<0))))
           throw Error('Check entry and stop prices in Open before moving stops.');
         const protectedCopies=copies.filter(c=>c.stop>0&&(t.side==='buy'?c.stop>=c.price:c.stop<=c.price));
-        if(protectedCopies.length===copies.length)continue;
+        if(q.mode==='breakeven'&&protectedCopies.length===copies.length)continue;
         if(protectedCopies.length)throw Error('Some copies already have a stop at entry or better. Review this ticket separately.');
       }
       rows.push({ticket:t.ticket,market:t.market,side:t.side,kind:t.kind,at:t.at,copies});
@@ -408,6 +411,7 @@
   function copyReview(g,t,c) {
     const mode=groupMode(g,t);
     if(mode==='breakeven')return 'Stop '+(c.stop?fp(c.stop,t.market):'none')+' → entry '+fp(c.price,t.market);
+    if(mode==='halfProtect')return 'Close half · stop '+(c.stop?fp(c.stop,t.market):'none')+' → entry '+fp(c.price,t.market);
     if(mode==='half')return 'Close half at market · current size';
     return c.state==='open'?'Close at market':'Cancel pending';
   }
@@ -433,6 +437,7 @@
       }
       if (!current()) throw Error(expired);
       const fresh = await ask('chart-book');
+      if(g.mode==='halfProtect'&&!g.sameAccounts(await ask('chart-accounts')))throw Error(expired);
       if (!current()) throw Error(expired);
       BK = fresh;
       if (JSON.stringify(groupRows(fresh,g)) !== JSON.stringify(g.rows)) throw Error('The order list changed. Nothing sent. Review it again.');
@@ -441,11 +446,36 @@
     });
   }
   async function submitGroup(g,current) {
-    let done = 0, stopped = false;
+    const paired=g.mode==='halfProtect', remaining=paired?[]:null;
+    const done=await runGroupPass(g,current,remaining);
+    const total=g.rows.length;
+    if(paired){
+      const check=' Check Open and cTrader before retrying.';
+      if(done!==total)return 'Stopped. Verified reductions on '+done+' of '+total+' tickets. Some sizes may have changed. No stops submitted.'+check;
+      const reduced='Reduced '+done+' demo tickets.';
+      const stale=reduced+' Could not verify the remaining positions. No stops submitted.'+check;
+      if(!current())return stale;
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+      try{
+        const [book,accounts]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
+        if(controller.signal.aborted||!current()||!g.sameAccounts(accounts)||
+            JSON.stringify(groupRows(book,g))!==JSON.stringify(remaining))return stale;
+        BK=book;
+      }catch{return stale;}
+      finally{clearTimeout(timer);}
+      const moved=await runGroupPass({...g,mode:'breakeven',rows:remaining},current);
+      return moved===total?reduced+' Moved the remaining stops to entry on all '+total+' tickets.':
+        reduced+' Stopped. Verified stops at entry on '+moved+' of '+total+' tickets.'+check;
+    }
+    return done!==total ? 'Stopped. Confirmed '+done+' of '+total+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
+      : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupLabel(g)+' completed.';
+  }
+  async function runGroupPass(g,current,remaining=null) {
+    let done = 0;
     for (const t of g.rows) {
-      const mode=groupMode(g,t);
+      const mode=remaining?'half':groupMode(g,t);
       const act={half:'half',positions:'close-open',cancel:'cancel',flatten:'close',breakeven:'breakeven'}[mode];
-      if (!act||!current()) { stopped = true; break; }
+      if (!act||!current()) { break; }
       const expectedKeys = t.copies.map(c=>c.key);
       try {
         const move=act==='breakeven';
@@ -454,12 +484,16 @@
         if (!Array.isArray(results)||results.length !== expectedKeys.length ||
           !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
             (act==='half'?r.state==='part':move?r.state==='moved'&&Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-c.price)<=1e-9:
-              r.state===(c.state==='open'?'closed':'cancelled'))))) { stopped = true; break; }
+              r.state===(c.state==='open'?'closed':'cancelled'))))) { break; }
+        if(remaining){
+          const copies=t.copies.map(c=>({...c,lots:results.find(r=>r.key===c.key).remainingLots}));
+          if(!copies.every((c,i)=>Number.isFinite(c.lots)&&c.lots>=t.copies[i].lots/2&&c.lots<t.copies[i].lots))break;
+          remaining.push({...t,copies});
+        }
         done++;
-      } catch { stopped = true; break; }
+      } catch { break; }
     }
-    return stopped ? 'Stopped. Confirmed '+done+' of '+g.rows.length+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
-      : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupLabel(g)+' completed.';
+    return done;
   }
   function reviewDemoGroup(outcome,g,data) {
     const keys=[...new Set(g.rows.flatMap(t=>t.copies.map(c=>c.key)))];
@@ -474,11 +508,15 @@
       return map;
     }
     const original=accounts(data);
-    if(!original)return outcome;
+    if(!original){
+      if(g.mode==='halfProtect'){group=null;draw();return {ok:false,text:'Demo accounts could not be verified. Nothing sent.'};}
+      return outcome;
+    }
     const sameAccounts=book=>{
       const latest=accounts(book);
       return !!latest&&keys.every(k=>latest.get(k)===original.get(k));
     };
+    if(g.mode==='halfProtect')g.sameAccounts=sameAccounts;
     const current=()=>g.current()&&!el.hidden&&!small&&tab==='open'&&!offline&&!document.hidden&&
       !drag&&!P&&!E&&!accountReview&&!el.querySelector('input:focus')&&H.allowed?.()!==false&&
       !H.act().replay&&!H.act().past&&!H.act().stale&&(!ACC||sameAccounts(ACC));
@@ -492,7 +530,7 @@
         lines.push('Step '+(step+1)+' · '+groupStepLabel(g.actions[step]));
       }
       lines.push(H.C.labelOf(t.market)+' · '+t.side+' · '+t.kind+' · '+t.ticket);
-      const moving=groupMode(g,t)==='breakeven';
+      const moving=['breakeven','halfProtect'].includes(groupMode(g,t));
       for(const c of t.copies)lines.push(copyReview(g,t,c)+
         ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(!moving&&c.price?' at '+fp(c.price,t.market):''));
     }
@@ -518,7 +556,7 @@
       });
       return result;
     };
-    return attachDemoReview(outcome,{title:'Review demo changes',button:g.mode==='combined'?'Confirm '+g.rows.length+' demo tickets':'Confirm demo · '+groupLabel(g),lines,valid,execute});
+    return attachDemoReview(outcome,{title:'Review demo changes',button:['combined','halfProtect'].includes(g.mode)?'Confirm '+g.rows.length+' demo tickets':'Confirm demo · '+groupLabel(g),lines,valid,execute});
   }
   function openTab() {
     if (busy === 'group') return '<p role="status" class="ct-n">Reviewing demo changes…</p>';
@@ -1382,6 +1420,7 @@
         const count = rows.reduce((n,t)=>n+t.copies.length,0);
         const summary = groupLabel(q)+(named?'':' · '+(q.scope==='all'?'all markets':H.C.labelOf(market)))+' · '+
           rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.'+
+          (q.mode==='halfProtect'?' Reductions round down to the lot step. Stops are attempted only after all sizes are verified. If a stop fails, reductions remain in effect.':'')+
           (rows.some(t=>groupMode(q,t)==='half')?' Each reduction rounds down to the broker’s lot step. Positions below the minimum cannot be reduced.':'')+
           (rows.some(t=>groupMode(q,t)==='breakeven')?' Stops at entry or better are skipped. Broker price checks, fees and slippage still apply.':'');
         group = {...q,rows,current,summary};
