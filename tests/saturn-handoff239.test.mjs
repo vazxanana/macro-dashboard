@@ -36,3 +36,20 @@ test('voice guard, ambiguous markets and partial clauses cannot turn into a new 
  assert.equal(spoken('draw a trend lime',false),'draw a trend lime');
  assert.equal(spoken('draw a trend lime',true),'draw a trend line');
 });
+
+test('Desk and X Charts both resolve a mixed spoken request with a short market opening',()=>{
+ const q='Open Gold 1h and add E M A fifty then draw a blue fib a nachi over forty bars';
+ for(const chart of [true,false]){
+  assert.deepEqual(tasks.chartBatchIntent(spoken(q,chart)),{market:'xau',frame:'1h',steps:[
+   {indicators:[{t:'ema',n:50}]},{drawing:'draw blue fibonacci over the last 40 candles'}]});
+ }
+ const unscoped=q.slice(q.indexOf('add'));
+ assert.equal(spoken(unscoped,false),unscoped);
+ assert.equal(spoken(unscoped,true,()=>false),unscoped);
+ assert.deepEqual(tasks.chartBatchIntent(spoken(unscoped,true)).steps,tasks.chartBatchIntent(spoken(q,false)).steps);
+});
+test('multiple indicators stay grouped between two independent voice drawings',()=>{
+ const q='Bring up bit coin 15m and draw a trend lime then add EMA fifty and RSI fourteen then mark highs and lowes';
+ assert.deepEqual(tasks.chartBatchIntent(spoken(q)),{market:'btc',frame:'15m',steps:[
+  {drawing:'draw a trend line'},{indicators:[{t:'ema',n:50},{t:'rsi',n:14}]},{drawing:'mark highs and lows'}]});
+});

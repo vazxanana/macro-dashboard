@@ -9042,8 +9042,34 @@ async function start(){
    return true;
   }catch{return false;}
  }
+ // A short market reply continues only the immediately preceding swing request.
+ function rememberSwing(row,intent,current=null){
+  if(!row?.isConnected||row!==log.lastElementChild||!identityReady||disposed)return;
+  const chart=current?routineContext():null;
+  if(current&&!chart)return;
+  (swingTurn.links??=new WeakMap()).set(row,{intent,current,chart,at:Date.now(),owner:who.u});
+ }
+ function swingTurn(q,api){
+  const row=log.lastElementChild,link=swingTurn.links?.get(row);
+  let intent=api?.swingChartRequest?.(q);
+  if(!intent&&link&&row.isConnected&&link.owner===who.u){
+   const now=Date.now();
+   if(now>=link.at&&now-link.at<120000&&(!link.current||routineLinkCurrent(link,routineContext(),now)))
+    intent=api.swingRetarget?.(q,link.intent);
+  }
+  if(!intent)return;
+  if(!chartPage&&!intent.market){
+   clearRecovery();input.value='';message('user',q,false);
+   message('assistant','Which market should I use'+(intent.frame?' on '+intent.frame:'')+' for '+intent.drawing.slice(5).replace(/\b[av]\b/g,c=>c.toUpperCase())+'?',false);
+   status.textContent='Ready';rememberSwing(log.lastElementChild,intent);return true;
+  }
+  // Rebuild a portable command for the Desk handoff. Keep the actual reply in chat.
+  return chartMarkupTurn(q,intent);
+ }
  function captureChartRoutine(row,q,intent,current){
   try{
+   if(intent?.drawing&&window.AureumPetTasks?.swingChartRequest?.(intent.drawing)&&current())
+    rememberSwing(row,{...intent,frame:petWorld.chartState()?.frame||intent.frame},current);
    const command=window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
    if(command&&current()){
     rememberChartRoutine(row,{command,current});
@@ -10033,7 +10059,9 @@ async function start(){
   if(!chartPage){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
-    const task={do:'chartMarkup',text:q};
+    const portable=api?.swingChartRequest?.(drawing)&&!api.swingChartRequest(q)?
+     'open '+market+(frame?' '+frame:'')+' and '+drawing:q;
+    const task={do:'chartMarkup',text:portable};
     if(routine)task.routine=routine.signature;
     if(!petWorld.carry([task],[],targets?{panels:targets}:{market,frame}))throw Error();
     say(routine&&targets?'Opening X Charts. I’ll check all '+targets.length+' panels before running '+routine.name+'.':targets?'Opening X Charts. I’ll load all '+targets.length+' panels first.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
@@ -12836,6 +12864,8 @@ async function start(){
      return;
     }
    }
+   const swing=typeof swingTurn==='function'&&swingTurn(q,api);
+   if(swing)return swing;
    if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
    const repeated=typeof repeatDrawingTurn==='function'&&repeatDrawingTurn(q,api);
    if(repeated)return repeated;
@@ -14061,7 +14091,7 @@ async function start(){
  live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
    const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta|trace|connect|sketch|circle|point|pin|outline) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
    const api=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'?window.AureumPetTasks:null;
-   const routed=api?.spokenChartRequest?.(spoken)??spoken;
+   const routed=api?.spokenChartRequest?.(spoken,chartPage)??spoken;
    const heard=routed===spoken&&api&&chartPage?api.spokenDrawing?.(spoken)??spoken:routed;
    return ask(heard,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();
