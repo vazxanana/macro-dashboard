@@ -28,10 +28,36 @@ test('long and short describe positions without changing market scope',()=>{
   assert.deepEqual(parse('Saturn, please '+request+' on ES.'),{...expected,scope:'chart',market:'es'});
  }
 });
-test('conflicting scopes and mixed filtered groups never degrade into broader actions',()=>{
+test('combined groups retain each qualifier in spoken order and share one trailing scope',()=>{
+ const shorts={mode:'positions',side:'sell'},longs={mode:'positions',side:'buy'};
+ const buys={mode:'cancel',side:'buy',orderKind:'limit'},sells={mode:'cancel',side:'sell',orderKind:'stop'};
+ const cancel={mode:'cancel'},close={mode:'positions'};
+ for(const [text,actions] of [
+  ['close all short positions and cancel all pending orders',[shorts,cancel]],
+  ['cancel all buy limit orders and close all positions',[buys,close]],
+  ['cancel all pending orders and close all longs',[cancel,longs]],
+  ['cancel all buy limits and cancel all sell stops',[buys,sells]],
+  ['cancel all buy limits and close all shorts',[buys,shorts]],
+  ['cancel all pending orders then close all positions',[cancel,close]],
+  ['close all demo longs and then cancel all buy limits then close all shorts',[longs,buys,shorts]],
+  ['cancel all buy limits then close all shorts and cancel all sell stops and then close all longs',[buys,shorts,sells,longs]],
+  ['cancel all limit orders and cancel all stop orders',[{...cancel,orderKind:'limit'},{...cancel,orderKind:'stop'}]],
+  ['cancel all pending buy orders and cancel all sell stops',[{...cancel,side:'buy'},sells]]
+ ]){
+  for(const [suffix,scope,market] of [['','chart',{}],[' for ES','chart',{market:'es'}],[' across all markets','all',{}]])
+   assert.deepEqual(parse(text+suffix),{action:'bulk',mode:'combined',scope,...market,actions},text+suffix);
+ }
+ assert.deepEqual(parse('close all positions and cancel all pending orders'),{action:'bulk',scope:'chart',mode:'flatten'});
+});
+test('conflicting scopes and overlapping groups never degrade into broader actions',()=>{
  for(const request of [
-  'close all short positions and cancel all pending orders','cancel all buy limit orders and close all positions',
-  'cancel all pending orders and close all longs','cancel all buy limits and cancel all sell stops',
+  'cancel all buy limits and cancel all pending buy orders','cancel all buy limits and cancel all limit orders',
+  'cancel all buy limits and cancel all long limits','close all longs and close all positions',
+  'close all shorts then cancel all sell stops then close all open sell positions',
+  'cancel all buy limits then cancel all sell limits and cancel all buy stops and cancel all sell stops and close all longs',
+  'close all shorts then cancel all buy limits for NQ then close all longs',
+  'cancel all buy limits and then close all shorts on NQ if price rises','close all shorts then buy 1 lot',
+  'close all shorts then flatten this chart','cancel all buy limits then close all longs except Gold',
   'flatten all short positions','cancel all sell stops on NQ across all markets','cancel all pending buy orders on NQ and ES',
   'cancel all pending buy orders on unknown','cancel all stop loss orders','cancel all buy orders','cancel all sell orders',
   'cancel all pending buy sell orders','cancel all stops','close all sell limit positions','close all longs except Gold',

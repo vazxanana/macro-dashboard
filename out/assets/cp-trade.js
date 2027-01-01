@@ -318,13 +318,41 @@
   // The panel and private review card share a single, consumable group.
   let group = null, groupNotice = '';
   const groupNames = {cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
+  function validGroupFilter(q) {
+    return (!Object.hasOwn(q,'side')||(['buy','sell'].includes(q.side)&&q.mode!=='flatten')) &&
+      (!Object.hasOwn(q,'orderKind')||(['limit','stop'].includes(q.orderKind)&&q.mode==='cancel'));
+  }
+  function combinedFilters(actions) {
+    if(!Array.isArray(actions)||actions.length<2||actions.length>4)return null;
+    const filters=[];
+    for(const item of actions){
+      if(!item||typeof item!=='object'||Array.isArray(item))return null;
+      const f={...item};
+      if(!['cancel','positions'].includes(f.mode)||!validGroupFilter(f)||
+         Object.keys(f).some(k=>!['mode','side','orderKind'].includes(k)))return null;
+      // Reject overlapping instructions even if the current book happens
+      // to contain no ticket in the intersection.
+      if(filters.some(a=>a.mode===f.mode&&(!a.side||!f.side||a.side===f.side)&&
+         (!a.orderKind||!f.orderKind||a.orderKind===f.orderKind)))return null;
+      filters.push(Object.freeze(f));
+    }
+    return Object.freeze(filters);
+  }
   function groupLabel(q) {
+    if(q.mode==='combined')return q.actions.map(groupLabel).join(' → ');
     if (q.mode==='positions'&&q.side) return 'Close '+(q.side==='buy'?'long':'short')+' positions';
     if (q.mode==='cancel'&&(q.side||q.orderKind))
       return ['Cancel',q.orderKind?'':'pending',q.side,q.orderKind,'orders'].filter(Boolean).join(' ');
     return groupNames[q.mode];
   }
   function groupRows(book, q) {
+    if(q.mode==='combined'){
+      return q.actions.flatMap((filter,index)=>{
+        const matches=groupRows(book,{...filter,scope:q.scope,market:q.market});
+        if(!matches.length)throw Error('No matching tickets for step '+(index+1)+' ('+groupLabel(filter)+'). Nothing sent.');
+        return matches.map(t=>({...t,step:index}));
+      });
+    }
     if (book?.checkedGroups !== true) throw Error('Group checks are unavailable. Refresh X Charts and try again.');
     if (book.incomplete !== false || !Array.isArray(book.bad) || book.bad.length || !Array.isArray(book.trades))
       throw Error('Some accounts could not be verified. Refresh Open first.');
@@ -371,7 +399,7 @@
       const expired = 'The review expired or the chart changed. Ask again.';
       if (!current()) throw Error(expired);
       const question = g.summary+' Apply these changes to the listed demo accounts now?';
-      if (!(await (root.msConfirm ? root.msConfirm(question,{title:'Confirm demo changes',ok:groupLabel(g),danger:true}) : root.confirm(question)))) {
+      if (!(await (root.msConfirm ? root.msConfirm(question,{title:'Confirm demo changes',ok:g.mode==='combined'?'Confirm demo changes':groupLabel(g),danger:true}) : root.confirm(question)))) {
         groupNotice = 'Review dismissed. Nothing sent.'; return;
       }
       if (!current()) throw Error(expired);
@@ -384,10 +412,11 @@
     });
   }
   async function submitGroup(g,current) {
-    const act = {positions:'close-open',cancel:'cancel',flatten:'close'}[g.mode];
     let done = 0, stopped = false;
     for (const t of g.rows) {
-      if (!current()) { stopped = true; break; }
+      const mode=g.mode==='combined'?g.actions[t.step].mode:g.mode;
+      const act={positions:'close-open',cancel:'cancel',flatten:'close'}[mode];
+      if (!act||!current()) { stopped = true; break; }
       const expectedKeys = t.copies.map(c=>c.key);
       try {
         const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys});
@@ -423,7 +452,12 @@
     const valid=()=>group===g&&!busy&&current()&&sameGroup(g);
     if(!valid())return outcome;
     const lines=[g.summary];
+    let step;
     for(const t of g.rows){
+      if(g.mode==='combined'&&step!==t.step){
+        step=t.step;
+        lines.push('Step '+(step+1)+' · '+groupLabel(g.actions[step]));
+      }
       lines.push(H.C.labelOf(t.market)+' · '+t.side+' · '+t.kind+' · '+t.ticket);
       for(const c of t.copies)lines.push((c.state==='open'?'Close at market':'Cancel pending')+
         ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(c.price?' at '+fp(c.price,t.market):''));
@@ -450,7 +484,7 @@
       });
       return result;
     };
-    return attachDemoReview(outcome,{title:'Review demo changes',button:'Confirm demo · '+groupLabel(g),lines,valid,execute});
+    return attachDemoReview(outcome,{title:'Review demo changes',button:g.mode==='combined'?'Confirm '+g.rows.length+' demo tickets':'Confirm demo · '+groupLabel(g),lines,valid,execute});
   }
   function openTab() {
     if (busy === 'group') return '<p role="status" class="ct-n">Reviewing demo changes…</p>';
@@ -1291,11 +1325,14 @@
         return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Say “check my ticket” to estimate the size on each account, then confirm in Trade. Nothing sent.');
       }
       if (action === 'bulk') {
-        if (!only('mode','market','scope','side','orderKind') ||
-            (Object.hasOwn(q,'side') && (!['buy','sell'].includes(q.side)||q.mode==='flatten')) ||
-            (Object.hasOwn(q,'orderKind') && (!['limit','stop'].includes(q.orderKind)||q.mode!=='cancel')) ||
-            !Object.hasOwn(groupNames,q.mode) || !['chart','all'].includes(q.scope) ||
-            typeof q.mode !== 'string' || typeof guard.reviewCurrent !== 'function') return fail('Choose which demo tickets to review.');
+        if(!['chart','all'].includes(q.scope)||typeof guard.reviewCurrent!=='function')
+          return fail('Choose which demo tickets to review.');
+        if(q.mode==='combined'){
+          if(!only('mode','market','scope','actions')||!(q.actions=combinedFilters(q.actions)))
+            return fail('Choose two to four separate groups of demo tickets without overlap.');
+        }else if(!only('mode','market','scope','side','orderKind')||typeof q.mode!=='string'||
+                 !Object.hasOwn(groupNames,q.mode)||!validGroupFilter(q))
+          return fail('Choose which demo tickets to review.');
         const version = ++seq, panel = tab, hidden = el.hidden;
         const [book,accounts] = await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,guard.signal)));
         if (!fresh() || version !== seq || tab !== panel || hidden !== el.hidden || mk() !== market ||

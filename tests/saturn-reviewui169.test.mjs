@@ -131,3 +131,18 @@ test('filtered group review repeats the panel label in the private message and s
     assert.deepEqual(c.tickets,[]);
   }
 });
+
+test('combined demo reviews name each step and never mount without a verified label',async()=>{
+ const command={action:'bulk',mode:'combined',scope:'chart',actions:[{mode:'cancel',side:'buy',orderKind:'limit'},{mode:'positions',side:'sell'}]};
+ const groupLabel='Cancel buy limit orders → Close short positions';
+ const c=bulkConversation(command,{groupLabel});
+ await c.open();
+ const reply=c.messages.at(-1);
+ assert.ok(reply[1].startsWith(groupLabel));
+ assert.match(reply[7],/Cancel buy limit orders, then Close short positions on this chart/);
+ assert.deepEqual(c.tickets,[]);
+ assert.equal(c.log.lastElementChild.lastElementChild.dataset.demoReview,'true');
+ const missing=bulkConversation(command);
+ await missing.open();
+ assert.equal(missing.log.lastElementChild.children.length,0);
+});

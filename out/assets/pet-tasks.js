@@ -54418,10 +54418,11 @@
     if(/^(?:show(?: me)?|read(?: back)?|inspect|describe|summari[sz]e|what(?: is|['’]s) (?:in|on)) (?:(?:my|the|this|current) )?(?:demo )?(?:draft(?: order| ticket| trade)?|unsent (?:order|ticket|trade)|(?:trade|order|ticket) draft)(?: details)?[?\uFF1F]?$/.test(lower))
       return {action:'inspect'};
     if(/[?\uFF1F]/.test(text))return;
-    // The only compound order command is one draft followed by a sizing preview.
+    // A draft may be followed only by a sizing preview. Bulk steps are parsed separately.
     const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
     const draftText=checkSize?lower.slice(0,checkSize.index):lower;
-    if(!draftText||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|then|except)\b/.test(draftText))return;
+    const orderedBulk=/^(?:cancel|close) all\b.* then (?:cancel|close) all\b/.test(lower);
+    if(!draftText||(!orderedBulk&&/\bthen\b/.test(draftText))||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|except)\b/.test(draftText))return;
     const draftCommand=/^(?:(place|draft|prepare|open|set up|create|review|preview|prepare and check) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(draftText);
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
     if(checkSize&&(!draftCommand||previewFirst))return;
@@ -54493,29 +54494,42 @@
       const body=across?lower.slice(0,-' across all markets'.length):suffix?lower.slice(0,suffix.index):lower;
       const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
       const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
-      // Filters are local to one complete action. A compound request must
-      // still match both original, unfiltered clauses to mean flatten.
-      const waiting=/^cancel all (?:my )?(?:demo )?(?:(pending|working|waiting) )?(?:(buy|sell|long|short) )?(?:(limit|stop) )?orders$/.exec(body);
-      const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(body);
-      const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(body);
-      const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2];
-      const orderKind=waiting?.[3]||typed?.[2];
-      if(waiting&&direction&&!waiting[1]&&!orderKind)
-        return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
-      const filters={};
-      if(direction)filters.side=['long','buy'].includes(direction)?'buy':'sell';
-      if(orderKind)filters.orderKind=orderKind;
-      const parts=body.split(' and ');
-      const both=parts.length===2&&((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
+      const parts=body.split(/ (?:and then|and|then) /);
+      // Preserve the original unfiltered "and" request. "Then" means
+      // ordered operations, even when neither clause has a filter.
+      const both=parts.length===2&&parts.join(' and ')===body&&
+        ((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
       const flatten=body==='flatten this chart'||body==='flatten'&&(across||suffix);
-      const mode=both||flatten?'flatten':close.test(body)||positions?'positions':waiting||typed?'cancel':null;
-      if(!mode||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
-        return clarify('Choose one chart or say “across all markets”. Specify pending orders, open positions or both.');
-      if(body==='cancel all orders'&&!across&&!suffix)
-        return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
+      if(parts.length>4||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
+        return clarify('Choose one chart or say “across all markets”. Specify up to four groups.');
       const market=instrument(suffix?suffix[1]:'');
       if(!market)return clarify('Choose one chart market or explicitly say “across all markets”.');
-      return {action:'bulk',mode,scope:across?'all':'chart',...market,...filters};
+      const group={action:'bulk',scope:across?'all':'chart',...market};
+      if(both||flatten)return {...group,mode:'flatten'};
+      const actions=[];
+      for(const part of parts){
+        const waiting=/^cancel all (?:my )?(?:demo )?(?:(pending|working|waiting) )?(?:(buy|sell|long|short) )?(?:(limit|stop) )?orders$/.exec(part);
+        const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(part);
+        const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(part);
+        const mode=close.test(part)||positions?'positions':waiting||typed?'cancel':null;
+        if(!mode)return clarify('Specify pending orders or open positions for each step and give one market scope at the end.');
+        const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2];
+        const orderKind=waiting?.[3]||typed?.[2];
+        if(waiting&&direction&&!waiting[1]&&!orderKind)
+          return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
+        if(part==='cancel all orders'&&!across&&!suffix)
+          return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
+        const action={mode};
+        if(direction)action.side=['long','buy'].includes(direction)?'buy':'sell';
+        if(orderKind)action.orderKind=orderKind;
+        // Each ticket must be owned by a single clause, even if the current
+        // book happens to have no matching tickets in the overlap.
+        if(actions.some(a=>a.mode===mode&&(!a.side||!action.side||a.side===action.side)&&
+            (!a.orderKind||!orderKind||a.orderKind===orderKind)))
+          return clarify('These groups overlap. Choose each group of demo tickets only once.');
+        actions.push(action);
+      }
+      return actions.length===1?{...group,...actions[0]}:{...group,mode:'combined',actions};
     }
     // Consume every field exactly once. A malformed comma or trailing token
     // invalidates the entire draft, including the rest of a compound command.

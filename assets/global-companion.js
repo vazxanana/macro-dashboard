@@ -11369,7 +11369,8 @@ async function start(){
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
      if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
         (['draft','preview','cancel','close','half','breakeven','modify'].includes(command.action)||
-         command.action==='bulk'&&['cancel','positions','flatten'].includes(command.mode)&&['chart','all'].includes(command.scope)))demoCard=result.value;
+         command.action==='bulk'&&(['cancel','positions','flatten'].includes(command.mode)||
+          command.mode==='combined'&&typeof result.value.groupLabel==='string'&&result.value.groupLabel.length>0)&&['chart','all'].includes(command.scope)))demoCard=result.value;
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
@@ -11383,7 +11384,7 @@ async function start(){
       const action=demoCard.groupLabel||{cancel:'Cancel pending orders',positions:'Close open positions',flatten:'Close positions and cancel pending orders'}[command.mode];
       const scope=command.scope==='all'?'across all markets':'on this chart';
       answer=action+' '+scope+'? Review every demo ticket below or in Trade before confirming. Nothing sent yet.';
-      spoken=action+' '+scope+'? Review the demo tickets on screen before confirming.';
+      spoken=action.replaceAll(' → ', ', then ')+' '+scope+'? Review the demo tickets on screen before confirming.';
      }else if(demoCard){
       answer=['draft','preview'].includes(command.action)?
        'Estimated sizes are ready. Review the demo order below or in Trade.':
