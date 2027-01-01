@@ -35130,6 +35130,8 @@
         selection=(baseline?'View '+baseline.slot+' saved #'+baseline.from+' • '+baseline.field+'. ':'')+(copy?'Keep and copy':'Replace')+' drawing '+index+' ('+presetLabel(recipe)+') with '+presetLabel(studyEdit.next)+'. ';
       }
       const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
+      if(!approve&&!mark&&steps[0].sessionSnapshot!=null)
+        request.sessionSnapshot=steps[0].sessionSnapshot;
       if(!approve&&!mark&&request.kind==='markGaps'&&steps[0].triggerSnapshot){
         request.triggerSnapshot=steps[0].triggerSnapshot;
         request.count=request.triggerSnapshot.length;
@@ -36093,6 +36095,11 @@
       }else if(approve&&pending.zonePivots){
         g=selectedZoneGeometry(kind,bars,count,pending);
         if(!g||cx.visible?.()===false)return reply(false,'The selected pivot history or chart changed. Preview the drawing again.');
+      }else if(request.sessionSnapshot!=null){
+        if(part||count!==50||!['range','box'].includes(kind)||cx.visible?.()===false||
+           !(g=sessionDrawingGeometry(request.sessionSnapshot,bars,state.frame,kind)))
+          return reply(false,'The session candles changed or are incomplete. Check the session again.');
+        crossSummary=(kind==='box'?'Session box':'Session high and low')+' • '+g.high+' and '+g.low;
       }else if(!g)g=studyGeometry(kind,bars,count);
       if(g&&kind==='range'){
         if(!approve&&['high','low'].includes(steps[0].edge))request.edge=steps[0].edge;
@@ -36218,7 +36225,19 @@
         }
       };
       layer.detached=()=>{unobserve?.();unobserve=null;visibility.update=null;};
-      if(staged){
+      if(request.sessionSnapshot!=null){
+        try{
+          cx.series.attachPrimitive(layer);
+          const current=env.chartState();
+          if(!valid()||!current||current.ready===false||env.drawingChart(current)!==cx||cx.visible?.()===false||
+             JSON.stringify([current.market,current.frame,cx.TZ,current.layout,current.activeChart])!==key||
+             JSON.stringify(sessionDrawingGeometry(request.sessionSnapshot,cx.bars(),current.frame,kind))!==stamp)throw Error();
+        }catch{
+          active=false;
+          try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'The chart changed while drawing the session range. Check the session again.');
+        }
+      }else if(staged){
         let attached=false;
         try{
           cx.series.attachPrimitive(layer);
@@ -57158,7 +57177,27 @@
     if(kind&&kind!=='market'&&!params.entry||kind==='market'&&params.entry)return clarify('A pending order needs an entry price. A market order uses the current price.');
     return {action:'draft',...market,side,kind:kind||'market',...params,...(previewFirst||checkSize?{preview:true}:{})};
   }
-  function directDrawing(text,env,swingFilter=null,triggerSnapshot=null){
+  // The range ends at an exclusive boundary. Later candles prove the trigger
+  // is still current, but must never contribute to the range's extremes.
+  function sessionDrawingGeometry(snapshot,bars,frame,kind){
+    const {from,to,high,low,bars:rows}=snapshot;
+    const step=scanIntervalSeconds(frame);
+    if(!Array.isArray(bars)||!Array.isArray(rows)||!rows.length||rows.length>=bars.length||
+       !Number.isSafeInteger(step)||step<=0||step>=86400||!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||
+       to<=from||(to-from)%step||to>bars.at(-1)?.time||bars.at(-1)?.time!==from+rows.length*step||
+       !Number.isFinite(high)||!Number.isFinite(low)||high<=low)return null;
+    const start=bars.length-1-rows.length;
+    let peak=-Infinity,trough=Infinity;
+    for(let i=0;i<rows.length;i++){
+      const candle=bars[start+i],row=rows[i];
+      if(!validDrawingCandle(candle,0)||candle.live===true||candle.complete===false||
+         candle.time!==from+i*step||!Array.isArray(row)||row.length!==3||
+         row[0]!==candle.time||row[1]!==candle.high||row[2]!==candle.low)return null;
+      if(candle.time<to){peak=Math.max(peak,candle.high);trough=Math.min(trough,candle.low);}
+    }
+    return high===peak&&low===trough?{from,to:to-step,high,low,...(kind==='box'?{matchNext:to}:{})}:null;
+  }
+  function directDrawing(text,env,swingFilter=null,triggerSnapshot=null,sessionSnapshot=null){
     if(typeof text!=='string'||text.length>200)return;
     let q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]+$/,'')
       .replace(/^(?:hey )?saturn[, ]+/, '').replace(/^please /,'').replace(/,? please$/,'');
@@ -57182,6 +57221,8 @@
       initialColour=suffix[1];
       q=q.slice(0,suffix.index);
     }
+    if(sessionSnapshot!==null&&(mixed||triggerSnapshot!==null||
+       !/^(?:mark (?:the )?highs and lows (?:of|over)|draw a box (?:around|over)) the last 50 candles$/.test(q)))return;
     const idea=tradeSketchIntent(q);
     const removal=namedRemovalIntent(text);
     if(removal){
@@ -57236,6 +57277,12 @@
     if(initialColour){
       if(!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','anchorTrend','freePath','pinCandle'].includes(step.kind))return;
       step.initialColour=initialColour;
+    }
+    if(sessionSnapshot!==null){
+      if(!['range','box'].includes(step.kind)||step.count!==50||
+         !sessionDrawingGeometry(sessionSnapshot,cx.bars(),state.frame,step.kind))return;
+      const {from,to,high,low,bars}=sessionSnapshot;
+      step.sessionSnapshot=Object.freeze({from,to,high,low,bars:Object.freeze(bars.map(row=>Object.freeze([...row])))});
     }
     if(triggerSnapshot!==null){
       if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length<3||triggerSnapshot.length>53)return;

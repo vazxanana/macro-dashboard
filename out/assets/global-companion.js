@@ -620,15 +620,27 @@ async function start(){
  }
  // Strategy files stay in the private Library. Only the validated chart command
  // can cross into the existing chart driver, never the raw document or a script.
- function documentPlan(command,triggerGap=false){
+ function documentPlan(command,triggerGap=false,sessionDrawings=[]){
   if(typeof command!=='string'||!command.trim()||command.length>480||/[\r\n<>]/.test(command))return null;
   const tools=window.AureumPetTasks;
   const plan=tools.swingChartRequest(command)||tools.chartMarkupIntent(command)||tools.chartBatchIntent(command,{nativeEdits:true,routine:true});
   if(!plan||plan.panels||plan.panelError||plan.adjustment||plan.visibility)return null;
-  if(triggerGap){
+  if(triggerGap||sessionDrawings.length){
    const steps=plan.drawing?[{drawing:plan.drawing}]:plan.steps;
-   if(!Array.isArray(steps)||steps.filter(s=>s.drawing==='mark fair value gaps').length!==1)return null;
-   return {market:plan.market,frame:plan.frame,steps:steps.map(step=>step.drawing==='mark fair value gaps'?{...step,triggerGap:true}:step)};
+   if(!Array.isArray(steps)||!steps.length||steps.length>8)return null;
+   const tagged=steps.map(step=>({...step}));
+   for(const kind of sessionDrawings){
+    const tool=window.AureumCompanionLibrary.sessionTools[kind];
+    const matches=tagged.filter(s=>s.drawing===tool?.command);
+    if(!tool||matches.length!==1)return null;
+    matches[0].sessionKind=kind;
+   }
+   if(triggerGap){
+    const matches=tagged.filter(s=>s.drawing==='mark fair value gaps');
+    if(matches.length!==1)return null;
+    matches[0].triggerGap=true;
+   }
+   return {market:plan.market,frame:plan.frame,steps:tagged};
   }
   if(plan.drawing)return plan;
   if(!Array.isArray(plan.steps)||!plan.steps.length||plan.steps.length>8)return null;
@@ -637,8 +649,8 @@ async function start(){
  }
  function documentExecution(result){
   if(result.unresolved.length)return null;
-  if(!result.branches)return documentPlan(result.command,result.triggerGap);
-  const branches=result.branches.map(({command,conditions,label,triggerGap})=>({intent:documentPlan(command,triggerGap),conditions,label}));
+  if(!result.branches)return documentPlan(result.command,result.triggerGap,result.sessionDrawings);
+  const branches=result.branches.map(({command,conditions,label,triggerGap,sessionDrawings})=>({intent:documentPlan(command,triggerGap,sessionDrawings),conditions,label}));
   const first=branches[0]?.intent;
   if(!first||branches.some(({intent,conditions})=>!intent||intent.track||!conditions?.length||
     (intent.market||null)!==(first.market||null)||(intent.frame||null)!==(first.frame||null)))return null;
@@ -11604,6 +11616,9 @@ async function start(){
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
    }
    if(batch){
+    const needsSession=batch.some(task=>task.sessionKind);
+    const sessionSnapshot=needsSession?window.AureumCompanionLibrary.strategySessionSnapshot(conditions,chartBars,verified.state.frame):null;
+    if(needsSession&&!sessionSnapshot)return say('I need one verified session range on the drawing timeframe. Nothing added.');
     const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars):null;
     const receipts=[],completed=[],driver=onDesk();
     const same=()=>{
@@ -11616,7 +11631,7 @@ async function start(){
     let reason='';
     window.AureumSaturnPlanner?.release?.(petWorld);
     for(const task of batch){
-     const name=task.triggerGap?'mark triggering gap':caption(task);
+     const name=task.sessionKind?window.AureumCompanionLibrary.sessionTools[task.sessionKind].label.toLowerCase():task.triggerGap?'mark triggering gap':caption(task);
      status.textContent='Step '+(completed.length+1)+' of '+batch.length+' · '+name;
      try{
       if(!same()){reason='The active chart changed.';break;}
@@ -11628,8 +11643,11 @@ async function start(){
        completed.push((result.text||name).replace(/[.]$/,''));
       }else{
        if(task.triggerGap&&!triggerSnapshot){reason='Missing gap candles.';break;}
-       const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null);
+       const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,task.sessionKind?sessionSnapshot:null);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
+       if(task.sessionKind&&(plan[0].kind!==task.sessionKind||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(sessionSnapshot))){
+        reason='Couldn’t verify the session range.';break;
+       }
        if(task.triggerGap){
         if(plan[0].kind!=='markGaps'||plan[0].triggerSnapshot!==triggerSnapshot){reason='Couldn’t verify the triggering gap.';break;}
        }

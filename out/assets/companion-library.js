@@ -289,6 +289,7 @@ function sessionPass({start,end,timeZone,days},time){
 function sessionRangeRule(text){
  if(!text.includes(':'))return null;
  const q=text.toLowerCase().trim().replace(/^(?:the )?(?:price|candle) /,'')
+  .replace(/^(?:the )?first (?:(?:candle|bar) (?:that )?)?closes? (above|below) /,'first close $1 ')
   .replace(/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(high|low) of (?:the )?(.+)$/,'$1 $3 $2');
  const m=/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(.+?) (?:range |session )?(high|low)$/.exec(q);
  if(!m)return null;
@@ -314,11 +315,12 @@ function sessionRangeResult(range,candles,frame){
    const parts=Object.fromEntries(fmt.formatToParts(new Date(t*1000)).map(p=>[p.type,p.value]));
    return {minute:60*Number(parts.hour)+Number(parts.minute),day:sessionDays.indexOf(parts.weekday)};
   };
-  const now=local(trigger.time);
+  const reference=mode==='complete'?candles.length-1:candles.length-2;
+  const now=local(candles[reference].time);
   if(now.day<0||!Number.isInteger(now.minute))return null;
   const duration=(end-start+1440)%1440,elapsed=(now.minute-end+1440)%1440;
   if(duration+elapsed>=1440||duration*60%step||elapsed*60%step)return null;
-  const first=candles.length-2-(duration+elapsed)*60/step,last=first+duration*60/step;
+  const first=reference-(duration+elapsed)*60/step,last=first+duration*60/step;
   if(first<0)return null;
   // Local endpoints must agree with elapsed UTC minutes. A clock change
   // through the measured interval needs a different set of boundaries.
@@ -336,10 +338,43 @@ function sessionRangeResult(range,candles,frame){
    else if(range.firstOnly&&i<candles.length-2&&(edge==='high'?b.close>high:b.close<low))alreadyBroken=true;
   }
   const upper=edge==='high',level=upper?high:low;
-  const matched=mode==='sweep'?(upper?trigger.high>high:trigger.low<low)&&trigger.close<high&&trigger.close>low:
+  const matched=mode==='complete'?true:mode==='sweep'?(upper?trigger.high>high:trigger.low<low)&&trigger.close<high&&trigger.close>low:
    upper?trigger.close>high:trigger.close<low;
   return {pass:!alreadyBroken&&(!days||days.includes(beginning.day))&&matched,level,high,low,from:candles[first].time,to:candles[last].time};
  }catch{return null;}
+}
+// The normal chart command selects the native tool. Its lookback is
+// superseded only by the verified candle snapshot on the matching step.
+const sessionTools={
+ box:{command:'draw a box over the last 50 candles',label:'Draw the session box'},
+ range:{command:'mark highs and lows over the last 50 candles',label:'Mark the session high and low'}
+};
+function sessionDrawing(text){
+ const box=/^(?:draw|mark|plot|highlight) (?:a |the )?(?:session box|box (?:around|over) (?:the )?session(?: range)?)$/i;
+ const levels=/^(?:draw|mark|plot|highlight) (?:the )?session highs? (?:and|&) lows?$/i;
+ if(box.test(text))return {kind:'box'};
+ if(levels.test(text))return {kind:'range'};
+ const explicit=/^(?:draw|mark|plot|highlight) (?:a |the )?(box (?:around|over) (?:the )?)?(.+?) (range|session box|box|highs? (?:and|&) lows?)$/i.exec(text);
+ if(!explicit)return null;
+ const window=sessionRule(explicit[2]);
+ if(!window)return null;
+ const kind=/^high/i.test(explicit[3])?'range':'box';
+ if(explicit[1]&&kind!=='box')return null;
+ return {kind,rule:{range:{...window.session,mode:'complete'},label:'Completed range · '+window.label.replace('Chart boundary from ','')}};
+}
+function sessionSource(conditions){
+ const ranges=conditions.filter(c=>c.range);
+ return ranges.length===1?ranges[0]:null;
+}
+function strategySessionSnapshot(conditions,candles,frame){
+ const source=sessionSource(conditions);
+ if(!source||source.frame&&source.frame!==frame||!Array.isArray(candles)||candles.length<3)return null;
+ const match=sessionRangeResult(source.range,candles,frame);
+ if(!match?.pass)return null;
+ const {from,to,high,low}=match;
+ const index=candles.findIndex(b=>b.time===from);
+ if(index<0)return null;
+ return {from,to,high,low,bars:candles.slice(index,-1).map(b=>[b.time,b.high,b.low])};
 }
 function strategyCondition(text){
  const range=sessionRangeRule(text);
@@ -612,6 +647,7 @@ function describedGapSequence(line){
 }
 function compileSingleStrategy(text,tools,vocabulary){
  const lines=[],unresolved=[],conditions=[];
+ const sessionDrawings=[];
  let triggerGap=false;
  const stop=reason=>({command:null,lines,unresolved:reason?[...unresolved,reason]:unresolved});
  if(typeof text!=='string'||!text.trim())return stop('No strategy text found.');
@@ -667,6 +703,8 @@ function compileSingleStrategy(text,tools,vocabulary){
   if(leadingWindow&&sessionRule(leadingWindow[1]))raw='If '+leadingWindow[1]+', '+leadingWindow[2];
   const timed=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?((?:between|from) \d{1,2}:\d\d .+)$/i.exec(raw);
   if(timed&&sessionRule(timed[2]))raw='If '+timed[2]+', '+timed[1];
+  const breakout=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:the )?first .+)$/i.exec(raw);
+  if(breakout&&sessionRangeRule(breakout[2]))raw='If '+breakout[2]+', '+breakout[1];
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
@@ -686,6 +724,17 @@ function compileSingleStrategy(text,tools,vocabulary){
    if(negative)conditions.push(exclusion(rules));else conditions.push(...rules);
    if(!gate[2])continue;
    raw=gate[2];
+  }
+  const sessionAction=sessionDrawing(raw);
+  if(sessionAction){
+   const {kind,rule}=sessionAction;
+   if(rule&&!conditions.some(c=>c.range?.mode==='complete'&&c.label===rule.label)){
+    if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
+    conditions.push(rule);
+   }
+   if(sessionDrawings.includes(kind)){unresolved.push(raw);continue;}
+   sessionDrawings.push(kind);
+   raw=sessionTools[kind].command;
   }
   if(/^(?:mark|draw|plot|highlight) (?:it|that gap|(?:the )?(?:matching|triggering|confirmed) (?:gap|fvg|fair value gap))$/i.test(raw)){
    if(triggerGap||!boundGap(conditions)){unresolved.push(raw);continue;}
@@ -733,12 +782,21 @@ function compileSingleStrategy(text,tools,vocabulary){
  if(!actions)return stop('No supported chart actions found.');
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
+ if(sessionDrawings.length){
+  if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
+  const steps=parse(command)?.steps||[];
+  for(const kind of sessionDrawings){
+   const tool=sessionTools[kind];
+   if(steps.filter(step=>step.drawing===tool.command).length!==1)return stop('Choose one drawing for this session tool.');
+   lines[lines.indexOf(tool.command)]=tool.label;
+  }
+ }
  if(triggerGap){
   if(!boundGap(conditions))return stop('Choose one gap condition for this drawing.');
   if(lines.filter(l=>/\b(?:fvgs?|fair value gaps?)\b/i.test(l)).length!==1)return stop('Choose a single gap drawing for this rule.');
-  return {command,lines:lines.map(l=>l==='mark fair value gaps'?'Mark only the triggering gap':l),unresolved,conditions,triggerGap};
+  return {command,lines:lines.map(l=>l==='mark fair value gaps'?'Mark only the triggering gap':l),unresolved,conditions,triggerGap,...(sessionDrawings.length?{sessionDrawings}:{})};
  }
- if(conditions.length)return {command,lines,unresolved,conditions};
+ if(conditions.length)return {command,lines,unresolved,conditions,...(sessionDrawings.length?{sessionDrawings}:{})};
  return {command,lines,unresolved};
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -2630,5 +2688,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
 })();
