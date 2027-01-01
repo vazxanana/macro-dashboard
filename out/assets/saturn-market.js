@@ -134,12 +134,17 @@
   // always use the chart's current coordinates.
   const motion=new WeakMap();
   const tools=new Set(['box','range','sr','swingLevels','supply','demand','zones','markGaps',
-    'highTrend','lowTrend','anchorTrend','fib','fibExtension','fibBand']);
+    'highTrend','lowTrend','anchorTrend','fib','fibExtension','fibBand','freePath','pinCandle']);
   // Reveal the native drawing through a moving clip. The existing renderer
   // still owns every label, price, wick and boundary, even while zooming.
   function trace(g,kind,c,x,y,size,render){
     const p=motion.get(g)?.progress??1;
     if(p>=1||!tools.has(kind)||!c.createRadialGradient)return render();
+    if(kind==='freePath'||kind==='pinCandle'){
+      const tip=render(p);
+      if(tip)spark(c,tip[0],tip[1],p);
+      return;
+    }
     const strokes=[],w=size.width,h=size.height;
     function line(a,b,d,e=b){
       if(![a,b,d,e].every(Number.isFinite))return;

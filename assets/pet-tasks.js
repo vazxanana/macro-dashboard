@@ -11604,6 +11604,46 @@
       c.fillText(l.label+' '+Number(l.price.toPrecision(9)),shape?Math.max(5,Math.min(a+5,w-172)):w-7,top);
     }
   }
+  function paintSketch(c,g,x,y,progress){
+    let pts;
+    if(g.kind==='freePath')pts=g.points.map(v=>[x(v.time),y(v.price)]);
+    else{
+      const px=x(g.time),top=y(g.high),bottom=y(g.low),py=y(g.price);
+      if(![px,top,bottom,py].every(Number.isFinite))return;
+      if(g.shape==='circle'){
+        const cy=(top+bottom)/2,ry=Math.abs(top-bottom)/2+7;
+        pts=Array.from({length:49},(_,i)=>[px+10*Math.sin(i*Math.PI/24),cy-ry*Math.cos(i*Math.PI/24)]);
+      }else{
+        const d=g.field==='low'?1:-1;
+        pts=[[px+20,py+26*d],[px,py],[px+9,py+3*d],[px,py],[px+1,py+10*d]];
+      }
+    }
+    if(pts.length<2||pts.some(row=>!row.every(Number.isFinite)))return;
+    // Ease between adjacent anchors without exceeding either price.
+    if(g.smooth){
+      const curve=[pts[0]];
+      for(let i=1;i<pts.length;i++){
+        const [a,b]=pts[i-1],[u,v]=pts[i],n=Math.max(2,Math.min(32,Math.ceil(Math.abs(u-a)/3)));
+        for(let j=1;j<n;j++){
+          const t=j/n;
+          curve.push([a+(u-a)*t,b+(v-b)*t*t*(3-2*t)]);
+        }
+        curve.push(pts[i]);
+      }
+      pts=curve;
+    }
+    c.strokeStyle='#0ab69d';c.lineJoin=c.lineCap='round';c.lineWidth=2.3;
+    const end=progress*(pts.length-1);
+    let tip=pts[0];
+    c.moveTo(...tip);
+    for(let i=1;i<=Math.ceil(end);i++){
+      const f=Math.min(1,end-i+1),[a,b]=pts[i-1],[u,v]=pts[i];
+      tip=f===1?pts[i]:[a+(u-a)*f,b+(v-b)*f];
+      c.lineTo(...tip);
+    }
+    c.stroke();
+    return tip;
+  }
   function chartLayer(cx,request,g,valid){
     if(request.kind==='timedWicks'){
       return chartLayer(cx,{kind:g.wickFib?'wickFib':g.points?'anchorTrend':'box'},g,()=>valid()&&cx.visible?.()!==false&&
@@ -11630,10 +11670,11 @@
         if(!valid()||kind==='boxEvent'&&!boxMarkCurrent(request.source(),g,cx.bars()))return;
         const scale=cx.chart.timeScale(),x=t=>scale.timeToCoordinate(t),y=p=>cx.series.priceToCoordinate(p);
         target.useMediaCoordinateSpace(({context:c,mediaSize})=>{
-          const render=()=>{
+          const render=(progress=1)=>{
           c.save();
           try{
             c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
+            if(kind==='freePath'||kind==='pinCandle')return paintSketch(c,g,x,y,progress);
             if(kind==='keyMap'||kind==='liquidityMap'){
               if(globalThis.AureumSaturnMap?.reveal?.(c,g,x,y,mediaSize,cx,paintSaturnMap))return;
               return paintSaturnMap(c,g,x,y,mediaSize,cx);
@@ -33860,6 +33901,12 @@
         if(!geom)return reply(false,'The mark is no longer available.');
         g={...geom,style};
         crossSummary=draft.summary;
+      }else if(kind==='freePath'||kind==='pinCandle'){
+        if(!approve)request.sketch=JSON.parse(JSON.stringify(steps[0]));
+        const closed=bars.slice(-count-1,-1);
+        g=kind==='freePath'?path140Geometry(closed,request.sketch):candle140Geometry(closed,request.sketch);
+        if(!g)return reply(false,'I need valid completed candles for that drawing. Try a shorter range.');
+        crossSummary=g.title;
       }else if(kind==='anchorTrend'){
         if(approve&&(cx.visible?.()===false||pending.trendSnapshot!==trendSnapshot(bars)))return reply(false,'The chart changed. Preview the line again.');
         const anchors=approve?request.anchors:steps[0].anchors;
@@ -42780,6 +42827,8 @@
   function chartDrawingIntent(text){
     if(typeof text!=='string')return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const sketch=path140Intent(q)||candle140Intent(q);
+    if(sketch)return sketch;
     const map=chartMapIntent(q);
     if(map)return map;
     if(/^(?:explain (?:that|this|the) (?:trade )?setup|why no (?:trade )?setup|why no (?:confirmed )?retest|why (?:that|this) setup)$/.test(q))return {do:'chartDrawing',kind:'setupAnswer'};
@@ -48082,6 +48131,61 @@
     }catch{}
     return step;
   }
+  // One candle, identified by distance from the live bar or by a closed-window extreme.
+  function candle140Intent(q){
+    const action=/^(circle|outline|highlight|pin|mark|point (?:at|to)|(?:draw|add|put) (?:a )?circle (?:around|on)|(?:draw|add|put) (?:an )?arrow (?:at|on|to|pointing (?:at|to))) (?:the )?(.+?)(?: on (?:my|this|the) chart)?$/.exec(q);
+    if(!action)return;
+    const [,verb,target]=action;
+    const pin=(count,field,select='offset')=>{
+      if(!Number.isInteger(count)||count<1||count>300)return;
+      const shape=/circle|outline/.test(verb)||field==='candle'&&!/point|arrow|pin/.test(verb)?'circle':'arrow';
+      return {do:'chartDrawing',kind:'pinCandle',count,field,select,shape};
+    };
+    const recent=/^(?:(high|low|open|close) (?:of|on) (?:the )?)?(?:last|latest|most recent) (?:closed |completed )?(?:candle|bar)(?:['’]s)?(?: (high|low|open|close))?$/.exec(target);
+    if(recent&&!(recent[1]&&recent[2]))return pin(1,recent[1]||recent[2]||'candle');
+    const offset=/^(?:(high|low|open|close) (?:(?:of|on|from) (?:the )?)?)?(?:(?:candle|bar) )?([a-z0-9 -]+?) (?:bars?|candles?) (?:ago|back)$/.exec(target);
+    if(offset)return pin(setupAlertNumber(offset[2]),offset[1]||'candle');
+    const extreme=/^(highest high|lowest low|highest close|lowest close|largest candle|biggest candle|largest body|longest upper wick|longest lower wick|last (?:green|red|bullish|bearish) candle)(?: (?:in|over|of|from|across) (?:the )?(?:last |past )?([a-z0-9 -]+) (?:bars?|candles?))?$/.exec(target);
+    if(!extreme)return;
+    const select=extreme[1].replace('biggest','largest').replace('green','bullish').replace('red','bearish');
+    const field=select.endsWith('close')?'close':/highest high|upper wick/.test(select)?'high':
+      /lowest low|lower wick/.test(select)?'low':'candle';
+    return pin(extreme[2]?setupAlertNumber(extreme[2]):50,field,select);
+  }
+  function candle140Geometry(bars,step){
+    const {count,select,field,shape}=step;
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<1||count>Math.min(300,bars.length)||
+       !['open','high','low','close','candle'].includes(field)||!['circle','arrow'].includes(shape))return null;
+    const start=bars.length-count;
+    let chosen,best=-Infinity;
+    for(let i=start;i<bars.length;i++){
+      const b=bars[i];
+      if(!validDrawingCandle(b,i===start?0:bars[i-1].time))return null;
+      let score;
+      switch(select){
+        case 'offset': score=-i;break;
+        case 'highest high': score=b.high;break;
+        case 'lowest low': score=-b.low;break;
+        case 'highest close': score=b.close;break;
+        case 'lowest close': score=-b.close;break;
+        case 'largest candle': score=b.high-b.low;break;
+        case 'largest body': score=Math.abs(b.open-b.close);break;
+        case 'longest upper wick': score=b.high-Math.max(b.open,b.close);break;
+        case 'longest lower wick': score=Math.min(b.open,b.close)-b.low;break;
+        case 'last bullish candle': if(b.close<=b.open)continue;score=i;break;
+        case 'last bearish candle': if(b.close>=b.open)continue;score=i;break;
+        default:return null;
+      }
+      // Prefer the most recent candle when several have the same extreme.
+      if(score>=best){best=score;chosen=b;}
+    }
+    if(!chosen)return null;
+    const whole=field==='candle',price=whole?chosen.low+(chosen.high-chosen.low)/2:chosen[field];
+    const label=select==='offset'?(whole?'Candle':field)+' '+count+(count===1?' bar':' bars')+' ago':
+      select+' in the last '+count+(count===1?' bar':' bars');
+    return {kind:'pinCandle',field,shape,time:chosen.time,price,high:whole?chosen.high:price,low:whole?chosen.low:price,
+      title:label+(whole?'':' at '+price)};
+  }
   function timedWickGeometry(bars,s,frame){
     const unit=/^(\d+)([smhdw])$/.exec(frame);
     if(!unit||!s.from||!s.to||s.from>=s.to)return {error:'Use valid UTC dates and a start before the end on a fixed interval.'};
@@ -49855,6 +49959,57 @@
     return Number.isSafeInteger(time)&&time>previous&&time<=253402300799&&
       [open,close,high,low].every(p=>Number.isFinite(p)&&p>0)&&
       high>=Math.max(open,close)&&low<=Math.min(open,close);
+  }
+  // Paths use completed candles only. Offset 1 is the last completed candle.
+  function path140Intent(q){
+    if(typeof q!=='string'||q.length>200)return;
+    const command=/^(?:trace|sketch|draw|plot|connect) (?:me )?(.+)$/.exec(q);
+    if(!command)return;
+    const smooth=/^(?:(?:a|the) )?(?:smooth (?:line|path|curve)|curve) /.test(command[1]);
+    const body=command[1].replace(/^(?:(?:a|the) )?(?:freehand |free hand |smooth )?(?:path|polyline|stroke|line|curve) (?:through |along |across |of )?/,'');
+    const trace=/^(?:the )?(?:last |past )?([a-z0-9 -]+?) (?:candle |bar )?(opens|highs|lows|closes|closing prices|opening prices)$/.exec(body);
+    const over=/^(?:the )?(opens|highs|lows|closes|closing prices|opening prices) (?:over|for|of|across) (?:the )?(?:last |past )?([a-z0-9 -]+) (?:candles|bars)$/.exec(body);
+    if(trace||over){
+      const count=setupAlertNumber(trace?trace[1]:over[2]);
+      if(!Number.isInteger(count)||count<2||count>300)return;
+      const field=(trace?trace[2]:over[1]).replace('closing prices','closes').replace('opening prices','opens').slice(0,-1);
+      return {do:'chartDrawing',kind:'freePath',smooth,count,field};
+    }
+    const anchors=body.replace(/^from /,'').split(/,? (?:then )?(?:to|through|via|and) /).map(part=>{
+      const last=/^(?:the )?(?:last|latest|most recent) (?:completed |closed )?(?:candle['’]s )?(open|high|low|close)$/.exec(part);
+      if(last)return {field:last[1],ago:1};
+      const point=/^(?:the )?(open|high|low|close|(?:price )?[\d,.]+) (?:at )?([a-z0-9 -]+) (?:candles?|bars?) ago$/.exec(part);
+      if(!point)return;
+      const ago=setupAlertNumber(point[2]);
+      if(/^[a-z]+$/.test(point[1]))return {field:point[1],ago};
+      const price=rangePriceValue(point[1].replace(/^price /,''));
+      if(price)return {price,ago};
+    });
+    if(validPath140Anchors(anchors))return {do:'chartDrawing',kind:'freePath',smooth,count:anchors[0].ago,anchors};
+  }
+  function validPath140Anchors(anchors){
+    return Array.isArray(anchors)&&anchors.length>=2&&anchors.length<=32&&
+      Array.from(anchors).every((a,i)=>a&&Number.isInteger(a.ago)&&a.ago>=1&&a.ago<(i?anchors[i-1].ago:301)&&
+        (a.price===undefined?['high','low','open','close'].includes(a.field):
+          a.field===undefined&&Number.isFinite(a.price)&&a.price>0&&a.price<1e12));
+  }
+  function path140Geometry(bars,step){
+    const {count,anchors,field}=step||{};
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<2||count>300||bars.length<count)return null;
+    if(anchors===undefined?!['high','low','open','close'].includes(field):
+      field!==undefined||!validPath140Anchors(anchors)||anchors[0].ago!==count)return null;
+    const window=bars.slice(-count);
+    let previous=0;
+    for(const bar of window){
+      if(!validDrawingCandle(bar,previous))return null;
+      previous=bar.time;
+    }
+    const points=anchors?anchors.map(a=>{
+      const bar=window.at(-a.ago);
+      return {time:bar.time,price:a.price??bar[a.field]};
+    }):window.map(bar=>({time:bar.time,price:bar[field]}));
+    const title=anchors?'Path through '+points.length+' points':'Trace of the last '+count+' '+field+'s';
+    return {kind:'freePath',smooth:step.smooth===true,points,title:step.smooth?'Curve • '+title:title,from:points[0].time,to:points.at(-1).time};
   }
   function drawingGeometry(kind,candles,count){
     const trend=kind==='highTrend'||kind==='lowTrend';
@@ -52777,19 +52932,40 @@
     if(channel)return 'draw a parallel channel from swing '+channel[1]+' over '+n+' candles';
     return q;
   }
+  // Split only where another drawing verb starts, keeping "supply and demand"
+  // together. A plain trend line uses the latest confirmed pair of like swings.
+  function directDrawingPhrases(q,env){
+    const parts=q.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then) )(?:please )?(?=(?:draw|mark|plot|highlight|add|create) )/);
+    if(parts.length>5)return;
+    return parts.map(part=>{
+      const trend=/^(?:draw|plot|mark|add|highlight) (?:me )?(?:a |the )?trend ?line(?: (?:over|for|using|across) (?:the )?(?:last |past )?([1-9]\d{1,2}) (?:bars|candles))?(?: on (?:my|this|the) chart)?$/.exec(part);
+      if(!trend)return directToolPhrase(part);
+      const n=Number(trend[1]||50),state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
+      if(n>300||!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return part;
+      const bars=cx.bars?.();
+      if(!Array.isArray(bars))return part;
+      const closed=bars.slice(-n-1,-1);
+      const high=drawingGeometry('highTrend',closed,n),low=drawingGeometry('lowTrend',closed,n);
+      if(!high&&!low)return part;
+      const side=high&&(!low||high.to>=low.to)?'highs':'lows';
+      return 'draw a trend line through the last two swing '+side+' over '+n+' candles';
+    }).join(' then ');
+  }
   // Only a user's direct chart command can enter here. Reuse the normal
   // preview geometry and check its chart and candle snapshot before attaching.
   function directDrawing(text,env){
     if(typeof text!=='string'||text.length>200)return;
     let q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]+$/,'')
       .replace(/^(?:hey )?saturn[, ]+/, '').replace(/^please /,'').replace(/,? please$/,'');
-    if(/^(?:can|could|would) you (?:please )?(?:draw|mark|plot|highlight|map|add) /.test(q))
+    if(/^(?:can|could|would) you (?:please )?(?:draw|mark|plot|highlight|map|add|put|trace|connect|sketch|circle|point|pin|outline) /.test(q))
       q=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(/[?？]/.test(q))return;
     if(clearSaturnIntent(q))return [chartDrawingIntent(q)];
     if(/^(?:undo saturn drawing|undo (?:the )?last (?:saturn )?drawing)$/.test(q))return [chartDrawingIntent(q)];
-    if(!/^(?:do|run|mark|draw|map|plot|highlight|analyse|analyze|show|add|create|find) /.test(q))return;
-    q=directToolPhrase(q).replace(/^(draw|mark) (?:a |the )?rectangle\b/,'draw a box')
+    if(!/^(?:do|run|mark|draw|map|plot|highlight|analyse|analyze|show|add|create|find|put|trace|connect|sketch|circle|point|pin|outline) /.test(q))return;
+    q=directDrawingPhrases(q,env);
+    if(!q)return;
+    q=q.replace(/^(draw|mark) (?:a |the )?rectangle\b/,'draw a box')
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci) extensions?(?: over (?:the last )?(\d+) (?:bars|candles))?$/,(_,n)=>'draw fibonacci extensions'+(n?' over '+n+' candles':''))
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)? (?:over|for) (?:the last )?(\d+) (?:bars|candles)$/,'draw fibonacci retracement over the last $1 candles');
     const reference=/^(?:draw|mark|highlight|show) (?:it|that|that one|that setup|the setup|that zone|the (?:confirmation|retest|setup) candle|that (?:confirmation|retest|setup) candle)(?: on (?:the|this) chart)?$/.test(q);
@@ -52809,7 +52985,7 @@
       step=swingLevelIntent(q)||chartDrawingIntent(q);
     }
     if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
-      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation'].includes(step.kind)||
+      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle'].includes(step.kind)||
        step.viewport||(!reference&&!group&&!Number.isSafeInteger(step.count)))return;
     const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
     if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return;
