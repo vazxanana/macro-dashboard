@@ -1116,6 +1116,17 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
 .ac-doc-routine .ac-doc-notice{margin:6px 0;color:var(--w-ink2,inherit);font-size:12px}
 .ac-doc-routine .ac-doc-draft{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;color:inherit;background:transparent;resize:vertical;border:1px solid #899cb8;border-radius:8px;font:inherit}
 .ac-doc-routine .ac-shortcuts{flex-wrap:wrap}
+.ac-doc-history{margin-top:9px;padding-top:8px;border-top:1px solid #8899ae55;font-size:12px;line-height:1.5}
+.ac-doc-history .ac-doc-totals{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.ac-doc-history .ac-doc-totals button{font:inherit;color:inherit;background:transparent;padding:3px 7px;border:1px solid #8899ae77;border-radius:8px;cursor:pointer}
+.ac-doc-history .ac-doc-totals button[aria-pressed=true]{background:#6d99c539;border-color:currentColor}
+.ac-doc-history .ac-doc-totals button:disabled{opacity:.7;cursor:default}
+.ac-doc-history ol.ac-doc-events{padding:0;max-height:138px;overflow:auto;overscroll-behavior:contain;list-style:none;font-variant-numeric:tabular-nums}
+.ac-doc-events li{border-left:3px solid #8899ae66;padding:3px 6px;margin-bottom:3px}
+.ac-doc-events li[data-status=match]{border-color:#219980}
+.ac-doc-events li[data-status=conflict]{border-color:#ce8427}
+.ac-doc-events summary{cursor:pointer;overflow-wrap:anywhere}
+.ac-doc-events details span{display:block;white-space:pre-line;padding:4px 0 3px 12px;overflow-wrap:anywhere}
 .ac-doc-routine .ac-doc-question{display:grid;gap:6px;margin:10px 0 6px;font-weight:600;overflow-wrap:anywhere}
 .ac-doc-routine .ac-doc-definition{box-sizing:border-box;min-width:0;width:100%;padding:8px 10px;background:transparent;color:inherit;border:1px solid #899cb8;border-radius:8px;font:inherit;font-weight:400}
 .ac-doc-routine .ac-doc-definition:focus{outline:2px solid currentColor;outline-offset:1px}

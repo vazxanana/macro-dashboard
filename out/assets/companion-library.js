@@ -498,7 +498,7 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
   if(cross&&(!Number.isFinite(a.at(-2))||!Number.isFinite(b.at(-2))))return null;
   const pass=op==='crosses above'?x>y&&a.at(-2)<=b.at(-2):op==='crosses below'?x<y&&a.at(-2)>=b.at(-2):
    op==='>='?x>=y:op==='<='?x<=y:op==='above'||op==='>'?x>y:x<y;
-  results.push({label,pass});
+  results.push({label,pass,observed:[x,y],...(cross?{prior:[a.at(-2),b.at(-2)]}:{})});
  }
  return {pass:results.every(r=>r.pass),results};
 }
@@ -663,6 +663,83 @@ function matchStrategyBranches(branches,candles,core,frames,baseFrame){
  if(!matches.length)return {reason:'No setup matched the last closed candle.'};
  if(matches.length!==1)return {reason:'More than one setup matched. Refine the conditions to select one.'};
  return {index:matches[0]};
+}
+// Replay predicates only. The last entry of every prefix is a decision
+// boundary, never an input price, even when it is now a historical bar.
+async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
+ if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
+    !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
+    !Array.isArray(candles)||candles.length<3)return null;
+ const setups=doc.branches??[doc];
+ if(!Array.isArray(setups)||!setups.length||setups.length>6||doc.branches&&doc.command||
+    setups.some(s=>typeof s?.command!=='string'||!s.command.trim()||s.unresolved?.length||
+      !Array.isArray(s.conditions)||!s.conditions.length||doc.branches&&typeof s.label!=='string'))return null;
+ const bars=candles.map(c=>({...c}));
+ if(!bars.every((c,i)=>Number.isSafeInteger(c.time)&&c.time>0&&c.time<1e11&&(!i||c.time>bars[i-1].time)&&
+    (i===bars.length-1||Number.isFinite(c.close)&&c.live!==true&&c.complete!==false)))return null;
+ const rows=[],cache=new Map(),rules=setups.flatMap(s=>s.conditions);
+ const values=pair=>pair.map(x=>Number(x.toPrecision(8))).join(' vs ');
+ const explain=result=>{
+  if(result.excluded)return 'Excluded by '+result.excluded;
+  if(!result.observed)return result.label;
+  const prior=result.prior?values(result.prior)+' → ':'';
+  return result.label+' ('+prior+values(result.observed)+')';
+ };
+ let cancel;
+ const aborted=signal?.addEventListener&&new Promise(resolve=>{
+  cancel=()=>resolve(null);
+  signal.addEventListener('abort',cancel,{once:true});
+ });
+ try{
+  if(setups.some(s=>conditionLeaves(s.conditions).length>8))return null;
+  const read=tf=>{
+   if(!cache.has(tf)){
+    // Cache failures as well as successes. One history must use one feed
+    // snapshot, even if the user leaves while a request is outstanding.
+    const work=Promise.resolve().then(()=>signal?.aborted?null:load?.(tf))
+     .then(data=>Array.isArray(data)?data.map(c=>({...c})):null).catch(()=>null);
+    cache.set(tf,aborted?Promise.race([work,aborted]):work);
+   }
+   return cache.get(tf);
+  };
+  const start=Math.max(1,bars.length-Math.min(100,limit));
+  for(let i=start;i<bars.length;i++){
+   if(rows.length&&rows.length%5===0&&typeof setTimeout==='function')
+    await new Promise(resolve=>setTimeout(resolve,0));
+   if(signal?.aborted)return null;
+   const time=bars[i].time,prefix=bars.slice(0,i);
+   prefix.push({time});
+   const frames=await strategyFrames(rules,base,prefix,read);
+   if(signal?.aborted)return null;
+   const checks=frames&&setups.map(s=>checkStrategyConditions(s.conditions,prefix,core,frames,base));
+   const row={time,status:'unknown',label:setups.length===1&&setups[0].label||'Setup',reason:''};
+   if(!checks||checks.some(c=>!c)){
+    row.reason='Not enough verified closed candles to evaluate every setup.';
+   }else{
+    const ambiguous=checks.findIndex(c=>c.reason);
+    const matches=setups.filter((_,j)=>checks[j].pass);
+    if(ambiguous>=0){
+     row.status='conflict';
+     row.label=setups[ambiguous].label||'Setup';
+     row.reason=checks[ambiguous].reason;
+    }else if(matches.length>1){
+     row.status='conflict';
+     row.reason='More than one setup matched: '+matches.map(s=>s.label).join(', ')+'.';
+    }else if(matches.length){
+     row.status='match';
+     row.label=matches[0].label||'Setup';
+     row.reason='Matched '+checks[setups.indexOf(matches[0])].results.map(explain).join(' · ')+'.';
+    }else{
+     row.status='miss';
+     row.reason=checks.map((c,j)=>(setups[j].label?setups[j].label+' · ':'')+
+      c.results.filter(r=>!r.pass).map(explain).join(' · ')).join('\n');
+    }
+   }
+   rows.push(row);
+  }
+  return signal?.aborted?null:{rows};
+ }catch{return null;}
+ finally{if(cancel)signal.removeEventListener?.('abort',cancel);}
 }
 // Bind a singular reference to the pattern that completes the sequence.
 function describedGapSequence(line){
@@ -2731,5 +2808,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

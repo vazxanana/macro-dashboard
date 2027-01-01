@@ -668,12 +668,14 @@ async function start(){
   clearLessons();reader?.reset();clearRecovery();
   const epoch=lessonEpoch,account=who.u;
   const valid=()=>epoch===lessonEpoch&&who?.u===account&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
-  const read=async()=>{
+  const read=async signal=>{
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+   const abort=()=>controller.abort();
+   signal?.addEventListener('abort',abort,{once:true});
    try{
     const result=await api({action:'companionText',id:file.id,expectedUser:account,routine:true},controller.signal);
     return result?.id===file.id&&typeof result.text==='string'?result:null;
-   }catch{return null;}finally{clearTimeout(timeout);}
+   }catch{return null;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   };
   let snapshot;
   working(true);
@@ -777,6 +779,8 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    if(runnable)button('Run on chart',execute);
+   if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
+    button('Check last 50 candles',checkHistory);
    if(supportsMemory&&saved.length&&text===withDefinitions(saved))
     summary.prepend(element('strong','','Using saved definitions for this file.'));
    if(supportsMemory&&pending.length&&pending!==saved&&text===withDefinitions(pending)&&plan)
@@ -820,6 +824,98 @@ async function start(){
    button('Dismiss',()=>{if(!busy)card.remove();});
    scrollLatest();
   };
+  function showHistory(rows,market,frame){
+   const region=element('section','ac-doc-history');
+   region.setAttribute('aria-label','Historical rule checks');
+   region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+rows.length+' closed candles'));
+   const totals=element('div','ac-doc-totals'),events=element('ol','ac-doc-events');
+   const types=[['match','match','matches'],['miss','miss','misses'],['conflict','conflict','conflicts'],['unknown','unverified','unverified']];
+   const labels=new Map(types.map(([key,name])=>[key,name]));
+   const buttons=new Map();
+   let filter=null;
+   const display=key=>{
+    filter=key;
+    for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===key));
+    events.replaceChildren();
+    for(const row of [...rows].reverse()){
+     if(key&&key!==row.status)continue;
+     const entry=element('li',''),detail=element('details','');
+     const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ');
+     const title=element('summary','',stamp+' · '+(row.status==='match'?row.label||'Match':labels.get(row.status)));
+     entry.dataset.status=row.status;
+     const explanation=row.reason||(row.status==='match'?'All required conditions matched.':'No setup matched.');
+     detail.append(title,element('span','',explanation));
+     entry.append(detail);events.append(entry);
+    }
+    events.scrollTop=0;
+   };
+   for(const [key,one,many] of types){
+    const n=rows.filter(r=>r.status===key).length;
+    if(!n&&key!=='match')continue;
+    const b=element('button','',n+' '+(n===1?one:many));
+    b.type='button';b.disabled=!n;b.dataset.status=key;
+    b.onclick=()=>display(filter===key?null:key);
+    buttons.set(key,b);totals.append(b);
+   }
+   display(null);
+   region.append(totals,element('div','','UTC · Select a candle for details.'),events);
+   summary.append(region);scrollLatest();
+  }
+  async function checkHistory(){
+   if(!current()||busy||!plan)return;
+   const context=routineContext(),state=petWorld.chartState?.();
+   if(!context||!state?.market||!state.frame||context.cx.interval&&context.cx.interval()!==state.frame){
+    notice.textContent='Wait for a visible chart outside replay.';return;
+   }
+   const market=plan.market||state.market,frame=plan.frame||state.frame;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+   summary.querySelector('.ac-doc-history')?.remove();
+   const previous=notice.textContent;
+   notice.textContent='Checking closed candles…';
+   const cancel=button('Stop check',()=>controller.abort());
+   working(true);
+   try{
+    const active=()=>current()&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
+    const source=await read(controller.signal);
+    if(!active())return;
+    if(source?.text!==original||source.revision!==snapshot.revision){
+     controls.replaceChildren();summary.replaceChildren();draft.value='';
+     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
+    }
+    const cache=new Map();
+    if(state.market===market)cache.set(state.frame,context.cx.bars()?.map(c=>({...c})));
+    const load=async tf=>{
+     if(!active())return null;
+     if(!cache.has(tf)){
+      const query=new URLSearchParams({sym:market,tf,n:'500'});
+      const response=await fetch('/md/bars?'+query,{credentials:'same-origin',signal:controller.signal});
+      if(!response.ok)return null;
+      const data=await response.json();
+      if(data?.tf!==tf||data.sym&&data.sym!==market)return null;
+      cache.set(tf,data.bars);
+     }
+     return cache.get(tf);
+    };
+    const candles=await load(frame);
+    if(!active())return;
+    const report=await window.AureumCompanionLibrary.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal);
+    if(!active())return;
+    const latest=routineContext();
+    if(latest?.key!==context.key||latest.cx!==context.cx||latest.series!==context.series||
+       state.market===market&&cache.get(state.frame)?.at(-1)?.time!==latest.cx.bars()?.at(-1)?.time){
+     notice.textContent='The chart changed. Check again for current results.';return;
+    }
+    if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
+    showHistory(report.rows,market,frame);
+    notice.textContent='Rule matches only. No chart changes or orders.';
+   }catch{
+    if(current())notice.textContent='History unavailable. No chart changes.';
+   }finally{
+    clearTimeout(timer);cancel.remove();
+    if(!disposed)working(false);
+    if(current()&&controller.signal.aborted)notice.textContent='Check stopped. '+previous;
+   }
+  }
   async function execute(){
    if(busy||!current()||!plan)return;
    if(input.value.trim()){notice.textContent='Send or clear your chat draft first.';return;}
