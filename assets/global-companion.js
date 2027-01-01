@@ -9083,6 +9083,7 @@ async function start(){
   if(!watch)return false;
   swingTurn.watch=null;
   clearInterval(watch.timer);
+  watch.detach?.();
   watch.controls.remove?.();
   return true;
  }
@@ -9096,7 +9097,7 @@ async function start(){
  function eventMarkStatus(active){
   if(active.pending?.length){
    const labels=active.pending.map(e=>e.side+' '+e.price);
-   return ' Waiting for a retest of '+labels.join(', ')+'.'+(active.action?.once?'':' I’m also watching for new breaks.');
+   return ' Waiting for a retest of '+labels.join(', ')+'.';
   }
   if(active.finished)return ' '+active.finished;
   return active.action?' I’ll '+eventMarkPlan(active.action)+'.':'';
@@ -9117,7 +9118,9 @@ async function start(){
   if(!chartPage||!query&&!stop&&!swingTurn.watch&&!link?.receipt)return false;
   const reply=text=>{
    if(automatic){
-    log.lastElementChild.append(element('div','',text));
+    const row=log.lastElementChild;
+    const summary=element('div','ac-track-summary',text);
+    row.insertBefore(summary,row.querySelector('.ac-shortcuts'));
     scrollLatest();return true;
    }
    clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
@@ -9135,7 +9138,7 @@ async function start(){
    if(undoMark){
     const target=active?.link||link;
     const removed=target?.owner===who.u&&routineContext()&&api.undoSwingEvent?.(target.receipt,petWorld);
-    reply(removed?'Removed the '+removed.kind+' mark at '+removed.price+'. The A/V levels are unchanged.':
+    reply(removed?'Removed the '+removed.kind+' mark at '+removed.price+'.':
      'No event mark available to undo on this chart.');
     if(target?.owner===who.u)swingTurn.links.set(log.lastElementChild,target);
     return true;
@@ -9148,19 +9151,20 @@ async function start(){
     const {trigger,once,then,...base}=active.link.intent;
     active.link.intent={...base,...next};
     reply(next?'I’ll '+eventMarkPlan(next)+' on '+active.title+' after the candle closes.':
-     'Stopped marking new events. I’m still tracking the levels.');
+     'Marking stopped. Tracking continues.');
    }else if(focus){
     if(!active.tracking)return reply('This fixed watch only reports closing breaks.');
     active.focus=focus[1]||'everything';
     reply(active.focus==='everything'?'All tracking alerts are on for '+active.title+'.':
-      'I’ll only alert you about '+active.focus+' on '+active.title+'. Other changes stay in the tracking recap.');
+      'I’ll only alert you about '+active.focus+'.');
    }else if(recap){
     const lead=active.total>active.recent.length?'Latest '+active.recent.length+' of '+active.total+' changes':'Since tracking started';
     reply(active.title+' · '+(active.total?lead+'\n'+active.recent.join('\n'):'No changes recorded since tracking started.'));
    }else{
-    reply((active.tracking?'Tracking new swings and closing breaks on ':'Watching fixed levels for closing breaks on ')+active.title+'.'+
-      (active.tracking?' Alerts for '+active.focus+'.':'')+
-      eventMarkStatus(active));
+    const plan=eventMarkStatus(active).trim();
+    reply(/^what are you waiting for/.test(words)&&plan?plan:
+     (active.tracking?'Tracking ':'Watching ')+active.title+'.'+
+     (active.focus!=='everything'?' Alerts for '+active.focus+' only.':'')+(plan?' '+plan:''));
    }
    active.link.at=Date.now();
    swingTurn.links.set(log.lastElementChild,active.link);
@@ -9169,11 +9173,11 @@ async function start(){
   }
   if(stop){
    const stopped=swingTurn.watch;
-   reply(endSwingWatch()?'Stopped watching the levels. Your drawing is unchanged.':'I’m not watching any A/V levels.');
+   reply(endSwingWatch()?'Tracking stopped. Marks kept.':'I’m not watching any A/V levels.');
    if(stopped?.owner===who.u)swingTurn.links.set(log.lastElementChild,stopped.link);
    return true;
   }
-  if(swingTurn.watch)return reply('I’m already watching '+swingTurn.watch.title+'. Say “stop watching these levels” before starting another watch.');
+  if(swingTurn.watch)return reply('Already watching '+swingTurn.watch.title+'. Stop it to switch.');
   const source=log.lastElementChild;
   if(!source?.isConnected||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
    return reply('That chart or drawing changed. Mark the levels again before starting a watch.');
@@ -9183,7 +9187,8 @@ async function start(){
   if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
   const state=petWorld.chartState();
   const title=String(state.market).toUpperCase()+' '+state.frame;
-  reply(tracking?'Tracking '+title+'. I’ll update the marks after each candle closes and flag new swings, first sweeps, closing breaks and first retests while this chart stays open.'+(action?' I’ll '+eventMarkPlan(action)+'.':''):'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
+  reply(tracking?'Tracking '+title+'.'+(action?' I’ll '+eventMarkPlan(action)+'.':''):
+   'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+' for closing breaks.');
   const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','',tracking?'Stop tracking':'Stop watching');
   const watch={title,controls,owner:who.u,tracking,link,check,action,total:0,recent:[],focus:'everything'};
   swingTurn.watch=watch;
@@ -9194,12 +9199,13 @@ async function start(){
    endSwingWatch();status.textContent='Stopped watching '+title+'.';
   };
   controls.append(button);row.append(controls);scrollLatest();
-  watch.timer=setInterval(()=>{
+  const queued=[];
+  function tick(){
    if(swingTurn.watch!==watch)return;
    if(disposed||!identityReady||who.u!==watch.owner||!controls.isConnected||localOnly.checked){
     endSwingWatch();return;
    }
-   if(document.hidden||busy||input.value.trim()||document.querySelector('dialog[open]'))return;
+   if(document.hidden||busy||document.querySelector('dialog[open]'))return;
    const result=check.check();
    if(!result){
     endSwingWatch();status.textContent='Stopped watching '+title+'. The drawing or chart changed.';return;
@@ -9207,10 +9213,10 @@ async function start(){
    if(result.pending){
     watch.pending=result.pending;
     if(result.done&&watch.action){
-     watch.finished=result.expired.length?'The break left the tracking window before a retest.':'Break and retest complete. I’m still tracking the levels.';
+     watch.finished=result.expired.length?'Retest window expired.':'Break and retest complete.';
     }
    }
-   if(!result.events.length&&!result.added?.length&&!result.expired?.length)return;
+   if(!queued.length&&!result.events.length&&!result.added?.length&&!result.expired?.length)return;
    const changes=[...result.events,...(result.added||[])];
    changes.sort((a,b)=>(a.time??a.confirmed)-(b.time??b.confirmed));
    const lines=[];
@@ -9218,16 +9224,15 @@ async function start(){
     const category=e.confirmed?'new swings':e.kind==='sweep'?'sweeps':e.kind==='retest'?'retests':'breaks';
     const label=e.side+' '+e.price;
     const marked=result.marked?.some(m=>m.side===e.side&&m.time===e.time&&m.price===e.price&&m.kind===(e.kind||'break'));
-    let line=e.confirmed?'New '+e.side+' confirmed at '+e.price+'.':
-     e.kind==='sweep'?label+' swept and closed back inside at '+e.close+'.':
-     e.kind==='retest'?label+' retested after the break and closed at '+e.close+'.':
-     label+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.';
+    let line=e.confirmed?'New '+label+'.':
+     e.kind==='sweep'?label+' swept. Close '+e.close+'.':
+     e.kind==='retest'?label+' retested. Close '+e.close+'.':
+     label+' broke. Close '+e.close+'.';
     if(marked){
      if(result.pending){
-      line+=e.kind==='retest'?' Break and retest complete. Both steps were marked.':
-       ' Break marked. I’ll mark the first later candle that touches '+e.price+'.';
+      line+=e.kind==='retest'?' Pair complete.':' Waiting for retest.';
      }else{
-      line+=' Marked on the chart. Say “undo last event mark” to remove it.';
+      line+=' Marked.';
       if(watch.action?.once)watch.action=null;
      }
     }
@@ -9243,13 +9248,44 @@ async function start(){
     lines.push(note);
    }
    if(result.done)watch.action=null;
-   if(!lines.length)return;
-   if(lines.length>6)lines.splice(0,lines.length-5,'Earlier changes are in the tracking recap.');
+   // Keep chart actions current during typing without interrupting the draft.
+   queued.push(...lines);
+   if(queued.length>3)queued.splice(0,queued.length-2,'More in tracking recap.');
+   if(!queued.length||input.value.trim())return;
    if(!tracking&&!result.remaining)endSwingWatch();
    const previous=log.lastElementChild;
-   speakUp(title+' · '+lines.join(' ')+(tracking||result.remaining?'':' All watched levels have broken.'));
+   speakUp(title+' · '+queued.splice(0).join(' ')+(tracking||result.remaining?'':' Watch complete.'));
    if(swingTurn.links.get(previous)===link)swingTurn.links.set(log.lastElementChild,link);
-  },1000);
+  }
+  // React to a candle change on the next frame. Poll as a fallback for
+  // chart engines without data subscriptions and to flush queued notices.
+  const series=link.chart.series;
+  let frame=0,latest=link.chart.cx.bars().at(-1)?.time;
+  const wake=()=>{
+   if(frame||swingTurn.watch!==watch)return;
+   frame=requestAnimationFrame(()=>{
+    frame=0;
+    if(swingTurn.watch===watch)tick();
+   });
+  };
+  const changed=()=>{
+   if(swingTurn.watch!==watch)return;
+   let time;
+   try{time=link.chart.cx.bars().at(-1)?.time;}catch{wake();return;}
+   if(time!==latest){latest=time;wake();}
+  };
+  let subscribed=false;
+  if(series?.subscribeDataChanged&&series.unsubscribeDataChanged){
+   try{series.subscribeDataChanged(changed);subscribed=true;}catch{}
+  }
+  const flush=()=>{if(queued.length&&!input.value.trim())wake();};
+  input.addEventListener('input',flush);
+  watch.detach=()=>{
+   if(frame)cancelAnimationFrame(frame);
+   if(subscribed)try{series.unsubscribeDataChanged(changed);}catch{}
+   input.removeEventListener('input',flush);
+  };
+  watch.timer=setInterval(tick,1000);
   return true;
  }
  function swingTurn(q,api){
@@ -10127,7 +10163,10 @@ async function start(){
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
   const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve','pinCandle','freePath','tradeSketch'].includes(steps[0].kind)&&routeStatus?.ok===true?
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
-  message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+  const drawn=chartPage&&single==='chartDrawing'&&done?.ok&&
+   /^Added a temporary overlay\. ([^\n]+?) • (.+?) over (\d+) completed candles\. Say /.exec(reply);
+  const brief=drawn?(routineSource?.intent?.track?'':drawn[1].toUpperCase()+' · ')+drawn[2]+' · '+drawn[3]+' candles':reply;
+  message('assistant',brief,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,brief);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
    if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')

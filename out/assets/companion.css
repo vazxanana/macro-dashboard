@@ -957,3 +957,32 @@ html body #aureumCompanion #ac-console{
  #aureumCompanion #ac-console .ac-shortcuts.ac-drawing-controls{flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
  #aureumCompanion #ac-console .ac-shortcuts.ac-drawing-controls button{max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto;text-align:left;box-sizing:border-box}
 }
+
+/* Laptop chat: quiet surfaces, readable messages and compact actions. */
+@media (min-width:900px){
+ html body #aureumCompanion #ac-console{
+  --w-ink:#202838;--w-ink2:#566378;--w-line:#dfe5ee;--w-soft:#edf1f7;--w-soft2:#e2e9f4;
+  --g-pane:#fcfdff;--g-tile:#fff;--g-lift:none;--g-edge:none;
+  --chat-bubble:#e9effb;--chat-label:#344e80;--chat-focus:#708cbd;
+  border:1px solid var(--w-line);border-radius:20px;box-shadow:0 8px 32px #162c501a,0 2px 6px #162c5008;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+ html:is([data-theme=dark],[data-theme=midnight]) body #aureumCompanion #ac-console{
+  --w-ink:#edf2fb;--w-ink2:#bdc9dd;--w-line:#3a4559;--w-soft:#283246;--w-soft2:#35425a;
+  --g-pane:#1d2533;--g-tile:#242f41;--chat-bubble:#304364;--chat-label:#e1ecff;--chat-focus:#8da9dc;
+ }
+ #aureumCompanion #ac-console .ac-sky{display:none}
+ #aureumCompanion #ac-console .ac-head>div::before{box-shadow:none}
+ #aureumCompanion #ac-console .ac-vault-tabs{background:var(--w-soft);border-radius:11px}
+ #aureumCompanion #ac-console .ac-log{gap:14px;padding:10px 8px}
+ #aureumCompanion #ac-console .ac-log .ac-message{font-size:13.5px;font-weight:400;line-height:1.5;letter-spacing:normal}
+ #aureumCompanion #ac-console .ac-message[data-role=user]{background:var(--chat-bubble);color:var(--chat-label);border-radius:15px 15px 4px 15px;padding:8px 13px}
+ #aureumCompanion #ac-console .ac-message[data-role=assistant]{padding-left:30px}
+ #aureumCompanion #ac-console .ac-message[data-role=assistant]::before{width:19px;height:19px;top:1px;box-shadow:none}
+ #aureumCompanion #ac-console .ac-message[data-role=assistant]:has(.ac-shortcuts)>span:first-of-type{display:block}
+ #aureumCompanion #ac-console .ac-message .ac-shortcuts{display:inline-flex;vertical-align:top;margin:6px 5px 0 0;padding:0;max-width:100%}
+ #aureumCompanion #ac-console .ac-message .ac-shortcuts button{font-size:12px;font-weight:500;color:var(--chat-label);border:1px solid var(--w-line);background:transparent;box-shadow:none;padding:4px 10px;min-height:28px}
+ #aureumCompanion #ac-console .ac-track-summary{color:var(--w-ink2);margin-top:2px}
+ #aureumCompanion #ac-console .ac-chat-view>form{border:1px solid var(--w-line);box-shadow:0 2px 5px #162c5008;border-radius:18px}
+ #aureumCompanion #ac-console .ac-chat-view>form:focus-within{border-color:var(--chat-focus);box-shadow:0 0 0 2px var(--w-soft)}
+}
