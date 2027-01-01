@@ -9070,6 +9070,15 @@ async function start(){
     default:return [(x.t==='donch'?'Donchian':x.t.toUpperCase()),Object.keys(x).filter(k=>k!=='t').map(k=>x[k]).join('/')].join(' ').trim();
    }
   }).join(' + ');
+  const applyStudies=async(list,run)=>{
+   if(!list.some(x=>x.t==='saved'))return run();
+   const controller=new AbortController();
+   const pending=run(controller.signal);
+   if(!pending?.then)return pending;
+   status.textContent='Calculating saved indicators…';
+   const read=await interruptibleRead(pending,21000,()=>controller.abort());
+   return read.reason?{ok:false,text:read.reason==='stop'?'Stopped the indicator request.':'Indicator calculation timed out.'}:read.value;
+  };
   const studyChanges=[];
   const showStudyUndo=(row,driver)=>{
    if(!row||!studyChanges.length)return;
@@ -9144,7 +9153,7 @@ async function start(){
       status.textContent='Checking '+caption(step)+' on all '+panels.length+' panels…';
       try{
        if(!alive()||driver!==onDesk()){problem='The chart grid changed.';break;}
-       const result=view.studies?.(step.indicators);
+       const result=await applyStudies(step.indicators,signal=>view.studies?.(step.indicators,signal));
        if(!result?.ok){problem='Stopped at “'+caption(step)+'”. '+(result?.text||'Couldn’t verify the indicators on every panel.');break;}
        if(typeof result.undo==='function')studyChanges.push(result);
        applied.push(result.text);
@@ -9223,7 +9232,7 @@ async function start(){
      try{
       if(!same()){reason='The active chart changed.';break;}
       if(task.indicators){
-       const result=await driver.chartBatchStudies?.(task.indicators,verified.state);
+       const result=await applyStudies(task.indicators,signal=>driver.chartBatchStudies?.(task.indicators,verified.state,signal,same));
        if(!result?.ok){reason=result?.text||'Couldn’t verify the indicators.';break;}
        if(typeof result.undo==='function')studyChanges.push(result);
        completed.push((result.text||name).replace(/[.]$/,''));

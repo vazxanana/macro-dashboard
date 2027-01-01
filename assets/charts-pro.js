@@ -4468,7 +4468,7 @@
     // A carried request names a study. Only the signed-in chart resolves the
     // name to a local record. Keep its source and identity out of chat.
     function resolveSavedStudies(specs,targets){
-      const P=window.CPS,user=ACCT_U,checks=[];
+      const P=window.CPS,user=ACCT_U,checks=[],jobs=[];
       const hint=()=>JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u||null;
       const initial=hint();
       const allowed=()=>user&&user===ACCT_U&&(!initial||initial===user)&&initial===hint()&&
@@ -4483,7 +4483,9 @@
         const copies=S.ind.filter(x=>x.sid===id);
         if(typeof id!=='string'||!/^[a-z0-9]{4,40}$/i.test(id)||records.filter(q=>q.id===id).length!==1||copies.length>1)
           return {error:'Choose a unique saved indicator and keep only one chart copy.'};
-        if(lang==='python')return {error:'Apply this Python indicator separately. Its results load in the background.'};
+        const python=lang==='python';
+        if(python&&(!window.CPPY||!P.preparePython||copies[0]?.htf))
+          return {error:'Load the Python engine and use the chart timeframe for grouped Python indicators.'};
         if(typeof code!=='string'||!code.trim()||ran||P.drawn(id)?.code!==code)
           return {error:'Check the latest saved edit in the script editor before combining it with other indicators.'};
         if(/\b(?:strategy|library|OnTick|OrderSend)\s*\(|\bCTrade\b/i.test(code))
@@ -4498,7 +4500,17 @@
         for(const c of targets){
           const slot=S.cells[c.i],B=shown(c),sec=tfOf(c).sec,ctx=chartPineContext(c);
           if(c.replay||c.stale||c.fresh===false||!slot||c.key!==slot.k+'|'+slot.tf||c.studyKey!==c.key||!B||B.length<5||
-              P.error(B,id,copies[0]?.in,sec,ctx))return {error:'Check the saved indicator and candles on each chart before retrying.'};
+              !python&&P.error(B,id,copies[0]?.in,sec,ctx))return {error:'Check the saved indicator and candles on each chart before retrying.'};
+          if(python){
+            jobs.push(async()=>{
+              const bars=srcBars(scriptBars(c,B).B,copies[0]?.src);
+              const result=await P.preparePython(bars,id,copies[0]?.in);
+              if(typeof result?.osc!=='boolean'||pane!==undefined&&pane!==result.osc)throw Error();
+              pane=result.osc;
+              spec.t=pane?'customosc':'custom';
+            });
+            continue;
+          }
           const separate=P.paneOf(B,id,sec,ctx);
           if(typeof separate!=='boolean'||pane!==undefined&&pane!==separate)
             return {error:'The saved indicator needs different panes on these charts.'};
@@ -4506,10 +4518,33 @@
         }
         Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},label:'Saved indicator '+name});
       }
-      return {current:()=>!!allowed()&&checks.every(check=>check())};
+      return {jobs,current:()=>!!allowed()&&checks.every(check=>check())};
     }
     // Indicator changes affect every panel, so restore only a matching snapshot.
-    function applyStudyGroup(specs,state,attach,verifyCells,undoReady){
+    // Prepare before changing the workspace. Late worker results may warm
+    // the native cache but never resume an abandoned chart request.
+    async function prepareStudyGroup(library,targets,signal,ready,commit){
+      const stopped={ok:false,text:'Stopped before applying the indicator group.'};
+      const stale={ok:false,text:'The chart or saved indicators changed. Check the panels before retrying.'};
+      let timer,stop;
+      try{
+        if(signal?.aborted)return stopped;
+        const snapshots=targets.map(c=>({c,key:c.key,token:c.token}));
+        const limit=new Promise(resolve=>{
+          stop=()=>resolve(stopped);
+          signal?.addEventListener('abort',stop,{once:true});
+          timer=setTimeout(()=>resolve({ok:false,text:'Python took too long. No indicators in this group were applied.'}),20000);
+        });
+        const failure=await Promise.race([Promise.all(library.jobs.map(run=>run())).then(()=>null),limit]);
+        if(failure)return failure;
+        if(signal?.aborted)return stopped;
+        if(!ready()||!library.current()||snapshots.some(({c,key,token},i)=>CELLS[i]!==c||c.token!==token||
+            c.key!==key||c.studyKey!==key||c.stale||c.replay||c.fresh===false))return stale;
+        return commit();
+      }catch{return {ok:false,text:'Couldn’t verify the Python plots on every chart. Check the script and its inputs.'};}
+      finally{clearTimeout(timer);if(stop)signal?.removeEventListener('abort',stop);}
+    }
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4523,82 +4558,87 @@
         if(saved&&(targets.length!==S.n||targets.some((c,j)=>!c||c!==CELLS[j]||c.i!==j)))return reject('Wait for every chart to load.');
         const library=saved?resolveSavedStudies(specs,targets):null;
         if(library?.error)return reject(library.error);
-        for(const {t,p,lines,sid} of specs){
-          const same=x=>x?.t===t&&(!sid||x.sid===sid)&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
-          if(sid){
-            const existing=next.find(x=>x.sid===sid);
-            if(existing)existing.t=t;
-          }
-          let index=next.findIndex(x=>same(x)&&!x.off);
-          // msInd displays only the first enabled profile. Reconfigure that
-          // slot in place so its colours survive and undo can restore it.
-          if(t==='vprof'){
-            const active=next.findIndex(x=>x.t===t&&!x.off);
-            if(active>=0)index=active;
-            else if(index<0){
-              index=next.findIndex(same);
-              if(index<0)index=next.findIndex(x=>x.t===t);
+        if(library?.jobs.length)return prepareStudyGroup(library,targets,signal,
+          ()=>current()&&undoReady()&&attach()&&JSON.stringify(S.ind)===before,commit);
+        return commit();
+        function commit(){
+          for(const {t,p,lines,sid} of specs){
+            const same=x=>x?.t===t&&(!sid||x.sid===sid)&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
+            if(sid){
+              const existing=next.find(x=>x.sid===sid);
+              if(existing)existing.t=t;
             }
-            if(index>=0)next[index].p={...p};
+            let index=next.findIndex(x=>same(x)&&!x.off);
+            // msInd displays only the first enabled profile. Reconfigure that
+            // slot in place so its colours survive and undo can restore it.
+            if(t==='vprof'){
+              const active=next.findIndex(x=>x.t===t&&!x.off);
+              if(active>=0)index=active;
+              else if(index<0){
+                index=next.findIndex(same);
+                if(index<0)index=next.findIndex(x=>x.t===t);
+              }
+              if(index>=0)next[index].p={...p};
+            }
+            if(index<0)index=next.findIndex(same);
+            if(index<0){
+              if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
+              const base=sid?{sid}:S.indDef?.[t]||{};
+              const study=C.cleanInd([{...base,t,p:{...base.p,...p}}])[0];
+              if(!same(study))return reject('I could not preserve the requested indicator settings.');
+              index=next.push(study)-1;
+            }else delete next[index].off;
+            wanted.push({index,same,lines});
           }
-          if(index<0)index=next.findIndex(same);
-          if(index<0){
-            if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
-            const base=sid?{sid}:S.indDef?.[t]||{};
-            const study=C.cleanInd([{...base,t,p:{...base.p,...p}}])[0];
-            if(!same(study))return reject('I could not preserve the requested indicator settings.');
-            index=next.push(study)-1;
-          }else delete next[index].off;
-          wanted.push({index,same,lines});
-        }
-        const after=JSON.stringify(C.cleanInd(next));
-        if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
-        function swap(expected,replacement,complete,ready=current){
-          if(!ready()||library&&!library.current()||JSON.stringify(S.ind)!==expected)return false;
-          let committed=false;
-          try{
-            if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
-            if(ready()&&(!library||library.current())&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
-            return committed;
-          }finally{
-            if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
-              S.ind=JSON.parse(expected);redo();
+          const after=JSON.stringify(C.cleanInd(next));
+          if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
+          function swap(expected,replacement,complete,ready=current){
+            if(!ready()||library&&!library.current()||JSON.stringify(S.ind)!==expected)return false;
+            let committed=false;
+            try{
+              if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
+              if(ready()&&(!library||library.current())&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
+              return committed;
+            }finally{
+              if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
+                S.ind=JSON.parse(expected);redo();
+              }
             }
           }
-        }
-        const visible=target=>wanted.every(({index,same,lines})=>{
-          const x=S.ind[index],row=target.rows?.find(r=>r.x===x);
-          if(!same(x)||x.off)return false;
-          if(x.t==='vprof'){
-            const cx=window.msCharts?.list?.find(v=>v.id==='cp'+target.i&&v.chart===target.chart);
-            return !!cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
+          const visible=target=>wanted.every(({index,same,lines})=>{
+            const x=S.ind[index],row=target.rows?.find(r=>r.x===x);
+            if(!same(x)||x.off)return false;
+            if(x.t==='vprof'){
+              const cx=window.msCharts?.list?.find(v=>v.id==='cp'+target.i&&v.chart===target.chart);
+              return !!cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
+            }
+            if(!row||row.bad||!row.vals)return false;
+            if(x.sid)return row.vals.some((line,k)=>line&&!line.hid&&C.lineOn(x,k,line)&&line.v?.some(Number.isFinite));
+            for(let k=0;k<lines;k++){
+              const line=row.vals[k];
+              if(!line||line.hid||!C.lineOn(x,k,line)||!line.v?.some(Number.isFinite))return false;
+            }
+            return true;
+          });
+          if(!swap(before,after,()=>targets.every(visible)&&attach())){
+            if(saved)return reject('A saved indicator did not show a usable plot on every chart. Check its inputs and visibility.');
+            return reject('I could not verify both the indicators and drawing. Check the chart.');
           }
-          if(!row||row.bad||!row.vals)return false;
-          if(x.sid)return row.vals.some((line,k)=>line&&!line.hid&&C.lineOn(x,k,line)&&line.v?.some(Number.isFinite));
-          for(let k=0;k<lines;k++){
-            const line=row.vals[k];
-            if(!line||line.hid||!C.lineOn(x,k,line)||!line.v?.some(Number.isFinite))return false;
+          let done=false;
+          // A standalone study receipt owns only the change it made. Require
+          // the exact post-edit list, including styles, before restoring it.
+          if(undoReady){
+            if(before===after)return {ok:true};
+            return {ok:true,undo(){
+              if(done)return false;
+              try{done=swap(after,before,()=>true,undoReady);return done;}catch{return false;}
+            }};
           }
-          return true;
-        });
-        if(!swap(before,after,()=>targets.every(visible)&&attach())){
-          if(saved)return reject('A saved indicator did not show a usable plot on every chart. Check its inputs and visibility.');
-          return reject('I could not verify both the indicators and drawing. Check the chart.');
-        }
-        let done=false;
-        // A standalone study receipt owns only the change it made. Require
-        // the exact post-edit list, including styles, before restoring it.
-        if(undoReady){
-          if(before===after)return {ok:true};
-          return {ok:true,undo(){
-            if(done)return false;
-            try{done=swap(after,before,()=>true,undoReady);return done;}catch{return false;}
+          return {ok:true,undo(detach){
+            if(done||typeof detach!=='function')return false;
+            try{done=swap(after,before,detach);return done;}catch{return false;}
           }};
         }
-        return {ok:true,undo(detach){
-          if(done||typeof detach!=='function')return false;
-          try{done=swap(after,before,detach);return done;}catch{return false;}
-        }};
       }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
     }
     function panelPermission(guard){
@@ -4873,7 +4913,7 @@
           };
           // Indicators share one workspace list. Check all rendered copies
           // in the same transaction so a hidden or stale panel rolls it back.
-          const studies=list=>{
+          const studies=(list,signal)=>{
             try{
               const specs=studyGroup(list,true);
               if(!specs)return bad('Choose up to eight supported studies with exact settings.');
@@ -4881,11 +4921,14 @@
               const {k:market,tf:frame}=plans[active];
               const state={market,frame,layout:n,activeChart:active+1};
               // Undo is shared by every panel and never needs to move focus.
-              const result=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell),()=>sameGrid()&&loaded());
-              if(!result.ok)return bad(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
-                'Couldn’t verify the indicators on every panel. Check candles and line visibility.');
-              const labels=[...new Set(specs.map(spec=>spec.label))];
-              return {...result,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
+              const pending=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell),()=>sameGrid()&&loaded(),signal);
+              const describe=result=>{
+                if(!result.ok)return bad(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
+                  'Couldn’t verify the indicators on every panel. Check candles and line visibility.');
+                const labels=[...new Set(specs.map(spec=>spec.label))];
+                return {...result,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
+              };
+              return pending?.then?pending.then(describe):describe(pending);
             }catch{return bad(changed);}
           };
           return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current,studies,refocus};
@@ -4894,7 +4937,7 @@
       chartBatchCaption(list){return studyGroup(list,true)?.map(x=>x.label).join(' + ')||'';},
       // Only the local chart handoff may request an indicator-only batch.
       // Keep the same visibility checks and rollback as a combined drawing.
-      chartBatchStudies(list,state){
+      chartBatchStudies(list,state,signal,active){
         const reject=text=>({ok:false,text});
         const specs=studyGroup(list,true);
         if(!specs)return reject('Choose up to eight supported studies with exact settings.');
@@ -4913,12 +4956,15 @@
           const hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;
           return (!hint||hint===ACCT_U)&&!window.document?.hidden;
         };
-        const result=applyStudyGroup(specs,state,current,null,undoReady);
-        if(!result.ok)return reject(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
-          specs.some(x=>x.t==='vprof')?'I couldn’t verify the group. Check visible candles, volume and indicator visibility.':
-          'I could not verify every indicator. Check the available candles, chart and line visibility.');
-        const labels=[...new Set(specs.map(spec=>spec.label))];
-        return {...result,text:'Showing '+labels.join(', ')+'.'};
+        const pending=applyStudyGroup(specs,state,()=>current()&&(!active||active()),null,undoReady,signal);
+        const describe=result=>{
+          if(!result.ok)return reject(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
+            specs.some(x=>x.t==='vprof')?'I couldn’t verify the group. Check visible candles, volume and indicator visibility.':
+            'I could not verify every indicator. Check the available candles, chart and line visibility.');
+          const labels=[...new Set(specs.map(spec=>spec.label))];
+          return {...result,text:'Showing '+labels.join(', ')+'.'};
+        };
+        return pending?.then?pending.then(describe):describe(pending);
       },
       withStudies(list,state,attach){
         const specs=studyGroup(list,false);

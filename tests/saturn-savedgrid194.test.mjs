@@ -176,3 +176,145 @@ test('the signed-in native Pine library plots separate values on both requested 
  assert.deepEqual(g.settings(),[]);
  assert.equal(w.CPS.list().length,2);
 });
+
+const turn=()=>new Promise(resolve=>setImmediate(resolve));
+async function pythonGrid(initial=[]){
+ const g=await grid(initial);
+ Object.assign(g.list[0],{lang:'python',code:'def indicator(bars):\n    return {"plots": [{"values": [b["close"] for b in bars]}]}',at:123});
+ const calls=[],timers=new Map();
+ const timeouts={setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout(fn){timers.delete(fn);}};
+ Object.assign(g.ctx,{scriptBars:(c,B)=>({B,s:0}),srcBars:B=>B,AbortController,...timeouts});
+ Object.assign(g.ctx.window,{CPPY:{run(){}},document:g.ctx.document,...timeouts});
+ g.P.preparePython=(B,id,over)=>new Promise((resolve,reject)=>{
+  calls.push({first:B[0].close,id,over,resolve,reject});
+ });
+ const active=(signal)=>g.driver.chartBatchStudies([saved,ema],{activeChart:1,layout:2,market:'xau',frame:'1h'},signal);
+ return {...g,calls,timers,active};
+}
+test('Python keeps both panels untouched until all results arrive and preserves input settings on undo',async()=>{
+ const g=await pythonGrid([prior]),pending=g.view.studies([saved,ema,osc]);
+ await turn();
+ assert.equal(g.calls.length,2);
+ assert.deepEqual(g.calls.map(c=>c.first).sort(),[3000,3100]);
+ assert.ok(g.calls.every(c=>c.id==='test123'&&c.over.length===12));
+ g.calls[1].resolve({osc:false});
+ await turn();
+ assert.deepEqual(g.settings(),[prior]);
+ assert.deepEqual(g.renders,[]);
+ g.calls[0].resolve({osc:false});
+ const result=await pending;
+ assert.ok(result.ok,result.text);
+ assert.match(result.text,/London Lines/);
+ assert.equal(g.timers.size,0);
+ const {off,...visible}=prior;
+ assert.deepEqual(g.settings(),[visible,{t:'ema',p:{n:20}},{t:'customosc',p:{},sid:'test456'}]);
+ for(const c of g.CELLS)assert.equal(c.rows[0].vals[0].v.at(-1),c.bars.at(-1).close);
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),[prior]);
+ assert.equal(result.undo(),false);
+});
+test('an active-chart request honors the Python result pane on the entire grid',async()=>{
+ const g=await pythonGrid(),pending=g.active();
+ await turn();
+ assert.equal(g.calls.length,2);
+ for(const c of g.calls)c.resolve({osc:true});
+ const result=await pending;
+ assert.ok(result.ok,result.text);
+ assert.equal(g.settings()[0].t,'customosc');
+ g.list[0].at++;
+ assert.equal(result.undo(),false);
+ assert.equal(g.settings().length,2);
+});
+test('Python groups refuse an unavailable worker, failed calculation, inconsistent panes or missing output',async()=>{
+ for(const fail of ['worker','prepare','reject','mismatch','empty','hidden']){
+  const g=await pythonGrid();
+  if(fail==='worker')delete g.ctx.window.CPPY;
+  if(fail==='prepare')delete g.P.preparePython;
+  if(fail==='hidden')g.P.calc=()=>[];
+  const pending=g.view.studies([saved,ema]);
+  await turn();
+  if(fail==='worker'||fail==='prepare')assert.equal(g.calls.length,0,fail);
+  else{
+   assert.equal(g.calls.length,2,fail);
+   g.calls[0].resolve({osc:false});
+   if(fail==='reject')g.calls[1].reject(Error('private code and stack trace'));
+   else g.calls[1].resolve(fail==='empty'?{}:{osc:fail==='mismatch'});
+  }
+  const result=await pending;
+  assert.equal(result.ok,false,fail);
+  assert.doesNotMatch(result.text,/private code|def indicator|test123/);
+  assert.deepEqual(g.settings(),[],fail);
+  assert.equal(g.timers.size,0);
+ }
+});
+test('Python results cannot overwrite a different library, account, chart or manual edit',async()=>{
+ for(const change of [g=>g.list[0].at++,g=>g.list[0].code+='\n# changed',g=>g.list.shift(),
+  g=>g.ctx.ACCT_U='other',g=>g.ctx.window.localStorage.getItem=()=>'{"u":"other"}',
+  g=>g.CELLS[1].token++,g=>g.CELLS[0].stale=true,g=>g.ctx.allowed=false,
+  g=>g.S.ind.push({t:'rsi',p:{n:18}})]){
+  const g=await pythonGrid(),pending=g.view.studies([ema,saved]);
+  await turn();
+  assert.equal(g.calls.length,2);
+  change(g);
+  const expected=g.settings();
+  for(const c of g.calls)c.resolve({osc:false});
+  assert.equal((await pending).ok,false,String(change));
+  assert.deepEqual(g.settings(),expected,String(change));
+ }
+});
+test('stopping or timing out Python releases the request even if the worker replies later',async()=>{
+ for(const route of ['active','panels'])for(const action of ['abort','timeout']){
+  const g=await pythonGrid(),controller=new AbortController();
+  const pending=route==='active'?g.active(controller.signal):g.view.studies([ema,saved],controller.signal);
+  await turn();
+  assert.equal(g.calls.length,2);
+  if(action==='abort')controller.abort();
+  else{
+   assert.ok(g.timers.size>0);
+   for(const [fn,ms] of [...g.timers]){
+    assert.equal(ms,20000);
+    g.timers.delete(fn);fn();
+   }
+  }
+  assert.equal((await pending).ok,false);
+  assert.equal(g.timers.size,0);
+  for(const c of g.calls)c.resolve({osc:false});
+  await turn();
+  assert.deepEqual(g.settings(),[]);
+  assert.deepEqual(g.renders,[]);
+ }
+});
+
+test('the native Python adapter keeps two markets with identical timestamps distinct and reuses each prepared plot',async()=>{
+ const g=await pythonGrid(),w=g.ctx.window;
+ const source=readFileSync(new URL('../assets/cp-scripts.js',import.meta.url),'utf8');
+ const localStorage={getItem:key=>key==='ms-scripts-member'?JSON.stringify(g.list):null};
+ const jobs=[];
+ Object.assign(w,{localStorage,addEventListener(){},CPPY:{run:(code,bars,mode)=>{
+  jobs.push({mode,close:bars[0].close});
+  return Promise.resolve({overlay:true,plots:[{title:'London Lines',values:bars.map(b=>b.close)}]});
+ }}});
+ runInNewContext(source,{window:w,localStorage,document:{addEventListener(){}}});
+ w.CPS.setWho('member');
+ w.CPS.setAccount('member','member');
+ Object.assign(g.P,w.CPS);
+ for(const [j,b] of g.CELLS[1].bars.entries())b.time=g.CELLS[0].bars[j].time;
+ const result=await g.view.studies([saved,ema]);
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(jobs,[{mode:'indicator',close:3000},{mode:'indicator',close:3100}]);
+ for(const c of g.CELLS)assert.deepEqual(Array.from(c.rows[0].vals[0].v),c.bars.map(b=>b.close));
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),[]);
+});
+
+test('a detached chat cannot apply Python after navigation',async()=>{
+ const g=await pythonGrid();
+ let alive=true;
+ const result=g.driver.chartBatchStudies([saved,ema],{activeChart:1,layout:2,market:'xau',frame:'1h'},null,()=>alive);
+ await turn();
+ alive=false;
+ for(const call of g.calls)call.resolve({osc:false});
+ assert.equal((await result).ok,false);
+ assert.deepEqual(g.settings(),[]);
+ assert.deepEqual(g.renders,[]);
+});
