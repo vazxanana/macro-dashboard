@@ -9086,12 +9086,20 @@ async function start(){
   watch.controls.remove?.();
   return true;
  }
+ function eventMarkPlan(intent){
+  if(!intent?.trigger)return '';
+  return 'mark '+(intent.once?'the next ':'each ')+intent.trigger;
+ }
  function watchSwingTurns(q,api,link,automatic=false){
   const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
   const tracking=automatic||/^(?:start tracking|track|keep tracking) (?:these|those|the|my) levels$/.test(words);
   const recap=/^(?:what (?:changed|happened) since you started tracking|(?:give me (?:a |the )?)?tracking (?:summary|recap)|recap (?:the )?tracking)\??$/.test(words);
   const focus=/^(?:(?:only )?(?:alert|notify|tell) me (?:only )?(?:about|on|for) (breaks|sweeps|retests|new swings|everything)|(?:restore|enable) all (?:tracking )?alerts)$/.exec(words);
-  const query=recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|tracking status)\??$/.test(words);
+  const undoMark=/^(?:undo|remove|delete) (?:the )?last event mark$/.test(words);
+  const cancelMarks=/^(?:stop marking events|cancel event marks)$/.test(words);
+  const change=swingTurn.watch?.tracking&&words.startsWith('mark ')?
+   api.swingChartRequest?.('track a and v levels and '+words):null;
+  const query=undoMark||cancelMarks||!!change?.trigger||recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|tracking status)\??$/.test(words);
   const stop=/^(?:stop tracking(?: (?:these |those |the |my |a and v )?levels)?|stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
   const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
   if(!stop&&!start&&!tracking&&!query)return false;
@@ -9113,8 +9121,24 @@ async function start(){
   }
   if(query){
    const active=swingTurn.watch;
+   if(undoMark){
+    const target=active?.link||link;
+    const removed=target?.owner===who.u&&routineContext()&&api.undoSwingEvent?.(target.receipt,petWorld);
+    reply(removed?'Removed the '+removed.kind+' mark at '+removed.price+'. The A/V levels are unchanged.':
+     'No event mark available to undo on this chart.');
+    if(target?.owner===who.u)swingTurn.links.set(log.lastElementChild,target);
+    return true;
+   }
    if(!active||active.owner!==who.u)return reply('No active A/V tracking on this chart.');
-   if(focus){
+   if(change?.trigger||cancelMarks){
+    const next=cancelMarks?null:{trigger:change.trigger,once:change.once};
+    if(!active.tracking||!routineContext()||!active.check.setAction(next))return reply('I couldn’t change event marking on this chart.');
+    active.action=next;
+    const {trigger,once,...base}=active.link.intent;
+    active.link.intent={...base,...next};
+    reply(next?'I’ll '+eventMarkPlan(next)+' on '+active.title+' after the candle closes.':
+     'Stopped marking new events. I’m still tracking the levels.');
+   }else if(focus){
     if(!active.tracking)return reply('This fixed watch only reports closing breaks.');
     active.focus=focus[1]||'everything';
     reply(active.focus==='everything'?'All tracking alerts are on for '+active.title+'.':
@@ -9124,26 +9148,33 @@ async function start(){
     reply(active.title+' · '+(active.total?lead+'\n'+active.recent.join('\n'):'No changes recorded since tracking started.'));
    }else{
     reply((active.tracking?'Tracking new swings and closing breaks on ':'Watching fixed levels for closing breaks on ')+active.title+'.'+
-      (active.tracking?' Alerts for '+active.focus+'.':''));
+      (active.tracking?' Alerts for '+active.focus+'.':'')+
+      (active.action?' I’ll '+eventMarkPlan(active.action)+'.':''));
    }
    active.link.at=Date.now();
    swingTurn.links.set(log.lastElementChild,active.link);
    log.lastElementChild.append(active.controls);scrollLatest();
    return true;
   }
-  if(stop)return reply(endSwingWatch()?'Stopped watching the levels. Your drawing is unchanged.':'I’m not watching any A/V levels.');
+  if(stop){
+   const stopped=swingTurn.watch;
+   reply(endSwingWatch()?'Stopped watching the levels. Your drawing is unchanged.':'I’m not watching any A/V levels.');
+   if(stopped?.owner===who.u)swingTurn.links.set(log.lastElementChild,stopped.link);
+   return true;
+  }
   if(swingTurn.watch)return reply('I’m already watching '+swingTurn.watch.title+'. Say “stop watching these levels” before starting another watch.');
   const source=log.lastElementChild;
   if(!source?.isConnected||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
    return reply('That chart or drawing changed. Mark the levels again before starting a watch.');
-  const check=tracking?api.swingTracker?.(link.receipt,petWorld):api.swingWatch?.(link.receipt,petWorld);
+  const action=automatic&&link.intent.trigger?{trigger:link.intent.trigger,once:link.intent.once}:null;
+  const check=tracking?api.swingTracker?.(link.receipt,petWorld,action):api.swingWatch?.(link.receipt,petWorld);
   if(!check)return reply('I couldn’t verify the marked levels. No watch started.');
   if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
   const state=petWorld.chartState();
   const title=String(state.market).toUpperCase()+' '+state.frame;
-  reply(tracking?'Tracking '+title+'. I’ll update the marks after each candle closes and flag new swings, first sweeps, closing breaks and first retests while this chart stays open.':'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
+  reply(tracking?'Tracking '+title+'. I’ll update the marks after each candle closes and flag new swings, first sweeps, closing breaks and first retests while this chart stays open.'+(action?' I’ll '+eventMarkPlan(action)+'.':''):'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
   const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','',tracking?'Stop tracking':'Stop watching');
-  const watch={title,controls,owner:who.u,tracking,link,total:0,recent:[],focus:'everything'};
+  const watch={title,controls,owner:who.u,tracking,link,check,action,total:0,recent:[],focus:'everything'};
   swingTurn.watch=watch;
   swingTurn.links.set(row,link);
   button.type='button';
@@ -9169,10 +9200,15 @@ async function start(){
    for(const e of changes){
     const category=e.confirmed?'new swings':e.kind==='sweep'?'sweeps':e.kind==='retest'?'retests':'breaks';
     const label=e.side+' '+e.price;
-    const line=e.confirmed?'New '+e.side+' confirmed at '+e.price+'.':
+    const marked=result.marked?.some(m=>m.side===e.side&&m.time===e.time&&m.price===e.price&&m.kind===(e.kind||'break'));
+    let line=e.confirmed?'New '+e.side+' confirmed at '+e.price+'.':
      e.kind==='sweep'?label+' swept and closed back inside at '+e.close+'.':
      e.kind==='retest'?label+' retested after the break and closed at '+e.close+'.':
      label+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.';
+    if(marked){
+     line+=' Marked on the chart. Say “undo last event mark” to remove it.';
+     if(watch.action?.once)watch.action=null;
+    }
     watch.total++;
     watch.recent.push(line);
     if(watch.recent.length>12)watch.recent.shift();
@@ -10255,7 +10291,7 @@ async function start(){
   if(!chartPage){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
-    const portable=intent.track?'track '+(intent.filter?'only '+intent.filter+' ':'')+drawing.slice(5)+' on '+market+(frame?' '+frame:''):
+    const portable=intent.track?'track '+(intent.filter?'only '+intent.filter+' ':'')+drawing.slice(5)+' on '+market+(frame?' '+frame:'')+(intent.trigger?' and '+eventMarkPlan(intent):''):
      api?.swingChartRequest?.(drawing)&&!api.swingChartRequest(q)?
      'open '+market+(frame?' '+frame:'')+' and '+(intent.filter?'mark only '+intent.filter+' '+drawing.slice(5):drawing):q;
     const task={do:'chartMarkup',text:portable};
