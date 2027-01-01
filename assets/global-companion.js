@@ -49,26 +49,57 @@ function drawIcon(b){
 // request or rewriting is needed to reveal the rest.
 function libraryQuestion(text){
  const q=String(text||'').trim().toLowerCase().replace(/[?.!]$/,'').replace(/\s+/g,' ');
- const m=/^(?:please )?(?:what is|what's|what are|explain|define|teach me about|how (?:do i|can i|to) (?:confirm|identify|spot|recognize|recognise|validate)) (?:(my|our|the|an?) )?([a-z][a-z0-9 -]{1,72})$/.exec(q);
+ const normalized=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/^what (?:does|do) (.+) mean$/,'explain $1').replace(/^how (?:does|do) (.+) work$/,'explain $1').replace(/\bf v g\b/g,'fvg').replace(/\bb o s\b/g,'bos');
+ const m=/^(?:please )?(?:what is|what's|what are|explain|define|teach me about|tell me about|how (?:do i|can i|to) (?:confirm|identify|spot|recognize|recognise|validate)) (?:(my|our|the|an?) )?([a-z][a-z0-9 -]{1,72})$/.exec(normalized);
  if(!m)return null;
  const topic=m[2].replace(/ (?:means?|work)$/,'').trim();
  if(topic.split(' ').length>6||/\b(and then|then|you|me|i|my|our|your|this|that|it|today|now|current|latest|live|news|price|balance|password|account|email|open|close|switch|draw|mark|place|move|plot|buy|sell|cancel|delete|send|remove|add|run|show|set|execute)\b/.test(topic))return null;
  return {topic,private:m[1]==='my'||m[1]==='our'};
 }
-function libraryLesson(subject,references){
+function lessonSearch(topic){
+ const aliases=[['fvg','fair value gap'],['bos','break of structure'],['choch','change of character'],['ob','order block']];
+ for(const [short,long] of aliases){
+  if(new RegExp('\\b(?:'+short+'s?|'+long+'s?)\\b').test(topic))return topic+' '+short+' '+long+(short==='ob'||short==='fvg'?' '+short+'s '+long+'s':'');
+ }
+ return topic;
+}
+function lessonFollowUp(text){
+ const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
+ if(/^(?:more|tell me more|show more|expand that|what else|go on|continue explaining|more detail|explain further)$/.test(q))return 'more';
+ if(/^(?:how (?:do i|can i|to) confirm (?:it|that|this)|what confirms (?:it|that|this)|and confirmation)$/.test(q))return 'confirm';
+ if(/^(?:what invalidates (?:it|that|this)|when (?:is it invalid|does it fail)|and invalidation)$/.test(q))return 'invalid';
+ if(/^(?:give me an example|an example|for example|any examples)$/.test(q))return 'example';
+ return null;
+}
+function libraryLesson(subject,references,follow=null){
  const words=text=>text.toLowerCase().replace(/\bfvg(s?)\b/g,'fair value gap$1').replace(/\bbos\b/g,'break of structure').replace(/\bchoch\b/g,'change of character').replace(/\bobs?\b/g,'order block').match(/[a-z0-9]+/g)?.map(w=>w.replace(/([^s])s$/,'$1'))||[];
  const keys=words(subject);
  if(!keys.length||!Array.isArray(references))return null;
  let best=null,score=0;
  for(const ref of references.slice(0,5)){
   if(typeof ref?.file!=='string'||typeof ref.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
+  if(follow&&(ref.file!==follow.file||ref.fileId!==follow.fileId||!ref.excerpt.startsWith(follow.anchor,follow.offset-ref.offset)||ref.offset>follow.offset))continue;
+  let adjacent=false,nearby=0;
   for(const match of ref.excerpt.matchAll(/\S[^\n]*?(?:[.!?](?=\s|$)|(?=\n|$))/g)){
    const excerpt=match[0].trim();
+   const next=adjacent;
+   adjacent=!!follow&&((ref.offset+match.index===follow.offset&&excerpt===follow.anchor)||(next&&follow.seen.includes(excerpt)));
+   if(adjacent){nearby=3;continue;}
+   const related=nearby>0&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index))&&/\b(it|that|this|its|the setup|the pattern|the gap|for example|for instance)\b/i.test(excerpt);
+   if(nearby>0)nearby--;
+   if(follow?.seen.includes(excerpt))continue;
    if(excerpt.length>360||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(excerpt))continue;
    const tokens=words(excerpt);
-   if(tokens.length<keys.length+3||!keys.every(k=>tokens.includes(k)))continue;
+   const relevant=keys.every(k=>tokens.includes(k));
+   if(!follow&&(!relevant||tokens.length<keys.length+3))continue;
+   if(follow){
+    if(tokens.length<4||(!next&&!related&&!relevant)||!/[.!?]$/.test(excerpt))continue;
+    if(follow.intent==='confirm'&&!/\b(confirm\w*|require\w*|wait for|must|only after)\b/i.test(excerpt))continue;
+    if(follow.intent==='invalid'&&!/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i.test(excerpt))continue;
+    if(follow.intent==='example'&&!/\b(example|for instance|suppose|imagine)\b/i.test(excerpt))continue;
+   }
    const phrase=(' '+tokens.join(' ')+' ').includes(' '+keys.join(' ')+' ');
-   const rank=1+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
+   const rank=1+Number(next)*8+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
    if(rank>score){score=rank;best={file:ref.file,offset:ref.offset+match.index,excerpt};}
   }
  }
@@ -525,30 +556,39 @@ async function start(){
  function readerAvailable(){return !!brain&&!!window.AureumPetTasks.sourceReader;}
  async function libraryTurn(q,stale){
   if(!lengths||!reader||!lessons.checked||localOnly.checked||panel.hidden||document.hidden)return false;
-  const request=libraryQuestion(q);
+  const prior=log.lastElementChild?.privateLesson;
+  const intent=prior&&lessonFollowUp(q);
+  const follow=intent?{...prior,intent}:null;
+  const request=follow?{topic:prior.topic,private:true}:libraryQuestion(q);
   if(!request||(!indexedLessons&&!request.private))return false;
   clearLessons();
+  const search=lessonSearch(request.topic);
   const token=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2800);
   working(true);
   try{
    let result;
-   try{result=await api({action:'companionEvidence',prompt:request.topic,expectedUser:who.u},controller.signal);}
+   try{result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u},controller.signal);}
    catch{result={state:'unavailable'};}
    if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
-   const lesson=libraryLesson(request.topic,result?.references);
+   const lesson=libraryLesson(request.topic,result?.references,follow);
    if(!lesson&&!request.private&&['matched','no-match'].includes(result?.state))return false;
    clearRecovery();
    if(input.value.trim()===q.trim())input.value='';
    message('user',q,false,false,true,true);
    latestReply='';message.replayAllowed=false;copy.disabled=true;
    const card=element('div','ac-message ac-lesson');card.dataset.role='assistant';card.dataset.transient='true';
-   const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':'I couldn’t find that in your indexed Library.';
+   const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.';
    card.append(element('small','',name),element('span','',lesson?.excerpt||fallback));
+   if(!lesson&&follow&&result?.state==='matched')card.privateLesson=prior;
    if(lesson){
+    // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
+    const ref=result.references.find(r=>r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
+    card.privateLesson=follow?{...prior,seen:[...prior.seen,lesson.excerpt]}:
+     {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
     const source=element('button','ac-lesson-source','Library · '+lesson.file);
     source.type='button';source.title='Read related passages';
     source.onclick=()=>{
-     if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+request.topic);
+     if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+search);
     };
     card.append(source);
    }
