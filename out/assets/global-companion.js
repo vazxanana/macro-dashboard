@@ -8957,9 +8957,9 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
- function showRemovalChoices(row,receipt){
+ function showRemovalChoices(row,receipt,pinned=null,initialRelease=null){
   const names=window.AureumPetTasks?.namedRemovalChoices?.(receipt,petWorld);
-  if(!row?.isConnected||!names?.length)return;
+  if(!row?.isConnected||!names?.length){initialRelease?.();return;}
   const follow=nearLatest(),group=element('div','ac-shortcuts');
   group.style.flexWrap='wrap';
   group.setAttribute('role','group');
@@ -8973,18 +8973,23 @@ async function start(){
   };
   const current=()=>!disposed&&identityReady&&!panel.hidden&&!localOnly.checked&&!document.hidden&&
    row.isConnected&&log.lastElementChild===row&&!document.querySelector('dialog[open]');
-  const preview=button=>{
+  const preview=(button,ready=null)=>{
    if(active===button)return;
    stop();
-   if(!current()||busy)return;
+   if(!current()||busy){ready?.();return;}
    const index=Array.from(group.children).indexOf(button);
-   if(index<0||index>=names.length)return;
-   release=window.AureumPetTasks?.previewNamedRemoval?.(receipt,petWorld,index);
+   if(index<0||index>=names.length){ready?.();return;}
+   release=ready||window.AureumPetTasks?.previewNamedRemoval?.(receipt,petWorld,index);
    if(!release)return;
    active=button;
    watch=setInterval(()=>{
     if(!current()||busy||!window.AureumPetTasks?.namedRemovalChoices?.(receipt,petWorld))stop();
    },350);
+  };
+  const leave=button=>{
+   if(active!==button)return;
+   if(pinned===null)stop();
+   else preview(group.children[pinned]);
   };
   [...names,'Cancel'].forEach((name,i)=>{
    const button=element('button','',name);
@@ -8992,7 +8997,8 @@ async function start(){
    if(i<names.length){
     button.title='Highlight this drawing on the chart';
     button.onmouseenter=button.onfocus=()=>preview(button);
-    button.onmouseleave=button.onblur=()=>{if(active===button)stop();};
+    if(i===pinned)button.setAttribute('aria-current','true');
+    button.onmouseleave=button.onblur=()=>leave(button);
    }
    button.onclick=()=>{
     if(busy||button.disabled||panel.hidden||disposed||!identityReady||!row.isConnected||log.lastElementChild!==row)return;
@@ -9001,7 +9007,10 @@ async function start(){
    };
    group.append(button);
   });
-  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop});
+  // A pointer hovering over a different choice must not redirect “remove that one”.
+  const selected=()=>pinned!==null&&active===group.children[pinned]?pinned:null;
+  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop,selected});
+  if(pinned!==null)preview(group.children[pinned],initialRelease);
   row.append(group);if(follow)scrollLatest();else refreshJump();
  }
  function removalAnswer(q,names,unresolved=null){
@@ -9025,6 +9034,30 @@ async function start(){
    'first second third fourth fifth sixth seventh eighth ninth tenth'.split(' ').indexOf(word),
    'one two three four five six seven eight nine ten'.split(' ').indexOf(word));
   return index<0?null:index<count?index:unresolved;
+ }
+ function removalReply(q,names,pinned){
+  const question=/[?？]$/.test(q.trim());
+  const text=q.trim().toLowerCase().replace(/[.!?？]$/,'').replace(/^please /,'');
+  const retry={action:'retry',index:null},cancel={action:'cancel',index:null};
+  const preview=index=>Number.isInteger(index)&&index>=0&&index<names.length?{action:'preview',index}:retry;
+  const hasPin=Number.isInteger(pinned)&&pinned>=0&&pinned<names.length;
+  if(/^(?:keep (?:it|this one|that one|them|both|everything)|cancel removal|leave (?:it|them) alone)$/.test(text))return cancel;
+  if(/^(?:remove|delete|erase) (?:that|this|it|that one|this one|the highlighted one)$/.test(text))
+   return hasPin?(question?preview(pinned):{action:'remove',index:pinned}):retry;
+  const show=/^(?:show(?: me)?|highlight|preview|point out) (.+)$/.exec(text);
+  const choice=show?.[1]||text;
+  const relative=/^(?:the )?(next|previous|other)(?: one)?$/.exec(choice);
+  if(relative){
+   if(!hasPin)return retry;
+   if(relative[1]==='other')return names.length===2?preview(1-pinned):retry;
+   return preview(pinned+(relative[1]==='next'?1:-1));
+  }
+  if(show&&/^(?:pick|choose|select|remove) /.test(choice))return null;
+  const index=removalAnswer(choice,names,-2);
+  if(index===null)return null;
+  if(index===-1)return show?null:cancel;
+  if(index===-2)return retry;
+  return show||question?preview(index):{action:'remove',index};
  }
  // Only a live response can restore the exact layers it removed. Never
  // reconstruct a deletion from the transcript or a saved drawing name.
@@ -12020,25 +12053,30 @@ async function start(){
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
    if(typeof showRemovalChoices==='function'&&showRemovalChoices.actions?.has(log.lastElementChild)){
-    const row=log.lastElementChild,{receipt,group,names,stop}=showRemovalChoices.actions.get(row);
-    const index=removalAnswer(q,names,-2);
+    const row=log.lastElementChild,{receipt,group,names,stop,selected}=showRemovalChoices.actions.get(row);
+    const reply=removalReply(q,names,selected());
     stop();
     showRemovalChoices.actions.delete(row);
     group.remove();
-    if(index!==null){
+    if(reply){
+     const {action,index}=reply;
+     const current=row.isConnected&&!localOnly.checked&&!document.hidden&&!panel.hidden&&!document.querySelector('dialog[open]');
+     clearRecovery();input.value='';message('user',q,false);
      let steps;
-     if(index>=0&&row.isConnected&&!localOnly.checked&&!document.hidden&&!panel.hidden&&!document.querySelector('dialog[open]')){
+     if(current&&action==='remove'){
       try{steps=api?.selectNamedRemoval?.(receipt,petWorld,index);}catch{}
      }
-     clearRecovery();input.value='';message('user',q,false);
-     if(index===-2&&!localOnly.checked&&!document.hidden&&!panel.hidden&&!document.querySelector('dialog[open]')&&
-        api?.namedRemovalChoices?.(receipt,petWorld)?.length===names.length){
-      message('assistant','I couldn’t match just one drawing. Hover over a choice to highlight it, or tell me its number.',false);
-      showRemovalChoices(log.lastElementChild,receipt);
+     if(current&&(action==='preview'||action==='retry')&&api?.namedRemovalChoices?.(receipt,petWorld)?.length===names.length){
+      const summary=api.namedRemovalSummary?.(receipt,petWorld);
+      const release=action==='preview'&&summary&&api.previewNamedRemoval?.(receipt,petWorld,index);
+      const text=release?'Previewing '+names[index]+'. Nothing removed. Say “'+(index===names.length-1?'previous':'next')+'” to compare, “remove that one” to finish removing '+summary+', or “keep it” to cancel.':
+       'I couldn’t match just one drawing. Say “show me the first one” to preview, or pick a number to remove.';
+      message('assistant',text,false);
+      showRemovalChoices(log.lastElementChild,receipt,release?index:null,release||null);
       status.textContent='Ready';return;
      }
      if(!steps?.length){
-      message('assistant',index===-1?'Cancelled. I left the drawings in place.':'I couldn’t verify that choice. Ask again on the original chart.',false);
+      message('assistant',action==='cancel'?'Cancelled. I left the drawings in place.':'I couldn’t verify that choice. Ask again on the original chart.',false);
       status.textContent='Ready';return;
      }
      working(true);
