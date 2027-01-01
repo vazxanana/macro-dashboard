@@ -11723,11 +11723,13 @@
               return paintSaturnMap(c,g,x,y,mediaSize,cx);
             }
             if(kind==='sessionLevels'){
-              if(cx.visible?.()!==false&&!cx.replay()&&spreadPlotCurrent(g.sample,cx.bars()))paintSession(c,g,x,y,mediaSize);
+              if(cx.visible?.()===false||cx.replay()||!spreadPlotCurrent(g.sample,cx.bars()))return false;
+              paintSession(c,g,x,y,mediaSize);
               return;
             }
             if(kind==='levelAnchor'){
-              if(levelHistoryCurrent(g,cx.bars()))paintLevelAnchor(c,g,x,y,request.side);
+              if(!levelHistoryCurrent(g,cx.bars()))return false;
+              paintLevelAnchor(c,g,x,y,request.side);
               return;
             }
             if(kind==='jointRule'){
@@ -11755,8 +11757,7 @@
               return;
             }
             if(kind==='opportunityBand'){
-              paintOpportunityBand(c,g,x,y,mediaSize,cx);
-              return;
+              return paintOpportunityBand(c,g,x,y,mediaSize,cx);
             }
             if(kind==='spreadNote'){
               paintSpreadNote(c,g,x,y,mediaSize,cx,request.notePlot());
@@ -11966,7 +11967,9 @@
                 kind==='deviation'?deviationPath(cx.bars(),count,request.multiplier):kind==='blend'?blendPath(cx.bars(),request.parts):midpointPath(cx.bars(),count);
               if(!path)return;
               const triple=kind==='closedChannel'||kind==='deviation';
-              for(const column of kind==='channel'?[2,3]:triple?[1,2,3]:[1]){
+              const columns=kind==='channel'?[2,3]:triple?[1,2,3]:[1];
+              if(progress<1)return traceStudyPath(c,path,columns,x,y,mediaSize,progress);
+              for(const column of columns){
                 if(triple){
                   c.beginPath();c.strokeStyle=column===1?'#ce9131':'#21bbaa';
                 }
@@ -12003,6 +12006,61 @@
     }};
     const views=[kind==='spreadNote'||kind==='boxEvent'||kind==='jointRule'||kind==='jointMark'?{renderer:()=>renderer,zOrder:()=>'top'}:{renderer:()=>renderer}];
     return {paneViews:()=>views};
+  }
+  // Clip a study to this frame's pane. Travel between disconnected strokes
+  // counts towards the animation time, but never draws across missing candles.
+  function traceStudyPath(c,path,columns,x,y,{width,height},progress){
+    const route=[];
+    let total=0,tip;
+    function add(a,b,d,e,ink){
+      const length=Math.hypot(d-a,e-b);
+      if(length>0){
+        total+=length;
+        route.push({a,b,d,e,ink,length});
+        tip=[d,e];
+      }
+    }
+    for(const [index,column] of columns.entries()){
+      // Return along the next rail instead of jumping back to the far edge.
+      const backwards=index%2,ink=columns.length===3&&column===1?'#ce9131':'#21bbaa';
+      let previous;
+      for(let i=0;i<path.length;i++){
+        const point=path[backwards?path.length-1-i:i];
+        const u=point&&x(point[0]),v=point&&y(point[column]);
+        if(!Number.isFinite(u)||!Number.isFinite(v)){previous=null;continue;}
+        const start=previous;previous=[u,v];
+        if(!start)continue;
+        const [a,b]=start,dx=u-a,dy=v-b;
+        let lo=0,hi=1;
+        if(dx){
+          lo=Math.max(lo,Math.min(-a/dx,(width-a)/dx));
+          hi=Math.min(hi,Math.max(-a/dx,(width-a)/dx));
+        }else if(a<0||a>width)continue;
+        if(dy){
+          lo=Math.max(lo,Math.min(-b/dy,(height-b)/dy));
+          hi=Math.min(hi,Math.max(-b/dy,(height-b)/dy));
+        }else if(b<0||b>height)continue;
+        if(hi<=lo)continue;
+        const left=a+dx*lo,top=b+dy*lo;
+        if(tip)add(...tip,left,top,null);
+        add(left,top,hi===1?u:a+dx*hi,hi===1?v:b+dy*hi,ink);
+      }
+    }
+    let remaining=total*progress,color;
+    for(const {a,b,d,e,ink,length} of route){
+      const fraction=Math.min(1,remaining/length);
+      tip=[a+(d-a)*fraction,b+(e-b)*fraction];
+      if(ink!==color){
+        if(color)c.stroke();
+        color=ink;
+        if(color){c.beginPath();c.strokeStyle=color;c.moveTo(a,b);}
+      }
+      if(ink)c.lineTo(...tip);
+      remaining-=length;
+      if(remaining<=0)break;
+    }
+    if(color)c.stroke();
+    return tip;
   }
   const DRAW_VIEW=new WeakMap(),REMOVED_DRAWING=new WeakMap(),DRAW_PRESETS=new WeakMap();
   function drawingBounds(g,bars,count){
@@ -27518,12 +27576,12 @@
     return opportunityBandGeometry(r,closed,side);
   }
   function paintOpportunityBand(c,g,x,y,{width,height=Infinity},cx){
-    if(cx.visible?.()===false)return;
+    if(cx.visible?.()===false)return false;
     const bars=cx.bars(),end=bars.findIndex(b=>b.time===g.forming);
-    if(end<50||JSON.stringify(bars.slice(end-50,end).map(b=>[b.time,b.open,b.high,b.low,b.close]))!==g.history)return;
+    if(end<50||JSON.stringify(bars.slice(end-50,end).map(b=>[b.time,b.open,b.high,b.low,b.close]))!==g.history)return false;
     // Resolve both sides before painting, so a missing coordinate cannot produce a partial pair.
     const shapes=(g.bands||[g]).map(zone=>({zone,a:x(zone.from),b:x(zone.to),top:y(zone.high),bottom:y(zone.low),edge:y(zone.edge)}));
-    if(shapes.some(({a,b,top,bottom,edge})=>![a,b,top,bottom,edge].every(Number.isFinite)))return;
+    if(shapes.some(({a,b,top,bottom,edge})=>![a,b,top,bottom,edge].every(Number.isFinite)))return false;
     // Keep both labels inside the viewport without moving either invalidation line.
     const visible=shapes.filter(s=>s.a<=width&&s.b>=0&&s.edge>=0&&s.edge<=height).sort((a,b)=>a.edge-b.edge);
     let next=8;
@@ -34758,9 +34816,7 @@
         const map=kind==='keyMap'||kind==='liquidityMap';
         const unsubscribe=map&&globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
         const motion=globalThis.AureumSaturnMap;
-        const children=kind==='tradeSketch'||kind==='presetBundle'?g.parts.filter(p=>!p.removed):null;
-        const animations=children?.map(p=>motion?.animate?.(p.geometry,requestUpdate,p.request.kind,cx));
-        const cancel=animations?()=>animations.forEach(stop=>stop?.()):motion?.animate?.(g,requestUpdate,kind,cx);
+        const cancel=motion?.animate?.(g,requestUpdate,kind,cx);
         const release=map&&globalThis.AureumSaturnMap?.bindMap?.(cx,g,
           ()=>!visibility.hidden&&valid()&&stack.some(e=>e.layer===layer),
           ()=>{
@@ -54427,7 +54483,7 @@
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)? (?:over|for) (?:the last )?(\d+) (?:bars|candles)$/,'draw fibonacci retracement over the last $1 candles');
     const reference=/^(?:draw|mark|highlight|show) (?:it|that|that one|that setup|the setup|that zone|the (?:confirmation|retest|setup) candle|that (?:confirmation|retest|setup) candle)(?: on (?:the|this) chart)?$/.test(q);
     const group=!idea&&!reference&&/\bthen\b/.test(q)&&chartDrawingGroup(q);
-    if(group&&group.recipes.some(r=>!['range','sr','zones','supply','demand','fib','fibExtension','box','highTrend','lowTrend'].includes(r.kind)))return;
+    if(group&&group.recipes.some(r=>!['range','sr','zones','zoneMap','supply','demand','fib','fibExtension','box','highTrend','lowTrend'].includes(r.kind)))return;
     const edge=/^(?:mark|draw|plot|show|highlight) (?:the )?(high|low)s?(?: (?:of|over|for) (?:the )?(?:last )?(\d+) (?:bars|candles))?$/.exec(q);
     if(edge&&edge[2]&&(+edge[2]<5||+edge[2]>300))return;
     let step=idea||(edge?{do:'chartDrawing',kind:'range',edge:edge[1],count:Number(edge[2]||50)}:reference?{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:/\bcandle\b/.test(q)}:group||chartMapIntent(q));
@@ -54442,7 +54498,7 @@
       step=swingLevelIntent(q)||chartDrawingIntent(q);
     }
     if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
-      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle','tradeSketch'].includes(step.kind)||
+      'zoneMap','zoneFibMark','channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle','tradeSketch'].includes(step.kind)||
        step.viewport||(!reference&&!group&&!Number.isSafeInteger(step.count)))return;
     if(mixed&&!['fib','fibExtension','tradeSketch','drawingGroup','sr','box','range','zones','demand','supply','highTrend','lowTrend','markGaps','pinCandle','freePath'].includes(step.kind))return;
     const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);

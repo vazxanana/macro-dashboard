@@ -154,8 +154,10 @@
   // One pass per approved overlay. Only time is stored, so zoom and resize
   // always use the chart's current coordinates.
   const motion=new WeakMap();
-  const tools=new Set(['box','range','sr','swingLevels','supply','demand','zones','markGaps',
-    'highTrend','lowTrend','anchorTrend','fib','fibExtension','fibBand','freePath','pinCandle']);
+  const paths=new Set(['freePath','pinCandle','mid','channel','closedChannel','blend','deviation','adaptive','sourceMA']);
+  const tools=new Set([...paths,'box','range','sr','swingLevels','supply','demand','zones','markGaps',
+    'highTrend','lowTrend','anchorTrend','fib','fibExtension','fibBand','wickFib','zoneFibMark',
+    'regression','swingChannel','sessionLevels','levelAnchor','repeated','opportunityBand','historicalRetest']);
   // A short acceleration and deceleration at each end, with linear travel
   // through the middle. Use the display clock so high-refresh panels stay smooth.
   function glide(t){
@@ -169,9 +171,10 @@
   function trace(g,kind,c,x,y,size,render){
     const p=motion.get(g)?.progress??1;
     if(p>=1||!tools.has(kind)||!c.createRadialGradient)return render();
-    if(kind==='freePath'||kind==='pinCandle'){
+    if(p<=0)return;
+    if(paths.has(kind)){
       const tip=render(glide(p));
-      if(tip)spark(c,tip[0],tip[1],p);
+      if(tip)spark(c,tip[0],tip[1],p,g);
       return;
     }
     const strokes=[],w=size.width,h=size.height;
@@ -184,8 +187,31 @@
     if(g.supply||g.demand||g.gaps){
       for(const z of g.gaps||[g.supply,g.demand]){
         if(!z)continue;
-        line(x(z.from),y(z.high),w);line(x(z.from),y(z.low),w);
+        const right=kind==='historicalRetest'?x(g.to):w;
+        line(x(z.from),y(z.high),right);line(x(z.from),y(z.low),right);
       }
+    }else if(kind==='zoneFibMark'){
+      for(const m of g.matches||[])line(x(g.from),y(m.price),w);
+    }else if(kind==='wickFib'){
+      const left=x(g.combined?g.from:g.points[0].time),right=x(g.combined?g.to:g.points[1].time);
+      for(const price of g.wickFib.levels)line(left,y(price),right);
+    }else if(kind==='regression'||kind==='swingChannel'){
+      for(const offset of g.width?[-g.width,g.width,0]:[0])
+        line(x(g.from),y(g.start+offset),x(g.to),y(g.end+offset));
+    }else if(kind==='repeated'){
+      for(const band of [g.support,g.resistance])if(band){
+        const high=y(band.high),low=y(band.low);
+        if(Number.isFinite(high)&&Number.isFinite(low))line(x(band.from),(high+low)/2,w);
+      }
+    }else if(kind==='sessionLevels'&&g.mode!=='box'){
+      if(g.mode!=='low')line(x(g.highAt),y(g.high),w);
+      if(g.mode!=='high')line(x(g.lowAt),y(g.low),w);
+    }else if(kind==='levelAnchor'&&g.points){
+      line(x(g.from),y(g.points[0].price),x(g.to),y(g.points[1].price));
+    }else if(kind==='opportunityBand'){
+      for(const band of g.bands||[g])line(x(band.from),y(band.edge),x(band.to));
+    }else if(kind==='historicalRetest'){
+      return render();
     }else if(kind==='anchorTrend'){
       for(let i=1;i<g.points.length;i++){
         const a=g.points[i-1],b=g.points[i];
@@ -198,7 +224,7 @@
     }else if(kind==='lowTrend'||kind==='highTrend'){
       line(x(g.from),y(g.start),x(g.to),y(g.end));
     }else{
-      const edge=kind==='box'?x(g.to):w;
+      const edge=kind==='box'||kind==='levelAnchor'||kind==='sessionLevels'?x(g.to):w;
       if(g.edge!=='low')line(x(g.from),y(g.high),edge);
       if(g.edge!=='high')line(x(g.from),y(g.low),edge);
     }
@@ -209,28 +235,56 @@
     c.save();
     try{
       c.beginPath();c.rect(0,0,u,h);c.clip();c.beginPath();
-      render();
+      if(render()===false)return;
     }finally{c.restore();}
     c.beginPath();
     let count=0;
-    for(const {a,b,d,e} of strokes){
+    for(const [index,{a,b,d,e}] of strokes.entries()){
       if(u<a||u>d)continue;
       const v=b+(u-a)/(d-a)*(e-b);
       if(v<0||v>h)continue;
-      spark(c,u,v,p);
-      if(++count>=2)break;
+      // Each edge owns its own trail even when two zones start on different candles.
+      const fade=Math.min(18,(d-a)/4);
+      spark(c,u,v,p,g,index,Math.min(1,(u-a)/fade,(d-u)/fade));
+      if(++count>=(g.supply&&g.demand?4:2))break;
+    }
+  }
+  // Follow the same geometry objects used by chartLayer, including nested
+  // presets. One overlay gets one frame callback and one cancellation handle.
+  function motionParts(g,kind,parts){
+    if(!g||motion.has(g)||parts.has(g))return;
+    if(kind==='presetBundle'||kind==='tradeSketch'||kind==='historicalRetest'&&g.parts){
+      for(const part of g.parts||[])if(!part.removed)motionParts(part.geometry,part.request.kind,parts);
+    }else if(kind==='zoneMap'){
+      motionParts(g.zones,'zones',parts);
+      motionParts(g.sr,'sr',parts);
+      motionParts(g.fib,'zoneFibMark',parts);
+    }else if(kind==='timedWicks'){
+      motionParts(g,g.wickFib?'wickFib':g.points?'anchorTrend':'box',parts);
+    }else if((g.extra||tools.has(kind))&&(kind!=='historicalRetest'||g.supply||g.demand)){
+      parts.set(g,kind);
     }
   }
   function animate(g,update,kind,cx){
-    if(!g||(!g.extra&&!tools.has(kind))||motion.has(g)||typeof update!=='function'||!root.requestAnimationFrame||
+    if(!g||typeof update!=='function'||!root.requestAnimationFrame||
        root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-    // Change only the reveal time. Geometry, candle anchors and Undo are ready immediately.
     const pace=styles.get(cx)?.pace||'steady';
     if(pace==='off')return;
-    const duration=tools.has(kind)?(pace==='quick'?1050:pace==='slow'?1900:1400):
-      (pace==='quick'?2200:pace==='slow'?3900:2900);
+    const parts=new Map();
+    motionParts(g,kind,parts);
+    if(!parts.size)return;
+    const tool=pace==='quick'?1050:pace==='slow'?1900:1400;
+    const map=pace==='quick'?2200:pace==='slow'?3900:2900;
+    const delay=tool*Math.min(.48,1.65/Math.max(1,parts.size-1));
+    const tracks=[];
+    let duration=0;
+    for(const [geometry,type] of parts){
+      const track={progress:0,offset:delay*tracks.length,span:tools.has(type)?tool:map};
+      duration=Math.max(duration,track.offset+track.span);
+      motion.set(geometry,track);
+      tracks.push(track);
+    }
     const state={start:root.performance.now(),progress:0};
-    motion.set(g,state);
     let frame,last=state.start,elapsed=0;
     function tick(timestamp){
       if(state.progress>=1)return;
@@ -241,38 +295,65 @@
       last=Math.max(last,now);
       elapsed+=Number.isFinite(timestamp)&&delta<1000?Math.min(delta,1000/30):delta;
       state.progress=elapsed>=duration-1e-6?1:elapsed/duration;
+      for(const track of tracks)track.progress=state.progress===1?1:
+        Math.min(1,Math.max(0,(elapsed-track.offset)/track.span));
+      if(state.progress===1)for(const track of tracks)delete track.trails;
       if(state.progress<1)frame=root.requestAnimationFrame(tick);
       update();
     }
     frame=root.requestAnimationFrame(tick);
-    return ()=>{state.progress=1;root.cancelAnimationFrame(frame);};
+    return ()=>{state.progress=1;for(const track of tracks){track.progress=1;delete track.trails;}root.cancelAnimationFrame(frame);};
   }
-  function spark(c,x,y,phase,opacity=1){
+  // Sample the actual tip in pane coordinates. A trail belongs to one
+  // moving stroke only and never becomes part of the chart's saved geometry.
+  function spark(c,x,y,phase,g,slot=0,opacity=1){
+    const track=motion.get(g);
+    if(!track||!Number.isFinite(x)||!Number.isFinite(y))return;
+    const time=phase*track.span, trails=track.trails??=[];
+    const trail=trails[slot]??=[];
+    const last=trail.at(-1);
+    if(last&&(time-last.time>125||Math.hypot(x-last.x,y-last.y)>85||
+       time===last.time&&(last.x!==x||last.y!==y)))trail.length=0;
+    if(!trail.length||time>last.time)trail.push({x,y,time});
+    while(trail.length>28||time-trail[0].time>140)trail.shift();
+    const alpha=opacity*Math.min(1,phase*14,(1-phase)*10);
     c.save();
-    c.translate(x,y);
-    const alpha=opacity*Math.min(1,phase*18,(1-phase)*14);
-    c.fillStyle='#75dfbf';
-    for(let j=1;j<=8;j++){
-      c.globalAlpha=alpha*(.7-j*.07);
-      c.fillRect(-j*6,Math.sin(phase*12+j*.65)*j*.7,2,2);
-    }
-    c.globalAlpha=alpha;
-    const glow=c.createRadialGradient(0,0,1,0,0,66);
-    glow.addColorStop(0,'#48ffb946');glow.addColorStop(1,'#48ffb900');
-    c.fillStyle=glow;c.fillRect(-66,-66,132,132);
-    c.strokeStyle='#50dca033';c.lineWidth=.65;c.beginPath();
-    for(let i=-48;i<=48;i+=12){
-      const d=Math.sqrt(56*56-i*i);
-      c.moveTo(i,-d);c.lineTo(i,d);c.moveTo(-d,i);c.lineTo(d,i);
-    }
-    c.stroke();
-    c.shadowColor='#52ffc0';c.shadowBlur=9;c.fillStyle='#fff';
-    c.rotate(.34+phase*3);
-    const r=7+Math.sin(phase*14)*.75;
-    c.beginPath();c.moveTo(0,-r);
-    for(let i=0;i<4;i++){c.quadraticCurveTo(1.4,-1.4,r,0);c.rotate(Math.PI/2);}
-    c.closePath();c.fill();c.fill();
-    c.restore();
+    try{
+      c.translate(x,y);
+      c.setLineDash?.([]);
+      c.lineCap=c.lineJoin='round';
+      c.shadowBlur=0;
+      let distance=0;
+      for(let i=trail.length-1;i>0;i--){
+        const a=trail[i],b=trail[i-1],step=Math.hypot(b.x-a.x,b.y-a.y);
+        if(!step)continue;
+        const strength=(1-distance/90)*(1-(time-b.time)/145);
+        if(strength<=0)break;
+        const f=Math.min(1,(90-distance)/step);
+        c.beginPath();c.moveTo(a.x-x,a.y-y);
+        c.lineTo(a.x-x+(b.x-a.x)*f,a.y-y+(b.y-a.y)*f);
+        c.globalAlpha=alpha*strength*.36;c.strokeStyle='#00bfa6';c.lineWidth=1+strength*7;c.stroke();
+        c.globalAlpha=alpha*strength;c.strokeStyle='#8affec';c.lineWidth=.6+strength*2;c.stroke();
+        distance+=step;
+      }
+      const pulse=.5+.5*Math.sin(time*.009),radius=29+4*pulse;
+      const glow=c.createRadialGradient(0,0,1,0,0,radius);
+      glow.addColorStop(0,'#ecffff');glow.addColorStop(.16,'#5fffe6ce');
+      glow.addColorStop(.42,'#10dec76b');glow.addColorStop(1,'#00aaba00');
+      c.globalAlpha=alpha;c.fillStyle=glow;c.fillRect(-radius,-radius,radius*2,radius*2);
+      // Short orbital highlights keep the tip distinct on light and dark themes.
+      c.rotate(time*.003);
+      for(let i=0;i<2;i++){
+        c.strokeStyle=i?'#e5ffff':'#008c83';c.globalAlpha=alpha*.8;c.lineWidth=1.35;
+        c.beginPath();c.arc(0,0,10+pulse,i*Math.PI,i*Math.PI+1.22);c.stroke();
+      }
+      c.globalAlpha=alpha;c.shadowColor='#009688';c.shadowBlur=5;
+      c.strokeStyle='#008d85';c.lineWidth=1.1;c.fillStyle='#ffffff';
+      const r=7.5+pulse*1.7;
+      c.beginPath();c.moveTo(0,-r);
+      for(let i=0;i<4;i++){c.quadraticCurveTo(1.4,-1.4,r,0);c.rotate(Math.PI/2);}
+      c.closePath();c.stroke();c.fill();
+    }finally{c.restore();c.beginPath();}
   }
   function reveal(c,g,x,y,size,cx,draw){
     const p=motion.get(g)?.progress??1;
@@ -344,7 +425,7 @@
         }
         if(f<1){
           c.setLineDash([]);
-          spark(c,u,v,p,s.kind==='lift'?1-.75*Math.sin(Math.PI*f):1);
+          spark(c,u,v,p,g,0,s.kind==='lift'?1-.88*Math.sin(Math.PI*f):1);
           break;
         }
       }
