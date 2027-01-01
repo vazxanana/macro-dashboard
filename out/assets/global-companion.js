@@ -8325,7 +8325,10 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null,spokenLead=null,playback=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null,spokenLead=null,playback=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}
+  // A new turn supersedes the previous drawing choices, including unrelated replies.
+  if(typeof chartRoutineTurn==='function')chartRoutineTurn.links?.get(log.lastElementChild)?.controls?.remove?.();
+  log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -9333,6 +9336,11 @@ async function start(){
  }
  function chartRoutineTurn(q,api){
   const previous=log.lastElementChild,link=chartRoutineTurn.links?.get(previous);
+  if(link?.choose&&/^(?:cancel(?: (?:that|the change|change))?|never ?mind|leave it|stop)[.!]?$/i.test(q.trim())){
+   link.controls?.remove?.();chartRoutineTurn.links.delete(previous);
+   clearRecovery();input.value='';message('user',q,false);message('assistant','Cancelled. I left the chart and drawings unchanged.',false);
+   status.textContent='Ready';return true;
+  }
   const save=/^(?:please )?(?:save|remember) (?:that|this|it|this setup|that setup) as (?:a chart routine called |chart routine )?([a-z0-9][a-z0-9 -]{0,31})[.!]?$/i.exec(q);
   const relative=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine) ((?:on|to|across) .+)$/i.exec(q);
   const replay=relative||link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
@@ -9343,10 +9351,26 @@ async function start(){
   if(redirect){
    let valid=false;
    try{valid=previous.isConnected&&link.owner===who.u&&routineLinkCurrent(link,routineContext(),Date.now());}catch{}
-   chartRoutineTurn.links.delete(previous);
+   link.controls?.remove?.();chartRoutineTurn.links.delete(previous);
    if(valid&&redirect.choose){
     clearRecovery();input.value='';message('user',q,false);message('assistant',redirect.text,false);
-    chartRoutineTurn.links.set(log.lastElementChild,{...link,choose:redirect.choose});
+    const row=log.lastElementChild,controls=element('div','ac-shortcuts ac-drawing-controls');
+    const pending={...link,choose:redirect.choose,controls};
+    chartRoutineTurn.links.set(row,pending);
+    const option=(label,answer,index)=>{
+     const button=element('button','',label);
+     button.type='button';button.dataset.saturnChoice=String(index);
+     button.onclick=()=>{
+      if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild||
+         chartRoutineTurn.links.get(row)!==pending)return;
+      if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+      ask(answer);
+     };
+     controls.append(button);
+    };
+    redirect.options.forEach((name,i)=>option((i+1)+' · '+name.replace(/^(?:a|an) /,'').replace(/fibonacci/g,'Fibonacci'),'Drawing '+(i+1),i+1));
+    option('Cancel change','Cancel change',0);
+    row.append(controls);scrollLatest();
     status.textContent='Ready';return true;
    }
    if(valid&&redirect.intent){

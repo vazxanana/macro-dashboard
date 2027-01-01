@@ -450,3 +450,28 @@ test('answering a drawing clarification cannot revive expired or undone marks',(
   assert.match(p.answers.at(-1),/expired/);
  }
 });
+
+test('an ambiguous answer preserves the original question and never extends its deadline',()=>{
+ const p=setup();
+ p.capture('draw a blue box then draw blue fibonacci');
+ p.ask('same on Gold but use 60 candles');
+ p.tick(110000);
+ p.ask('the blue one');
+ assert.match(p.answers.at(-1),/More than one/);
+ assert.equal(p.calls.length,0);
+ p.tick(10000);
+ p.ask('number two');
+ assert.match(p.answers.at(-1),/expired/);
+ assert.equal(p.calls.length,0);
+});
+test('cancel after a mismatch leaves the original chart alone',()=>{
+ const p=setup();
+ p.capture('draw a blue box then draw green fibonacci');
+ p.ask('same on Gold but make it orange');
+ p.ask('the red one');
+ assert.match(p.answers.at(-1),/None of those/);
+ p.ask('Cancel change');
+ assert.match(p.answers.at(-1),/Cancelled/);
+ p.ask('change only the Fibonacci');
+ assert.equal(p.calls.length,0);
+});

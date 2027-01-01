@@ -55543,6 +55543,33 @@
   function retargetChartRoutine(text,command,sourceFrame){
     return routineRedirect(text,command,sourceFrame)?.intent||null;
   }
+  // Resolve a short reply against the displayed choices only. A colour,
+  // type or window must identify one original mark, never the requested edit.
+  function redirectDrawingChoice(text,choices){
+    const reply=workspaceText(text).toLowerCase()
+      .replace(/^(?:change|edit|choose|select|use|pick) /,'')
+      .replace(/^(?:only|just) /,'').replace(/^the /,'').replace(/ only$/,'');
+    const number=/^(?:(?:drawing|option|number) )?([1-8]|one|two|three|four|five|six|seven|eight)$/.exec(reply);
+    if(number)return choices.slice(setupAlertNumber(number[1])-1,setupAlertNumber(number[1]));
+    const ordinal=/^(first|second|third|fourth|fifth|sixth|seventh|eighth|last)(?: one| drawing| option)?$/.exec(reply);
+    if(ordinal){
+      const index=ordinal[1]==='last'?choices.length-1:['first','second','third','fourth','fifth','sixth','seventh','eighth'].indexOf(ordinal[1]);
+      return choices.slice(index,index+1);
+    }
+    const span=/^([a-z0-9 -]{1,36})[ -](?:candle|bar)s? (.+)$/.exec(reply);
+    const count=span&&setupAlertNumber(span[1]);
+    if(span&&(!Number.isInteger(count)||count<5||count>300))return null;
+    let noun=(span?span[2]:reply).replace(/^gray\b/,'grey');
+    const first=noun.split(' ')[0],colour=Object.hasOwn(drawingPalette,first)?first:null;
+    if(colour)noun=noun.slice(colour.length).trim();
+    const kind=undoDrawingType(noun);
+    if(!kind&&(!colour&&!count||!['','one','drawing'].includes(noun)))return null;
+    const picks=choices.filter(({drawing})=>
+      (!kind||drawingUndoKind(drawing)===kind)&&
+      (!colour||drawing.split(' ').includes(colour))&&
+      (!count||drawing.endsWith(' over the last '+count+' candles')));
+    return picks;
+  }
   function routineRedirect(text,command,sourceFrame,selection=null){
     const q=spokenIntervalText(text);
     const match=/^(?:(?:do |apply |repeat )?(?:the )?same(?: thing| setup| drawings?)? (?:on|for)|(?:apply|repeat|do) (?:that|it) (?:on|for)|now(?: on)?|instead on) (.+?)(?:,? but (.+))?$/.exec(q);
@@ -55578,11 +55605,14 @@
     if(!matches.length)return null;
     let chosen=matches[0];
     if(matches.length>1){
-      const reply=workspaceText(selection).toLowerCase().replace(/^(?:the |drawing )/,'');
-      const index=/^[1-8]$/.test(reply)?Number(reply)-1:['first','second','third','fourth','fifth','sixth','seventh','eighth'].indexOf(reply);
-      const kind=undoDrawingType(reply);
-      const picks=matches.filter((step,i)=>index>=0?i===index:kind&&drawingUndoKind(step.drawing)===kind);
-      if(picks.length!==1)return selection?null:{text:'Which drawing should I change? '+matches.map((s,i)=>(i+1)+'. '+s.drawing.replace(/^(?:draw|mark|map) /,'')).join(' · '),choose:text};
+      const options=matches.map(s=>s.drawing.replace(/^(?:draw|mark|map) /,''));
+      if(!selection)return {text:'Which drawing should I change? '+options.map((name,i)=>(i+1)+'. '+name).join(' · '),choose:text,options};
+      const picks=redirectDrawingChoice(selection,matches);
+      if(!picks)return null;
+      if(picks.length!==1){
+        const reason=picks.length?'More than one drawing matches.':'None of those drawings match.';
+        return {text:reason+' Which drawing should I change? '+options.map((name,i)=>(i+1)+'. '+name).join(' · '),choose:text,options};
+      }
       chosen=picks[0];
     }
     let drawing=chosen.drawing;
