@@ -1224,9 +1224,32 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           await CM.choose(mine, { key: a.key, accountId: a.id, login: a.login, now: Date.now() });
           return res.status(200).json(await open(l.map(y => (y.key === a.key ? { ...y, on: true } : y))));
         }
-        if (b.action === 'chart-preview') { const plans = await CT.preview(x, o), all = plans.filter(p => p.ok).map(p => p.key), ok = !x.master || all.includes(x.master) ? all : [];   // no trade on the master, no copies
-          return res.status(200).json({ state: 'ok', plans, ...(ok.length ? { ticket: sign(env, { k: 'chart-trade', u: who.u, id: crypto.randomBytes(12).toString('base64url'), o, keys: ok, exp: Date.now() + CT.LIM.ticketMs }) } : {}) }); }
-        if (b.action === 'chart-send') return res.status(200).json({ state: 'ok', results: await CT.submit(x, tk.o, tk.id, tk.keys) });
+        // Typed lots apply only to the master when there is one. Bind its role
+        // and the sizing settings of each approved copy, without exposing account IDs.
+        const sizing = (accounts, keys, master) => {
+          const rows = accounts.filter(a => a.on && keys.includes(a.key))
+            .map(a => [a.key, a.accountId, a.riskBps, a.dayBps]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+          return fpOf(env, JSON.stringify(['chart-sizing', master || null, rows]));
+        };
+        const checkSizing = async (accounts, keys, expected) => {
+          const master = (await CM.get(mine))?.key || null;
+          if (master !== (x.master || null) || !expected || sizing(accounts, keys, master) !== expected)
+            throw Object.assign(Error('Changed trade settings'), { chartConflict: true, say: 'The demo accounts or sizing settings changed. Check the size again.' });
+        };
+        if (b.action === 'chart-preview') {
+          let checked;
+          const plans = await CT.preview({ ...x, captureSizing: accounts => { checked = accounts; } }, o);
+          const all = plans.filter(p => p.ok).map(p => p.key), keys = !x.master || all.includes(x.master) ? all : [];
+          if (!keys.length) return res.status(200).json({ state: 'ok', plans });
+          const config = sizing(checked, keys, x.master);
+          await checkSizing(await CT.list(mine), keys, config);
+          const ticket = sign(env, { k: 'chart-trade', u: who.u, id: crypto.randomBytes(12).toString('base64url'), o, keys, config, exp: Date.now() + CT.LIM.ticketMs });
+          return res.status(200).json({ state: 'ok', plans, ticket });
+        }
+        if (b.action === 'chart-send') {
+          const bound = { ...x, checkSizing: accounts => checkSizing(accounts, tk.keys, tk.config) };
+          return res.status(200).json({ state: 'ok', results: await CT.submit(bound, tk.o, tk.id, tk.keys) });
+        }
         if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, expectedKeys: b.expectedKeys, entry: b.entry, stop: b.stop, target: b.target }) });
         return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(mine, Date.now()), ...await CM.skipped(mine, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
       } catch (e) { return res.status(e.chartConflict ? 409 : 502).json({ error: e.say || 'cTrader could not be read' }); }

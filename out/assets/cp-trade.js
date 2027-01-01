@@ -275,7 +275,7 @@
   function onMove(e) {
     if (!drag) { if (e.pointerType === 'mouse' && lines.length && !el.hidden) { const h = near(e); document.documentElement.toggleAttribute('data-trade-grab', !!h); } return; }
     e.preventDefault(); e.stopImmediatePropagation(); const v = drag.s.coordinateToPrice(e.clientY - drag.c.host.getBoundingClientRect().top); if (!(v > 0)) return;
-    const o = drag.id ? E : D; if (!o) return; o[drag.p] = +(+v).toFixed(dec(o.k)); if (!drag.id) { P = null; if (drag.p === 'target') delete D.r; else if (D.r) { D.target = aim(D, last(), dec(D.k)); lines.filter((l) => l.part === 'target' && !l.id).forEach((l) => l.l.applyOptions({ price: D.target })); const j = el.querySelector('[data-f="target"]'); if (j) j.value = fp(D.target, D.k); } } lines.filter((l) => l.part === drag.p && l.id === drag.id).forEach((l) => l.l.applyOptions({ price: o[drag.p] })); const i = el.querySelector(`[data-${drag.id ? 'e' : 'f'}="${drag.p}"]`); if (i) i.value = fp(o[drag.p], o.k); if (drag.id) editHint(); else hint();
+    const o = drag.id ? E : D; if (!o) return; o[drag.p] = +(+v).toFixed(dec(o.k)); if (!drag.id) { resetCheck(); if (drag.p === 'target') delete D.r; else if (D.r) { D.target = aim(D, last(), dec(D.k)); lines.filter((l) => l.part === 'target' && !l.id).forEach((l) => l.l.applyOptions({ price: D.target })); const j = el.querySelector('[data-f="target"]'); if (j) j.value = fp(D.target, D.k); } } lines.filter((l) => l.part === drag.p && l.id === drag.id).forEach((l) => l.l.applyOptions({ price: o[drag.p] })); const i = el.querySelector(`[data-${drag.id ? 'e' : 'f'}="${drag.p}"]`); if (i) i.value = fp(o[drag.p], o.k); if (drag.id) editHint(); else hint();
   }
   function onUp(e) { if (!drag) return; e.stopImmediatePropagation(); if (drag.id) small = false; drag = null; draw(); }
 
@@ -300,7 +300,7 @@
   function plan() {
     const ok = P.plans.filter((p) => p.ok), left = Math.max(0, Math.ceil((P.until - Date.now()) / 1000));
     if (!P.plans.length) return '<p class="ct-n">No account is switched on. Choose them under Accounts.</p>';
-    return `<div class="ct-plan"><ul>${first(P.plans).map((p) => `<li${p.ok ? '' : ' class="no"'}>${tag(p.key)}<span>${p.ok ? `${p.lots} lots<small>risks ${cash(p.risk, p.ccy)}${reward(D, last()) ? ', to make ' + cash(p.risk * reward(D, last()), p.ccy) : ''}</small>` : `Left out<small>${esc(p.why)}${p.need ? `: it needs about ${cash(p.need, p.ccy)}` : ''}</small>`}</span></li>`).join('')}</ul>
+    return `<div class="ct-plan"><p class="ct-n">Estimated sizes. Each account is checked again when you confirm.</p><ul>${first(P.plans).map((p) => `<li${p.ok ? '' : ' class="no"'}>${tag(p.key)}<span>${p.ok ? `${p.lots} lots<small>risks ${cash(p.risk, p.ccy)}${reward(D, last()) ? ', to make ' + cash(p.risk * reward(D, last()), p.ccy) : ''}</small>` : `Left out<small>${esc(p.why)}${p.need ? `: it needs about ${cash(p.need, p.ccy)}` : ''}</small>`}</span></li>`).join('')}</ul>
       ${ok.length && !P.ticket ? '<p class="ct-n bad">The master cannot take this trade, so nothing is copied.</p>' : ''}${P.ticket ? `<button type="button" class="ct-go ct-${D.side}" data-a="send"${left && !busy ? '' : ' disabled'}>${busy === 'send' ? 'Sending…' : left ? `${D.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(D.k))} on ${ok.length} account${ok.length === 1 ? '' : 's'}` : 'This check is a minute old'}</button>` : ''}
       <button type="button" class="ct-q" data-a="check">${busy === 'check' ? 'Checking…' : 'Check again'}</button></div>`;
   }
@@ -440,8 +440,56 @@
     } catch (e) { if (epoch !== networkEpoch) return; err = e.message; }
     if (!el.hidden) draw();
   }
-  const check = () => run('check', async () => { P = null; const epoch = networkEpoch, o = D, px = last(); const issue = problem(); if (!o || issue) throw Error(issue || 'Choose a trade first.'); o.target = aim(o, px, dec(o.k)); const j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind === 'limit' ? waits(o, px) : 'now', ...(o.lots > 0 ? { lots: o.lots } : {}), entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (epoch === networkEpoch && D === o) P = { ...j, until: Date.now() + 55e3 }; });
-  const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
+  let ticketEpoch = 0;
+  function resetCheck() { ticketEpoch++; P = null; }
+  function targetFor(o, px) {
+    if (!o.r) return o.target;
+    return aim({...o,target:null},px,dec(o.k));
+  }
+  // The native Check button and Saturn share the same read-only sizing request.
+  // Bind the result to the exact fields that were checked, including edits in place.
+  async function check(guard = {}) {
+    let outcome = {ok:false,text:'Could not check this ticket. Review it in Trade. Nothing sent.'};
+    await run('check', async () => {
+      resetCheck();
+      const epoch = ticketEpoch, network = networkEpoch, o = D, px = last(), cell = H.act(), token = cell?.token;
+      if (!o || mk() !== o.k || !cell || !px || H.allowed?.() === false) throw Error('Check this ticket on its active chart.');
+      const target = targetFor(o,px);
+      if (o.r && !(target > 0)) throw Error('That risk multiple gives an invalid target.');
+      const issue = wrong({...o,target},px);
+      if (issue) throw Error(issue);
+      o.target = target;
+      const fields = JSON.stringify(o), kind = o.kind === 'limit' ? waits(o,px) : 'now';
+      const current = () => epoch === ticketEpoch && network === networkEpoch && !offline && !el.hidden &&
+        !document.hidden && tab === 'ticket' && !small && !drag && !E && !SENT && H.allowed?.() !== false &&
+        (!guard.reviewCurrent || guard.reviewCurrent()) && cell === H.act() && token === cell.token &&
+        D === o && mk() === o.k && JSON.stringify(o) === fields && !problem() &&
+        (kind === 'now' || kind === waits(o,last()));
+      if (!current()) throw Error('Return to the active ticket and check again.');
+      const started = Date.now(), controller = new AbortController();
+      const cancel = () => controller.abort();
+      guard.signal?.addEventListener('abort',cancel,{once:true});
+      const timer = setTimeout(cancel,12000);
+      let j;
+      try {
+        j = await ask('chart-preview', {market:o.k,side:o.side,kind,...(o.lots>0?{lots:o.lots}:{}),
+          entry:o.kind==='limit'?o.entry:null,stop:o.stop,target,px},controller.signal);
+      } finally {
+        clearTimeout(timer);
+        guard.signal?.removeEventListener('abort',cancel);
+      }
+      if (controller.signal.aborted || guard.signal?.aborted || (guard.current && !guard.current()) ||
+          !current() || Date.now() >= started+55000) throw Error('The ticket or chart changed. Check the size again.');
+      if (!Array.isArray(j.plans)) throw Error('No account sizes came back. Try again.');
+      const ready = j.plans.filter(p=>p.ok).length;
+      if (j.ticket && !ready) throw Error('No account can take this ticket.');
+      P = {...j,until:started+55000,current};
+      if (j.ticket) outcome = {ok:true,text:'Estimated sizes are in Trade. Check the accounts and confirm there. Nothing sent.'};
+      else outcome.text = j.plans.length ? 'No ticket is ready to send. Check the account results in Trade.' : 'No demo account is switched on. Choose one under Accounts.';
+    });
+    return outcome;
+  }
+  const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; if (!P.current() || Date.now() >= P.until) { resetCheck(); throw Error('The ticket or chart changed. Check the size again.'); } const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
   async function act(ticketId, a, more) {
     const t = BK.trades.find((x) => x.ticket === ticketId); if (!t) return;
     if (a === 'close' || a === 'cancel') { const n = t.copies.length, say = a === 'close' ? `Close this ${t.side} on ${n} account${n === 1 ? '' : 's'} at the price now? Copies still waiting are cancelled.` : `Cancel this waiting ${t.side} on ${n} account${n === 1 ? '' : 's'}?`; if (!(await (root.msConfirm ? root.msConfirm(say, { title: a === 'close' ? 'Close the trade' : 'Cancel the order', ok: a === 'close' ? 'Close all' : 'Cancel all', danger: true }) : Promise.resolve(root.confirm(say))))) return; }
@@ -467,7 +515,7 @@
       return;
     }
     if (d.a === 'group-back') { group = null; groupNotice = ''; draw(); return; }
-    if (d.tab || d.a === 'fold') { if (group || busy === 'group') saturnEpoch++; group = null; groupNotice = ''; }
+    if (d.tab || d.a === 'fold') { resetCheck(); if (group || busy === 'group') saturnEpoch++; group = null; groupNotice = ''; }
     if (d.label !== undefined) return rename(d.label,d.account);
     if (d.a === 'hide') return hide(); if (d.tab) { el.querySelector('.ct-b').scrollTop = 0; tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
     if (d.a === 'fold' && snapshot?.accounts.length) return hide();
@@ -482,14 +530,14 @@
   }
   function onChange(e) {
     const g = e.target.dataset.e; if (g && E) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } E[g] = v == null ? (g === 'target' ? null : 0) : +v.toFixed(dec(E.k)); err = ''; draw(); return; }
-    if (e.target.dataset.l !== undefined && D) { const t = e.target.value.trim(), v = t ? root.msNum(t) : null; P = null; err = v === null || v > 0 ? '' : 'Type the size in lots, for example 0.10.'; if (!err) { if (v) D.lots = v; else delete D.lots; } draw(); return; }
-    const f = e.target.dataset.f; if (f && D) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); if (f === 'target') delete D.r; else D.target = aim(D, last(), dec(D.k)); P = null; err = ''; draw(); return; }
+    if (e.target.dataset.l !== undefined && D) { resetCheck(); const t = e.target.value.trim(), v = t ? root.msNum(t) : null; P = null; err = v === null || v > 0 ? '' : 'Type the size in lots, for example 0.10.'; if (!err) { if (v) D.lots = v; else delete D.lots; } draw(); return; }
+    const f = e.target.dataset.f; if (f && D) { resetCheck(); const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); if (f === 'target') delete D.r; else D.target = aim(D, last(), dec(D.k)); P = null; err = ''; draw(); return; }
     const li = e.target.closest('[data-acc]'); if (!li) return; const pc = (q) => Math.round(root.msNum(li.querySelector(q).value) * 100), riskBps = pc('[data-r]'), dayBps = pc('[data-d]'), L = ACC.limits;
     if (!(riskBps >= L.risk.min && riskBps <= L.risk.max && dayBps >= L.day.min && dayBps <= L.day.max)) { err = `Risk is ${L.risk.min / 100}% to ${L.risk.max / 100}%, the daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. Nothing was saved.`; draw(); return; }
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; settingsEpoch++; renderMonitor(); });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
-  function hide() { saturnEpoch++; group = null; groupNotice = ''; el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
+  function hide() { resetCheck(); saturnEpoch++; group = null; groupNotice = ''; el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
   function returnToChart() {
     const button = document.getElementById('cp-b-trade');
     (button?.offsetParent ? button : document.querySelector('#cp-tabs [data-tab=more]'))?.focus({preventScroll:true});
@@ -509,7 +557,7 @@
   }
   function show(freshBook = false) {
     el.hidden = false; dock.hidden = true; pinned = false; connect(); button(true); draw(); el.querySelector(small ? '[data-a=fold]' : '[role=tab][aria-selected=true]')?.focus({preventScroll:true}); if (!ACC) readAcc(); if (!freshBook) readBook(); let n = 0, k = mk();
-    clearInterval(timer); timer = setInterval(() => { if (document.hidden || offline) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (E && !busy && tab === 'open') editHint(); else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
+    clearInterval(timer); timer = setInterval(() => { if (document.hidden || offline) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (E && !busy && tab === 'open') editHint(); else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && !busy && (Date.now() > P.until || !P.current())) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
   }
   // Saturn prepares demo tickets only. The existing panel owns every write,
   // including sizing, account checks, confirmations and sending the order.
@@ -545,14 +593,49 @@
         return success('Opened '+({ticket:'the demo ticket',open:'open trades and waiting orders',accounts:'trade accounts'})[q.tab]+'.');
       }
       if (!market || market !== mk() || !H.C.BY[market]) return fail('Select the requested market on X Charts first.');
-      if (P || E || el.querySelector('input:focus')) return fail('Finish the current ticket review or edit first.');
+      const follow = ['adjust','discard','preview'].includes(action);
+      if ((!follow && P) || E || el.querySelector('input:focus')) return fail('Finish the current ticket review or edit first.');
+      if (follow) {
+        if (!D || D.k !== market || SENT || el.hidden || small || tab !== 'ticket' || !(last() > 0))
+          return fail('Open the draft ticket on this chart first. Nothing changed.');
+        if (action === 'discard' && only('market')) {
+          resetCheck(); D = null; err = ''; draw();
+          return success('Cleared the unsent draft. Existing orders are unchanged.');
+        }
+        if (action === 'preview' && only('market')) return await check(guard);
+        if (action !== 'adjust') return fail('Choose one change to the unsent draft.');
+      }
       const px = last(), cell = H.act(), token = cell?.token;
       if (!(px > 0) || !Number.isFinite(px)) return fail('Wait for a current chart price and exit replay first.');
       const price = v => Number.isFinite(v) && v > 0 && Number(v.toFixed(dec(market))) === v;
       const levels = ['entry','stop','target'];
+      if (action === 'adjust') {
+        const keys = [...levels,'lots','r'].filter(k=>Object.hasOwn(q,k)), key = keys[0], v = q[key];
+        if (keys.length !== 1 || !only('market',key)) return fail('Change one draft field at a time.');
+        const next = {...D};
+        if (key === 'lots') {
+          if (v === null) delete next.lots;
+          else if (Number.isFinite(v) && v > 0 && v <= 1000) next.lots = v;
+          else return fail('Use a positive size in lots.');
+        } else if (key === 'r') {
+          if (![1,2,3].includes(v)) return fail('Choose 1R, 2R or 3R.');
+          next.r = v;
+        } else {
+          if (key === 'entry' && next.kind !== 'limit') return fail('A market ticket has no entry price to change.');
+          if (!(key === 'target' && v === null) && !price(v)) return fail('Use a positive price at this chart’s precision.');
+          if (key === 'target') delete next.r;
+          next[key] = v;
+        }
+        next.target = targetFor(next,px);
+        if (next.r && !(next.target > 0)) return fail('That risk multiple gives an invalid target.');
+        const issue = wrong(next,px);
+        if (issue) return fail(issue);
+        resetCheck(); D = next; err = ''; draw();
+        return success('Updated the draft. Say “check my ticket” for fresh account sizes. Nothing sent.');
+      }
       if (levels.some(k => Object.hasOwn(q,k) && !price(q[k]))) return fail('Use positive prices with the precision shown on this chart.');
       if (action === 'draft') {
-        if (!only('side','kind','market','entry','stop','target','lots') || !['buy','sell'].includes(q.side) ||
+        if (!only('side','kind','market','entry','stop','target','lots','preview') || (Object.hasOwn(q,'preview') && q.preview !== true) || !['buy','sell'].includes(q.side) ||
           !['market','limit','stop'].includes(q.kind) || !price(q.stop) ||
           (q.kind === 'market') === Object.hasOwn(q,'entry') ||
           (Object.hasOwn(q,'lots') && !(Number.isFinite(q.lots) && q.lots > 0 && q.lots <= 1000)))
@@ -565,7 +648,8 @@
         reveal('ticket');
         const button = el.querySelector('[data-a="check"]');
         if (!button || button.disabled || D !== order) return fail('Check the ticket on the chart. Nothing was sent.');
-        return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Check the size on each account, then review and confirm in Trade. Nothing sent.');
+        if (q.preview) return await check(guard);
+        return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Say “check my ticket” to estimate the size on each account, then confirm in Trade. Nothing sent.');
       }
       if (action === 'bulk') {
         if (!only('mode','market','scope') || !Object.hasOwn(groupNames,q.mode) || !['chart','all'].includes(q.scope) ||
@@ -663,7 +747,7 @@
       root.addEventListener('offline', () => networkChanged(true));
       root.addEventListener('online', () => networkChanged(false));
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { saturnEpoch++; group = null; groupNotice = ''; suspend(); return; }
+        if (document.hidden) { resetCheck(); saturnEpoch++; group = null; groupNotice = ''; suspend(); return; }
         connect();
         if (!el.hidden && !offline && !busy) { readBook(); if (!ACC || tab === 'accounts') readAcc(); }
       });

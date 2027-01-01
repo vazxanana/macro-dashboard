@@ -7,11 +7,11 @@ const source=readFileSync(new URL('../assets/cp-trade.js',import.meta.url),'utf8
 const id='Trade_Case-54321';
 const draft={action:'draft',market:'nq',side:'buy',kind:'market',stop:90,target:120,lots:0.25};
 function panel(){
-  const noop=()=>{},calls=[],scrolled=[],nodes=[];
+  const noop=()=>{},calls=[],scrolled=[],nodes=[],previews=[];
   function element(){
     const children=new Map();
     const node={dataset:{},style:{},classList:{toggle:noop},hidden:false,innerHTML:'',
-      append:noop,prepend:noop,contains:()=>false,focus:noop,addEventListener:noop,setAttribute:noop,
+      append:noop,prepend:noop,contains:()=>false,focus:noop,addEventListener:noop,setAttribute:noop,removeAttribute:noop,
       querySelector(q){
         if(q==='input:focus'||q==='.ct-plan')return null;
         if(!children.has(q)){
@@ -24,12 +24,19 @@ function panel(){
   }
   const cell={token:1,i:0},state={key:'nq',px:100,book:'resting',incomplete:false};
   const document={hidden:false,createElement:()=>{const n=element();n.lastElementChild=element();nodes.push(n);return n;},
-    body:element(),documentElement:element(),getElementById:()=>null,addEventListener:noop};
+    body:element(),documentElement:element(),querySelector:()=>null,getElementById:()=>null,addEventListener:noop};
   document.getElementById=q=>q==='cp-grid'?document.body:null;
   const window={navigator:{onLine:true},addEventListener:noop};
   const ctx={window,document,AbortController,setInterval:noop,clearInterval:noop,setTimeout:noop,clearTimeout:noop,
     getComputedStyle:()=>({getPropertyValue:()=>''}),fetch:async(url,init)=>{
       const body=JSON.parse(init.body);calls.push(body.action);
+      if(body.action==='chart-preview'){
+        previews.push(body);
+        if(state.previewPending)await state.previewPending;
+        if(state.reply)return {ok:true,json:async()=>state.reply};
+        return {ok:true,json:async()=>({state:'ok',ticket:'checked-'+previews.length,
+          plans:[{ok:true,key:'a'.repeat(43),lots:0.25,risk:3,ccy:'USD'}]})};
+      }
       if(body.action!=='chart-book')return new Promise(()=>{});
       if(state.pending)await state.pending;
       const copies=[state.book,...(state.extra?[state.extra]:[])].map((value,i)=>({state:value,key:'demo'+i,price:95,stop:90,target:110}));
@@ -39,7 +46,7 @@ function panel(){
   const api=window.CPTrade;
   api.mount({S:{act:0,cells:[{get k(){return state.key;}}]},C:{BY:{nq:{dec:2},eth:{dec:2}},fmtPx:v=>String(v),labelOf:k=>k},
     act:()=>cell,shown:()=>[{close:state.px}],cells:()=>[]});
-  return {api,state,cell,scrolled,html:()=>nodes[0].innerHTML,readsOnly:()=>assert.ok(calls.every(x=>['chart-book','chart-accounts','obsidian-v3-all'].includes(x)),calls.join(','))};
+  return {api,state,cell,scrolled,calls,previews,html:()=>nodes[0].innerHTML,readsOnly:()=>assert.ok(calls.every(x=>['chart-book','chart-accounts','obsidian-v3-all'].includes(x)),calls.join(','))};
 }
 test('native demo draft keeps stop, target and size for manual account check',async()=>{
  const p=panel();
@@ -142,5 +149,120 @@ test('exact ticket review also stops on an incomplete account refresh',async()=>
   const p=panel();Object.assign(p.state,patch);
   const result=await p.api.saturn({action:'cancel',ticket:id,market:'nq'});
   assert.equal(result.ok,false);assert.deepEqual(p.scrolled,[]);p.readsOnly();
+ }
+});
+
+const preview={action:'preview',market:'nq'}, discard={action:'discard',market:'nq'};
+const adjust=fields=>({action:'adjust',market:'nq',...fields});
+const guard=()=>({current:()=>true,reviewCurrent:()=>true,signal:new AbortController().signal});
+async function accept(p,cmd){
+ const r=await p.api.saturn(Object.freeze({...cmd}),guard());
+ assert.equal(r.ok,true,JSON.stringify(cmd)+' '+r.text);
+}
+function noWrites(p){
+ assert.ok(p.calls.every(x=>['chart-preview','chart-book','chart-accounts','obsidian-v3-all'].includes(x)),p.calls.join(','));
+}
+test('sizing checks and rechecks the current draft without submitting a ticket',async()=>{
+ const p=panel();
+ await accept(p,draft);
+ for(const count of [1,2]){
+  await accept(p,preview);
+  assert.equal(p.previews.length,count);
+  assert.deepEqual(p.previews.at(-1),{action:'chart-preview',market:'nq',kind:'now',side:'buy',px:100,entry:null,stop:90,target:120,lots:0.25});
+  assert.match(p.html(),/data-a="send"/);
+  assert.doesNotMatch(p.html(),/checked-/);
+ }
+ await accept(p,adjust({stop:95}));
+ assert.doesNotMatch(p.html(),/data-a="send"/);
+ assert.match(p.html(),/data-f="stop" value="95"/);
+ await accept(p,preview);
+ assert.equal(p.previews.at(-1).stop,95);
+ await accept(p,discard);
+ assert.doesNotMatch(p.html(),/data-a="send"|data-f="stop"/);
+ assert.equal((await p.api.saturn(preview,guard())).ok,false);
+ assert.equal(p.previews.length,3);noWrites(p);
+});
+test('adjusting pending entries, reward multiples, lot size and automatic sizing preserves order type',async()=>{
+ for(const [kind,entry,next] of [['limit',95,96],['stop',105,106]]){
+  const p=panel();
+  await accept(p,{...draft,kind,entry});
+  await accept(p,adjust({entry:next}));
+  await accept(p,adjust({lots:0.5}));
+  for(const r of [1,2,3]){
+   await accept(p,adjust({r}));
+   await accept(p,preview);
+   assert.deepEqual(p.previews.at(-1),{action:'chart-preview',market:'nq',kind,side:'buy',px:100,entry:next,stop:90,target:next+(next-90)*r,lots:0.5});
+  }
+  await accept(p,adjust({target:131}));
+  await accept(p,preview);
+  assert.equal(p.previews.at(-1).target,131);
+  await accept(p,adjust({lots:null}));
+  await accept(p,adjust({target:null}));
+  await accept(p,preview);
+  assert.equal(p.previews.at(-1).target,null);
+  assert.equal(Object.hasOwn(p.previews.at(-1),'lots'),false);noWrites(p);
+ }
+});
+test('invalid corrections never overwrite the active ticket or start a size check',async()=>{
+ const p=panel();await accept(p,draft);
+ const fields=()=>p.html().match(/<input[^>]+>/g),original=fields();
+ for(const cmd of [{...preview,send:true},{...discard,all:true},{...preview,market:'eth'},
+  ...[{}, {stop:101},{target:99},{target:0},{stop:null},{entry:95},{stop:95.001},{stop:NaN},{stop:'95'},
+   {lots:0},{lots:Infinity},{lots:1001},{r:0},{r:4},{r:1.5},{r:'2'},{side:'sell'},{stop:92,target:110},
+   {market:'eth',stop:95},{stop:95,send:true}].map(adjust)]){
+  assert.equal((await p.api.saturn(cmd,guard())).ok,false,JSON.stringify(cmd));
+  assert.deepEqual(fields(),original);
+ }
+ p.readsOnly();
+ const pending=panel();await accept(pending,{...draft,kind:'limit',entry:95});
+ assert.equal((await pending.api.saturn(adjust({entry:105}),guard())).ok,false);
+ assert.match(pending.html(),/data-f="entry" value="95"/);
+ pending.readsOnly();
+});
+test('draft actions require the matching ticket in view',async()=>{
+ for(const setup of ['empty','switched','hidden','market','replay']){
+  const p=panel();
+  if(setup!=='empty')await accept(p,draft);
+  if(setup==='switched')await accept(p,{action:'show',tab:'accounts'});
+  if(setup==='hidden')p.api.toggle();
+  if(setup==='market')p.state.key='eth';
+  if(setup==='replay')p.cell.replay=true;
+  // Only adjustments and sizing consume a price. Discard just clears local fields.
+  for(const q of [adjust({stop:95}),preview,...(setup==='replay'?[]:[discard])])
+   assert.equal((await p.api.saturn(q,guard())).ok,false,setup+' '+q.action);
+  p.readsOnly();
+ }
+});
+test('late sizing replies cannot enable submission after abort, chart changes or invalid pending prices',async()=>{
+ for(const mode of ['signal','guard','token','market','replay','crossed']){
+  const p=panel(),ctl=new AbortController();
+  await accept(p,{...draft,kind:'limit',entry:95});
+  let resolve,current=true;
+  p.state.previewPending=new Promise(r=>resolve=r);
+  const result=p.api.saturn(preview,{current:()=>current,reviewCurrent:()=>current,signal:ctl.signal});
+  await Promise.resolve();
+  assert.equal(p.previews.length,1,mode);
+  if(mode==='signal')ctl.abort();
+  if(mode==='guard')current=false;
+  if(mode==='token')p.cell.token++;
+  if(mode==='market')p.state.key='eth';
+  if(mode==='replay')p.cell.replay=true;
+  if(mode==='crossed')p.state.px=94;
+  resolve();assert.equal((await result).ok,false,mode);
+  assert.doesNotMatch(p.html(),/data-a="send"/);noWrites(p);
+ }
+});
+
+test('a combined draft and sizing request still requires manual confirmation',async()=>{
+ const p=panel();await accept(p,{...draft,preview:true});
+ assert.equal(p.previews.length,1);
+ assert.match(p.html(),/data-a="send"/);noWrites(p);
+});
+test('a failed recheck never leaves the previous checked ticket available to send',async()=>{
+ for(const reply of [{plans:[]},{plans:[{ok:false,key:'a'.repeat(43),why:'Disabled'}]},{ticket:'invalid',plans:[]},{}]){
+  const p=panel();await accept(p,{...draft,preview:true});
+  p.state.reply=reply;
+  assert.equal((await p.api.saturn(preview,guard())).ok,false);
+  assert.doesNotMatch(p.html(),/data-a="send"/);noWrites(p);
  }
 });

@@ -261,6 +261,41 @@ test('only the owner, from the site itself; settings are kept to their limits an
   const b = await ask(B, db, { action: 'chart-book' }); assert.equal(b.body.trades.length, 1); assert.doesNotMatch(JSON.stringify([p.body, s.body, b.body]), /tok-private|ref-private|secret-app/);
   assert.equal((await ask(B, db, { action: 'chart-manage', trade: b.body.trades[0].ticket, act: 'close' })).body.results[0].state, 'closed');
 });
+test('a demo preview cannot change its master or silently apply typed lots to other accounts', async () => {
+  const B = broker(), db = d1(), call = body => ask(B, db, body);
+  const accounts = (await call({ action: 'chart-accounts' })).body.accounts;
+  const [a, b] = ['5011', '5012'].map(t => accounts.find(r => r.tail === t).key);
+  for (const account of [a, b]) assert.equal((await call({ action: 'chart-set', account, on: true, riskBps: 50, dayBps: 300 })).code, 200);
+  const pick = account => call({ action: 'chart-master', account });
+  for (const [before, after] of [[a, null], [a, b], [null, b]]) {
+    assert.equal((await pick(before)).code, 200);
+    const { ticket, plans } = (await call({ action: 'chart-preview', ...BUY, lots: 0.01 })).body;
+    assert.ok(ticket); assert.equal(plans.filter(p => p.ok).length, 2);
+    assert.equal((await pick(after)).code, 200);
+    const response = await call({ action: 'chart-send', ticket });
+    assert.equal(response.code, 409); assert.match(response.body.error, /size again/);
+    assert.equal(orders(B).length, 0);
+  }
+});
+test('a changed risk, daily limit or enabled copy requires a new preview before any order is sent', async () => {
+  const B = broker(), db = d1(), call = body => ask(B, db, body);
+  const accounts = (await call({ action: 'chart-accounts' })).body.accounts;
+  const [a, b] = ['5011', '5012'].map(t => accounts.find(r => r.tail === t).key);
+  const set = (account, patch = {}) => call({ action: 'chart-set', account, on: true, riskBps: 50, dayBps: 300, ...patch });
+  await set(a);
+  for (const patch of [{ riskBps: 55 }, { dayBps: 400 }, { on: false }]) {
+    assert.equal((await set(b)).code, 200);
+    const { ticket, plans } = (await call({ action: 'chart-preview', ...BUY })).body;
+    assert.ok(ticket); assert.equal(plans.filter(p => p.ok).length, 2);
+    assert.equal((await set(b, patch)).code, 200);
+    const response = await call({ action: 'chart-send', ticket });
+    assert.equal(response.code, 409); assert.match(response.body.error, /size again/);
+    assert.equal(orders(B).length, 0);
+  }
+  const { ticket } = (await call({ action: 'chart-preview', ...BUY })).body;
+  assert.equal((await call({ action: 'chart-send', ticket })).body.results[0].state, 'open');
+  assert.equal(orders(B).length, 1);
+});
 test('the owner chooses a master: a demo account, switched on with it; without room on the master no ticket is given; off ends it', async () => {
   const B = broker(), db = d1(), l = (await ask(B, db, { action: 'chart-accounts' })).body, by = (t) => l.accounts.find((a) => a.tail === t).key, pick = (account) => ask(B, db, { action: 'chart-master', account }); assert.equal(l.master, null);
   assert.equal((await pick(l.accounts.find((a) => a.kind === 'live').key)).code, 403); assert.equal((await pick('x')).code, 400); assert.equal((await pick(K(1))).code, 404); assert.equal((await ask(B, db, { action: 'chart-master' })).code, 400);

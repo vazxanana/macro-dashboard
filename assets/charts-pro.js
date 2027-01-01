@@ -3257,7 +3257,7 @@
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
         if(!canTrade())return fail('Demo trading is unavailable for this account.');
-        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk'].includes(command.action))
+        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard'].includes(command.action))
           return fail('Choose a demo ticket or open orders.');
         const i=S.act,cell=CELLS[i],token=cell?.token,user=ACCT_U,layout=S.n;
         const market=S.cells[i]?.k,frame=S.cells[i]?.tf,review=command.action!=='show';
@@ -3464,7 +3464,7 @@
   let IDEA_H = null;
   // ---- trading from the chart (24 Dec 2026): assets/cp-trade.js, the owner only, demo accounts only; the server checks both again (api/_chart-trade.js) ----
   const canTrade = () => ACCT_OWN && !VT;
-  function mountTrade(T) { T.mount({ C, S, act, shown, note, tf: (c) => tfOf(c).sec, cells: () => CELLS.filter((c) => c.i < S.n) }); }
+  function mountTrade(T) { const owner=ACCT_U; T.mount({ C, S, act, shown, note, allowed:()=>owner===ACCT_U&&canTrade(), tf: (c) => tfOf(c).sec, cells: () => CELLS.filter((c) => c.i < S.n) }); }
   function trade() { if (!canTrade()) return; need('cp-trade', 'CPTrade').then((T) => { if (T&&canTrade()) { mountTrade(T); T.toggle(); } }); }
   function ideaHost() {
     if (IDEA_H) return IDEA_H; const inLogical = (c, f) => { const ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange(f(r)); };

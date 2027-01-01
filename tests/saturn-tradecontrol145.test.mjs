@@ -94,3 +94,53 @@ test('only an explicit all-market suffix expands the bulk scope',()=>{
   assert.notEqual(parse(q)?.action,'bulk',q);
  for(const q of ['cancel all drawings','close all panels','clear all marks'])assert.equal(parse(q),undefined,q);
 });
+test('size checks and discards apply only to an unsent ticket',()=>{
+ for(const q of ['check the size on each account','check my ticket','preview my order','preview the draft ticket',
+  'Saturn, please recheck my trade ticket.','check my order size for every account'])
+  assert.deepEqual(parse(q),{action:'preview'},q);
+ for(const q of ['discard my draft order','clear the unsent ticket','reset my trade draft','discard this draft ticket'])
+  assert.deepEqual(parse(q),{action:'discard'},q);
+});
+test('a draft correction changes exactly one field, leaving existing positions alone',()=>{
+ for(const [q,expected] of [
+  ['change the draft stop to 123',{stop:123}],
+  ['set ticket size to 0.2 lots',{lots:0.2}],
+  ['set the draft target to 2R',{r:2}],
+  ['set my ticket take profit to 3 R',{r:3}],
+  ['move this draft tp to 1r',{r:1}],
+  ['remove the draft target',{target:null}],
+  ['clear this ticket size',{lots:null}],
+  ['use account risk on this ticket',{lots:null}],
+  ['change my draft entry to 123',{entry:123}],
+  ['modify my draft order entry price to 20,210.25',{entry:20210.25}],
+  ['update the trade ticket lot size to .15',{lots:.15}],
+  ['move the draft stop-loss to 95.25',{stop:95.25}],
+  ['set draft ticket target to 2',{target:2}]
+ ])assert.deepEqual(parse(q),{action:'adjust',...expected},q);
+ assert.deepEqual(parse('move my stop to 123'),{action:'modify',unique:true,stop:123});
+ assert.deepEqual(parse('edit ticket '+ticket+' set entry to 12'),{action:'modify',ticket,entry:12});
+});
+test('draft commands never accept partial instructions, remove a stop, or submit an order',()=>{
+ for(const q of ['clear my draft stop','set draft size to 0','change ticket stop to -2','set ticket size to 1,00',
+  'set ticket size to 1001','set ticket entry to 0.1 lots','set the draft target to 4R','change draft target to 5 and stop to 2',
+  'set the draft stop to 80 then buy','check my order and send','do not discard my draft order','discard my order',
+  'preview my order if it fills','send the ticket','place the draft order','set my position size to 1 lot',
+  'remove draft target to 2','change my draft stop to 2R','clear the ticket','clear my draft','check my ticket?'])
+  assert.ok(!['adjust','preview','discard','send'].includes(parse(q)?.action),q);
+});
+test('one explicit sizing preview can follow a fully specified draft',()=>{
+ for(const [q,expected] of [
+  ['prepare and check a buy limit NQ at 8 stop 6 target 12',{side:'buy',kind:'limit',market:'nq',entry:8,stop:6,target:12}],
+  ['buy NQ stop 7 target 14 then check the size',{side:'buy',kind:'market',market:'nq',stop:7,target:14}],
+  ['preview a demo buy NQ stop 7',{side:'buy',kind:'market',market:'nq',stop:7}],
+  ['Saturn, please prepare a sell stop NQ at 8 stop 10, then check the size on each account.',{side:'sell',kind:'stop',market:'nq',entry:8,stop:10}],
+  ['sell EUR/USD stop 1.14 lots 0.2 and check my order size',{side:'sell',kind:'market',market:'eurusd',stop:1.14,lots:.2}]
+ ])assert.deepEqual(parse(q),{action:'draft',preview:true,...expected},q);
+ for(const q of ['cancel my order then check the size','preview my order then check the size','close my position and check my size',
+  'buy NQ stop 7 then sell NQ stop 14 then check the size','buy NQ stop 7 then check size then place it',
+  'prepare and check a buy NQ stop 7 then check the size','preview a demo buy NQ stop 7 then send',
+  'preview a demo buy NQ stop 7 and sell NQ stop 14','buy NQ stop 7 then check the size if price drops',
+  'never buy NQ stop 7 then check the size','preview a buy limit NQ stop 7','preview a buy NQ',
+  'buy NQ then check the size','prepare and check a buy NQ stop 7 and cancel all orders'])
+  assert.ok([undefined,'clarify'].includes(parse(q)?.action),q);
+});

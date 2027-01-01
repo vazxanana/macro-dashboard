@@ -257,12 +257,14 @@ const publicPlan = (r) => ({ key: r.key, ok: !!r.ok, ccy: r.ccy || null, balance
 const forOne = (x, a, o) => (o.lots != null && x.master && a.key !== x.master ? { ...o, lots: null } : o);
 async function preview(x, o) {
   const accs = (await list(x.db)).filter((a) => a.on).slice(0, LIM.accounts); if (!accs.length) return [];
+  x.captureSizing?.(accs);
   const live = await rows(x.db, `WHERE status IN ${LIVE_ROWS}`);
   return withBroker(x, async (c, granted) => (await each(accs, async (a) => plan(c, await join(c, granted, a.accountId, x.token), a, forOne(x, a, o), live.filter((r) => r.account_key === a.key), Date.now()))).map(publicPlan));
 }
 // every plan is read side by side; with a master account (x.master, api/_copy-master.js) its order goes first and the slaves follow only once it stands
 async function submit(x, o, ticket, keys) {
   const accs = (await list(x.db)).filter((a) => a.on && keys.includes(a.key)).slice(0, LIM.accounts), live = await rows(x.db, `WHERE status IN ${LIVE_ROWS}`), head = accs.find((a) => a.key === x.master);
+  if (x.checkSizing) await x.checkSizing(accs);
   if (x.master && !head) return [];
   return withBroker(x, async (c, granted) => {
     const ready = new Map(accs.map((a) => [a.key, (async () => { const ctid = await join(c, granted, a.accountId, x.token); return { ctid, p: await plan(c, ctid, a, forOne(x, a, o), live.filter((r) => r.account_key === a.key), Date.now()) }; })()]));
@@ -276,7 +278,9 @@ async function submit(x, o, ticket, keys) {
 async function copyTo(x, c, ctid, a, o, p, ticket) {
   if (!p.ok) return { state: 'skipped', why: p.why, ...(p.need ? { need: p.need } : {}), ccy: p.ccy };
   // the switch and its risk as they are now, and the claim, before anything leaves
-  const again = (await list(x.db)).find((y) => y.key === a.key); if (!again || !again.on || again.riskBps !== a.riskBps || again.dayBps !== a.dayBps) return { state: 'skipped', why: 'The account was changed or switched off meanwhile' };
+  const current = await list(x.db);
+  if (x.checkSizing) await x.checkSizing(current);
+  const again = current.find((y) => y.key === a.key); if (!again || !again.on || again.accountId !== a.accountId || again.riskBps !== a.riskBps || again.dayBps !== a.dayBps) return { state: 'skipped', why: 'The account was changed or switched off meanwhile' };
   if (!(await claim(x.db, { ticket, key: a.key, accountId: a.accountId, market: o.market, side: o.side, kind: o.kind, at: Date.now(), checkedAt:p.checkedAt }))) return { state: 'skipped', why: 'An order was already sent. Check open trades before trying again.' };
   return sendCopy(x, c, ctid, a, o, p, ticket);
 }

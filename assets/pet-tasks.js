@@ -53359,8 +53359,14 @@
     if(typeof text!=='string'||text.length>260||/[?\uFF1F\r\n]/.test(text))return;
     const raw=text.trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/i,'')
       .replace(/^please /i,'').replace(/[.!]$/,'').replace(/,? please$/i,'');
-    if(!raw||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|then|except)\b/i.test(raw))return;
     const lower=raw.toLowerCase();
+    // The only compound order command is one draft followed by a sizing preview.
+    const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
+    const draftText=checkSize?lower.slice(0,checkSize.index):lower;
+    if(!draftText||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|then|except)\b/.test(draftText))return;
+    const draftCommand=/^(?:(place|draft|prepare|open|set up|create|review|preview|prepare and check) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(draftText);
+    const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
+    if(checkSize&&(!draftCommand||previewFirst))return;
     const clarify=text=>({action:'clarify',text});
     if(/^(?:place|open|prepare|draft|start|create) (?:a |an |the )?(?:new )?(?:demo )?(?:trade|order|position)$/.test(lower))return {action:'show',tab:'ticket'};
     const show=/^(?:show|open|view|bring up|go to) (?:me )?(?:(?:the|my) )?(?:x charts? )?(?:demo )?(.+)$/.exec(lower);
@@ -53429,6 +53435,26 @@
         return clarify('For a ticket edit, give the exact entry, stop or target price. Review one ticket at a time.');
       return {action,ticket,...market,...params};
     }
+    // A ticket without an ID means the unsent draft only. Keep position edits separate.
+    if(/^(?:check|preview|recheck) (?:(?:my|the|this) )?(?:(?:demo )?(?:draft |trade |order )?ticket|(?:draft )?order|(?:order |ticket |trade |lot )?size (?:on|for) (?:each|every) account)$/.test(lower))return {action:'preview'};
+    if(/^(?:discard|clear|reset) (?:(?:my|the|this) )?(?:demo )?(?:draft (?:order|trade|ticket)|(?:order|trade) draft|unsent (?:order|ticket|trade))$/.test(lower))return {action:'discard'};
+    if(/^(?:use|restore) (?:the )?(?:account risk|automatic sizing|auto sizing) (?:on|for) (?:(?:my|this|the) )?(?:ticket|draft(?: order| ticket)?)$/.test(lower))return {action:'adjust',lots:null};
+    const draftField=/^(set|change|move|update|edit|modify|remove|clear) (?:(?:the|this|my) )?(?:demo )?(?:draft(?: order| ticket| trade)?|(?:order |trade )?ticket) (entry(?: price)?|stop(?:[ -]loss)?|sl|target|take[ -]profit|tp|lots?|lot size|size)(?: (?:to|at) (.+))?$/.exec(lower);
+    if(draftField){
+      const [,verb,label,value]=draftField;
+      const target=/^(?:target|take[ -]profit|tp)$/.test(label);
+      const size=/^(?:size|lots?|lot size)$/.test(label);
+      const invalid=()=>clarify('Change one field on the unsent ticket. Give a positive price or lot size, or set the draft target to 1R, 2R or 3R.');
+      if(verb==='remove'||verb==='clear'){
+        if(value||!target&&!size)return invalid();
+        return target?{action:'adjust',target:null}:{action:'adjust',lots:null};
+      }
+      if(target&&/^[123] ?r$/.test(value))return {action:'adjust',r:Number(value[0])};
+      if(!value||!/^[.,\d]+(?: lots?)?$/.test(value))return invalid();
+      const params=fields((size?'size':label)+' '+value);
+      if(!params||params.lots>1000)return invalid();
+      return {action:'adjust',...params};
+    }
     // A spoken description is a filter for one current-market ticket, never an ID or a bulk request.
     const waiting=/^cancel my (?:demo )?(?:pending |waiting |working )?(?:(buy|sell) )?(?:(limit|stop)(?: (order))?|order)(?: (?:on|for) (.+))?$/.exec(lower);
     const position=/^close (half (?:of )?)?my (?:demo )?(?:open )?(?:(long|short|buy|sell) )?(?:position|trade)(?: (?:on|for) (.+))?$/.exec(lower);
@@ -53459,13 +53485,13 @@
     if(/^(?:cancel|close(?: half)?|modify|edit|change|breakeven|break even) (?:(?:all|of|my|the|demo|open|pending) )*(?:orders?|trades?|tickets?|positions?)\b/.test(lower))
       return clarify('Open Trades and give the exact 16-character ticket ID. No trade was changed.');
     if(/^(?:buy|sell)[ -]side\b/.test(lower))return;
-    const command=/^(?:(?:place|draft|prepare|open|set up|create|review) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(lower);
-    if(!command)return;
-    let body=(command[3]||'').replace(/, /g,' ').replace(/\bat market\b/,'market');
+    if(!draftCommand)return;
+    const [,,orderType,side,tail]=draftCommand;
+    let body=(tail||'').replace(/, /g,' ').replace(/\bat market\b/,'market');
     const qty=/^((?:\d+(?:\.\d+)?|\.\d+) lots?) /.exec(body);
     if(qty)body=body.slice(qty[0].length);
     const type=/^(?:(?!(?:limit|market|stop) )(.+?) )?(limit|market|stop)(?: order)?(?= |$)/.exec(body);
-    let kind=command[1];
+    let kind=orderType;
     // In "buy NQ stop 100" stop is the protective level, not an entry type.
     if(type&&(type[2]!=='stop'||/\b(?:stop|sl)\b/.test(body.slice(type[0].length)))){
       if(kind)return clarify('Use one order type per demo ticket.');
@@ -53477,7 +53503,7 @@
     if(!market||!params||!params.stop)return clarify('Give the market, side and exact stop price for one demo ticket. For a pending order, also give the type and entry price.');
     if(!kind&&params.entry)return clarify('Specify a limit or stop order for that entry price.');
     if(kind&&kind!=='market'&&!params.entry||kind==='market'&&params.entry)return clarify('A pending order needs an entry price. A market order uses the current price.');
-    return {action:'draft',...market,side:command[2],kind:kind||'market',...params};
+    return {action:'draft',...market,side,kind:kind||'market',...params,...(previewFirst||checkSize?{preview:true}:{})};
   }
   function directDrawing(text,env){
     if(typeof text!=='string'||text.length>200)return;
