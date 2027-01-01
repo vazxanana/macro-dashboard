@@ -45,7 +45,77 @@ async function strategyFrames(rules,base,candles,load){
  }));
  return frames.size===needed.length+1?frames:null;
 }
+// Pattern direction describes the candle or the side reclaimed, never an order.
+function strategyPattern(text){
+ const name=text.toLowerCase().trim().replace(/^(?:a |an |the |new |fresh )+/,'')
+  .replace(/\s+/g,' ').replace(/(?: forms| is confirmed| is formed| appears)$/,'');
+ const gap=/^(?:(bullish|bearish) )?(?:fair[- ]value gap|fvg)$/.exec(name);
+ if(gap)return {kind:'gap',side:gap[1]||'either',label:(gap[1]?gap[1]+' ':'')+'FVG formed'};
+ const shape=/^(bullish engulfing|bearish engulfing|inside bar|outside bar)(?: candle| pattern)?$/.exec(name);
+ if(shape)return {kind:'shape',side:shape[1],label:shape[1]};
+ const sweep=/^(bullish|bearish|buy[- ]side|sell[- ]side|high|low|two[- ]sided)? *(?:liquidity )?sweep(?: (?:of|over|using) (?:the |a )?(?:last |prior |previous )?([1-9]\d{0,2})[- ](?:candles?|bars?)(?: range)?)?$/.exec(name);
+ const extreme=/^(?:price )?sweeps? (?:of )?(?:the )?(?:previous|prior) (?:(\d{1,3})[- ](?:candle|bar) )?(high|low)$/.exec(name);
+ if(!sweep&&!extreme)return null;
+ const period=Number(extreme?extreme[1]||1:sweep[2]||20);
+ if(period<1||period>300)return null;
+ const word=(extreme?.[2]||sweep[1]||'either').replace('-',' ');
+ const side=({bullish:'low','sell side':'low',bearish:'high','buy side':'high','two sided':'both'})[word]||word;
+ const label=({both:'two-sided sweep',either:'liquidity sweep',low:'bullish sweep of lows',high:'bearish sweep of highs'})[side];
+ return {kind:'sweep',side,period,label:label+' · close inside prior '+period+' bar'+(period===1?'':'s')};
+}
+function patternRule(text){
+ const pair=/^(.+?) (?:followed by|then) (.+?) within (?:the )?(?:next )?([1-9]\d?|one|two|three|four|five|six|seven|eight|nine|ten) (?:candles?|bars?)$/i.exec(text);
+ if(!pair){
+  const pattern=strategyPattern(text);
+  return pattern?{pattern,label:pattern.label}:null;
+ }
+ const prior=strategyPattern(pair[1]),pattern=strategyPattern(pair[2]);
+ const within=Number(pair[3])||'zero one two three four five six seven eight nine ten'.split(' ').indexOf(pair[3].toLowerCase());
+ if(!prior||!pattern||within<1||within>50)return null;
+ return {prior,pattern,within,label:prior.label+' → '+pattern.label+' within '+within+' candle'+(within===1?'':'s')};
+}
+function atPattern(pattern,bars,index){
+ const n=pattern.kind==='sweep'?pattern.period:pattern.kind==='gap'?2:1;
+ if(index<n)return null;
+ const window=bars.slice(index-n,index+1);
+ if(!window.every(c=>[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(v)&&v>0)&&
+    c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ const first=window[0],last=window[n];
+ if(pattern.kind==='gap'){
+  const up=last.low>first.high,down=last.high<first.low;
+  return pattern.side==='bullish'?up:pattern.side==='bearish'?down:up||down;
+ }
+ if(pattern.kind==='sweep'){
+  const range=window.slice(0,-1),high=Math.max(...range.map(c=>c.high)),low=Math.min(...range.map(c=>c.low));
+  if(last.close<=low||last.close>=high)return false;
+  const above=last.high>high,below=last.low<low;
+  if(pattern.side==='both')return above&&below;
+  if(pattern.side==='either')return above||below;
+  return pattern.side==='low'?below&&!above:above&&!below;
+ }
+ switch(pattern.side){
+  case 'inside bar':return last.high<first.high&&last.low>first.low;
+  case 'outside bar':return last.high>first.high&&last.low<first.low;
+  case 'bullish engulfing':return first.close<first.open&&last.open<=first.close&&last.close>=first.open;
+  case 'bearish engulfing':return first.close>first.open&&last.open>=first.close&&last.close<=first.open;
+  default:return null;
+ }
+}
+function patternResult(rule,closed){
+ const latest=closed.length-1;
+ const formed=atPattern(rule.pattern,closed,latest);
+ if(!rule.prior||formed===null)return formed;
+ let found=false;
+ for(let i=1;i<=rule.within;i++){
+  const matches=atPattern(rule.prior,closed,latest-i);
+  if(matches===null)return null;
+  if(matches)found=true;
+ }
+ return formed&&found;
+}
 function strategyCondition(text){
+ const pattern=patternRule(text);
+ if(pattern)return pattern;
  const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
   .replace(/\b(?:the )?(?:last |latest )?(?:closed )?(?:candle |price )?closes?\b/g,'close')
   .replace(/\b(?:the )?(?:prior|previous) (?:(?:candle|bar)(?:['’]s)? )?(open|high|low|close)\b/g,'previous $1')
@@ -92,7 +162,13 @@ function checkStrategyConditions(rules,candles,core,frames){
   return core[t.kind](t.kind==='rsi'?closed:close,t.n);
  };
  const results=[];
- for(const {left,op,right,label} of rules){
+ for(const rule of rules){
+  const {left,op,right,label}=rule;
+  if(rule.pattern){
+   const pass=patternResult(rule,closed);
+   if(pass===null)return null;
+   results.push({label,pass});continue;
+  }
   const a=series(left),b=series(right),x=a.at(-1),y=b.at(-1);
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   const cross=op.startsWith('crosses');
