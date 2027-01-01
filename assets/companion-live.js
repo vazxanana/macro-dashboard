@@ -1808,7 +1808,7 @@ function deviceDictation(H,on){
  // is setRangeText. The form, chart planner and live call never receive a
  // recognition event, choice or provisional phrase.
  function guidedSession({files,warm,valid,id,lang,original,start,end}){
-  let active=null,nextTimer,round=0,misses=0,revision=0,closed=false,transferred=false;
+  let active=null,nextTimer,listenTimer,finalTimer,round=0,misses=0,revision=0,closed=false,transferred=false;
   const kept=[],pending=[],until=Date.now()+90000;
   const before=original.slice(0,start),after=original.slice(end);
   const maximum=input.maxLength>0?input.maxLength:2000,limit=Math.min(2000,maximum);
@@ -1819,7 +1819,7 @@ function deviceDictation(H,on){
   const session=current={
    finish(){return !!active?.finish?.();},
    abort(){
-    closed=true;revision++;clearTimeout(nextTimer);speaker?.quiet();
+    closed=true;revision++;clearTimeout(nextTimer);clearTimeout(listenTimer);clearTimeout(finalTimer);speaker?.quiet();
     const prior=active;active=null;
     try{prior?.abort();}catch{}
     warm?.terminate();warm=null;pending.length=kept.length=0;
@@ -1833,7 +1833,7 @@ function deviceDictation(H,on){
    return true;
   };
   function release(){
-   const prior=active;active=null;clearTimeout(nextTimer);speaker?.quiet();
+   const prior=active;active=null;clearTimeout(nextTimer);clearTimeout(listenTimer);clearTimeout(finalTimer);speaker?.quiet();
    try{prior?.abort();}catch{}
   }
   function finish(){
@@ -1983,17 +1983,24 @@ function deviceDictation(H,on){
      if(rec.processLocally!==true){stop('On-device recognition is unavailable.');return;}
      rec.onresult=e=>{
       if(!owner())return;
+      clearTimeout(finalTimer);
       snapshot=recognitionSnapshot(e.results,limit);
+      // Some on-device engines deliver a final phrase but never fire end.
+      // Only offer the words for review. Never infer a choice or finish the
+      // draft from a timed-out recognition session.
+      if(snapshot&&!pending.length&&!snapshot.some(g=>g.some(x=>recognitionControl([[x]]))))
+       finalTimer=setTimeout(done,450);
       if(!snapshot&&e.results?.length&&e.results[e.results.length-1]?.isFinal===false)
        note.textContent='Still listening. Partial words will not be kept.';
      };
-     rec.onnomatch=()=>{if(owner())failed=true;};
+     rec.onnomatch=()=>{if(owner()){failed=true;done();}};
      rec.onerror=e=>{
       if(!owner())return;
-      if(e.error==='no-speech'){failed=true;return;}
+      if(e.error==='no-speech'){failed=true;done();return;}
       stop('Local listening stopped. Check microphone access. Nothing was inserted.');
      };
      rec.onend=done;
+     listenTimer=setTimeout(()=>{if(owner()){failed=true;done();}},15000);
      rec.start();
     }
    }catch{
@@ -2027,6 +2034,14 @@ function deviceDictation(H,on){
   const original=input.value,start=input.selectionStart,end=input.selectionEnd;
   button.disabled=language.disabled=true;
   note.textContent=download?'Installing the browser language pack…':'Checking on-device support…';
+  // Checking local language support and installing a pack happen before
+  // either recognizer has its own timeout. Never leave the controls locked
+  // if the browser fails to settle one of those promises.
+  const preflight=timer=setTimeout(()=>{
+   if(generation!==id)return;
+   warm?.terminate();
+   stop(download?'Language pack installation is taking longer than expected. Check again shortly.':'Local speech check timed out. Tap Dictate on device to retry.');
+  },download?180000:lang==='whisper'?30000:8000);
   try{
    let files;
    if(pack&&lang==='whisper'){
@@ -2053,6 +2068,7 @@ function deviceDictation(H,on){
     return;
    }
    }
+   clearTimeout(preflight);
    if(guided.checked){
     guidedSession({files,warm,valid,id,lang,original,start,end});return;
    }

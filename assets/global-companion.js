@@ -8970,7 +8970,7 @@ async function start(){
     (done?.text===reply&&typeof done.ok==='boolean'&&['jointStudy','atrTurn','spreadTurn','timedWickTurn','opportunitySwitch','setup','setupAnswer','setupDiagnostics','approve'].includes(steps[0].kind))||
     window.AureumPetTasks.drawingFailure?.(done)||window.AureumPetTasks.drawingPreviewMatches?.(done)||window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:null):
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
-  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve'].includes(steps[0].kind)&&routeStatus?.ok===true?
+  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve','pinCandle','freePath'].includes(steps[0].kind)&&routeStatus?.ok===true?
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
   message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
@@ -10574,7 +10574,14 @@ async function start(){
   const deskAsk=!mine&&!again?.pass&&!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,deskReference()));
   if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
   // small talk and a bad day go to the conversation when there is one; the ready answer stands by for when it cannot be reached
-  const small=deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)?await skills.answer(deskAsk):'';
+  let small='';
+  if(deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)){
+   // A courtesy response is local. Do not make a live caller wait for a planner.
+   try{small=await skills.answer(deskAsk);}catch{}
+   if(small&&live?.on()&&!stale()&&!disposed&&identityReady){
+    clearRecovery();heard();input.value='';message('assistant',small,false);status.textContent='Ready';return;
+   }
+  }
   if(stale())return;
   const plain=()=>{message('assistant',small,false);const said=log.lastElementChild?.querySelector('span');if(said){layOut(said,small);log.lastElementChild.classList.add('ac-rich');}offer(skills.next(deskAsk));status.textContent='Ready';};
   if(deskAsk&&!small){
@@ -11370,7 +11377,9 @@ async function start(){
  const dictationLifetime=new AbortController();
  live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
    const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta|trace|connect|sketch|circle|point|pin|outline) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
-   return ask(spoken,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+   const heard=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'&&chartPage?
+    window.AureumPetTasks?.spokenDrawing?.(spoken)??spoken:spoken;
+   return ask(heard,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){
