@@ -3602,6 +3602,100 @@
     // The two lists have different numbering. Only a still-current review
     // can activate a choice or remove a background copy.
     let salVersion=0,salView,salBusy=false;
+    // Use the same layout tracks, watchlist ordering and screen-reader region as the laptop controls.
+    let desktopView,desktopRevision=0;
+    async function chartDesktop(cmd){
+      const bad=text=>({ok:false,text}),invalid=()=>bad('Choose one desktop chart action with a valid size or direction.');
+      const fields={status:[],reset:[],size:['axis','index','value'],sidebar:['value'],readout:['on'],step:['value'],tutorial:[]};
+      const action=cmd?.action;
+      if(typeof action!=='string'||!Object.hasOwn(fields,action)||!Object.hasOwn(cmd,'action')||
+        Object.keys(cmd).some(k=>!['action','revision',...fields[action]].includes(k))||fields[action].some(k=>!Object.hasOwn(cmd,k)))return invalid();
+      const c=act(),L=C.layOf(S.lay),user=ACCT_U;
+      let hint;
+      try{hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;}catch{}
+      if(!user||hint&&hint!==user||GUEST||VT||VIEW||POP||!WIDE.matches||!L||L.n!==S.n||!c||S.act!==c.i||S.act>=S.n||!S.cells[S.act])
+        return bad('Open your own signed-in laptop chart to use these controls.');
+      const layout=L.id,tracks=ax=>C.cleanSizes(S.gs)[layout]?.[ax]||C.tracks(L[ax]);
+      const percent=ax=>{
+        const t=tracks(ax),sum=t.reduce((a,b)=>a+b,0);
+        return t.map(n=>Math.round(1000*n/sum)/10);
+      };
+      const stamp=()=>{
+        const order=S.wsort==='up'||S.wsort==='dn'?wlOrder():S.watch;
+        const data=JSON.stringify([S.act,S.n,layout,S.gs?.[layout],S.wlw,S.wl,S.say,S.syn?.k,S.wsort,order,
+          S.cells.slice(0,S.n).map(x=>[x.k,x.tf]),typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+        if(!desktopView||desktopView.user!==user||desktopView.state!==S||desktopView.cell!==c||desktopView.data!==data){
+          desktopView={user,state:S,cell:c,data};desktopRevision++;
+        }
+        return String(desktopRevision);
+      };
+      const done=text=>({ok:true,text,columns:percent('c'),rows:percent('r'),sidebar:S.wlw||308,readout:!!S.say,revision:stamp()});
+      if(Object.hasOwn(cmd,'revision')&&cmd.revision!==stamp())return bad('The chart layout or watchlist changed. Check desktop controls again.');
+      if(action==='status')return done('Chart sizes · columns '+percent('c').join('%, ')+'% · rows '+percent('r').join('%, ')+'% · sidebar '+(S.wlw||308)+' px'+(S.wl?'':' (hidden)')+' · minute price readout '+(S.say?'on.':'off.'));
+      if(document.querySelector('dialog[open]'))return bad('Finish the open dialog before changing the chart.');
+      if(action==='tutorial'){
+        chartTutorial();
+        return $('#cp-tutorial')?.open?done('Opened the X Charts tutorial.'):bad('I could not open the chart tutorial.');
+      }
+      if(action==='step'){
+        if(cmd.value!==1&&cmd.value!==-1)return invalid();
+        const ids=S.syn?.k?Array.from({length:S.n},(_,i)=>i):[S.act];
+        if(ids.some(i=>!CELLS[i]||!S.cells[i]||CELLS[i].replay||CELLS[i].past))return bad('Exit replay on the affected charts before switching markets.');
+        const order=wlOrder();
+        if(!order.length)return bad('Add a market to this watchlist first.');
+        const i=order.indexOf(S.cells[S.act].k),d=cmd.value;
+        const k=order[i<0?(d===1?0:order.length-1):(i+d+order.length)%order.length];
+        if(!Object.hasOwn(C.BY,k))return bad('Check this watchlist before switching markets.');
+        wlStep(d);
+        if(!ids.every(j=>S.cells[j]?.k===k))return bad('I could not verify the selected market. Check the chart.');
+        return done('Selected '+C.labelOf(k)+(ids.length>1?' on '+ids.length+' linked charts':' from the watchlist')+'.');
+      }
+      if(action==='readout'){
+        if(typeof cmd.on!=='boolean')return invalid();
+        const output=$('#cp-say');
+        if(!output)return bad('The screen reader price region is unavailable.');
+        if(cmd.on&&(c.replay||c.past))return bad('Exit replay before enabling the live price readout.');
+        S.say=cmd.on;save();output.textContent='';
+        if(cmd.on)sayPrice();
+        return done(cmd.on?'Price readout enabled for screen readers every minute.':'Screen reader price readout turned off.');
+      }
+      const grid=$('#cp-grid'),grip=$('#cp-wl-grip');
+      if(!grid||grid.querySelector('.cp-gut.on')||grip?.classList.contains('on'))return bad('Finish resizing the chart before changing the layout.');
+      if(action==='sidebar'){
+        if(!grip||cmd.value!==null&&(!Number.isInteger(cmd.value)||cmd.value<240||cmd.value>560))return bad('Use a sidebar width from 240 to 560 pixels.');
+        if(cmd.value===null)delete S.wlw;else S.wlw=cmd.value;
+        const w=S.wlw||308;
+        document.body.style.setProperty('--wlw',w+'px');grip.setAttribute('aria-valuenow',String(w));save();
+        return done('Sidebar width '+(cmd.value===null?'reset to ':'set to ')+w+' px.'+(S.wl?'':' The sidebar is still hidden.'));
+      }
+      const sizes={...(S.gs||{})};
+      let text='Reset panel sizes for this layout.';
+      if(action==='reset')delete sizes[layout];
+      else{
+        const ax=cmd.axis==='row'?'r':cmd.axis==='column'?'c':null;
+        if(!ax||!Number.isInteger(cmd.index)||!Number.isInteger(cmd.value))return invalid();
+        const t=tracks(ax),i=cmd.index-1,limit=100-12*(t.length-1);
+        if(t.length<2||i<0||i>=t.length)return bad('Choose a '+cmd.axis+' in a layout with at least two '+cmd.axis+'s.');
+        if(cmd.value<12||cmd.value>limit)return bad('Use 12% to '+limit+'% so every '+cmd.axis+' has space.');
+        // Redistribute the remaining width or height proportionally. Freeze
+        // any track at the native 12% minimum before splitting the rest.
+        const size=[];size[i]=cmd.value;
+        let free=100-cmd.value,others=t.map((_,j)=>j).filter(j=>j!==i);
+        while(others.length){
+          const sum=others.reduce((v,j)=>v+t[j],0),small=others.filter(j=>free*t[j]/sum<12);
+          if(!small.length){for(const j of others)size[j]=free*t[j]/sum;break;}
+          for(const j of small){size[j]=12;free-=12;}
+          others=others.filter(j=>!small.includes(j));
+        }
+        sizes[layout]={...sizes[layout],[ax]:size.map(n=>n/10)};
+        text='Set '+cmd.axis+' '+cmd.index+' to '+cmd.value+'% of the chart '+(ax==='c'?'width.':'height.');
+      }
+      const previous=S.gs;
+      const apply=value=>{if(value)S.gs=value;else delete S.gs;sizeGrid(L);gutters();sizeCells();save();};
+      try{apply(Object.keys(sizes).length?sizes:null);}
+      catch{try{apply(previous);}catch{}return bad('I could not verify the panel sizes. Check this layout.');}
+      return done(text);
+    }
     async function chartScriptAlerts(cmd,signal){
       const bad=text=>({ok:false,text}),invalid=()=>bad('Choose a script alert from the list.');
       const stale=()=>bad('The chart or script alert list changed. Review the alerts again.');
@@ -4240,7 +4334,7 @@
       }
     }
     return Object.freeze({
-      chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,
+      chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,
       chartStudy,
       chartSetup,
       chartLook,

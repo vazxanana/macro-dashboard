@@ -2442,3 +2442,16 @@ body.cp #cp-app .cp-lvt :is(s,.lp){font-family:Arial,sans-serif;padding-left:4px
  html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-b-sym{font-size:12px!important;padding:0!important}
  html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar{column-gap:3px}
 }
+
+/* Keep the open assistant above the chart controls without clipping its header. */
+@media (min-width: 1101px) and (pointer: fine) {
+  html body.cp #aureumCompanion:not([style*="bottom"]) #ac-console {
+    height: min(624px, calc(100dvh - 172px));
+  }
+  html[data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) #ac-console {
+    height: min(624px, calc(100dvh - 210px));
+  }
+  html[data-pup][data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) #ac-console {
+    height: min(624px, calc(100dvh - 230px));
+  }
+}

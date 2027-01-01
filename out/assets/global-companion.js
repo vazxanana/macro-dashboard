@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Desktop controls','show chart panel sizes']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,55 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ async function chartDesktopTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  log.querySelector('[data-desktop-buttons]')?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  const request=log.lastElementChild;
+  let result;
+  working(true);
+  try{result=await driver?.chartDesktop?.(command);}catch{}
+  finally{if(!disposed&&identityReady)working(false);}
+  if(disposed||!identityReady||!request?.isConnected||request!==log.lastElementChild||driver!==window.AureumPageCompanion?.pet)return;
+  message('assistant',result?.text||'I couldn’t verify the desktop chart controls. Check your chart layout.',false,false,true,false,null,
+    command.action==='step'?'Check the selected watchlist market on screen.':null,command.action==='step'?{private:true}:null);
+  status.textContent='Ready';
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||!driver?.chartDesktop||command.action==='tutorial'&&result?.ok)return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.desktopButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Desktop chart controls');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,full=false)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.desktopAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 8px;min-height:34px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(full)b.style.gridColumn='1 / -1';
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartDesktopTurn(label,next.action==='status'?next:{...next,revision:result.revision});
+   };
+   controls.append(b);
+  };
+  if(result?.ok&&result.revision){
+   for(const [axis,values] of [['column',result.columns],['row',result.rows]]){
+    if(!values||values.length<2)continue;
+    for(const value of [40,60])add('First '+axis+' '+value+'%',{action:'size',axis,index:1,value});
+   }
+   if(result.columns?.length>1||result.rows?.length>1)add('Reset panel sizes',{action:'reset'},true);
+   add('Watchlist 280 px',{action:'sidebar',value:280});
+   add('Watchlist 360 px',{action:'sidebar',value:360});
+   add('Reset watchlist width',{action:'sidebar',value:null},true);
+   add('Previous market',{action:'step',value:-1});
+   add('Next market',{action:'step',value:1});
+   add(result.readout?'Stop screen reader prices':'Read price each minute',{action:'readout',on:!result.readout},true);
+   add('Chart tutorial',{action:'tutorial'},true);
+  }else add('Show chart panel sizes',{action:'status'},true);
+  row.append(controls);scrollLatest();
+ }
  // The list on the chart and the list stored by the alert service use
  // independent numbering. Never transfer a row number between them.
  async function chartScriptAlertsTurn(q,command){
@@ -11022,6 +11071,10 @@ async function start(){
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
   }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartDesktopTurn==='function'){
+    const desktop=window.AureumPetTasks?.chartDesktopIntent?.(q);
+    if(desktop)return chartDesktopTurn(q,desktop);
+   }
    if(typeof chartScriptAlertsTurn==='function'){
     const alert=window.AureumPetTasks?.chartScriptAlertsIntent?.(q);
     if(alert)return chartScriptAlertsTurn(q,alert);
