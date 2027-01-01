@@ -49,7 +49,7 @@ function bulkConversation(command,options={}){
     document:{createElement:node,hidden:false},setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){}
   });
   const driver={saturnTrade:async()=>{
-    const outcome={ok:true,text:'Review these demo tickets in Trade.'};
+    const outcome={ok:true,text:'Review these demo tickets in Trade.',groupLabel:options.groupLabel};
     if(options.tradeOnly)return outcome;
     return attach(outcome,{
       title:'Demo group',lines:['Sensitive ticket 123','Sensitive ticket 456'],button:'Confirm group',valid:()=>true,
@@ -114,6 +114,20 @@ test('panel-only reviews and unknown group scopes cannot mount chat actions',asy
     await c.open();
     assert.equal(c.log.lastElementChild.children.length,0);
     assert.equal(c.messages.at(-1)[1],'Review these demo tickets in Trade.');
+    assert.deepEqual(c.tickets,[]);
+  }
+});
+
+test('filtered group review repeats the panel label in the private message and spoken prompt',async()=>{
+  for(const [mode,side,orderKind,groupLabel] of [
+    ['positions','sell',undefined,'Close short positions'],
+    ['cancel','buy','limit','Cancel buy limit orders']
+  ]){
+    const c=bulkConversation({action:'bulk',mode,side,scope:'chart',...(orderKind?{orderKind}:{})},{groupLabel});
+    await c.open();
+    const reply=c.messages.at(-1);
+    for(const text of [reply[1],reply[7]])assert.ok(text.startsWith(groupLabel+' on this chart?'),text);
+    assert.equal(reply[8].private,true);
     assert.deepEqual(c.tickets,[]);
   }
 });

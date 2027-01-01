@@ -54487,23 +54487,35 @@
     };
     // Match the complete request before resolving scope. A plural order request
     // stays on the active chart unless the user explicitly names all markets.
-    if(/^(?:flatten\b|(?:cancel|close) all\b.*\b(?:orders?|trades?|positions?)\b)/.test(lower)){
+    if(/^(?:flatten\b|(?:cancel|close) all\b.*\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b)/.test(lower)){
       const across=lower.endsWith(' across all markets');
       const suffix=!across&&/ (?:on|for) (.+)$/.exec(lower);
       const body=across?lower.slice(0,-' across all markets'.length):suffix?lower.slice(0,suffix.index):lower;
       const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
       const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
+      // Filters are local to one complete action. A compound request must
+      // still match both original, unfiltered clauses to mean flatten.
+      const waiting=/^cancel all (?:my )?(?:demo )?(?:(pending|working|waiting) )?(?:(buy|sell|long|short) )?(?:(limit|stop) )?orders$/.exec(body);
+      const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(body);
+      const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(body);
+      const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2];
+      const orderKind=waiting?.[3]||typed?.[2];
+      if(waiting&&direction&&!waiting[1]&&!orderKind)
+        return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
+      const filters={};
+      if(direction)filters.side=['long','buy'].includes(direction)?'buy':'sell';
+      if(orderKind)filters.orderKind=orderKind;
       const parts=body.split(' and ');
       const both=parts.length===2&&((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
       const flatten=body==='flatten this chart'||body==='flatten'&&(across||suffix);
-      const mode=both||flatten?'flatten':close.test(body)?'positions':cancel.test(body)?'cancel':null;
+      const mode=both||flatten?'flatten':close.test(body)||positions?'positions':waiting||typed?'cancel':null;
       if(!mode||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
         return clarify('Choose one chart or say “across all markets”. Specify pending orders, open positions or both.');
       if(body==='cancel all orders'&&!across&&!suffix)
         return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
       const market=instrument(suffix?suffix[1]:'');
       if(!market)return clarify('Choose one chart market or explicitly say “across all markets”.');
-      return {action:'bulk',mode,scope:across?'all':'chart',...market};
+      return {action:'bulk',mode,scope:across?'all':'chart',...market,...filters};
     }
     // Consume every field exactly once. A malformed comma or trailing token
     // invalidates the entire draft, including the rest of a compound command.

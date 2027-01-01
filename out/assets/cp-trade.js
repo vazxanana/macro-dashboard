@@ -318,6 +318,12 @@
   // The panel and private review card share a single, consumable group.
   let group = null, groupNotice = '';
   const groupNames = {cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
+  function groupLabel(q) {
+    if (q.mode==='positions'&&q.side) return 'Close '+(q.side==='buy'?'long':'short')+' positions';
+    if (q.mode==='cancel'&&(q.side||q.orderKind))
+      return ['Cancel',q.orderKind?'':'pending',q.side,q.orderKind,'orders'].filter(Boolean).join(' ');
+    return groupNames[q.mode];
+  }
   function groupRows(book, q) {
     if (book?.checkedGroups !== true) throw Error('Group checks are unavailable. Refresh X Charts and try again.');
     if (book.incomplete !== false || !Array.isArray(book.bad) || book.bad.length || !Array.isArray(book.trades))
@@ -329,6 +335,10 @@
           seen.has(t.ticket) || !t.copies?.length || t.copies.length > 12)
         throw Error('Check the listed tickets in Open before trying again.');
       seen.add(t.ticket);
+      // Check identity before filtering. A duplicate ticket cannot be hidden
+      // by putting its second occurrence on the opposite side.
+      if (q.side && t.side!==q.side) continue;
+      if (q.orderKind && t.kind!==q.orderKind) continue;
       const copies = t.copies.map(({key,state,lots,price,stop,target}) => ({key,state,lots,price,stop,target}))
         .sort((a,b)=>a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
       if (copies.some((c,i)=>!['open','resting'].includes(c.state) || !/^[A-Za-z0-9_-]{43}$/.test(c.key) ||
@@ -361,7 +371,7 @@
       const expired = 'The review expired or the chart changed. Ask again.';
       if (!current()) throw Error(expired);
       const question = g.summary+' Apply these changes to the listed demo accounts now?';
-      if (!(await (root.msConfirm ? root.msConfirm(question,{title:'Confirm demo changes',ok:groupNames[g.mode],danger:true}) : root.confirm(question)))) {
+      if (!(await (root.msConfirm ? root.msConfirm(question,{title:'Confirm demo changes',ok:groupLabel(g),danger:true}) : root.confirm(question)))) {
         groupNotice = 'Review dismissed. Nothing sent.'; return;
       }
       if (!current()) throw Error(expired);
@@ -387,7 +397,7 @@
       } catch { stopped = true; break; }
     }
     return stopped ? 'Stopped. Confirmed '+done+' of '+g.rows.length+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
-      : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupNames[g.mode]+' completed.';
+      : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupLabel(g)+' completed.';
   }
   function reviewDemoGroup(outcome,g,data) {
     const keys=[...new Set(g.rows.flatMap(t=>t.copies.map(c=>c.key)))];
@@ -440,7 +450,7 @@
       });
       return result;
     };
-    return attachDemoReview(outcome,{title:'Review demo changes',button:'Confirm demo · '+groupNames[g.mode],lines,valid,execute});
+    return attachDemoReview(outcome,{title:'Review demo changes',button:'Confirm demo · '+groupLabel(g),lines,valid,execute});
   }
   function openTab() {
     if (busy === 'group') return '<p role="status" class="ct-n">Reviewing demo changes…</p>';
@@ -1281,7 +1291,10 @@
         return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Say “check my ticket” to estimate the size on each account, then confirm in Trade. Nothing sent.');
       }
       if (action === 'bulk') {
-        if (!only('mode','market','scope') || !Object.hasOwn(groupNames,q.mode) || !['chart','all'].includes(q.scope) ||
+        if (!only('mode','market','scope','side','orderKind') ||
+            (Object.hasOwn(q,'side') && (!['buy','sell'].includes(q.side)||q.mode==='flatten')) ||
+            (Object.hasOwn(q,'orderKind') && (!['limit','stop'].includes(q.orderKind)||q.mode!=='cancel')) ||
+            !Object.hasOwn(groupNames,q.mode) || !['chart','all'].includes(q.scope) ||
             typeof q.mode !== 'string' || typeof guard.reviewCurrent !== 'function') return fail('Choose which demo tickets to review.');
         const version = ++seq, panel = tab, hidden = el.hidden;
         const [book,accounts] = await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,guard.signal)));
@@ -1295,11 +1308,14 @@
         const current = () => tick === saturnEpoch && network === networkEpoch && Date.now() < until &&
           guard.reviewCurrent() && mk() === market && H.act() === cell && cell.token === token;
         const count = rows.reduce((n,t)=>n+t.copies.length,0);
-        const summary = groupNames[q.mode]+' · '+(q.scope==='all'?'all markets':H.C.labelOf(market))+' · '+
+        const summary = groupLabel(q)+' · '+(q.scope==='all'?'all markets':H.C.labelOf(market))+' · '+
           rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.';
         group = {...q,rows,current,summary};
         reveal('open',true);
-        return group ? reviewDemoGroup(success(summary+' Check the list and confirm in Trade within one minute. Nothing sent.'),group,accounts) : stale();
+        if(!group)return stale();
+        const outcome=success(summary+' Check the list and confirm in Trade within one minute. Nothing sent.');
+        outcome.groupLabel=groupLabel(group);
+        return reviewDemoGroup(outcome,group,accounts);
       }
       if (action==='pick') {
         if (!only('market','filter','side') || !['all','resting','open'].includes(q.filter) ||

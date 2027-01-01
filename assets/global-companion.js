@@ -11380,10 +11380,10 @@ async function start(){
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
      })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';
      if(demoCard&&command.action==='bulk'){
-      const action={cancel:'Cancel pending orders',positions:'Close open positions',flatten:'Close positions and cancel pending orders'}[command.mode];
+      const action=demoCard.groupLabel||{cancel:'Cancel pending orders',positions:'Close open positions',flatten:'Close positions and cancel pending orders'}[command.mode];
       const scope=command.scope==='all'?'across all markets':'on this chart';
       answer=action+' '+scope+'? Review every demo ticket below or in Trade before confirming. Nothing sent yet.';
-      spoken='Review the group of demo tickets '+scope+' on screen before confirming.';
+      spoken=action+' '+scope+'? Review the demo tickets on screen before confirming.';
      }else if(demoCard){
       answer=['draft','preview'].includes(command.action)?
        'Estimated sizes are ready. Review the demo order below or in Trade.':
