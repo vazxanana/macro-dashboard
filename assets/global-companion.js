@@ -8362,15 +8362,17 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  const colours=element('button','','Chart colours');
-  colours.type='button';
-  colours.onclick=()=>{
-   if(busy||disposed||!identityReady)return;
-   options.open=false;
-   if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
-   ask('list chart themes');
-  };
-  conversationTools.append(colours);
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes']]){
+   const button=element('button','',label);
+   button.type='button';
+   button.onclick=()=>{
+    if(busy||disposed||!identityReady)return;
+    options.open=false;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    ask(request);
+   };
+   conversationTools.append(button);
+  }
  }
  if(chartPage&&window.AureumSaturnMap){
   const clearMarks=element('button','','Clear Saturn marks');
@@ -10291,6 +10293,77 @@ async function start(){
   }
   row.append(controls);scrollLatest();
  }
+ // Never send saved names back through the language parser. A label may itself look like a command.
+ function chartWorkspaceTurn(q,command,intervals){
+  const driver=window.AureumPageCompanion?.pet;
+  log.querySelector('[data-workspace-buttons]')?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  let result;
+  try{ result=intervals?driver?.chartIntervals?.(command):driver?.chartSetup?.(command); }catch{}
+  const answer=result?.text||'I couldn’t verify the change. Check the chart and try again.';
+  const spoken=intervals?null:result?.ok?({
+   list:'Your chart setup list is on screen.',save:'Chart setup saved.',inspect:'Here are the details of that chart setup.',
+   load:'Chart setup applied.',rename:'Chart setup renamed.',undo:'Chart setup restored.'
+  })[command.action]:'Check the chart setup details on screen.';
+  message('assistant',answer,false,false,true,false,null,spoken,intervals?null:{private:true});
+  status.textContent='Ready';
+  const row=log.lastElementChild;
+  if(!result?.ok||!row||row.dataset.role!=='assistant')return;
+  const controls=element('div','ac-shortcuts');
+  controls.setAttribute('role','group');
+  controls.dataset.workspaceButtons='true';
+  controls.setAttribute('aria-label',intervals?'Timeframe controls':'Chart setup controls');
+  controls.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,description)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.workspaceAction=typeof next==='string'?'compose':next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 10px;min-height:32px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(description)b.setAttribute('aria-label',description);
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    if(typeof next==='string'){
+     input.value=next;input.focus();input.setSelectionRange(next.length,next.length);
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+     status.textContent=intervals?'Add the interval, for example 7m.':'Add a setup name.';
+     return;
+    }
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartWorkspaceTurn(description||label,next,intervals);
+   };
+   controls.append(b);
+  };
+  if(intervals){
+   if(command.action==='list'){
+    const pinned=result.favourites||[],custom=result.custom||[];
+    for(const tf of new Set([...pinned,...custom])){
+     const label=window.CPC?.TF?.[tf]?.l||tf, on=pinned.includes(tf);
+     add('Use '+label,{action:'select',tf},'Use timeframe '+label);
+     add(on?'Unpin':'Pin',{action:on?'unpin':'pin',tf},(on?'Unpin ':'Pin ')+label);
+    }
+    add('New timeframe','Create custom timeframe ');
+    add('Pin interval','Pin ');
+   }else{
+    add('My timeframes',{action:'list'});
+    if(!result.unchanged&&['create','pin','unpin','remove'].includes(command.action))add('Undo change',{action:'undo'},'Undo timeframe changes');
+    if(command.action==='create')add('Use '+command.tf,{action:'select',tf:command.tf});
+   }
+  }else{
+   if(command.action==='list'){
+    for(const name of result.names||[]){
+     add('Load '+name,{action:'load',name},'Load chart setup '+name);
+     add('Details',{action:'inspect',name},'Inspect chart setup '+name);
+    }
+    add('Save current setup','Save this chart setup as ');
+   }else{
+    if(command.action==='inspect')add('Load setup',{action:'load',name:command.name},'Load chart setup '+command.name);
+    if(command.action==='load'&&!result.unchanged)add('Undo setup',{action:'undo'},'Undo chart setup');
+    add('My setups',{action:'list'});
+   }
+  }
+  row.append(controls);scrollLatest();
+ }
  function chartAppearanceTurn(q,command,box){
   clearRecovery();clearPageRun();input.value='';
   message('user',q,false,false,true,true);
@@ -10370,6 +10443,11 @@ async function start(){
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartWorkspaceTurn==='function'){
+    const setup=window.AureumPetTasks?.chartSetupIntent?.(q);
+    const interval=!setup&&window.AureumPetTasks?.chartIntervalIntent?.(q);
+    if(setup||interval)return chartWorkspaceTurn(q,setup||interval,!!interval);
+   }
    const look=window.AureumPetTasks?.chartLookIntent?.(q);
    const box=!look&&window.AureumPetTasks?.chartBoxIntent?.(q);
    if(look||box)return chartAppearanceTurn(q,look||box,!!box);

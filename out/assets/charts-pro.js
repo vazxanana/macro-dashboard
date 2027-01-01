@@ -1859,7 +1859,16 @@
     c.series.priceScale().applyOptions({autoScale:true});
     return {kind:match.kind,time:B[match.index].time,index:match.index};
   }
-  function useSet(x) { S.ind = C.cleanInd(x.ind); S.col = C.cleanCol(x.col); S.type = x.type; S.cells.forEach((y) => { delete y.type; }); save(); relook(); bar(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) cmpLoad(c); }); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); note(`Setup "${x.name}" is on the charts.`); }
+  function useSet(x, restoreTypes) {
+    S.ind = restoreTypes ? x.ind : C.cleanInd(x.ind);
+    S.col = restoreTypes ? x.col : C.cleanCol(x.col);
+    S.type = x.type;
+    S.cells.forEach((y,i) => { if (restoreTypes?.[i]) y.type = restoreTypes[i]; else delete y.type; });
+    save(); relook(); bar();
+    CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) cmpLoad(c); });
+    CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } });
+    if (!restoreTypes) note('Setup "' + x.name + '" is on the charts.');
+  }
   async function addSet() { if (!window.msAsk) return; if ((S.sets || []).length >= 8) { note('Eight setups at most: delete one first.'); return; } const v = await window.msAsk('A name for this setup (its indicators, colours and chart type)', '', { title: 'Save this setup', ok: 'Save', max: 24 }); if (v == null) return;
     const next = C.cleanSets([...(S.sets || []).filter((y) => y.name !== String(v).trim()), { name: v, ind: S.ind, col: S.col, type: ty(act()) }]); if (next.length === (S.sets || []).filter((y) => y.name !== String(v).trim()).length) { note('Give the setup a name.'); return; } S.sets = next; save(); note('Saved. It is under Tools.'); }
   function openTools(anchor) {
@@ -3344,7 +3353,85 @@
         ['line','area','bars','step','baseline','volc','hilo','kagi','pnf'].includes(type)?' Switch to candles to see body, border and wick colours.':'';
       return good(label+(S.n>1?' across all '+S.n+' chart panels.':'.')+hint);
     }
+    // A setup replaces studies, colours and chart types across all panels.
+    // Never restore it over later manual changes or a different workspace.
+    let setupUndo = null;
+    function chartSetup(command){
+      const fail=text=>({ok:false,text});
+      if(!command||typeof command!=='object'||Array.isArray(command)||!Object.hasOwn(command,'action'))return fail('Choose a setup command.');
+      const {action,name,to}=command;
+      const valid=n=>typeof n==='string'&&!!n.trim()&&n.trim().length<=24&&!/[\u0000-\u001f\u007f<>\u202a-\u202e\u2066-\u2069]/.test(n);
+      const fields=['list','undo'].includes(action)?['action']:action==='rename'?['action','name','to']:['action','name'];
+      if(!['save','load','inspect','rename','list','undo'].includes(action)||Object.keys(command).length!==fields.length||
+         fields.some(f=>!Object.hasOwn(command,f)||(f!=='action'&&!valid(command[f]))))
+        return fail('Choose one setup name of 1 to 24 characters.');
+      if((typeof VT!=='undefined'&&VT)||(typeof POP!=='undefined'&&POP)||(typeof VIEW!=='undefined'&&VIEW))
+        return fail('Open your own main X Charts workspace to use saved setups.');
+      const sets=S.sets||[], names=sets.map(x=>x.name), key=n=>n.trim().normalize('NFC').toLowerCase();
+      if(action==='list')return {ok:true,names,text:names.length?'Saved setups include '+names.join(', ')+'.':'No saved chart setups yet. Say “save chart setup as London”.'};
+      const matches=action==='undo'?[]:sets.filter(x=>key(x.name)===key(name));
+      if(matches.length>1)return fail('Several setups match that name. Check them under Tools.');
+      const found=matches[0];
+      if(!found&&['inspect','rename','load'].includes(action))return fail('No saved setup matches that name. Ask for your chart setups.');
+      if(action==='inspect'){
+        const studies=found.ind.map(x=>{
+          const def=C.IND[x.t],values=(def?.p||[]).map(([key,,fallback,,,,options])=>{
+            const value=x.p?.[key]??fallback;
+            return options?.[value]??value;
+          }).filter(v=>v!=null&&v!=='');
+          return (def?.name||x.t)+(values.length?' ('+values.join(', ')+')':'')+(x.off?' (hidden)':'');
+        });
+        const preset=C.PRESETS.find(p=>C.COL_KEYS.every(k=>p.col[k]===found.col[k]));
+        return {ok:true,text:'“'+found.name+'” uses '+found.type+', '+(preset?preset.name:'custom')+' colours and '+
+          (found.col.grid?'a grid':'no grid')+'. '+(studies.length?'Indicators include '+studies.join(', ')+'.':'No indicators.')};
+      }
+      if(!S.cells?.[S.act]||!CELLS[S.act])return fail('Wait for X Charts to finish loading.');
+      const closeMenu=()=>{if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('tools'))closePop();};
+      if(action==='save'||action==='rename'){
+        const target=(action==='rename'?to:name).trim();
+        if(sets.some(x=>key(x.name)===key(target)&&(action==='save'||x!==found)))return fail('That name is already in use. Choose another name.');
+        if(action==='save'&&sets.length>=8)return fail('All eight setup slots are in use. Manage them under Tools first.');
+        if(action==='rename'&&found.name===target)return fail('That setup already has this name.');
+        const next=sets.slice();
+        if(action==='save'){
+          const [item]=C.cleanSets([{name:target,ind:S.ind,col:S.col,type:ty(act())}]);
+          if(!item||item.name!==target||item.ind.length!==S.ind.length)return fail('I couldn’t keep every indicator in this setup.');
+          next.push(item);
+        }else next[sets.indexOf(found)]={...found,name:target};
+        const original=S.sets;
+        try{S.sets=next;save();}catch{S.sets=original;return fail('I couldn’t save the setup. Check Tools.');}
+        closeMenu();
+        return {ok:true,names:next.map(x=>x.name),text:(action==='save'?'Saved this setup as “':'Renamed the setup to “')+target+'”.'};
+      }
+      const capture=()=>({ind:S.ind,col:S.col,type:S.type,types:S.cells.map(x=>x.type)});
+      const scope=()=>JSON.stringify([ACCT_U,S.n,S.lay,S.syn?.type,S.theme,S.cells.map(x=>[x.k,x.tf]),
+        typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+      const matchesView=pin=>pin&&pin.scope===scope()&&pin.cells===S.cells&&pin.col===S.col&&pin.ind===S.ind&&pin.state===JSON.stringify(capture());
+      if(action==='undo'&&!matchesView(setupUndo)){
+        setupUndo=null;
+        return fail('No matching setup change to undo. I left the charts unchanged.');
+      }
+      const cells=S.cells, identity=scope(), prior=capture(), reverting=action==='undo';
+      const target=reverting?setupUndo.before:C.cleanSets([found])[0];
+      if(!target||(!reverting&&target.ind.length!==found.ind.length))return fail('I couldn’t load the whole setup. Check it under Tools.');
+      const types=reverting?target.types:S.cells.map(()=>undefined);
+      if(!reverting&&JSON.stringify(prior)===JSON.stringify({ind:target.ind,col:target.col,type:target.type,types}))return {ok:true,unchanged:true,text:'That setup is already on the charts.'};
+      try{
+        useSet(target,reverting?types:undefined);
+        if(identity!==scope()||cells!==S.cells||S.type!==target.type||S.cells.some((x,i)=>x.type!==types[i])||
+           JSON.stringify(S.col)!==JSON.stringify(target.col)||JSON.stringify(S.ind)!==JSON.stringify(target.ind))throw Error('setup changed');
+      }catch{
+        setupUndo=null;
+        if(cells===S.cells&&identity===scope())try{useSet(prior,prior.types);}catch{}
+        return fail('I couldn’t verify the setup. Check your charts under Tools.');
+      }
+      setupUndo=reverting?null:{scope:identity,cells,ind:S.ind,col:S.col,state:JSON.stringify(capture()),before:{...prior,ind:JSON.parse(JSON.stringify(prior.ind)),col:{...prior.col}}};
+      closeMenu();
+      return {ok:true,text:reverting?'Restored the previous indicators, colours and chart types.':
+        'Loaded “'+found.name+'” on '+(S.n>1?'all '+S.n+' panels':'this chart')+'. Say “undo chart setup” to restore the previous view.'};
+    }
     return Object.freeze({
+      chartSetup,
       chartLook,
       can:(what)=>Object.hasOwn(D,what),
       async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
@@ -3384,6 +3471,98 @@
           return fail('I could not verify the chart box size. Check the chart type menu.');
         }
       },
+      chartIntervals:(()=>{
+        // Only interval preferences are undoable here. Selecting uses the native
+        // switcher, which requests candles asynchronously on the linked panels.
+        const history=[];
+        let marker;
+        const fail=text=>({ok:false,text});
+        const done=text=>({ok:true,text,favourites:S.favTf.slice(),custom:S.myTf.slice()});
+        const snapshot=()=>JSON.stringify([S.favTf,S.myTf]);
+        const scope=()=>JSON.stringify([ACCT_U,S.n,S.lay,typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+        const closeIntervals=()=>{if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('tfp'))closePop();};
+        return command=>{
+          if(!command||typeof command!=='object'||Array.isArray(command)||!Object.hasOwn(command,'action'))return fail('Choose a timeframe command.');
+          const {action,tf}=command,hasTf=['pin','unpin','create','remove','select'].includes(action);
+          if((!hasTf&&!['list','undo'].includes(action))||Object.keys(command).some(k=>k!=='action'&&!(hasTf&&k==='tf'))||
+            (hasTf&&(!Object.hasOwn(command,'tf')||typeof tf!=='string'||C.parseTf(tf)!==tf)))return fail('Use a valid chart interval such as 15m or 1h.');
+          const cell=S.cells[S.act];
+          if(!cell||!C.BY[cell.k]||!Array.isArray(S.favTf)||!Array.isArray(S.myTf))return fail('Wait for the chart to load.');
+          if(action==='list'){
+            const list=items=>items.map(id=>id+(C.tfOk(cell.k,id)?'':' (unavailable here)')).join(', ')||'none';
+            return done('Favourite timeframes are '+list(S.favTf)+'. Custom timeframes are '+list(S.myTf)+'.');
+          }
+          if((typeof VT!=='undefined'&&VT)||(typeof VIEW!=='undefined'&&VIEW)||(typeof POP!=='undefined'&&POP))
+            return fail('Open your own main X Charts workspace to change saved timeframes.');
+          const fav=S.favTf,custom=S.myTf;
+          if(action==='select'){
+            if(!fav.includes(tf)&&!custom.includes(tf))return fail('That interval is no longer in your saved timeframes.');
+            const indices=S.syn.tf?inLay():[S.act];
+            if(!indices.includes(S.act)||indices.length!==(S.syn.tf?S.n:1))return fail('Wait for all linked panels to load.');
+            for(const i of indices){
+              const x=S.cells[i],c=CELLS[i];
+              if(!x||!c||!C.BY[x.k]||c.key!==x.k+'|'+x.tf||!c.bars?.length)return fail('Wait for the current candles to load.');
+              if(c.replay||c.past)return fail('Leave replay on the linked panels before switching timeframes.');
+              if(!C.tfOk(x.k,tf))return fail('That interval is unavailable for '+C.labelOf(x.k)+'.');
+            }
+            if(indices.every(i=>S.cells[i].tf===tf))return done(tf+' is already selected.');
+            const original=S.cells.map(x=>({k:x.k,tf:x.tf})),active=S.act;
+            try{
+              setTf(active,tf);
+              if(S.act!==active||S.cells.length!==original.length||original.some((x,i)=>S.cells[i].k!==x.k||
+                S.cells[i].tf!==(indices.includes(i)?tf:x.tf)))throw Error('interval');
+              closeIntervals();
+              return done('Selected '+tf+(indices.length>1?' on all '+indices.length+' linked charts':'')+'. Candles may still be loading.');
+            }catch{return fail('I couldn’t verify the new interval. Check the chart timeframes.');}
+          }
+          const before=snapshot(),context=scope(),cells=S.cells;
+          if(!marker||marker.scope!==context||marker.cells!==cells||marker.fav!==fav||marker.custom!==custom||marker.after!==before)history.length=0;
+          let f=fav.slice(),m=custom.slice(),text;
+          if(action==='undo'){
+            if(!history.length)return fail('No matching Saturn timeframe preference change to undo.');
+            [f,m]=JSON.parse(history[history.length-1]);
+            text='Restored the previous favourites and custom timeframes.';
+          }else if(action==='remove'){
+            if(!m.includes(tf))return fail('That interval is not in your custom timeframes.');
+            m=m.filter(t=>t!==tf);f=f.filter(t=>t!==tf);
+            text='Removed '+tf+' from saved timeframes. Open charts keep their interval.';
+          }else if(action==='unpin'){
+            if(!f.includes(tf))return fail('That timeframe is not a favourite.');
+            f=f.filter(t=>t!==tf);text='Unpinned '+tf+' from favourite timeframes.';
+          }else{
+            if(!C.tfOk(cell.k,tf))return fail('That interval is unavailable for '+C.labelOf(cell.k)+'.');
+            if(action==='pin'){
+              if(f.includes(tf))return {...done(tf+' is already pinned.'),unchanged:true};
+              if(f.length>=8)return fail('Eight favourites are already pinned. Unpin one first.');
+              f.push(tf);text='Pinned '+tf+' to favourite timeframes.';
+            }else{
+              if(!C.TF[tf].own)return fail(tf+' is already a standard timeframe. You can pin it instead.');
+              if(m.includes(tf))return {...done(tf+' is already in your custom timeframes.'),unchanged:true};
+              text='Added '+tf+' to custom timeframes.';
+            }
+            if(C.TF[tf].own&&!m.includes(tf)){
+              if(m.length>=C.MY_TF)return fail('Your custom timeframe list is full. Remove one first.');
+              m.push(tf);
+            }
+          }
+          const after=JSON.stringify([f,m]);
+          try{
+            S.favTf=f;S.myTf=m;favAll();save();
+            if(context!==scope()||cells!==S.cells||snapshot()!==after)throw Error('interval preferences');
+            closeIntervals();
+          }catch{
+            if(scope()===context&&cells===S.cells&&S.favTf===f&&S.myTf===m){
+              S.favTf=fav;S.myTf=custom;
+              try{favAll();save();}catch{}
+            }
+            return fail('I couldn’t verify the saved timeframes. Check the timeframe menu.');
+          }
+          if(action==='undo')history.pop();
+          else{history.push(before);if(history.length>10)history.shift();}
+          marker={scope:context,cells,fav:f,custom:m,after};
+          return done(text);
+        };
+      })(),
       tradeAvailable:()=>canTrade(),
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
