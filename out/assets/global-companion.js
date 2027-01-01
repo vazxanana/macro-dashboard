@@ -8255,7 +8255,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
+ function resetConversation(){if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
  stop.onclick=stopActive;
  // Short, complete social turns in a live call don't need a planner, a
  // market snapshot or a saved conversation. Never match an extra request.
@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,96 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ // The list on the chart and the list stored by the alert service use
+ // independent numbering. Never transfer a row number between them.
+ async function chartScriptAlertsTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  const previous=log.querySelector('[data-sal-buttons]');
+  const remote=command.action==='backgroundList'||command.action==='stopBackground';
+  let choose=false;
+  if(command.index&&!command.revision){
+   if(previous?.salDriver===driver&&previous?.salRevision&&previous.remote===remote&&previous.parentElement===log.lastElementChild){
+    command={...command,revision:previous.salRevision};
+   }else{
+    choose=true;command={action:remote?'backgroundList':'list'};
+   }
+  }
+  previous?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  const request=log.lastElementChild,controller=new AbortController();
+  const action=command.action;
+  let result,timer;
+  if(action==='invalid'){
+   result={ok:false,text:'Choose a numbered script alert. Try “list my script alerts” or “list my background script alerts”.'};
+  }else{
+   working(true);chartScriptAlertsTurn.pending=controller;
+   try{
+    const timeout=new Promise(resolve=>{
+     timer=setTimeout(()=>{
+      controller.abort();
+      resolve({ok:false,text:'I couldn’t verify the alert settings in time. Check the list before retrying.'});
+     },action==='background'?90000:22000);
+    });
+    result=await Promise.race([driver?.chartScriptAlerts?.(command,controller.signal),timeout]);
+   }catch{}finally{
+    clearTimeout(timer);controller.abort();
+    if(chartScriptAlertsTurn.pending===controller)chartScriptAlertsTurn.pending=null;
+    if(!disposed&&identityReady)working(false);
+   }
+  }
+  if(disposed||!identityReady||!request?.isConnected||request!==log.lastElementChild||driver!==window.AureumPageCompanion?.pet)return;
+  const hint=choose&&result?.items?.length?' Choose the alert below to make the change.':'';
+  const answer=(result?.text||'I couldn’t verify those script alerts. Check the Alerts panel.')+hint;
+  message('assistant',answer,false,false,true,false,null,'Check the script alert details on screen.',{private:true});
+  status.textContent='Ready';
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||!driver?.chartScriptAlerts)return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.salButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Script alerts');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,full=false)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.salAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 8px;min-height:34px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(full)b.style.gridColumn='1 / -1';
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartScriptAlertsTurn(label,next);
+   };
+   controls.append(b);
+  };
+  if(result?.ok&&result.revision&&Array.isArray(result.items)){
+   controls.salRevision=result.revision;
+   controls.salDriver=driver;
+   controls.remote=result.backgroundList??remote;
+   for(const item of result.items){
+    const line=element('div','',item.index+'. '+(item.on?'On':'Off')+' · '+item.label);
+    line.style.cssText='grid-column:1 / -1;margin-top:5px;font-size:12px;overflow-wrap:anywhere';
+    controls.append(line);
+    const key={index:item.index,revision:result.revision};
+    if(controls.remote){
+     add('Stop background watch #'+item.index,{action:'stopBackground',...key},true);
+    }else{
+     const allow=!!(item.on&&item.canBackground);
+     add((item.on?'Disable':'Enable')+' #'+item.index,{action:item.on?'disable':'enable',...key},!allow);
+     if(allow)add('Watch in background #'+item.index,{action:'background',...key});
+    }
+   }
+  }
+  if(typeof result?.sound==='boolean')add(result.sound?'Mute chart alerts':'Unmute chart alerts',{action:'sound',on:!result.sound},true);
+  add('Script alerts',{action:'list'});
+  add('Background alerts',{action:'backgroundList'});
+  row.append(controls);
+  if(row.offsetHeight>log.clientHeight){
+   endDue=false;
+   log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
+   refreshJump();
+  }else scrollLatest();
+ }
  // Script names and input values stay inside this chart conversation.
  async function chartScriptsTurn(q,command){
   const driver=window.AureumPageCompanion?.pet;
@@ -10932,6 +11022,10 @@ async function start(){
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
   }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartScriptAlertsTurn==='function'){
+    const alert=window.AureumPetTasks?.chartScriptAlertsIntent?.(q);
+    if(alert)return chartScriptAlertsTurn(q,alert);
+   }
    if(typeof chartScriptsTurn==='function'){
     const script=window.AureumPetTasks?.chartScriptsIntent?.(q);
     if(script)return chartScriptsTurn(q,script);
@@ -12253,9 +12347,9 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
-  if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
+  if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
   clearTrendHelp();leaveStrategy(true);
   live?.stopDictation?.();pendingDeparture?.();handoffGeneration++;reader?.reset();stopActive();clearBacktest();
   if(e.persisted){clearPageRun();identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);}

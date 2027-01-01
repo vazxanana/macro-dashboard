@@ -3599,6 +3599,143 @@
       if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('indp'))closePop();
       return done(text,action==='up'?i-1:action==='down'?i+1:i);
     }
+    // The two lists have different numbering. Only a still-current review
+    // can activate a choice or remove a background copy.
+    let salVersion=0,salView,salBusy=false;
+    async function chartScriptAlerts(cmd,signal){
+      const bad=text=>({ok:false,text}),invalid=()=>bad('Choose a script alert from the list.');
+      const stale=()=>bad('The chart or script alert list changed. Review the alerts again.');
+      const action=cmd?.action,fields={list:[],backgroundList:[],sound:['on'],enable:['index'],disable:['index'],background:['index'],stopBackground:['index']};
+      if(typeof action!=='string'||!Object.hasOwn(fields,action)||Object.keys(cmd).some(k=>!['action','revision',...fields[action]].includes(k)))return invalid();
+      const A=window.CPSA,P=window.CPS,c=act(),cell=S.cells[S.act],user=ACCT_U;
+      const hint=()=>{try{return JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u||null;}catch{return null;}};
+      const initial=hint(),token=c?.token,k=cell?.k,tf=cell?.tf;
+      const current=()=>!signal?.aborted&&user&&user===ACCT_U&&(!initial||initial===user)&&initial===hint()&&
+        !GUEST&&!VT&&!VIEW&&!POP&&P&&P===window.CPS&&A&&A===window.CPSA&&c&&cell&&S.act===c.i&&S.act<S.n&&
+        act()===c&&S.cells[S.act]===cell&&c.token===token&&cell.k===k&&cell.tf===tf&&!c.replay&&!c.past;
+      if(!current())return bad('Use your signed-in X Charts workspace outside replay for script alerts.');
+      if(salBusy)return bad('Finish the current script alert action first.');
+      const local=()=>{
+        const rows=[],ids=new Set(),seen=new Set(),enabled=new Set((S.sal||[]).map(A.idOf));
+        if(!c.stale&&c.key===k+'|'+tf&&c.studyKey===c.key&&shown(c)?.length>=5&&!built(c)){
+          for(const x of S.ind){
+            if(!x.sid||seen.has(x.sid)||x.htf||!C.IND[x.t]?.mine||!P.get(x.sid))continue;
+            seen.add(x.sid);
+            for(const choice of A.choices(salRun(c,x,null).a)){
+              const q={s:x.sid,k,tf,w:choice.w},id=A.idOf(q);
+              ids.add(id);
+              rows.push({q,x,label:choice.label,on:enabled.has(id)});
+            }
+          }
+        }
+        for(const q of S.sal||[])if(!ids.has(A.idOf(q)))rows.push({q,label:q.w.replace(/^c:/,''),on:true,away:true});
+        return rows;
+      };
+      const same=(r,q)=>r.s===q.s&&r.k===q.k&&r.tf===q.tf;
+      const snapshot=(remote,rows)=>JSON.stringify([S.act,k,tf,token,S.ind,S.sal,S.asnd,remote,remote?rows:
+        rows.map(({q,label})=>[q,label]),...S.ind.filter(x=>x.sid).map(x=>{const sc=P.get(x.sid);return [sc?.name,sc?.code,sc?.ran,sc?.at];})]);
+      const reviewed=(remote,rows)=>current()&&salView&&salView.user===user&&salView.initial===initial&&salView.c===c&&salView.cell===cell&&
+        salView.state===S&&salView.revision===cmd.revision&&snapshot(remote,rows)===salView.key;
+      const show=(remote,text)=>{
+        const rows=remote?FAR.scripts:local();
+        const revision=String(++salVersion);
+        salView={user,initial,c,cell,state:S,revision,key:snapshot(remote,rows)};
+        const items=rows.map((r,j)=>{
+          const q=remote?r:r.q;
+          const label=C.labelOf(q.k)+' '+q.tf+' · '+(remote?r.name:P.get(q.s)?.name||'Unavailable script')+' · '+
+            (remote?r.w.map(w=>w.replace(/^c:/,'')).join(', '):r.label);
+          const watching=!!FAR?.scripts.some(v=>same(v,q)&&v.on&&v.w.includes(q.w));
+          return {index:j+1,label,on:r.on,away:!!r.away,canBackground:!!(!remote&&r.on&&r.x&&farOk(r.x,cell)&&!watching&&window.MXPush?.scripts)};
+        });
+        return {ok:true,text:text||(items.length?'Choose a script alert.':'No script alerts available. Add a script with alerts to a ready candle chart.'),items,revision,sound:S.asnd!==false,backgroundList:remote};
+      };
+      let sent=false;
+      const request=async body=>{
+        let timer,abort;
+        try{
+          if(!current())throw Error();
+          const timeout=new Promise((_,reject)=>{
+            abort=()=>reject(Error());timer=setTimeout(abort,6500);
+            signal?.addEventListener('abort',abort,{once:true});
+          });
+          if(body)sent=true;
+          const result=await Promise.race([window.MXPush.scripts(body),timeout]);
+          if(!current()||!Array.isArray(result?.scripts)||!result.scripts.every(r=>r.id&&r.s&&r.k&&r.tf&&typeof r.on==='boolean'&&Array.isArray(r.w)))throw Error();
+          FAR=result;
+          return result.scripts;
+        }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+      };
+      const sync=async body=>{
+        const rows=await request(body);
+        if(body.op==='script-off'?rows.some(r=>r.id===body.id):
+          !rows.some(r=>same(r,body)&&r.on&&r.h===body.h&&JSON.stringify(r.w)===JSON.stringify(body.w)))throw Error();
+      };
+      salBusy=true;
+      try{
+        if(action==='list')return show(false);
+        if(action==='sound'){
+          if(typeof cmd.on!=='boolean')return invalid();
+          S.asnd=window.msAlertSnd=cmd.on;save();
+          return show(false,'Alert sound is '+(cmd.on?'on.':'off.'));
+        }
+        const remote=action==='stopBackground';
+        if(remote||action==='backgroundList'){
+          const rows=await request();
+          if(action==='backgroundList')return show(true,rows.length?'Background script alerts on this account.':'No background script alerts.');
+          if(!reviewed(true,rows))return stale();
+          if(!Number.isSafeInteger(cmd.index)||!rows[cmd.index-1])return invalid();
+          await sync({op:'script-off',id:rows[cmd.index-1].id});
+          return show(true,'Stopped background monitoring. Local alerts are unchanged.');
+        }
+        const rows=local();
+        if(!reviewed(false,rows))return stale();
+        if(!Number.isSafeInteger(cmd.index)||!rows[cmd.index-1])return invalid();
+        const {q,x,on,away}=rows[cmd.index-1],id=A.idOf(q),enable=action==='enable';
+        if(action==='background'){
+          if(!on||!x||!farOk(x,cell)||!window.MXPush?.scripts||!window.msConfirm)return bad('Enable a Pine alert on a supported chart of five minutes or longer first.');
+          const body=farBody(c,x);
+          if(!body.w.includes(q.w)||salOf(c).filter(y=>y.s===q.s).length>12)return bad('Use at most 12 choices for one background script.');
+          let abort,approved;
+          try{
+            const cancelled=new Promise(resolve=>{abort=()=>resolve(false);signal?.addEventListener('abort',abort,{once:true});});
+            approved=await Promise.race([window.msConfirm('Keep a private copy of '+body.name+', its libraries and settings on the site for '+C.labelOf(k)+' '+tf+'? All enabled choices for this script will be watched while the chart is closed. Changes will sync.',
+              {title:'Background script alerts',ok:'Start monitoring'}),cancelled]);
+          }finally{signal?.removeEventListener('abort',abort);}
+          if(!reviewed(false,local()))return stale();
+          if(approved!==true)return show(false,'No changes made.');
+          if(JSON.stringify(body)!==JSON.stringify(farBody(c,x)))return stale();
+          await sync(body);
+          return show(false,'Background monitoring is on for '+body.name+'.'+(FAR.devices===0?' Enable notifications in your profile to receive alerts.':''));
+        }
+        if(enable===on)return show(false,'That script alert is already '+(on?'enabled.':'disabled.'));
+        if(away&&enable)return invalid();
+        const next=(S.sal||[]).filter(y=>A.idOf(y)!==id);
+        if(enable){
+          next.push(q);
+          if(A.clean(next).length!==next.length)return bad('Check the script alert limit and choice.');
+        }
+        // Refresh before sending script code. Never infer consent from a local selection.
+        let existing=FAR?.scripts.find(r=>same(r,q)),offline=false;
+        if(window.MXPush?.scripts){
+          try{existing=(await request()).find(r=>same(r,q));}
+          catch{if(existing)throw Error();offline=true;}
+        }else if(existing)return bad('The background alert service is unavailable.');
+        if(!reviewed(false,local()))return stale();
+        if(existing){
+          const w=next.filter(y=>same(y,q)).map(y=>y.w);
+          if(!w.length)await sync({op:'script-off',id:existing.id});
+          else{
+            if(!x||!farOk(x,cell)||!existing.on||w.length>12)return bad('Stop background monitoring for this script before changing these choices.');
+            await sync({...farBody(c,x),w});
+          }
+          if(!reviewed(false,local()))return stale();
+        }
+        delete salSeen()[id];S.sal=next;save();
+        if(enable)CELLS.forEach(v=>{if(v.i<S.n&&v.bars.length)inds(v);});
+        return show(false,(enable?'Enabled':'Disabled')+' script alert '+cmd.index+'.'+(offline?' Background status could not be checked.':''));
+      }catch{return bad(sent?'I could not verify the background change. Check background script alerts before retrying.':'I could not verify the script alerts. Check the Alerts panel.');}
+      finally{salBusy=false;}
+    }
     // A script selector names a local library entry. A delayed action may not
     // move to another chart, edited script, saved input set or signed-in member.
     let scriptView,scriptVersion=0,deletingScript=false;
@@ -4103,7 +4240,7 @@
       }
     }
     return Object.freeze({
-      chartLists,chartData,chartRules,chartScripts,
+      chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,
       chartStudy,
       chartSetup,
       chartLook,
