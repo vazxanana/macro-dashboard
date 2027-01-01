@@ -53724,7 +53724,27 @@
     }
     if(rows<=200)return [{t:'vprof',rows,va}];
   }
+  // Resolve names in the signed-in chart library only. Never carry script
+  // bodies, volatile list positions or internal script IDs between pages.
+  function batchSavedStudy(words){
+    const match=/^(?:my |the )?(?:saved (?:custom )?indicator|custom indicator|(?:saved )?(?:chart )?script) (.+)$/.exec(words);
+    if(!match)return;
+    const title=match[1].replace(/^(?:called|named) /,'');
+    const quoted=/^(?:"([^"]+)"|“([^”]+)”)$/.exec(title);
+    const name=(quoted?(quoted[1]||quoted[2]):title).normalize('NFC');
+    if(!name||name!==name.trim()||name.length>40||!/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._'’:/()%,&+-]*$/u.test(name))return;
+    if(/(?:\/\/|\b(?:plot|alert|strategy|indicator|study|input|import|request|function)\s*\()/i.test(name))return;
+    if(!quoted){
+      // Leave scope, sequencers and additional actions to the outer parser.
+      if(/[,&#+]|\b(?:plus|on|for|across|with|using|when|where|which|that|based|named|called|mark|map|highlight|put|order|orders|position|positions|long|short|stop|limit|execute|enter|exit|reduce|clear|undo|move|replace|drawings|alert|alerts)\b/.test(name))return;
+      const parsed=chartScriptsIntent('apply script '+name);
+      if(parsed?.action!=='apply'||parsed.name!==name)return;
+    }
+    return [{t:'saved',name}];
+  }
   function batchStudy(words){
+    const saved=batchSavedStudy(words);
+    if(saved)return saved;
     const q=chartStudyPhrase(words).replace(/^(?:an? |the )/,'')
       .replace(/^average true range\b/,'atr').replace(/^weighted moving average\b/,'wma')
       .replace(/^hull moving average\b/,'hma').replace(/^commodity channel index\b/,'cci')
@@ -53805,6 +53825,7 @@
       const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
       const list=mark&&markupList(mark[1],words=>markupDrawing(words)||batchStudy(words));
       if(list){
+        if(list.some(item=>Array.isArray(item)&&item.some(x=>x.t==='saved'))&&!/^(?:add|apply|plot|put) /.test(part))return null;
         let group;
         for(const item of list){
           if(typeof item==='string'){
@@ -53829,6 +53850,7 @@
     }
     if(!steps.length||steps.length>8)return null;
     if(!market&&!tf){
+      if(!drawings.size&&studies.size===1&&steps[0].indicators[0].t==='saved'&&chartScriptsIntent(text)?.action==='apply')return null;
       if(drawings.size&&steps.length<2)return null;
       if(!drawings.size&&(!/^(?:add|apply|put|plot) /.test(q)||
         !steps.some(step=>step.indicators.some(x=>!['ema','sma','rsi'].includes(x.t)))))return null;

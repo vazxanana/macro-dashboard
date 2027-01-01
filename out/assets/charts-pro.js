@@ -4420,6 +4420,11 @@
         }else if(t==='stoch'&&exact('n','d')&&period(item.n)&&period(item.d)){
           const {n,d}=item;
           specs.push({t,p:{n,d},lines:2,label:'Stochastic '+n+'/'+d});
+        }else if(t==='saved'&&exact('name')&&typeof item.name==='string'&&item.name.length<=40&&
+            item.name.trim()&&!/[\u0000-\u001f\u007f]/.test(item.name)){
+          const name=savedStudyKey(item.name);
+          if(specs.some(x=>x.name===name))return null;
+          specs.push({t,name,label:'Saved indicator '+name});
         }else if(t==='vprof'&&exact('rows','va')&&Number.isInteger(item.rows)&&item.rows>=10&&item.rows<=200&&
             Number.isInteger(item.va)&&item.va>=10&&item.va<=99&&!specs.some(x=>x.t===t)){
           const {rows,va}=item;
@@ -4459,6 +4464,50 @@
       }
       return specs;
     }
+    const savedStudyKey=name=>String(name??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+    // A carried request names a study. Only the signed-in chart resolves the
+    // name to a local record. Keep its source and identity out of chat.
+    function resolveSavedStudies(specs,targets){
+      const P=window.CPS,user=ACCT_U,checks=[];
+      const hint=()=>JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u||null;
+      const initial=hint();
+      const allowed=()=>user&&user===ACCT_U&&(!initial||initial===user)&&initial===hint()&&
+        !GUEST&&!VT&&!VIEW&&!POP&&P&&P===window.CPS&&!deletingScript&&window.MS_SCRIPT;
+      if(!allowed())return {error:'Open your signed-in X Charts workspace and wait for the script library.'};
+      const records=P.list();
+      for(const spec of specs){
+        if(spec.t!=='saved')continue;
+        const matches=records.filter(q=>savedStudyKey(q.name)===spec.name);
+        if(matches.length!==1)return {error:matches.length?'Several saved indicators have that name. Give each a unique title.':'No saved indicator matched that name. Ask to list your saved scripts.'};
+        const {id,code,name,lang,ran,at,osc}=matches[0];
+        const copies=S.ind.filter(x=>x.sid===id);
+        if(typeof id!=='string'||!/^[a-z0-9]{4,40}$/i.test(id)||records.filter(q=>q.id===id).length!==1||copies.length>1)
+          return {error:'Choose a unique saved indicator and keep only one chart copy.'};
+        if(lang==='python')return {error:'Apply this Python indicator separately. Its results load in the background.'};
+        if(typeof code!=='string'||!code.trim()||ran||P.drawn(id)?.code!==code)
+          return {error:'Check the latest saved edit in the script editor before combining it with other indicators.'};
+        if(/\b(?:strategy|library|OnTick|OrderSend)\s*\(|\bCTrade\b/i.test(code))
+          return {error:'Choose a saved indicator. Strategies and libraries cannot be added as a group.'};
+        checks.push(()=>{
+          const list=P.list(),found=list.filter(q=>q.id===id||savedStudyKey(q.name)===spec.name);
+          const q=found[0];
+          return found.length===1&&q.id===id&&q.name===name&&q.at===at&&q.code===code&&q.ran===ran&&
+            q.lang===lang&&q.osc===osc&&P.drawn(id)?.code===code;
+        });
+        let pane;
+        for(const c of targets){
+          const slot=S.cells[c.i],B=shown(c),sec=tfOf(c).sec,ctx=chartPineContext(c);
+          if(c.replay||c.stale||c.fresh===false||!slot||c.key!==slot.k+'|'+slot.tf||c.studyKey!==c.key||!B||B.length<5||
+              P.error(B,id,copies[0]?.in,sec,ctx))return {error:'Check the saved indicator and candles on each chart before retrying.'};
+          const separate=P.paneOf(B,id,sec,ctx);
+          if(typeof separate!=='boolean'||pane!==undefined&&pane!==separate)
+            return {error:'The saved indicator needs different panes on these charts.'};
+          pane=separate;
+        }
+        Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},label:'Saved indicator '+name});
+      }
+      return {current:()=>!!allowed()&&checks.every(check=>check())};
+    }
     // Indicator changes affect every panel, so restore only a matching snapshot.
     function applyStudyGroup(specs,state,attach,verifyCells,undoReady){
       const reject=text=>({ok:false,text});
@@ -4469,8 +4518,17 @@
           cell.key===market+'|'+frame&&cell.studyKey===cell.key&&cell.bars.length>=5;
         if(state?.ready===false||!current())return reject('Open the original ready chart and exit replay first.');
         const before=JSON.stringify(S.ind),next=JSON.parse(before),wanted=[];
-        for(const {t,p,lines} of specs){
-          const same=x=>x?.t===t&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
+        const saved=specs.some(x=>x.t==='saved');
+        const targets=verifyCells||(saved?CELLS.slice(0,S.n):[cell]);
+        if(saved&&(targets.length!==S.n||targets.some((c,j)=>!c||c!==CELLS[j]||c.i!==j)))return reject('Wait for every chart to load.');
+        const library=saved?resolveSavedStudies(specs,targets):null;
+        if(library?.error)return reject(library.error);
+        for(const {t,p,lines,sid} of specs){
+          const same=x=>x?.t===t&&(!sid||x.sid===sid)&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
+          if(sid){
+            const existing=next.find(x=>x.sid===sid);
+            if(existing)existing.t=t;
+          }
           let index=next.findIndex(x=>same(x)&&!x.off);
           // msInd displays only the first enabled profile. Reconfigure that
           // slot in place so its colours survive and undo can restore it.
@@ -4486,7 +4544,7 @@
           if(index<0)index=next.findIndex(same);
           if(index<0){
             if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
-            const base=S.indDef?.[t]||{};
+            const base=sid?{sid}:S.indDef?.[t]||{};
             const study=C.cleanInd([{...base,t,p:{...base.p,...p}}])[0];
             if(!same(study))return reject('I could not preserve the requested indicator settings.');
             index=next.push(study)-1;
@@ -4496,11 +4554,11 @@
         const after=JSON.stringify(C.cleanInd(next));
         if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
         function swap(expected,replacement,complete,ready=current){
-          if(!ready()||JSON.stringify(S.ind)!==expected)return false;
+          if(!ready()||library&&!library.current()||JSON.stringify(S.ind)!==expected)return false;
           let committed=false;
           try{
             if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
-            if(ready()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
+            if(ready()&&(!library||library.current())&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
             return committed;
           }finally{
             if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
@@ -4516,14 +4574,17 @@
             return !!cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
           }
           if(!row||row.bad||!row.vals)return false;
+          if(x.sid)return row.vals.some((line,k)=>line&&!line.hid&&C.lineOn(x,k,line)&&line.v?.some(Number.isFinite));
           for(let k=0;k<lines;k++){
             const line=row.vals[k];
             if(!line||line.hid||!C.lineOn(x,k,line)||!line.v?.some(Number.isFinite))return false;
           }
           return true;
         });
-        if(!swap(before,after,()=>(verifyCells||[cell]).every(visible)&&attach()))
+        if(!swap(before,after,()=>targets.every(visible)&&attach())){
+          if(saved)return reject('A saved indicator did not show a usable plot on every chart. Check its inputs and visibility.');
           return reject('I could not verify both the indicators and drawing. Check the chart.');
+        }
         let done=false;
         // A standalone study receipt owns only the change it made. Require
         // the exact post-edit list, including styles, before restoring it.
@@ -4821,7 +4882,7 @@
               const state={market,frame,layout:n,activeChart:active+1};
               // Undo is shared by every panel and never needs to move focus.
               const result=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell),()=>sameGrid()&&loaded());
-              if(!result.ok)return bad(result.text.includes('indicator slots')?result.text:
+              if(!result.ok)return bad(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
                 'Couldn’t verify the indicators on every panel. Check candles and line visibility.');
               const labels=[...new Set(specs.map(spec=>spec.label))];
               return {...result,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
@@ -4853,7 +4914,7 @@
           return (!hint||hint===ACCT_U)&&!window.document?.hidden;
         };
         const result=applyStudyGroup(specs,state,current,null,undoReady);
-        if(!result.ok)return reject(result.text.includes('indicator slots')?result.text:
+        if(!result.ok)return reject(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
           specs.some(x=>x.t==='vprof')?'I couldn’t verify the group. Check visible candles, volume and indicator visibility.':
           'I could not verify every indicator. Check the available candles, chart and line visibility.');
         const labels=[...new Set(specs.map(spec=>spec.label))];
