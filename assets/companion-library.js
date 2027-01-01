@@ -291,6 +291,15 @@ function sessionRangeRule(text){
  const q=text.toLowerCase().trim().replace(/^(?:the )?(?:price|candle) /,'')
   .replace(/^(?:the )?first (?:(?:candle|bar) (?:that )?)?closes? (above|below) /,'first close $1 ')
   .replace(/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(high|low) of (?:the )?(.+)$/,'$1 $3 $2');
+ const retest=/^(?:the )?(first )?retest of (?:the )?(?:broken )?(.+?) (?:range |session )?(high|low)(?: after (?:a |the )?breakout)?$/.exec(q);
+ if(retest){
+  const window=sessionRule(retest[2]);
+  if(!window)return null;
+  const edge=retest[3],firstOnly=!!retest[1];
+  const label='Close '+(edge==='high'?'above':'below')+' '+edge+', then '+(firstOnly?'first ':'')+
+   'retest and close outside · '+window.label.replace('Chart boundary from ','').replace(' to before ','–');
+  return {range:{...window.session,edge,mode:'retest',firstOnly},label};
+ }
  const m=/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(.+?) (?:range |session )?(high|low)$/.exec(q);
  if(!m)return null;
  const window=sessionRule(m[2]);
@@ -338,6 +347,20 @@ function sessionRangeResult(range,candles,frame){
    else if(range.firstOnly&&i<candles.length-2&&(edge==='high'?b.close>high:b.close<low))alreadyBroken=true;
   }
   const upper=edge==='high',level=upper?high:low;
+  // A breakout must close before the retest. A failed first touch
+  // consumes the first opportunity, even if a later candle recovers.
+  if(mode==='retest'){
+   const outside=b=>upper?b.close>high:b.close<low;
+   const touches=b=>upper?b.low<=high&&b.high>=high:b.high>=low&&b.low<=low;
+   let armed=false,consumed=false;
+   for(let i=last;i<candles.length-2;i++){
+    const bar=candles[i];
+    if(armed&&(touches(bar)||!outside(bar)))consumed=true;
+    armed=outside(bar);
+   }
+   const pass=armed&&(!range.firstOnly||!consumed)&&touches(trigger)&&outside(trigger);
+   return {pass:pass&&(!days||days.includes(beginning.day)),level,high,low,from:candles[first].time,to:candles[last].time};
+  }
   const matched=mode==='complete'?true:mode==='sweep'?(upper?trigger.high>high:trigger.low<low)&&trigger.close<high&&trigger.close>low:
    upper?trigger.close>high:trigger.close<low;
   return {pass:!alreadyBroken&&(!days||days.includes(beginning.day))&&matched,level,high,low,from:candles[first].time,to:candles[last].time};
@@ -813,6 +836,8 @@ function compileSingleStrategy(text,tools,vocabulary){
   if(breakout&&sessionRangeRule(breakout[2]))raw='If '+breakout[2]+', '+breakout[1];
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
+  const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
+  if(sessionRetest&&sessionRangeRule(sessionRetest[1]))raw='If '+sessionRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
   if(described){
    if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
