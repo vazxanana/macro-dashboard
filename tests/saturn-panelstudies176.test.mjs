@@ -457,3 +457,101 @@ test('related oscillators expose only their own supported periods',async()=>{
   assert.ok(a.undo());
  }
 });
+
+const settingsPatch=patch=>Object.entries(patch).map(([field,value])=>({field,value}));
+test('extended native settings update in place across panels with atomic validation and undo',async()=>{
+ for(const [t,patch,expected,bad] of [
+  ['ichi',{conversion:10,base:22,'span b':44},{a:10,b:22,c:44},{conversion:30,base:22}],
+  ['gator',{jaw:17,teeth:10,lips:7},{a:17,b:10,c:7},{teeth:5,lips:8}],
+  ['stoch',{length:16,smoothing:5},{n:16,d:5},{length:12,smoothing:1}],
+  ['env',{percent:1.7},{n:20,k:1.7},{length:18,percent:50.1}],
+  ['tsi',{long:22,short:10,signal:6},{a:22,b:10,g:6},{long:10,short:11}],
+  ['uo',{short:6,middle:12,long:24},{a:6,b:12,c:24},{middle:5,short:8}],
+  ['crsi',{'rsi length':5,'streak length':3,'rank length':30},{a:5,b:3,c:30},{'rank length':501}],
+  ['copp',{'long roc':19,'short roc':10,length:12},{a:19,b:10,n:12},{'long roc':9,'short roc':10}],
+  ['piv',{anchor:1},{a:1},{anchor:3}]
+ ]){
+  const g=await grid(3),p=Object.fromEntries(C.IND[t].p.map(([k,,v])=>[k,v]));
+  const first=g.view.studies([{t,...p},ema]);
+  assert.ok(first.ok,t+' '+first.text);
+  const before=g.settings(),count=g.renders.length,choice=first.nativeChoices[0];
+  assert.equal(choice.adjust(settingsPatch(bad)).ok,false,t);
+  assert.deepEqual(g.settings(),before,t);
+  assert.equal(g.renders.length,count,t);
+  const result=choice.adjust(settingsPatch(patch));
+  assert.ok(result.ok,t+' '+result.text);
+  assert.deepEqual(g.settings(),[{t,p:expected},before[1]],t);
+  assert.equal(g.renders.length,count+3,t);
+  assert.ok(result.undo(),t);
+  assert.deepEqual(g.settings(),before,t);
+ }
+});
+
+test('VWAP preserves optional bands on anchor changes and reveals both on multiplier edits',async()=>{
+ const g=await grid(2,[{t:'vwap',p:{a:1,k:3},w:2,on:[true,false,false],dp:3}]);
+ const first=g.view.studies([vwap]),before=g.settings();
+ const choice=first.nativeChoices[0];
+ for(const multiplier of [0,10.1,2.25,true])assert.equal(choice.adjust(settingsPatch({multiplier})).ok,false);
+ const day=choice.adjust(settingsPatch({anchor:0}));
+ assert.ok(day.ok,day.text);
+ assert.deepEqual(g.settings(),[{...before[0],p:{a:0,k:3}}]);
+ const bands=day.nativeChoices[0].adjust(settingsPatch({anchor:2,multiplier:0.5}));
+ assert.ok(bands.ok,bands.text);
+ assert.deepEqual(g.settings(),[{...before[0],p:{a:2,k:.5},on:[true,true,true]}]);
+ for(const c of g.CELLS)assert.ok(c.rows[0].vals.every(l=>!l.hid&&Number.isFinite(l.v.at(-1))));
+ assert.ok(bands.undo());assert.ok(day.undo());
+ assert.deepEqual(g.settings(),before);
+});
+
+test('volume profile edits verify each painted panel and restore state when any paint fails',async()=>{
+ const g=await grid(2),seen=[];
+ g.ctx.window.msCharts={list:g.CELLS.map(c=>({id:'cp'+c.i,chart:c.chart={}}))};
+ g.ctx.window.msVprofVerify=(cx,rows,va)=>{
+  seen.push([cx.id,rows,va]);
+  return cx.id!=='cp1'||rows!==101;
+ };
+ const first=g.view.studies([{t:'vprof',rows:60,va:70}]),before=g.settings();
+ assert.ok(first.ok,first.text);
+ const choice=first.nativeChoices[0];
+ for(const patch of [{rows:9},{rows:201},{'value area':100},{rows:40.5},{'value area':9},{rows:101}]){
+  assert.equal(choice.adjust(settingsPatch(patch)).ok,false);
+  assert.deepEqual(g.settings(),before);
+ }
+ const result=choice.adjust(settingsPatch({rows:90,'value area':75}));
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(seen.slice(-2),[['cp0',90,75],['cp1',90,75]]);
+ assert.deepEqual(g.settings(),[{t:'vprof',p:{rows:90,va:75}}]);
+ assert.ok(result.undo());assert.deepEqual(g.settings(),before);
+});
+
+test('every configurable built-in offers a spoken follow-up for every chart parameter',async()=>{
+ for(const [t,d] of Object.entries(C.IND)){
+  if(!d.p.length)continue;
+  const g=await grid(),p=Object.fromEntries(d.p.map(([key,,v])=>[key,v]));
+  if(t==='vwap')delete p.k;
+  if(t==='vprof'){
+   g.ctx.window.msCharts={list:g.CELLS.map(c=>({id:'cp'+c.i,chart:c.chart={}}))};
+   g.ctx.window.msVprofVerify=()=>true;
+  }
+  const first=g.view.studies([{t,...p}]);
+  assert.ok(first.ok,t+' '+first.text);
+  const [choice]=first.nativeChoices;
+  assert.equal(new Set(choice.fields).size,d.p.length,t);
+  const before=g.settings(),defaults=before[0].p;
+  const controls={length:'n',fast:'f',slow:'s',signal:'g',multiplier:'k',width:'k',anchor:'a',
+   conversion:'a',base:'b','span b':'c',smoothing:'d',percent:'k',jaw:'a',teeth:'b',lips:'c',
+   short:t==='uo'?'a':'b',middle:'b',long:t==='uo'?'c':'a','rsi length':'a','streak length':'b',
+   'rank length':'c','long roc':'a','short roc':'b',rows:'rows','value area':'va'};
+  for(const field of choice.fields){
+   const key=controls[field],value=defaults[key]+1;
+   const q='set '+field+' to '+(field==='anchor'?'weekly':value);
+   const parsed=tasks.chartNativeFollowup(q);
+   assert.deepEqual(parsed,[{field,value}],t+' '+q);
+   const change=choice.adjust(parsed);
+   assert.ok(change.ok,t+' '+q+' '+change.text);
+   assert.deepEqual(g.settings()[0].p,{...defaults,[key]:value},t+' '+q);
+   assert.ok(change.undo(),t+' '+q);
+   assert.deepEqual(g.settings(),before,t+' '+q);
+  }
+ }
+});

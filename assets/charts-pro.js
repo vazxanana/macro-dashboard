@@ -4462,6 +4462,10 @@
         }else if(t==='bb'&&exact('n','k')&&period(item.n)&&Number.isFinite(item.k)&&Number.isInteger(item.k*(editing?10:1))&&item.k>=1&&item.k<=10){
           const {n,k}=item;
           specs.push({t,p:{n,k},lines:3,label:'Bollinger Bands '+n+'/'+k});
+        }else if(editing&&t==='vwap'&&exact('a','k')&&[0,1,2].includes(item.a)&&
+            Number.isFinite(item.k)&&item.k>=0.1&&item.k<=10&&Number.isInteger(item.k*10)){
+          const {a,k}=item;
+          specs.push({t,p:{a,k},lines:3,label:'VWAP '+['day','week','month'][a]+', bands '+k});
         }else if(t==='vwap'&&exact('a')&&[0,1,2].includes(item.a)){
           // The optional band width and visibility remain the member's own.
           specs.push({t,p:{a:item.a},lines:1,label:'VWAP '+['day','week','month'][item.a]});
@@ -4641,7 +4645,16 @@
         }catch{return stale;}
       };
     }
-    // Period corrections edit the exact native slots rendered by the last
+    const nativeStudyFields={
+      bb:{width:'k'},bbp:{width:'k'},bbw:{width:'k'},kc:{multiplier:'k'},st:{multiplier:'k'},
+      macd:{fast:'f',slow:'s',signal:'g'},ppo:{fast:'f',slow:'s',signal:'g'},cho:{fast:'f',slow:'s'},
+      ichi:{conversion:'a',base:'b','span b':'c'},stoch:{smoothing:'d'},env:{percent:'k'},
+      gator:{jaw:'a',teeth:'b',lips:'c'},tsi:{long:'a',short:'b',signal:'g'},
+      uo:{short:'a',middle:'b',long:'c'},crsi:{'rsi length':'a','streak length':'b','rank length':'c'},
+      copp:{'long roc':'a','short roc':'b'},vprof:{rows:'rows','value area':'va'},
+      piv:{anchor:'a'},vwap:{anchor:'a',multiplier:'k'}
+    };
+    // Corrections edit the exact native slots rendered by the last
     // request. Keep the original group order even when chart order differs.
     function nativeStudyChoices(specs,wanted,after,undone,permitted){
       const slots=[],studies=[];
@@ -4650,12 +4663,7 @@
         if(slots.includes(index))continue;
         const keys=Object.create(null);
         if(Object.hasOwn(p,'n'))keys.length='n';
-        if(['bb','bbp','bbw'].includes(t))keys.width='k';
-        if(t==='kc'||t==='st')keys.multiplier='k';
-        if(t==='macd'||t==='ppo'||t==='cho'){
-          keys.fast='f';keys.slow='s';
-          if(t!=='cho')keys.signal='g';
-        }
+        Object.assign(keys,nativeStudyFields[t]);
         if(!Object.keys(keys).length)continue;
         slots.push(index);studies.push({t,p,label,keys});
       }
@@ -4682,6 +4690,13 @@
           // periods may be valid even if changing the fast one alone is not.
           const next=studyGroup(studies.map((x,j)=>({t:x.t,...x.p,...(j===selected?patch:{})})),true,true);
           if(!next){
+            if(t==='vprof')return {ok:false,text:'Use 10 to 200 rows and a value area from 10 to 99 percent, both whole numbers.'};
+            if(t==='vwap')return {ok:false,text:'Choose day, week or month and a bands multiplier from 0.1 to 10 in tenths.'};
+            if(t==='piv')return {ok:false,text:'Choose the previous day, week or month.'};
+            if(t==='env')return {ok:false,text:'Use a whole length from 2 to 500 and a percentage from 0.1 to 50 in tenths.'};
+            const order={ichi:'conversion below base below span B',gator:'jaw above teeth above lips',
+              tsi:'long above short',uo:'short below middle below long',copp:'long ROC above short ROC'}[t];
+            if(order)return {ok:false,text:'Use whole periods from 2 to 500, with '+order+'.'};
             if(keys.fast)return {ok:false,text:'Use whole periods from 2 to 500, with fast below slow.'};
             if(keys.width||keys.multiplier)return {ok:false,text:'Use a whole length from 2 to 500 and a '+(keys.width?'width':'multiplier')+' from 1 to 10 in tenths.'};
             return {ok:false,text:'Choose a whole number from '+(['ema','sma','rsi'].includes(t)?1:2)+' to 500 for the period.'};
@@ -4725,6 +4740,12 @@
                 return reject('That indicator already exists with those settings. Choose different settings.');
               Object.assign(item.p,p);
               if(!same(item))return reject('I could not preserve the other indicator settings.');
+              if(t==='vwap'&&lines===3){
+                // Only an explicit band edit reveals the optional upper and lower plots.
+                const on=[...(item.on||[])];
+                on[1]=on[2]=true;
+                next[index]=C.cleanInd([{...item,on}])[0];
+              }
               wanted.push({index,same,lines});
               continue;
             }

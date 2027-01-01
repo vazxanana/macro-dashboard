@@ -53844,8 +53844,30 @@
       .replace(/^(show|hide|enable|disable) (?:the )?labels$/,'$1 its labels'));
     return inputs?{index,inputs}:null;
   }
-  // Parse numeric fields without guessing which study the user means.
-  // The receipt selects the study and the driver verifies its actual settings.
+  // Keep the chart's short keys private to the driver. The parser emits
+  // the same field names for a named study and for a conversational edit.
+  const nativeFields={
+    macd:['fast','slow','signal'],ppo:['fast','slow','signal'],cho:['fast','slow'],
+    bb:['length','width'],bbw:['length','width'],bbp:['length','width'],
+    st:['length','multiplier'],kc:['length','multiplier'],ichi:['conversion','base','span b'],
+    stoch:['length','smoothing'],env:['length','percent'],gator:['jaw','teeth','lips'],
+    tsi:['long','short','signal'],uo:['short','middle','long'],
+    crsi:['rsi length','streak length','rank length'],copp:['long roc','short roc','length'],
+    vprof:['rows','value area'],piv:['anchor'],vwap:['anchor','multiplier']
+  };
+  function nativeField(label){
+    if(/^(?:(?:atr )?(?:length|period)|average(?: length| period)?)$/.test(label))return 'length';
+    if(/^(?:width|standard deviations?|deviation)$/.test(label))return 'width';
+    if(/^(?:bands? )?multiplier$/.test(label))return 'multiplier';
+    if(/^(?:anchor|reset|reset period|anchor period|source period)$/.test(label))return 'anchor';
+    if(/^(?:smooth|smoothing|smooth d|%d)(?: length| period)?$/.test(label))return 'smoothing';
+    if(/^(?:percent|percentage|%)$/.test(label))return 'percent';
+    if(/^(?:value area(?: percent(?:age)?| %)?|va)$/.test(label))return 'value area';
+    if(/^(?:rows|row count)$/.test(label))return 'rows';
+    if(/^(?:streak|rsi|rank)(?: length| period)$/.test(label))return label.replace(/ period$/,' length');
+    const m=/^(fast|slow|signal|long roc|short roc|long|short|middle|jaw|teeth|lips|conversion|base|span b|leading span b|tenkan|kijun)(?: length| period| line)?$/.exec(label);
+    return m&&({tenkan:'conversion',kijun:'base','leading span b':'span b'}[m[1]]||m[1]);
+  }
   function chartNativeFollowup(text){
     const q=savedEditPhrase(text);
     if(!/^(?:set|change|adjust|make) /.test(q))return null;
@@ -53853,13 +53875,23 @@
     if(parts.length>3)return null;
     const inputs=[];
     for(const part of parts){
-      const m=/^(?:(?:set|change|adjust|make) )?(?:the |its )?(?:(?:atr )?(length|period)|(fast|slow|signal)(?: length| period| line)?|(multiplier|width|standard deviations?|deviation)) (?:to|at) (.+)$/.exec(part);
+      const m=/^(?:(?:set|change|adjust|make) )?(?:the |its )?(.+?) (?:to|at) (.+)$/.exec(part);
       if(!m)return null;
-      const field=m[1]?'length':m[2]||(m[3]==='multiplier'?'multiplier':'width');
-      const value=chartSavedFollowup('set input '+field+' to '+m[4])?.[0]?.value;
-      if(typeof value!=='number'||value<=0||value>500||inputs.some(x=>x.field===field)||
-         (['multiplier','width'].includes(field)?value<1||value>10||!Number.isInteger(value*10):
-          !Number.isInteger(value)||field!=='length'&&value<2))return null;
+      const field=nativeField(m[1]);
+      if(!field||inputs.some(x=>x.field===field))return null;
+      let value;
+      if(field==='anchor'){
+        const unit=/^(?:the )?(?:previous )?(day|daily|week|weekly|month|monthly)(?: before)?$/.exec(m[2]);
+        if(!unit)return null;
+        value=unit[1].startsWith('d')?0:unit[1].startsWith('w')?1:2;
+      }else{
+        const raw=['value area','percent'].includes(field)?m[2].replace(/(?: ?%| percent(?:age)?)$/,''):m[2];
+        value=chartSavedFollowup('set input offset to '+raw)?.[0]?.value;
+        if(!Number.isFinite(value))return null;
+        const [min,max,scale]=({width:[1,10,10],multiplier:[0.1,10,10],percent:[0.1,50,10],
+          rows:[10,200,1],'value area':[10,99,1]})[field]||[field==='length'?1:2,500,1];
+        if(value<min||value>max||!Number.isInteger(value*scale))return null;
+      }
       inputs.push({field,value});
     }
     return inputs;
@@ -53879,6 +53911,10 @@
       names.push(name);
       const base=name.replace(/ \d[\d./]*%?$/,'');
       aliases.push(new Set([c.t,base,...({bb:['bollinger','bollinger bands'],kc:['keltner','keltner channel'],
+        ichi:['ichimoku','ichimoku cloud'],stoch:['stochastic','stochastic oscillator'],env:['envelopes','envelope'],
+        tsi:['true strength index','t s i'],uo:['ultimate oscillator','u o'],crsi:['connors rsi','connorsrsi'],
+        copp:['coppock curve'],vprof:['volume profile','visible range volume profile','vrvp'],
+        piv:['pivot','pivot points','pivots'],vwap:['vwap','v wap','volume weighted average price'],
         st:['super trend','supertrend'],donch:['donchian channel'],mom:['momentum'],atr:['average true range']}[c.t]||[])]));
     }
     function select(target){
@@ -53905,24 +53941,33 @@
     }
     const edit=/^(?:set|change|adjust|make) (?:the )?(.+)$/.exec(q);
     if(!edit)return null;
-    const named=/^(.+?)(?:['’]s)? ((?:the )?(?:atr |length |period |fast |slow |signal |width |multiplier |deviation |standard deviation).+)$/.exec(edit[1]);
     const trailing=/^(.+) (?:on|for) (.+)$/.exec(edit[1]);
-    if(named||trailing){
-      const index=select(trailing?trailing[2]:named[1]);
-      const inputs=chartNativeFollowup('set '+(trailing?trailing[1]:named[2]));
-      if(index>=0&&inputs){
-        const {t,fields}=choices[index];
-        const supported=fields??({macd:['fast','slow','signal'],ppo:['fast','slow','signal'],cho:['fast','slow'],
-          bb:['length','width'],bbw:['length','width'],bbp:['length','width'],
-          st:['length','multiplier'],kc:['length','multiplier']}[t]||['length']);
-        for(const input of inputs){
-          if(t==='kc'&&input.field==='width')input.field='multiplier';
-          if(['bb','bbp','bbw'].includes(t)&&input.field==='multiplier')input.field='width';
-          if(!Array.isArray(supported)||!supported.includes(input.field))return null;
-        }
-        if(new Set(inputs.map(i=>i.field)).size!==inputs.length)return null;
-        return {index,inputs};
+    const anchor=/^(.+?) (?:to|at) ((?:daily|day|weekly|week|monthly|month)\b.*)$/.exec(edit[1]);
+    // Match the full title first, since a title may itself contain a field
+    // name (Bollinger width, Connors RSI). Only split before the first value.
+    const head=edit[1].split(/ (?:to|at) /,1)[0];
+    const candidates=trailing?[[trailing[2],trailing[1]]]:anchor?[[anchor[1],'anchor to '+anchor[2]]]:[];
+    if(!trailing){
+      for(let i=head.lastIndexOf(' ');i>0;i=head.lastIndexOf(' ',i-1)){
+        const label=head.slice(i+1).replace(/^the /,'');
+        if(nativeField(label))candidates.push([head.slice(0,i).replace(/['’]s$/,''),edit[1].slice(i+1)]);
       }
+    }
+    for(const [title,settings] of candidates){
+      const index=select(title);
+      if(index<0)continue;
+      const inputs=chartNativeFollowup('set '+settings);
+      if(!inputs)return null;
+      const {t,fields}=choices[index];
+      const supported=fields??nativeFields[t]??['length'];
+      for(const input of inputs){
+        if(t==='kc'&&input.field==='width')input.field='multiplier';
+        if(['bb','bbp','bbw'].includes(t)&&input.field==='multiplier')input.field='width';
+        if(['width','multiplier'].includes(input.field)&&t!=='vwap'&&input.value<1)return null;
+        if(!Array.isArray(supported)||!supported.includes(input.field))return null;
+      }
+      if(new Set(inputs.map(i=>i.field)).size!==inputs.length)return null;
+      return {index,inputs};
     }
     const suffix=/^(?:length|period) (?:to |at )?(.+?) (?:on|for) (.+)$/.exec(edit[1]);
     const direct=/^(.+?)(?:['’]s)?(?: (?:length|period))? (?:to|at) (.+)$/.exec(edit[1]);
@@ -53942,8 +53987,8 @@
       }
     }
     if(index<0||!Number.isInteger(value)||value<1||value>500)return null;
-    if(['macd','ppo','cho'].includes(choices[index].t)||
-       Array.isArray(choices[index].fields)&&!choices[index].fields.includes('length'))return null;
+    const supported=choices[index].fields??nativeFields[choices[index].t]??['length'];
+    if(!Array.isArray(supported)||!supported.includes('length'))return null;
     return {index,inputs:[{field:'length',value}]};
   }
   function batchSavedStudy(words){

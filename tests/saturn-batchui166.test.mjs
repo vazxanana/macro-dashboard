@@ -329,3 +329,33 @@ test('a filtered picker maps the displayed ordinal back to the original study',a
  await ask('make that 6');
  assert.deepEqual(edits,[['ppo','signal=5'],['ppo','signal=6']]);
 });
+
+test('a correction after two settings asks for the field and keeps the study selected',async()=>{
+ for(const mode of ['button','name','ordinal','cancel','trade','expired']){
+  const fields=['fast','slow','signal'];
+  const {ask,edits,buttons,p}=await nativeChat('add MACD and PPO',{macd:fields,ppo:fields});
+  await ask('set PPO fast to 8 and slow to 21');
+  await ask('make that 19');
+  assert.match(p.messages.at(-1)[1],/Which setting.*19/);
+  assert.deepEqual(buttons.slice(-3).map(b=>b.textContent),['1. fast','2. slow','Cancel']);
+  const control=buttons.at(-2);
+  if(mode==='expired'){
+   p.env.chartMarkupTurn.saved.expires=0;
+   assert.match((await ask('slow')).panelError,/expired/);
+  }else if(mode==='button')await control.onclick();
+  else if(mode==='trade')assert.equal(await ask('sell 19'),null);
+  else await ask(mode==='ordinal'?'the second one':mode==='name'?'slow':'cancel');
+  const changed=['button','name','ordinal'].includes(mode);
+  assert.equal(control.disabled,true);
+  await control.onclick();
+  assert.deepEqual(edits,[['ppo','fast=8','slow=21'],...(changed?[['ppo','slow=19']]:[])],mode);
+ }
+});
+
+test('an anchor correction uses calendar words and keeps the same indicator',async()=>{
+ const {ask,edits}=await nativeChat('add VWAP and pivot points',{vwap:['anchor','multiplier'],piv:['anchor']});
+ await ask('set VWAP to weekly');
+ await ask('make that monthly');
+ await ask('make that 1');
+ assert.deepEqual(edits,[['vwap','anchor=1'],['vwap','anchor=2']]);
+});
