@@ -1015,3 +1015,13 @@ html body #aureumCompanion #ac-console{
 }
 #aureumCompanion #ac-console .ac-track-feed li{border-top:1px solid var(--w-line);padding:6px 0}
 #aureumCompanion #ac-console .ac-track-feed li:first-child{color:var(--w-ink)}
+@media (min-width:900px){
+ #aureumCompanion #ac-console .ac-log .ac-message button.ac-reply-toggle{
+  display:flex;align-items:center;gap:7px;padding:4px 2px;margin:3px 0 0;min-height:26px;
+  background:transparent;border:0;color:var(--chat-label);font:500 12px/1.4 system-ui;cursor:pointer
+ }
+ #aureumCompanion #ac-console .ac-reply-toggle::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-top:-3px}
+ #aureumCompanion #ac-console .ac-reply-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+ #aureumCompanion #ac-console .ac-reply-toggle:hover{text-decoration:underline}
+ #aureumCompanion #ac-console .ac-reply-toggle:focus-visible{outline:2px solid var(--chat-focus)}
+}

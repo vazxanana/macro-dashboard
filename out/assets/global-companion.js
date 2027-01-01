@@ -45,6 +45,50 @@ function drawIcon(b){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',d);svg.append(p);b.prepend(svg);
 }
 // a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
+// Only shorten an informational answer at a complete thought. No model
+// request or rewriting is needed to reveal the rest.
+function replyPreview(question,text){
+ if(typeof text!=='string'||typeof question!=='string'||text.length<=240||text.length>5000)return null;
+ if(/\b(?:details?|detailed|fully|full|complete|comprehensive|thorough\w*|depth|long|everything|all|expand|elaborate|steps?|walk me through|breakdown|break it down|list|table|compare|comparison|examples?|sources?|show more|format|exact|verbatim|translate|write|draft|code)\b/i.test(question))return null;
+ if(/(?:\x60{3}|~~~|https?:\/\/|⚠|\b(?:warnings?|caution|urgent|danger\w*|safety|unsafe|emergency|health|harm|help line|private|sensitive|password|permissions?|consent|risks?|loss(?:es)?|orders?|trades?|buy|sell|broker|positions?|execution|executed|confirm\w*|approv\w*|cancel\w*|pending|problem\w*|issues?|fail\w*|errors?|unable|unavailable|missing|not|never|cannot|unverified|outdated|stale|delayed|partial\w*|except|unless|however|but|important|disclaimer|limitations?|[a-z]+n['’]t)\b)/i.test(text))return null;
+ const ends=[];
+ for(const match of text.matchAll(/[.!?。！？](?:["”’)]*)?(?=\s|$)|\n+/gu)){
+  const end=match[0][0]==='\n'?match.index:match.index+match[0].length;
+  if(end>210)break;
+  const part=text.slice(0,end).trimEnd();
+  if(!part||/[:;,–—-]$/.test(part)||/(?:\b(?:Dr|Mr|Ms|Mrs|Prof|vs|etc)|\b[A-Za-z]|\b(?:e\.g|i\.e))\.$/i.test(part))continue;
+  if(part.length>=24&&text.length-part.length>=70&&ends.at(-1)!==part)ends.push(part);
+ }
+ if(!ends.length)return null;
+ return ends[0].length<65&&ends[1]?ends[1]:ends[0];
+}
+function foldReply(row,question,text,rich=false){
+ if(!row||row.hidden||row.dataset.role!=='assistant'||!window.matchMedia('(min-width:900px)').matches)return;
+ const preview=replyPreview(question,text);
+ const body=preview&&row.querySelector('span');
+ if(!body||row.querySelector('.ac-reply-toggle,.ac-price'))return;
+ const full=Array.from(body.childNodes);
+ const toggle=element('button','ac-reply-toggle');
+ toggle.type='button';
+ const render=open=>{
+  if(open)body.replaceChildren(...full);
+  else if(rich)layOut(body,preview);
+  else body.textContent=preview;
+  toggle.textContent=open?'Show less':'Show more';
+  toggle.setAttribute('aria-expanded',String(open));
+ };
+ render(false);
+ body.after(toggle);
+ toggle.onclick=()=>{
+  const log=row.closest('.ac-log');
+  if(!log)return;
+  const top=row.getBoundingClientRect().top-log.getBoundingClientRect().top;
+  const position=log.scrollTop+top;
+  const open=toggle.getAttribute('aria-expanded')!=='true';
+  render(open);
+  if(top<0||open&&row.offsetHeight+top>log.clientHeight)log.scrollTop=Math.max(0,position-6);
+ };
+}
 function layOut(body,text){
  body.textContent='';
  String(text).split('\n').forEach(line=>{
@@ -13199,6 +13243,13 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&/^(?:show (?:more|less)|expand (?:that|your answer)|collapse (?:that|your answer))[.!]?$/i.test(q)){
+   const toggle=log.lastElementChild?.querySelector?.('.ac-reply-toggle');
+   if(toggle&&toggle.getAttribute('aria-expanded')!==String(/^(?:show more|expand)/i.test(q))){
+    input.value='';toggle.click();status.textContent='Ready';
+    message.delivery?.end(message.clockToken);return;
+   }
+  }
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
    if(typeof showRemovalChoices==='function'&&showRemovalChoices.actions?.has(log.lastElementChild)){
@@ -13691,7 +13742,9 @@ async function start(){
    if(stale()){working(false);return;}
    talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?(text.trim().match(/^[\s\S]*?\.(?=\s|$)/)||[text.trim()])[0]:'the desk figures could not be read just then');
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
-   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
+   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');
+    if(who.u==='owner'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,text,true);
+    endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
    if(text&&reader&&!panel.hidden&&!localOnly.checked&&panel.dataset.view!=='files')reader.related(deskAsk.market,deskAsk.intent,(subject,search)=>{
     const row=log.lastElementChild;
@@ -13757,7 +13810,10 @@ async function start(){
    }
    // Action plans speak through their execution results. A planner's draft
    // can claim success even if the chart changed or a tool is unavailable.
-   if(!p.actions.length&&p.reply)message('assistant',p.reply);
+   if(!p.actions.length&&p.reply){
+    message('assistant',p.reply);
+    if(who.u==='owner'&&p.source==='ai'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,p.reply);
+   }
    if(p.actions.length&&(plannedUrl!==location.href||plannedTarget!==pageTarget())){
     pageNotice('Page selection changed during planning. No steps applied.');return;
    }
