@@ -11571,7 +11571,15 @@
       const a=x(b.from),top=y(b.high),bottom=y(b.low);
       if(![a,top,bottom].every(Number.isFinite))continue;
       c.fillStyle=b.side==='supply'?'rgba(230,93,112,.15)':'rgba(12,179,152,.15)';
-      c.fillRect(a,top,w-a,Math.max(1,bottom-top));
+      if(c.createLinearGradient&&bottom>top){
+        const supply=b.side==='supply',tint=supply?'#e65d70':'#0cb398';
+        const wash=c.createLinearGradient(0,top,0,bottom);
+        wash.addColorStop(0,tint+(supply?'08':'42'));
+        wash.addColorStop(1,tint+(supply?'42':'08'));
+        c.fillStyle=wash;
+        c.fillRect(a,top,w-a,bottom-top);
+        c.fillStyle=tint;c.fillRect(a,supply?bottom:top,w-a,1);
+      }else c.fillRect(a,top,w-a,Math.max(1,bottom-top));
     }
     const segment=(a,b,d,e,color)=>{
       if(![a,b,d,e].every(Number.isFinite))return;
@@ -11618,7 +11626,10 @@
           c.save();
           try{
             c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
-            if(kind==='keyMap'||kind==='liquidityMap')return paintSaturnMap(c,g,x,y,mediaSize,cx);
+            if(kind==='keyMap'||kind==='liquidityMap'){
+              if(globalThis.AureumSaturnMap?.reveal?.(c,g,x,y,mediaSize,cx,paintSaturnMap))return;
+              return paintSaturnMap(c,g,x,y,mediaSize,cx);
+            }
             if(kind==='sessionLevels'){
               if(cx.visible?.()!==false&&!cx.replay()&&spreadPlotCurrent(g.sample,cx.bars()))paintSession(c,g,x,y,mediaSize);
               return;
@@ -34445,7 +34456,9 @@
         visibility.update=requestUpdate;
         if(kind==='keyMap'||kind==='liquidityMap'){
           unobserve?.();
-          unobserve=globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
+          const unsubscribe=globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
+          const cancel=globalThis.AureumSaturnMap?.animate?.(g,requestUpdate);
+          unobserve=()=>{cancel?.();unsubscribe?.();};
           Promise.resolve().then(()=>{if(visibility.update===requestUpdate)requestUpdate?.();}).catch(()=>{});
         }
       };

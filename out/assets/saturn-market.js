@@ -6,22 +6,6 @@
   function enrich({closed:b,lines,rails,bands,notes,kind,market}){
     const extra={paths:[],boxes:[],market},last=b.at(-1);
     if(/^(btc|eth)$/i.test(market))notes.push('Ask “show live liquidity” for Bybit depth and observed liquidations');
-    if(kind!=='keyMap')return extra;
-    const addBox=(i,low,high,label,color)=>{
-      extra.boxes.push({from:b[i].time,low,high,label,color});
-      notes.push(label+' '+price(low)+'–'+price(high));
-    };
-    // Three-candle displacement. Trim the filled portion of a gap using later wicks.
-    for(const up of [true,false]){
-      for(let i=b.length-1;i>=2;i--){
-        let low=up?b[i-2].high:b[i].high,high=up?b[i].low:b[i-2].low;
-        if(low>=high)continue;
-        for(let j=i+1;j<b.length&&low<high;j++){
-          if(up)high=Math.min(high,b[j].low);else low=Math.max(low,b[j].high);
-        }
-        if(low<high){addBox(i-2,low,high,up?'Bullish FVG':'Bearish FVG',up?green:red);break;}
-      }
-    }
     const turns=[],levels={};let bos;
     for(let i=4;i<b.length;i++){
       const k=i-2;
@@ -38,6 +22,23 @@
         const p=levels[up];
         if(!p||!(up?b[i].close>p.price:b[i].close<p.price))continue;
         bos={p,i,up};delete levels[up];
+      }
+    }
+    extra.swings=turns.slice(-14);
+    if(kind!=='keyMap')return extra;
+    const addBox=(i,low,high,label,color)=>{
+      extra.boxes.push({from:b[i].time,low,high,label,color});
+      notes.push(label+' '+price(low)+'–'+price(high));
+    };
+    // Three-candle displacement. Trim the filled portion of a gap using later wicks.
+    for(const up of [true,false]){
+      for(let i=b.length-1;i>=2;i--){
+        let low=up?b[i-2].high:b[i].high,high=up?b[i].low:b[i-2].low;
+        if(low>=high)continue;
+        for(let j=i+1;j<b.length&&low<high;j++){
+          if(up)high=Math.min(high,b[j].low);else low=Math.max(low,b[j].high);
+        }
+        if(low<high){addBox(i-2,low,high,up?'Bullish FVG':'Bearish FVG',up?green:red);break;}
       }
     }
     if(bos){
@@ -94,6 +95,101 @@
     }
     if(extra.scenarios.length)notes.push('Dashed paths are conditional levels, not forecasts');
     return extra;
+  }
+  // One pass per approved overlay. Only time is stored, so zoom and resize
+  // always use the chart's current coordinates.
+  const motion=new WeakMap();
+  function animate(g,update){
+    if(!g.extra||motion.has(g)||typeof update!=='function'||!root.requestAnimationFrame||
+       root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const state={start:root.performance.now(),progress:0};
+    motion.set(g,state);
+    let frame;
+    function tick(){
+      state.progress=Math.min(1,(root.performance.now()-state.start)/2200);
+      if(state.progress<1)frame=root.requestAnimationFrame(tick);
+      update();
+    }
+    frame=root.requestAnimationFrame(tick);
+    return ()=>{state.progress=1;root.cancelAnimationFrame(frame);};
+  }
+  function spark(c,x,y,phase){
+    c.save();
+    c.translate(x,y);
+    c.fillStyle='#75dfbf';
+    for(let j=1;j<=8;j++){
+      c.globalAlpha=.7-j*.07;
+      c.fillRect(-j*6,Math.sin(phase*32+j*7)*j*1.2,2,2);
+    }
+    c.globalAlpha=1;
+    const glow=c.createRadialGradient(0,0,1,0,0,66);
+    glow.addColorStop(0,'#48ffb946');glow.addColorStop(1,'#48ffb900');
+    c.fillStyle=glow;c.fillRect(-66,-66,132,132);
+    c.strokeStyle='#50dca033';c.lineWidth=.65;c.beginPath();
+    for(let i=-48;i<=48;i+=12){
+      const d=Math.sqrt(56*56-i*i);
+      c.moveTo(i,-d);c.lineTo(i,d);c.moveTo(-d,i);c.lineTo(d,i);
+    }
+    c.stroke();
+    c.shadowColor='#52ffc0';c.shadowBlur=9;c.fillStyle='#fff';
+    c.rotate(.34+phase*3);
+    const r=8+Math.sin(phase*52)*1.6;
+    c.beginPath();c.moveTo(0,-r);
+    for(let i=0;i<4;i++){c.quadraticCurveTo(1.4,-1.4,r,0);c.rotate(Math.PI/2);}
+    c.closePath();c.fill();c.fill();
+    c.restore();
+  }
+  function reveal(c,g,x,y,size,cx,draw){
+    const p=motion.get(g)?.progress??1;
+    if(p>=1||!c.createRadialGradient)return false;
+    const w=size.width,h=size.height;
+    const points=g.extra.swings.map(v=>[x(v.time),y(v.price)])
+      .filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&a<=w&&b>=0&&b<=h);
+    const split=points.length > 1 ? .38 : 0;
+    c.save();
+    try{
+      if(p<split){
+        const at=p/split*(points.length-1),i=Math.floor(at),f=at-i;
+        const [a,b]=points[i],[d,e]=points[i+1],u=a+(d-a)*f,v=b+(e-b)*f;
+        c.globalAlpha=Math.min(1,(split-p)*25);
+        c.strokeStyle='#88b4ad';c.lineWidth=1;c.fillStyle='#cdffe9';
+        c.beginPath();c.moveTo(...points[0]);
+        for(let j=1;j<=i;j++)c.lineTo(...points[j]);
+        c.lineTo(u,v);c.stroke();
+        for(let j=0;j<=i;j++){
+          c.beginPath();c.arc(...points[j],2,0,Math.PI*2);c.fill();
+          if(j===i){c.beginPath();c.arc(...points[j],3+f*7,0,Math.PI*2);c.stroke();}
+        }
+        spark(c,u,v,p);
+      }else{
+        const q=(p-split)/(1-split);
+        const stages=[
+          ...g.lines.map(l=>[x(l.time),y(l.price),w,y(l.price),l.color]),
+          ...g.rails.map(r=>[x(r.from),y(r.start),x(g.to),y(r.end),r.color])
+        ].filter(([a,b,d,e])=>[a,b,d,e].every(Number.isFinite)&&a<w&&d>0&&b>=0&&b<=h);
+        if(!stages.length){
+          c.beginPath();c.rect(0,0,w*q,h);c.clip();
+          draw(c,g,x,y,size,cx);
+          return true;
+        }
+        const at=q*stages.length,i=Math.floor(at),f=at-i;
+        const [a,b,d,e,color]=stages[i],left=Math.max(0,a),right=Math.min(w,d);
+        const u=left+(right-left)*f,v=b+(e-b)*(u-a)/(d-a||1);
+        // Reveal the zones and annotations underneath the individual strokes.
+        c.save();c.beginPath();c.rect(0,0,w*Math.min(1,q*1.6),h);c.clip();
+        draw(c,{...g,lines:[],rails:[]},x,y,size,cx);c.restore();
+        c.lineWidth=1.6;
+        for(let j=0;j<=i;j++){
+          const [sx,sy,tx,ty,tint]=stages[j];
+          c.strokeStyle=tint;c.setLineDash(sy===ty?[5,3]:[]);
+          c.beginPath();c.moveTo(sx,sy);c.lineTo(j===i?u:tx,j===i?v:ty);c.stroke();
+        }
+        c.setLineDash([]);c.shadowBlur=10;c.shadowColor=color;c.strokeStyle=color;
+        c.beginPath();c.moveTo(Math.max(left,u-36),v-(e-b)*Math.min(36,u-left)/(d-a||1));c.lineTo(u,v);c.stroke();
+        spark(c,u,v,p);
+      }
+    }finally{c.restore();}
+    return true;
   }
   function paint(c,g,x,y,size,cx){
     if(!g.extra)return;
@@ -305,6 +401,6 @@
     }catch{stop(unavailable);return unavailable;}
   }
   root.addEventListener?.('pagehide',stop);
-  const api={enrich,paint,turn,stop,createFeed,observe};
+  const api={animate,reveal,enrich,paint,turn,stop,createFeed,observe};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnMap=api;
 })(globalThis);
