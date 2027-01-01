@@ -626,9 +626,81 @@
       if (j.ticket) outcome = {ok:true,text:'Estimated sizes are in Trade. Check the accounts and confirm there. Nothing sent.'};
       else outcome.text = j.plans.length ? 'No ticket is ready to send. Check the account results in Trade.' : 'No demo account is switched on. Choose one under Accounts.';
     });
+    if (outcome.ok && typeof guard.reviewCurrent==='function') {
+      const review = demoSendReview(P);
+      if (review) return attachDemoReview(outcome,review);
+    }
     return outcome;
   }
-  const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; if (!P.current() || Date.now() >= P.until) { resetCheck(); throw Error('The ticket or chart changed. Check the size again.'); } const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
+  // A single preview powers both the native panel and its optional Saturn review.
+  // The signed ticket remains private and is consumed before any network wait.
+  function demoSendReview(preview) {
+    if (!preview || preview.state!=='ok' || typeof preview.ticket!=='string' || !preview.ticket ||
+        !Array.isArray(ACC?.accounts) || !preview.current()) return;
+    const plans=preview.plans, included=plans.filter(p=>p.ok===true);
+    const accountStamp=()=>JSON.stringify([boss(),ACC.settingsVersion,ACC.accounts.map(a=>
+      [a.key,a.kind,a.tail,a.on,a.riskBps,a.dayBps,nameOf(a.key)])]);
+    if (!included.length || plans.length>12 || on().length!==plans.length ||
+        new Set(plans.map(p=>p.key)).size!==plans.length ||
+        plans.some(p=>{
+          const rows=ACC.accounts.filter(a=>a.key===p.key);
+          return typeof p.ok!=='boolean'||!/^[A-Za-z0-9_-]{43}$/.test(p.key)||rows.length!==1||
+            rows[0].kind!=='demo'||rows[0].on!==true||!/^\d{4}$/.test(rows[0].tail||'')||
+            p.ok&&(![p.lots,p.risk,p.price,p.stop].every(v=>Number.isFinite(v)&&v>0)||
+              p.target!=null&&!(Number.isFinite(p.target)&&p.target>0)||!/^[A-Z]{3}$/.test(p.ccy||''));
+        }) || (boss()&&!included.some(p=>p.key===boss()))) return;
+    const names=plans.map(p=>nameOf(p.key));
+    if (new Set(names).size!==names.length) return;
+    const accounts=accountStamp(), stamp=JSON.stringify(plans), ticket=preview.ticket;
+    const type=D.kind==='now'?'market':waits(D,last());
+    const title='Demo '+D.side+' '+H.C.labelOf(D.k)+' · '+type;
+    const lines=[(D.kind==='now'?'At market':'Entry '+fp(D.entry))+' · Stop '+fp(D.stop)+' · Target '+fp(D.target)+
+      (D.r?' ('+D.r+'R)':'')+(D.lots?' · Requested '+D.lots+' lots':' · Automatic size'),
+      ...first(plans).map(p=>nameOf(p.key)+(p.key===boss()?' (master)':'')+' · '+(p.ok?
+        p.lots+' lots at '+fp(p.price)+' · risk '+cash(p.risk,p.ccy)+
+        (p.stop!==D.stop||p.target!=D.target?' · Stop '+fp(p.stop)+' · Target '+fp(p.target):''):'Excluded')),
+      'Estimates for '+included.length+' demo account'+(included.length===1?'':'s')+'. Prices and sizes are checked again when sent.'];
+    const unchanged=()=>P===preview && P.ticket===ticket && Date.now()<P.until && Date.now()-sentAt>1000 &&
+      !el.querySelector('input:focus') && P.current() && JSON.stringify(P.plans)===stamp &&
+      Array.isArray(ACC?.accounts) && accountStamp()===accounts;
+    const valid=()=>!busy && unchanged();
+    const execute=async allowed=>{
+      const stale='Ticket changed or expired. Check the size again. Nothing sent.';
+      if (typeof allowed!=='function'||!allowed()||!valid()) return stale;
+      return send(preview,()=>allowed()&&unchanged());
+    };
+    return {title,lines,button:'Send demo order',valid,execute};
+  }
+  async function send(expected,allowed) {
+    let summary='Ticket changed or expired. Check the size again. Nothing sent.';
+    if (expected && (P!==expected||busy)) return summary;
+    await run('send', async () => {
+      const tk=P&&P.ticket;
+      if (!tk || expected&&(!allowed()||P!==expected)) return;
+      if (!P.current() || Date.now()>=P.until) { resetCheck(); throw Error('The ticket or chart changed. Check the size again.'); }
+      const keys=P.plans.filter(p=>p.ok).map(p=>p.key);
+      P=null; sentAt=Date.now();
+      summary='Demo result not confirmed. Check Open before trying again.';
+      const j=await ask('chart-send',{ticket:tk});
+      if (j?.state!=='ok'||!Array.isArray(j.results)||!j.results.length||
+          j.results.some(r=>!r||!keys.includes(r.key))||new Set(j.results.map(r=>r.key)).size!==j.results.length)
+        throw Error(summary);
+      SENT=keys.map(key=>{
+        const result=j.results.find(r=>r.key===key);
+        return Object.hasOwn(WORD,result?.state)?result:
+          {key,state:'unconfirmed',why:result?.why||'Check this account in cTrader.'};
+      });
+      D=null;
+      const counts=new Map();
+      for (const result of SENT) {
+        const status=WORD[result.state];
+        counts.set(status,(counts.get(status)||0)+1);
+      }
+      summary='Demo results · '+[...counts].map(([status,n])=>status+' '+n).join(' · ')+'. Check Open for details.';
+      readBook();
+    });
+    return summary;
+  }
   async function act(ticketId, a, more) {
     const t = BK.trades.find((x) => x.ticket === ticketId); if (!t) return;
     if (a === 'close' || a === 'cancel') { const n = t.copies.length, say = a === 'close' ? `Close this ${t.side} on ${n} account${n === 1 ? '' : 's'} at the price now? Copies still waiting are cancelled.` : `Cancel this waiting ${t.side} on ${n} account${n === 1 ? '' : 's'}?`; if (!(await (root.msConfirm ? root.msConfirm(say, { title: a === 'close' ? 'Close the trade' : 'Cancel the order', ok: a === 'close' ? 'Close all' : 'Cancel all', danger: true }) : Promise.resolve(root.confirm(say))))) return; }
@@ -735,6 +807,75 @@
   }
   // A picker is a local view of chart-book. Account keys stay in the closure.
   // Ignore changing P&L and copy order, but bind every editable level and size.
+  function reviewSingleDemo(outcome,t,action,guard) {
+    if (!['cancel','close'].includes(action) || typeof guard.reviewCurrent!=='function') return outcome;
+    const cancel=action==='cancel', market=t.market, trade=t.ticket, stamp=pickStamp(t);
+    const cell=H.act(), token=cell.token, net=networkEpoch, version=saturnEpoch, ticketVersion=ticketEpoch;
+    const expectedKeys=t.copies.map(c=>c.key).sort(), until=Date.now()+60000;
+    const demo=(data,key)=>{
+      const rows=data?.accounts?.filter(a=>a.key===key);
+      return rows?.length===1 && rows[0].kind==='demo' ? rows[0] : null;
+    };
+    const matches=book=>{
+      try {
+        const copy=pickRows(book,market).find(x=>x.ticket===trade);
+        return !!copy && pickStamp(copy)===stamp;
+      } catch { return false; }
+    };
+    const current=()=>{
+      try{
+        return Date.now()<until && net===networkEpoch && version===saturnEpoch && ticketVersion===ticketEpoch &&
+          guard.reviewCurrent() && !offline && !document.hidden && !el.hidden && !small && tab==='open' &&
+          !drag && !E && !P && !accountReview && !group && !el.querySelector('input:focus') &&
+          cell===H.act() && token===cell.token && !cell.replay && !cell.past && !cell.stale &&
+          H.allowed?.()!==false && mk()===market && last()>0 && matches(BK) &&
+          (!ACC || expectedKeys.every(k=>demo(ACC,k)));
+      }catch{return false;}
+    };
+    if (!current()) return outcome;
+    let used=false;
+    const valid=()=>!used&&!busy&&current();
+    const stale='This demo ticket changed or expired. Nothing sent. Refresh Open and review it again.';
+    const unknown='I could not verify the result. Check Open and cTrader before trying again.';
+    const execute=async connected=>{
+      if (!valid() || !connected()) return stale;
+      used=true;
+      let result=stale;
+      await run('act',async()=>{
+        const read=++seq, controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
+        let book,accounts;
+        try {
+          [book,accounts]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
+        } catch { return; }
+        finally { clearTimeout(timer); }
+        if (controller.signal.aborted || seq!==read || !current() || !matches(book) ||
+            !expectedKeys.every(k=>demo(accounts,k)) || !connected()) return;
+        // The server verifies this exact copy set and refuses a filled cancel
+        // or a full position close that would instead cancel a waiting order.
+        result=unknown;
+        try {
+          const {results}=await ask('chart-manage',{trade,act:cancel?'cancel':'close-open',expectedKeys});
+          if (Array.isArray(results) && results.length===expectedKeys.length &&
+              expectedKeys.every(k=>results.filter(r=>r?.key===k).length===1)) {
+            const n=results.filter(r=>!r.why&&r.state===(cancel?'cancelled':'closed')).length;
+            const count=n+' of '+expectedKeys.length+' demo '+(n===1&&expectedKeys.length===1?'copy':'copies');
+            result=n===expectedKeys.length?(cancel?'Cancelled ':'Closed ')+count+'.':
+              'Confirmed '+count+'. Check Open and cTrader before retrying.';
+          }
+        } catch { /* A lost response cannot establish whether the write completed. */ }
+        if (net===networkEpoch && guard.reviewCurrent()) void readBook(true);
+      });
+      return result;
+    };
+    const lines=[H.C.labelOf(market)+' · '+t.side+' · '+(cancel?t.kind+' order':'full position at market')+' · '+trade];
+    for (const c of t.copies) {
+      const a=demo(ACC,c.key);
+      lines.push('Demo …'+(a?.tail||c.key.slice(-6))+' · '+c.lots+' lots at '+fp(c.price,market)+
+        ' · stop '+(c.stop?fp(c.stop,market):'none')+' · target '+(c.target?fp(c.target,market):'none'));
+    }
+    return attachDemoReview(outcome,{title:cancel?'Cancel pending demo order':'Close entire demo position',
+      lines,button:cancel?'Cancel demo order':'Close demo position',valid,execute});
+  }
   function pickStamp(t) {
     return JSON.stringify([t.ticket,t.market,t.side,t.kind,t.at,t.copies.map(c=>
       [c.key,c.state,c.lots,c.price,c.stop,c.target,c.typed]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)]);
@@ -777,6 +918,68 @@
       return {label,actions,select,matches};
     });
     return {choices,current};
+  }
+  // The native Trade panel owns the write. Chat can only mount a one-use
+  // review on its latest private reply, never invoke it by text or voice.
+  function attachDemoReview(outcome,review) {
+    let mounted=false;
+    const mountDemoReview=(row,current)=>{
+      if(mounted||typeof current!=='function'||!row?.isConnected||
+         !row.matches('#ac-console .ac-log > .ac-message[data-role="assistant"][data-transient="true"]')||
+         !review.valid()||!current())return false;
+      mounted=true;
+      const card=document.createElement('div');
+      card.dataset.demoReview='true';
+      card.setAttribute('role','group');card.setAttribute('aria-label','Demo trade confirmation');
+      card.style.cssText='margin-top:10px;padding:11px;border:1px solid #88969e88;border-radius:14px;display:grid;gap:6px;line-height:1.4;white-space:normal;font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums';
+      const add=(parent,tag,text,style)=>{
+        const item=document.createElement(tag);
+        item.textContent=text;item.style.cssText=style;
+        parent.append(item);return item;
+      };
+      const title=String(review.title),lines=review.lines.map(String),caption=String(review.button);
+      const heading=add(card,'strong',title,'font-size:14px');
+      const details=lines.map(line=>add(card,'div',line,''));
+      const status=add(card,'div','Demo only. Review every account before confirming.','font-weight:500');
+      status.setAttribute('role','status');
+      const actions=add(card,'div','','display:flex;gap:6px;flex-wrap:wrap');
+      const style='font:inherit;font-weight:600;border-radius:9px;min-height:34px;padding:7px 10px;cursor:pointer;white-space:normal;';
+      const confirm=add(actions,'button',caption,style+'flex:1;background:#155849;color:white;border:1px solid #307668');
+      const dismiss=add(actions,'button','Dismiss',style+'color:inherit;border:1px solid #88969e88;background:transparent');
+      confirm.type=dismiss.type='button';
+      confirm.dataset.demoConfirm='true';dismiss.dataset.demoDismiss='true';
+      row.append(card);
+      let used=false,timer;
+      const connected=()=>row.isConnected&&card.parentElement===row&&row.parentElement?.lastElementChild===row;
+      const live=()=>connected()&&!document.hidden&&current()&&heading.parentElement===card&&heading.textContent===title&&
+        details.every((el,i)=>el.parentElement===card&&el.textContent===lines[i])&&confirm.textContent===caption;
+      const finish=text=>{
+        used=true;clearInterval(timer);actions.remove();status.textContent=text;
+        delete card.dataset.demoReview;card.dataset.demoReceipt='true';
+      };
+      const expired='Review expired or changed. Ask for a fresh review. Nothing submitted here.';
+      timer=setInterval(()=>{
+        if(used||!connected()){clearInterval(timer);return;}
+        if(!review.valid())finish(expired);
+      },1000);
+      dismiss.addEventListener('click',()=>{if(!used)finish('Dismissed here. The Trade panel is unchanged.');});
+      confirm.addEventListener('click',async event=>{
+        if(!event.isTrusted||event.currentTarget!==confirm||used||confirm.disabled)return;
+        if(!live()||!review.valid()||!confirm.getClientRects().length||!card.getClientRects().length){
+          finish(expired);return;
+        }
+        used=true;clearInterval(timer);confirm.disabled=dismiss.disabled=true;
+        status.textContent='Checking the demo request…';
+        const slow=setTimeout(()=>{status.textContent='Still waiting for confirmation. Check Trade before retrying.';},10000);
+        let result;
+        try{result=await review.execute(live);}catch{}
+        clearTimeout(slow);
+        finish(result||'Outcome unverified. Check Trade and cTrader before retrying.');
+      });
+      return true;
+    };
+    Object.defineProperty(outcome,'mountDemoReview',{value:mountDemoReview});
+    return outcome;
   }
   async function saturn(command, guard = {}) {
     const fail = text => ({ok:false, text}), success = text => ({ok:true, text});
@@ -1070,7 +1273,8 @@
       control.style.outlineOffset = '2px';
       if (picked && action==='modify' && !levels.some(k=>Object.hasOwn(q,k)))
         return success('Opened the selected demo ticket for editing under Open. Nothing changed.');
-      return success('Review the selected demo ticket under Open. '+(action === 'modify' ? 'Check the levels, then choose ' : 'Choose ')+labels[action]+' there to apply it to all copies. Nothing sent.');
+      const outcome=success('Review the selected demo ticket under Open. '+(action === 'modify' ? 'Check the levels, then choose ' : 'Choose ')+labels[action]+' there to apply it to all copies. Nothing sent.');
+      return reviewSingleDemo(outcome,t,action,guard);
     } catch { return fail('I couldn’t verify the demo ticket. Check the Trade panel. Nothing sent.'); }
   }
   root.CPTrade = { ...api, saturn, toggle() { if (el.hidden) show(); else hide(); },

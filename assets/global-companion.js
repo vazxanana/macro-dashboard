@@ -11271,7 +11271,8 @@ async function start(){
  }
  async function tradeTurn(command,stale,guarded,draftCurrent=null,pickCurrent=null){
   if(typeof log!=='undefined')log.querySelector?.('[data-pick-buttons]')?.remove();
-  let picker;
+  let picker,demoCard;
+  if(typeof log!=='undefined')log.querySelector?.('[data-demo-review]')?.remove();
   if(typeof log!=='undefined')log.querySelector?.('[data-draft-buttons]')?.remove();
   let draft;
   const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
@@ -11285,7 +11286,7 @@ async function start(){
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, choose a ticket below or say “list my chart tickets”. Review the selected action in Trade. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Check each account and click the demo confirmation here or in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, choose a ticket below or say “list my chart tickets”. Review the selected action in Trade. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
@@ -11297,6 +11298,8 @@ async function start(){
     if(result.reason)answer=result.reason==='stop'?'Stopped the review. No order was sent.':'The trading panel took too long. No order was sent.';
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
+     if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
+        ['draft','preview','cancel','close'].includes(command.action))demoCard=result.value;
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
@@ -11306,6 +11309,12 @@ async function start(){
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
      })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';
+     if(demoCard){
+      answer=['draft','preview'].includes(command.action)?
+       'Estimated sizes are ready. Review the demo order below or in Trade.':
+       'Review the selected demo ticket below or in Trade.';
+      spoken='Review the demo details on screen before confirming.';
+     }
      if((command.action==='pick'||command.unique===true)&&Array.isArray(result.value?.choices)&&
         result.value.choices.length&&typeof result.value.current==='function'){
       picker=result.value;
@@ -11321,6 +11330,12 @@ async function start(){
     if(!stale()){
      status.textContent='Ready';
      message('assistant',answer,false,false,true,false,null,spoken,{private:true});
+     if(demoCard&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
+      const row=log.lastElementChild;
+      const active=()=>!disposed&&identityReady&&!stale()&&!busy&&!localOnly.checked&&!input.value.trim()&&
+       !panel.hidden&&row.isConnected&&log.lastElementChild===row&&driver===window.AureumPageCompanion?.pet;
+      try{if(demoCard.mountDemoReview(row,active))scrollLatest();}catch{}
+     }
      if(picker&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
       const row=log.lastElementChild,controls=element('div','ac-shortcuts');
       controls.dataset.pickButtons='true';
