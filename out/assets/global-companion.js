@@ -9045,7 +9045,12 @@ async function start(){
  function captureChartRoutine(row,q,intent,current){
   try{
    const command=window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
-   if(command&&current())rememberChartRoutine(row,{command,current});
+   if(command&&current()){
+    rememberChartRoutine(row,{command,current});
+    const grid=openRoutineGrid();
+    if(grid)rememberPanelDrawing(row,grid,grid.activeChart-1,command,()=>routineLinkCurrent(
+     chartRoutineTurn.links?.get(row),routineContext(),Date.now()));
+   }
   }catch{/* A completed chart command remains usable without a shortcut. */}
  }
  function routineLinkCurrent(link,chart,now){
@@ -9080,6 +9085,35 @@ async function start(){
  function openRoutineGrid(){
   if(!chartPage||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return null;
   try{return onDesk()?.chartVisiblePanels?.()||null;}catch{return null;}
+ }
+ function rememberPanelDrawing(row,grid,source,command,current){
+  if(!grid?.panels?.[source]||!row?.isConnected||log.lastElementChild!==row)return;
+  const steps=window.AureumPetTasks?.chartRoutineIntent?.(command)?.steps;
+  if(!steps?.length||steps.some(step=>!step.drawing||step.indicators))return;
+  (repeatDrawingRequest.links??=new WeakMap()).set(row,{
+   grid,source,drawings:steps.map(step=>step.drawing),current,at:Date.now()
+  });
+ }
+ function repeatDrawingRequest(q,api){
+  const row=log.lastElementChild,link=repeatDrawingRequest.links?.get(row);
+  if(!link)return null;
+  const {grid,source,drawings,current,at}=link;
+  const request=api?.repeatPanelDrawings?.(q,grid.panels,source);
+  if(!request)return null;
+  if(request.error)return {panelError:request.error};
+  const stale={panelError:'The drawing or layout changed, or the shortcut expired. Ask for the drawings again.'};
+  const indices=request.indices;
+  if(!indices?.length||indices.some(i=>i===source||!grid.panels[i]))return stale;
+  if(indices.length*drawings.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels.'};
+  try{
+   const age=Date.now()-at;
+   if(!row.isConnected||age<0||age>=120000||!openRoutineGrid()||!current())return stale;
+  }catch{return stale;}
+  // Rebuild the instructions against each destination's candles. No coordinates
+  // or chart data cross panels, and the driver must still verify the saved grid.
+  const panels=grid.panels.map((p,i)=>({...p,drawings:indices.includes(i)?[...drawings]:[]}));
+  const panelSteps=drawings.flatMap(drawing=>indices.map(index=>({index,drawing})));
+  return {panels,panelSteps,indicators:[],snapshot:grid};
  }
  function visibleChartRoutine(q,api,review=null){
   const request=api?.visibleRoutineRequest?.(q);
@@ -10213,7 +10247,7 @@ async function start(){
          return matches(i,active)&&active.cx===start.cx&&active.state.frame===start.state.frame;
         }catch{return false;}
        };
-       receipts.push({receipt,focus,index:i,kind:api.drawingUndoKind?.(drawing),label:'Undo '+(i+1)+' · '+short});
+       receipts.push({receipt,focus,drawing,index:i,kind:api.drawingUndoKind?.(drawing),label:'Undo '+(i+1)+' · '+short});
        done.push(short);
        lines[i]=(i+1)+'. '+name+' '+start.state.frame+' · '+done.join(', ');
       }
@@ -10232,7 +10266,21 @@ async function start(){
     say([routine?routine.name+' · '+targetCount+(targetCount===1?' chart':' charts'):'',total?receipts.length+' of '+total+' drawings complete.':'',
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
-    const undoGrid=receipts.length?driver?.chartVisiblePanels?.()?.panels:null;
+    const grid=receipts.length?driver?.chartVisiblePanels?.():null;
+    const undoGrid=grid?.panels;
+    if(!problem&&grid&&receipts.length===total&&total&&!work.some(step=>step.indicators)&&
+       receipts.every(item=>item.index===receipts[0].index)&&typeof rememberPanelDrawing==='function'){
+     const source=receipts[0].index;
+     rememberPanelDrawing(row,grid,source,receipts.map(item=>item.drawing).join(' then '),()=>{
+      const original=grid.activeChart-1;
+      if(petWorld.chartState()?.activeChart!==grid.activeChart||!view.refocus)return false;
+      let valid=false,restored=false;
+      try{
+       valid=receipts[0].focus()&&receipts.every(item=>api.routineDrawingCurrent?.(item.receipt,petWorld));
+      }finally{restored=view.refocus(original);}
+      return valid&&restored;
+     });
+    }
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus,
      i=>view.refocus?view.refocus(i):view.select(i),undoGrid,item.index,item.kind);
     if(!problem&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
@@ -12623,6 +12671,8 @@ async function start(){
     }
    }
    if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
+   const repeated=typeof repeatDrawingRequest==='function'&&repeatDrawingRequest(q,api);
+   if(repeated)return chartMarkupTurn(q,repeated);
    if(typeof chartRoutineTurn==='function'){
     const routine=chartRoutineTurn(q,api);
     if(routine)return routine;

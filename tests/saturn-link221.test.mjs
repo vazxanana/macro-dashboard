@@ -17,8 +17,8 @@ function setup(grid=null){
   petWorld:{chartState:()=>state,drawingChart:()=>cx},log,clearRecovery(){},input:{value:''},status:{},scrollLatest(){},
   message(role,text){log.lastElementChild=row();if(role==='assistant')answers.push(text);},
   element:()=>({append(){},dataset:{}}),chartMarkupTurn(q,intent){calls.push(intent);return true;}};
- const {capture,turn}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn})',world);
- return {state,cx,log,answers,calls,data,ask:q=>turn(q,api),tick:t=>clock+=t,
+ const {capture,turn,repeat}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn,repeat:repeatDrawingRequest})',world);
+ return {state,cx,log,answers,calls,data,repeat:q=>repeat(q,api),ask:q=>turn(q,api),tick:t=>clock+=t,
   capture:(q,current=()=>true)=>capture(log.lastElementChild,q,api.chartRoutineIntent(q),current)};
 }
 test('capture stores the last verified chart setup without executing its steps again',()=>{
@@ -87,4 +87,36 @@ test('other panel accepts local drawings and refuses shared studies',()=>{
  p.ask('run Levels on the other chart');
  assert.equal(p.calls[0].snapshot,grid);
  assert.equal(p.calls[0].panelSteps.length,1);
+});
+
+test('repeat carries instructions and the verified grid, without source prices or studies',()=>{
+ const p=setup(grid);
+ p.capture('draw purple fibonacci then draw a blue box');
+ const plan=p.repeat('do the same on Nasdaq');
+ assert.equal(plan.snapshot,grid);
+ assert.equal(plan.panels[0].drawings.length,0);
+ assert.deepEqual(Array.from(plan.panels[1].drawings),['draw purple fibonacci','draw a blue box']);
+ assert.deepEqual(Array.from(plan.panelSteps,s=>s.index),[1,1]);
+ assert.equal(plan.indicators.length,0);
+ assert.equal(p.repeat('do the same on Gold').panels,undefined);
+});
+test('repeat requires a current source, an adjacent reply, and a live shortcut',()=>{
+ for(const change of ['undo','expired','newer','series','panel']){
+  const p=setup(grid);let current=true;
+  p.capture('draw a box',()=>current);
+  if(change==='undo')current=false;
+  if(change==='expired')p.tick(120000);
+  if(change==='newer')p.log.lastElementChild={};
+  if(change==='series')p.cx.series={};
+  if(change==='panel')p.state.activeChart++;
+  assert.equal(p.repeat('same on the other chart')?.panels,undefined,change);
+ }
+ const p=setup(grid);
+ p.capture('add EMA 20 then draw a box');
+ assert.equal(p.repeat('same on the other chart'),null);
+});
+test('copying to other charts cannot expand past eight drawings',()=>{
+ const p=setup({activeChart:1,panels:[...grid.panels,{market:'es',frame:'1h'},{market:'btc',frame:'5m'}]});
+ p.capture('draw a box then draw fibonacci then draw key levels');
+ assert.match(p.repeat('draw the same on all other charts').panelError,/eight/);
 });
