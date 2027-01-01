@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T20:57:32.000Z",
+ "at": "2027-01-01T20:58:33.000Z",
  "markets": {
   "xau": {
    "label": "XAU/USD",
@@ -122,7 +122,7 @@
   "btc": {
    "label": "BTC/USD",
    "name": "Bitcoin",
-   "price": 48771.7,
+   "price": 48778.3,
    "dec": 1,
    "trend": {
     "1d": -1,
@@ -202,7 +202,7 @@
      "side": "sell",
      "state": "PLAYED OUT",
      "entry": 48767.7,
-     "stop": 49678.88821428571,
+     "stop": 49679.264285714286,
      "t1": 49650.25,
      "rr": 0,
      "next": "The retracement already reached the H1 Origin 47,626.5 – 50,355.5. Look for buys there instead (the main setup cards).",
@@ -215,7 +215,7 @@
      "side": "sell",
      "state": "PLAYED OUT",
      "entry": 49457,
-     "stop": 49527.05434,
+     "stop": 49527.055660000005,
      "t1": 49650.25,
      "rr": 0,
      "next": "The retracement already reached the M15 Origin 47,626.5 – 50,355.5. Look for buys there instead (the main setup cards).",
@@ -227,7 +227,7 @@
   "eth": {
    "label": "ETH/USD",
    "name": "Ethereum",
-   "price": 1602.41,
+   "price": 1602.77,
    "dec": 2,
    "trend": {
     "1d": -1,
@@ -268,10 +268,10 @@
      "side": "buy",
      "state": "READY",
      "entry": 1596.29,
-     "stop": 1577.3425,
+     "stop": 1577.3339285714285,
      "t1": 1657.78,
-     "rr": 3.25,
-     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Buy the pullback to 1,596.29, stop past 1,577.34.",
+     "rr": 3.24,
+     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Buy the pullback to 1,596.29, stop past 1,577.33.",
      "retrace": false
     },
     {
@@ -318,12 +318,12 @@
      "name": "Retrace",
      "pair": "M15 → M1",
      "side": "sell",
-     "state": "PLAYED OUT",
+     "state": "READY",
      "entry": 1603.58,
-     "stop": 1607.640482,
+     "stop": 1607.6405539999998,
      "t1": 1602.495,
      "rr": 0.27,
-     "next": "This M1 sell already reached 1,602.50. Wait for the next M1 break, or the buys at the Origin.",
+     "next": "M15 made its VR and M1 broke down. Sell the pullback to 1,603.58, stop past 1,607.64. Take profit at 1,602.50 then 1,597.23, and be out before the Origin: that's where the M15 buys resume.",
      "retrace": true
     }
    ],
@@ -332,7 +332,7 @@
   "sol": {
    "label": "SOL/USD",
    "name": "Solana",
-   "price": 60.37,
+   "price": 60.4,
    "dec": 2,
    "trend": {
     "1d": -1,
@@ -373,7 +373,7 @@
      "side": "sell",
      "state": "READY",
      "entry": 60.25,
-     "stop": 63.00971428571429,
+     "stop": 63.01025,
      "t1": 53,
      "rr": 2.63,
      "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Sell the pullback to 60.25, stop past 63.01.",
@@ -425,7 +425,7 @@
      "side": "buy",
      "state": "PLAYED OUT",
      "entry": 60.98,
-     "stop": 59.977926000000004,
+     "stop": 59.977920000000005,
      "t1": 60.980000000000004,
      "rr": 0,
      "next": "The retracement already reached the M15 Origin 60.25 – 62.99. Look for sells there instead (the main setup cards).",
@@ -437,7 +437,7 @@
   "xrp": {
    "label": "XRP/USD",
    "name": "XRP",
-   "price": 0.74648,
+   "price": 0.74653,
    "dec": 4,
    "trend": {
     "1d": -1,
@@ -491,7 +491,7 @@
      "side": "sell",
      "state": "READY",
      "entry": 0.74718,
-     "stop": 0.748769296,
+     "stop": 0.7487693059999999,
      "t1": 0.73144,
      "rr": 9.9,
      "next": "M1 CF confirmed inside the M15 Origin, in main structure (past the 50% line). Sell the pullback to 0.7472, stop past 0.7488.",
@@ -1220,7 +1220,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 56.44,
+   "toBreakout": 56.42,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1237,7 +1237,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 40.45,
+   "toBreakout": 40.42,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1254,7 +1254,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 51.52,
+   "toBreakout": 51.44,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1271,7 +1271,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 63.69,
+   "toBreakout": 63.68,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1359,6 +1359,11 @@
    "n": 0,
    "R": 0,
    "stopped": false
+  }
+ },
+ "shadowCut": {
+  "dropped": {
+   "rscalp": 1
   }
  },
  "feedChanges": [],
@@ -1972,6 +1977,6 @@
   "n": 0,
   "byK": {},
   "candidates": [],
-  "at": "2027-01-01T20:57:32.000Z"
+  "at": "2027-01-01T20:58:33.000Z"
  }
 }
