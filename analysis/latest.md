@@ -17,7 +17,7 @@ Session now: **late**.
 | XAU/USD | down (OANDA) | no (not live, trades the replica instead) | IN ORIGIN buy | 30 trades, 13% won, −0.61R a trade |
 | BTC/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 24 trades, 33% won, +0.23R a trade |
 | ETH/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 18 trades, 6% won, −0.86R a trade |
-| SOL/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 26 trades, 19% won, −0.45R a trade |
+| SOL/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 26 trades, 19% won, −0.45R a trade |
 | XRP/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 43 trades, 21% won, −0.17R a trade |
 | EUR/USD | down (OANDA) | no (not live) | IN ORIGIN sell | 39 trades, 15% won, −0.65R a trade |
 | GBP/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 38 trades, 16% won, −0.61R a trade |
