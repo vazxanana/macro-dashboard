@@ -104,10 +104,37 @@ function replyPreview(question,text){
  if(!ends.length)return null;
  return ends[0].length<65&&ends[1]?ends[1]:ends[0];
 }
-function foldReply(row,question,text,rich=false,length){
+// Only simple, successful drawing receipts have a compact view. A warning,
+// partial action, watch, or transfer leaves the complete receipt visible.
+function drawingPreviewText(text){
+ const receipt=/^Added a temporary overlay\. ([a-z0-9._/-]+ [a-z0-9]+) • ([^\n]+)\. Say “undo Saturn drawing” to remove it\.$/i.exec(text);
+ if(!receipt)return null;
+ const chart=receipt[1].replace(/^[^ ]+/,market=>market.toUpperCase())+' · ';
+ const body=receipt[2];
+ const swing=/^(\d+ A highs?(?: and \d+ V lows?)?|\d+ V lows?) over \d+ completed candles$/.exec(body);
+ if(swing)return chart+swing[1].replace(' and ',', ');
+ const filter=/^(intact|broken|swept|retested|nearest) levels over \d+ completed candles\. Showing (all marked|\d+ of \d+) levels · [AV] [\d.]+(?:, [AV] [\d.]+)*$/.exec(body);
+ if(filter)return chart+'Showing '+filter[1]+' levels';
+ const edge=/^\d+ candles • (high|low) at ([\d.]+)$/.exec(body);
+ if(edge)return chart+'Marked '+edge[1]+' at '+edge[2];
+ const parts=/^\d+ (?:visible )?candles • ([^•]+) • (.+)$/.exec(body);
+ if(!parts)return null;
+ const [,tool,values]=parts;
+ if(tool==='pivot wick zones'){
+  if(!/^(?:supply|demand) [\d.]+ to [\d.]+(?:, demand [\d.]+ to [\d.]+)?$/.test(values))return null;
+  return chart+'Marked '+(values.includes(', ')?'supply and demand':values.split(' ')[0]);
+ }
+ if(tool==='Fibonacci extensions'&&/^[\d.]+% at [\d.]+(?:, [\d.]+% at [\d.]+)*$/.test(values))return chart+'Added Fibonacci extensions';
+ if(!/^[\d.]+(?: (?:back to|and|to) [\d.]+)?$/.test(values))return null;
+ const labels={'Fibonacci retracement':'Fibonacci retracement','high and low':'high and low','range box':'range box',
+  'swing high trend line':'high trend line','swing low trend line':'low trend line','nearest swing resistance and support':'support and resistance',
+  'Donchian channel':'Donchian channel','rolling range midpoint':'midpoint'};
+ return Object.hasOwn(labels,tool)?chart+'Marked '+labels[tool]:null;
+}
+function foldReply(row,question,text,rich=false,length,confirmation=null){
  if(length==='detailed')return;
  if(!row||row.hidden||row.dataset.role!=='assistant'||!window.matchMedia('(min-width:900px)').matches)return;
- const preview=replyPreview(question,text);
+ const preview=confirmation||replyPreview(question,text);
  const body=preview&&row.querySelector('span');
  if(!body||row.querySelector('.ac-reply-toggle,.ac-price'))return;
  const full=Array.from(body.childNodes);
@@ -117,7 +144,7 @@ function foldReply(row,question,text,rich=false,length){
   if(open)body.replaceChildren(...full);
   else if(rich)layOut(body,preview);
   else body.textContent=preview;
-  toggle.textContent=open?'Show less':'Show more';
+  toggle.textContent=open?'Show less':confirmation?'Details':'Show more';
   toggle.setAttribute('aria-expanded',String(open));
  };
  render(false);
@@ -10322,10 +10349,18 @@ async function start(){
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
   const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve','pinCandle','freePath','tradeSketch'].includes(steps[0].kind)&&routeStatus?.ok===true?
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
-  const drawn=chartPage&&single==='chartDrawing'&&done?.ok&&
-   /^Added a temporary overlay\. ([^\n]+?) • (.+?) over (\d+) completed candles\. Say /.exec(reply);
+  const drawing=chartPage&&single==='chartDrawing'&&done?.ok;
+  const length=typeof lengths!=='undefined'&&lengths?.value;
+  const compact=drawing&&length==='short'&&typeof drawingPreviewText==='function'&&drawingPreviewText(reply);
+  const drawn=drawing&&length!=='detailed'&&!compact&&
+   /^Added a temporary overlay\. ([^\n]+?) • (.+?) over (\d+) completed candles\. Say “undo Saturn drawing” to remove it\.$/.exec(reply);
   const brief=drawn?(routineSource?.intent?.track?'':drawn[1].toUpperCase()+' · ')+drawn[2]+' · '+drawn[3]+' candles':reply;
-  message('assistant',brief,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,brief);log.lastElementChild.classList.add('ac-rich');}
+  message('assistant',brief,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});
+  const laid=log.lastElementChild?.querySelector('span');
+  if(laid){
+   layOut(laid,brief);log.lastElementChild.classList.add('ac-rich');
+   if(compact)foldReply(log.lastElementChild,'',brief,true,length,compact);
+  }
   if(chartPage&&single==='chartDrawing'&&laid){
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
    if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')
