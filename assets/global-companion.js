@@ -9096,9 +9096,37 @@ async function start(){
   if(!row?.isConnected||log.lastElementChild!==row||!sources.length)return;
   (repeatDrawingRequest.links??=new WeakMap()).set(row,{row,grid,sources,at:Date.now()});
  }
+ function earlierDrawingLink(q,api){
+  if(!api?.earlierDrawingRequest||!/\b(?:earlier|previous|original|first)\b/i.test(q))return null;
+  const grid=openRoutineGrid();
+  const request=api.earlierDrawingRequest(q,grid?.panels||[]);
+  if(!request)return null;
+  if(request.error||!grid)return {panelError:request.error||'Open the original chart layout first.'};
+  // Only original reply rows in the active transcript count. Clarification
+  // rows share a link, but must not become new copies of the source.
+  let latest=true,match=null;
+  for(let row=log.lastElementChild;row;row=row.previousElementSibling){
+   const entry=repeatDrawingRequest.links?.get(row);
+   if(!entry||entry.row!==row)continue;
+   if(latest&&request.order==='latest'){latest=false;continue;}
+   latest=false;
+   const panel=entry.grid.panels[request.source],target=grid.panels[request.source];
+   if(!panel||!target||panel.market!==target.market||panel.frame!==target.frame)continue;
+   const origin=entry.sources.find(item=>item.source===request.source);
+   if(!origin?.drawings.some(drawing=>api.drawingUndoKind(drawing)===request.kind))continue;
+   match=entry;
+   if(request.order==='latest')break;
+  }
+  if(!match)return {panelError:'I couldn’t find that earlier drawing in this chat. Name the original chart and drawing type.'};
+  // Do not substitute another drawing if the requested one is stale or undone.
+  return {link:match,command:request.command};
+ }
  function repeatDrawingRequest(q,api){
-  const row=log.lastElementChild,link=repeatDrawingRequest.links?.get(row);
+  const row=log.lastElementChild,earlier=earlierDrawingLink(q,api);
+  if(earlier?.panelError)return earlier;
+  const link=earlier?.link||repeatDrawingRequest.links?.get(row);
   if(!link)return null;
+  if(earlier)q=earlier.command;
   const {grid,sources,at,choices}=link;
   const same=link.lastSource!=null&&/^(?:from )?(?:the )?same (?:one|source|panel|chart)[.!]?$/i.test(q.trim());
   const sourcePlans=sources.map(({source,drawings})=>({source,drawings}));
@@ -9113,6 +9141,7 @@ async function start(){
   const sourced=revision?.prompt?revision.prompt:
    answer?.error?{error:answer.error,choices,subject:link.subject,position:link.position}:
    api?.sourcedPanelDrawings?.(q,grid.panels,sourcePlans);
+  if(earlier&&(!sourced||sourced.error))return {panelError:sourced?.error||'I couldn’t verify the earlier drawing.'};
   const single=sources.length===1?sources[0]:null;
   if(!sourced&&!single)return null;
   const multi=sourced||api?.multiPanelDrawings?.(q,grid.panels,single.source,single.drawings);
@@ -9166,7 +9195,7 @@ async function start(){
   const request=repeatDrawingRequest(q,api);
   if(!request)return null;
   const link=repeatDrawingRequest.links.get(log.lastElementChild);
-  link.controls?.remove?.();
+  link?.controls?.remove?.();
   if(!request.retry)return chartMarkupTurn(q,request);
   // A short answer resolves only this reply. Preserve the original time and grid.
   clearRecovery();input.value='';message('user',q,false);

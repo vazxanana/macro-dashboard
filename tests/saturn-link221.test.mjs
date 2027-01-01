@@ -343,3 +343,37 @@ test('a named answer to the current question still selects that source after a c
   'draw a teal box over the last 40 candles','draw red fibonacci over the last 20 candles'
  ]);
 });
+
+function earlierSetup(){
+ const p=setup(tripleGrid);
+ const next=()=>{p.log.lastElementChild={isConnected:true,previousElementSibling:p.log.lastElementChild};};
+ const add=(source,drawing,current=()=>true)=>p.sources([{source,drawings:[drawing],current}]);
+ let valid=true;
+ add(2,'draw an orange box over the last 60 candles');
+ next();add(2,'draw a green box over the last 40 candles',()=>valid);
+ next();add(0,'mark highs and lows');
+ return {...p,next,undo:()=>valid=false};
+}
+test('earlier and first copies use distinct matching replies without including the newest drawing turn',()=>{
+ const p=earlierSetup();
+ const earlier=p.repeat('copy the earlier box from Bitcoin to Gold in teal');
+ assert.equal(earlier.snapshot,tripleGrid);
+ assert.equal(earlier.panelSteps[0].drawing,'draw a teal box over the last 40 candles');
+ assert.equal(earlier.panelSteps[0].index,0);
+ p.next();
+ const first=p.repeat('copy the first box from panel 3 to Nasdaq');
+ assert.equal(first.panelSteps[0].drawing,'draw an orange box over the last 60 candles');
+ assert.equal(first.panelSteps[0].index,1);
+ assert.ok(p.repeat('copy the previous highs and lows from Gold to NQ').panelError);
+});
+test('a stale earlier match cannot be silently replaced, renewed or recovered in another transcript',()=>{
+ for(const reason of ['undo','expired','other chat']){
+  const p=earlierSetup();
+  if(reason==='undo')p.undo();
+  if(reason==='expired')p.tick(120000);
+  if(reason==='other chat')p.log.lastElementChild={isConnected:true};
+  p.copy('copy the earlier box from Bitcoin to Nasdaq');
+  assert.ok(p.calls[0].panelError,reason);
+  assert.equal(p.calls[0].panelSteps,undefined);
+ }
+});
