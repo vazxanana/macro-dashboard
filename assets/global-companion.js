@@ -11370,7 +11370,7 @@ async function start(){
      if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
         (['draft','preview','cancel','close','half','breakeven','modify'].includes(command.action)||
          command.action==='bulk'&&(['cancel','positions','flatten'].includes(command.mode)||
-          command.mode==='combined'&&typeof result.value.groupLabel==='string'&&result.value.groupLabel.length>0)&&
+          ['combined','breakeven'].includes(command.mode)&&typeof result.value.groupLabel==='string'&&result.value.groupLabel.length>0)&&
           (['chart','all'].includes(command.scope)||command.mode==='combined'&&command.scope==='named')))demoCard=result.value;
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;

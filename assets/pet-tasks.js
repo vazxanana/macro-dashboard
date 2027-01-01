@@ -54421,7 +54421,7 @@
     // A draft may be followed only by a sizing preview. Bulk steps are parsed separately.
     const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
     const draftText=checkSize?lower.slice(0,checkSize.index):lower;
-    const orderedBulk=/^(?:cancel|close) all\b.* then (?:cancel|close) all\b/.test(lower);
+    const orderedBulk=/^(?:cancel|close|move) all\b.* then (?:cancel|close|move) all\b/.test(lower);
     if(!draftText||(!orderedBulk&&/\bthen\b/.test(draftText))||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|except)\b/.test(draftText))return;
     const draftCommand=/^(?:(place|draft|prepare|open|set up|create|review|preview|prepare and check) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(draftText);
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
@@ -54488,14 +54488,18 @@
     };
     // A single trailing scope applies to the whole request. If any earlier
     // step names a market, every step needs its own explicit market.
-    if(/^(?:flatten\b|(?:cancel|close) all\b.*\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b)/.test(lower)){
-      const across=lower.endsWith(' across all markets');
+    if(/^(?:flatten\b|(?:cancel|close|move) all\b.*\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b)/.test(lower)){
+      // Both "on ES to entry" and "to entry on ES" address the same
+      // group. Never move a symbol across a clause boundary.
+      const bulk=lower.replace(/(^| (?:and then|and|then) )(move all [a-z -]+?) ((?:on|for) [a-z0-9./-]+) (to (?:break[ -]?even|entry))(?=$| (?:and|then) )/g,
+        (match,start,subject,target,price)=>/ (?:and|then|on|for|to) /.test(subject)?match:start+subject+' '+price+' '+target);
+      const across=bulk.endsWith(' across all markets');
       const separator=/ (?:and then|and|then) /;
-      const clauses=lower.split(separator);
+      const clauses=bulk.split(separator);
       const named=clauses.slice(0,-1).some(part=>/ (?:on|for) /.test(part));
       if(named&&across)return clarify('Choose a market for every step or one shared scope at the end.');
-      const suffix=!named&&!across&&/ (?:on|for) (.+)$/.exec(lower);
-      const body=across?lower.slice(0,-' across all markets'.length):suffix?lower.slice(0,suffix.index):lower;
+      const suffix=!named&&!across&&/ (?:on|for) (.+)$/.exec(bulk);
+      const body=across?bulk.slice(0,-' across all markets'.length):suffix?bulk.slice(0,suffix.index):bulk;
       const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
       const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
       const parts=named?clauses:body.split(separator);
@@ -54519,9 +54523,10 @@
         const waiting=/^cancel all (?:my )?(?:demo )?(?:(pending|working|waiting) )?(?:(buy|sell|long|short) )?(?:(limit|stop) )?orders$/.exec(part);
         const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(part);
         const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(part);
-        const mode=close.test(part)||positions?'positions':waiting||typed?'cancel':null;
+        const move=/^move all (?:my )?(?:demo )?(?:open )?(?:(?:(long|short|buy|sell) )?(?:positions|trades|stops|stop[ -]losses)|(long|short)s) to (?:break[ -]?even|entry)$/.exec(part);
+        const mode=move?'breakeven':close.test(part)||positions?'positions':waiting||typed?'cancel':null;
         if(!mode)return clarify('Specify pending orders or open positions for each step.');
-        const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2];
+        const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2]||move?.[1]||move?.[2];
         const orderKind=waiting?.[3]||typed?.[2];
         if(waiting&&direction&&!waiting[1]&&!orderKind)
           return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
@@ -54533,7 +54538,7 @@
         if(orderKind)action.orderKind=orderKind;
         // Each ticket must be owned by a single clause, even if the current
         // book happens to have no matching tickets in the overlap.
-        if(actions.some(a=>a.market===action.market&&a.mode===mode&&(!a.side||!action.side||a.side===action.side)&&
+        if(actions.some(a=>a.market===action.market&&(a.mode==='cancel')===(mode==='cancel')&&(!a.side||!action.side||a.side===action.side)&&
             (!a.orderKind||!orderKind||a.orderKind===orderKind)))
           return clarify('These groups overlap. Choose each group of demo tickets only once.');
         actions.push(action);

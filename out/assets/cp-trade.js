@@ -317,7 +317,7 @@
   }
   // The panel and private review card share a single, consumable group.
   let group = null, groupNotice = '';
-  const groupNames = {cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
+  const groupNames = {breakeven:'Move stops to breakeven',cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
   function validGroupFilter(q) {
     return (!Object.hasOwn(q,'side')||(['buy','sell'].includes(q.side)&&q.mode!=='flatten')) &&
       (!Object.hasOwn(q,'orderKind')||(['limit','stop'].includes(q.orderKind)&&q.mode==='cancel'));
@@ -329,11 +329,11 @@
       if(!item||typeof item!=='object'||Array.isArray(item))return null;
       const f={...item};
       if(named&&(!Object.hasOwn(f,'market')||typeof f.market!=='string'||!Object.hasOwn(H.C.BY,f.market)))return null;
-      if(!['cancel','positions'].includes(f.mode)||!validGroupFilter(f)||
+      if(!['cancel','positions','breakeven'].includes(f.mode)||!validGroupFilter(f)||
          Object.keys(f).some(k=>!(named&&k==='market')&&!['mode','side','orderKind'].includes(k)))return null;
       // Reject overlapping instructions even if the current book happens
       // to contain no ticket in the intersection.
-      if(filters.some(a=>a.market===f.market&&a.mode===f.mode&&(!a.side||!f.side||a.side===f.side)&&
+      if(filters.some(a=>a.market===f.market&&(a.mode==='cancel')===(f.mode==='cancel')&&(!a.side||!f.side||a.side===f.side)&&
          (!a.orderKind||!f.orderKind||a.orderKind===f.orderKind)))return null;
       filters.push(Object.freeze(f));
     }
@@ -344,6 +344,7 @@
   }
   function groupLabel(q) {
     if(q.mode==='combined')return q.actions.map(groupStepLabel).join(' → ');
+    if (q.mode==='breakeven'&&q.side) return 'Move '+(q.side==='buy'?'long':'short')+' stops to breakeven';
     if (q.mode==='positions'&&q.side) return 'Close '+(q.side==='buy'?'long':'short')+' positions';
     if (q.mode==='cancel'&&(q.side||q.orderKind))
       return ['Cancel',q.orderKind?'':'pending',q.side,q.orderKind,'orders'].filter(Boolean).join(' ');
@@ -385,6 +386,14 @@
         if (copies.some(c=>c.state !== copies[0].state)) throw Error('One ticket has both waiting and filled copies. Review it separately under Open.');
         if (copies[0].state !== (q.mode === 'cancel' ? 'resting' : 'open')) continue;
       }
+      if(q.mode==='breakeven'){
+        if(copies.some(c=>!Number.isFinite(c.price)||c.price<=0||
+           (c.stop!=null&&(!Number.isFinite(c.stop)||c.stop<0))))
+          throw Error('Check entry and stop prices in Open before moving stops.');
+        const protectedCopies=copies.filter(c=>c.stop>0&&(t.side==='buy'?c.stop>=c.price:c.stop<=c.price));
+        if(protectedCopies.length===copies.length)continue;
+        if(protectedCopies.length)throw Error('Some copies already have a stop at entry or better. Review this ticket separately.');
+      }
       rows.push({ticket:t.ticket,market:t.market,side:t.side,kind:t.kind,at:t.at,copies});
     }
     return rows.sort((a,b)=>a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0);
@@ -392,10 +401,17 @@
   function sameGroup(g) {
     try { return JSON.stringify(groupRows(BK,g)) === JSON.stringify(g.rows); } catch { return false; }
   }
+  function groupMode(g,t) {
+    return g.mode==='combined'?g.actions[t.step].mode:g.mode;
+  }
+  function stopReview(t,c) {
+    return 'Stop '+(c.stop?fp(c.stop,t.market):'none')+' → entry '+fp(c.price,t.market);
+  }
   function groupView(g) {
     const list = g.rows.map(t=>'<li class="ct-t"><b>'+esc(H.C.labelOf(t.market))+' · '+esc(t.side)+'</b> <small>'+esc(t.ticket)+'</small><ul>'+
-      t.copies.map(c=>'<li>'+(ACC?.accounts?.some(a=>a.key===c.key)?tag(c.key):'<b>Demo …'+esc(c.key.slice(-6))+'</b>')+'<span>'+(c.state==='open'?'Close':'Cancel')+' · '+esc(String(c.lots))+' lots'+
-        (c.price?' at '+fp(c.price,t.market):'')+'</span></li>').join('')+'</ul></li>').join('');
+      t.copies.map(c=>'<li>'+(ACC?.accounts?.some(a=>a.key===c.key)?tag(c.key):'<b>Demo …'+esc(c.key.slice(-6))+'</b>')+'<span>'+
+        (groupMode(g,t)==='breakeven'?esc(stopReview(t,c)):(c.state==='open'?'Close':'Cancel')+(c.price?' at '+fp(c.price,t.market):''))+
+        ' · '+esc(String(c.lots))+' lots</span></li>').join('')+'</ul></li>').join('');
     return '<h4>Demo review</h4><p class="ct-n">'+esc(g.summary)+'</p><ul class="ct-l">'+list+
       '</ul><button type="button" class="ct-go" data-a="group-review">Review and confirm</button>'+
       '<button type="button" class="ct-q" data-a="group-back">Back to open orders</button>';
@@ -423,14 +439,18 @@
   async function submitGroup(g,current) {
     let done = 0, stopped = false;
     for (const t of g.rows) {
-      const mode=g.mode==='combined'?g.actions[t.step].mode:g.mode;
-      const act={positions:'close-open',cancel:'cancel',flatten:'close'}[mode];
+      const mode=groupMode(g,t);
+      const act={positions:'close-open',cancel:'cancel',flatten:'close',breakeven:'breakeven'}[mode];
       if (!act||!current()) { stopped = true; break; }
       const expectedKeys = t.copies.map(c=>c.key);
       try {
-        const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys});
-        if (results.length !== expectedKeys.length || !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
-          r.state===(c.state==='open'?'closed':'cancelled')))) { stopped = true; break; }
+        const move=act==='breakeven';
+        const sizes=move?{expectedLots:Object.fromEntries(t.copies.map(c=>[c.key,c.lots]))}:{};
+        const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys,...sizes});
+        if (!Array.isArray(results)||results.length !== expectedKeys.length ||
+          !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
+            (move?r.state==='moved'&&Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-c.price)<=1e-9:
+              r.state===(c.state==='open'?'closed':'cancelled'))))) { stopped = true; break; }
         done++;
       } catch { stopped = true; break; }
     }
@@ -468,8 +488,9 @@
         lines.push('Step '+(step+1)+' · '+groupStepLabel(g.actions[step]));
       }
       lines.push(H.C.labelOf(t.market)+' · '+t.side+' · '+t.kind+' · '+t.ticket);
-      for(const c of t.copies)lines.push((c.state==='open'?'Close at market':'Cancel pending')+
-        ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(c.price?' at '+fp(c.price,t.market):''));
+      const moving=groupMode(g,t)==='breakeven';
+      for(const c of t.copies)lines.push((moving?stopReview(t,c):c.state==='open'?'Close at market':'Cancel pending')+
+        ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(!moving&&c.price?' at '+fp(c.price,t.market):''));
     }
     const stale='The demo review expired or the tickets or accounts changed. Nothing sent. Refresh Open and review again.';
     const execute=async connected=>{
@@ -1356,7 +1377,8 @@
           guard.reviewCurrent() && mk() === market && H.act() === cell && cell.token === token;
         const count = rows.reduce((n,t)=>n+t.copies.length,0);
         const summary = groupLabel(q)+(named?'':' · '+(q.scope==='all'?'all markets':H.C.labelOf(market)))+' · '+
-          rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.';
+          rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.'+
+          (rows.some(t=>groupMode(q,t)==='breakeven')?' Stops at entry or better are skipped. Broker price checks, fees and slippage still apply.':'');
         group = {...q,rows,current,summary};
         reveal('open',true);
         if(!group)return stale();

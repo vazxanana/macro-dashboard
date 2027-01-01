@@ -161,3 +161,16 @@ test('named groups keep each market in the chat text and spoken prompt without c
  assert.equal(c.log.lastElementChild.lastElementChild.dataset.demoReview,'true');
  assert.deepEqual(c.tickets,[]);
 });
+
+test('breakeven review repeats the precise side and does not offer to close positions',async()=>{
+ const groupLabel='Move short stops to breakeven';
+ const c=bulkConversation({action:'bulk',mode:'breakeven',scope:'all',side:'sell'},{groupLabel});
+ await c.open();
+ const reply=c.messages.at(-1);
+ for(const text of [reply[1],reply[7]]){
+  assert.ok(text.startsWith(groupLabel+' across all markets?'));
+  assert.doesNotMatch(text,/close|cancel/i);
+ }
+ assert.equal(c.log.lastElementChild.lastElementChild.dataset.demoReview,'true');
+ assert.deepEqual(c.tickets,[]);
+});
