@@ -257,10 +257,95 @@ function compileStrategyDocument(text,tools){
  if(vocabulary.missing.size)result.missingTerms=[...vocabulary.missing];
  return result;
 }
+// Keep spreadsheet cells separate. Quoted delimiters are data, and a broken
+// record must never shift a drawing into the neighbouring setup.
+function strategyCells(row,sep){
+ if(sep==='|')return row.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(s=>s.trim());
+ const cells=[];
+ let cell='',quoted=false,ended=false;
+ for(let i=0;i<row.length;i++){
+  const ch=row[i];
+  if(quoted){
+   if(ch!=='"')cell+=ch;
+   else if(row[i+1]==='"'){cell+='"';i++;}
+   else{quoted=false;ended=true;}
+  }else if(ch===sep){cells.push(cell.trim());cell='';ended=false;}
+  else if(ch==='"'&&!ended&&!cell.trim())quoted=true;
+  else if(ch==='"'||ended&&!/\s/.test(ch))return null;
+  else cell+=ch;
+ }
+ if(quoted)return null;
+ cells.push(cell.trim());
+ return cells;
+}
+function strategyTable(rows,vocabulary){
+ const fields={
+  label:/^(?:setup|scenario|case|name|setup name)$/,
+  market:/^(?:market|symbol|instrument|pair|ticker)$/,
+  frame:/^(?:time ?frame|interval|tf)$/,
+  gate:/^(?:conditions?|filter|bias|trigger|confirmation|if|when|rules?)$/,
+  study:/^(?:indicators?|studies|study)$/,
+  drawing:/^(?:draw|drawings?|markup|annotations?)$/,
+  action:/^(?:chart )?(?:actions?|then|steps?)$/
+ };
+ const column=cell=>{
+  const title=cell.replace(/\*\*/g,'').toLowerCase().trim();
+  const scoped=/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|trigger|filter|condition|confirmation)$/.exec(title);
+  if(scoped)return {kind:'gate',scope:cell.replace(/\*\*/g,'').trim().split(' ')[0]};
+  return {kind:Object.keys(fields).find(k=>fields[k].test(title))};
+ };
+ for(let start=0;start<rows.length;start++){
+  const header=rows[start].trim();
+  if(!/[|,;\t]/.test(header))continue;
+  const sep=['|','\t',';',','].find(c=>header.includes(c));
+  const headings=strategyCells(header,sep);
+  if(!headings)continue;
+  const columns=headings.map(column),kinds=columns.map(c=>c.kind);
+  if(!kinds.includes('gate')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
+  const fail=error=>({error:'Strategy table · '+error});
+  if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
+  if(columns.length>16||['label','market','frame'].some(k=>kinds.filter(v=>v===k).length>1))
+   return fail('Check duplicate columns or reduce the table to 16 columns.');
+  const groups=[],names=new Set();
+  for(let i=start+1;i<rows.length;i++){
+   if(!rows[i].trim())continue;
+   const values=strategyCells(rows[i],sep),where='Row '+(i+1)+' · ';
+   if(!values||values.length!==columns.length)return fail(where+'Check quotes and column count.');
+   if(sep==='|'&&i===start+1&&values.every(v=>/^:?-{2,}:?$/.test(v)))continue;
+   const name=kinds.includes('label')?values[kinds.indexOf('label')]:'Setup '+(groups.length+1);
+   if(!name||name.length>64||names.has(name.toLowerCase()))return fail(where+'Use a unique setup name.');
+   names.add(name.toLowerCase());
+   const context=[],checks=[],actions=[];
+   for(const [j,{kind,scope}] of columns.entries()){
+    const value=values[j];
+    if(kind==='label')continue;
+    if(!value&&['study','drawing','action'].includes(kind))continue;
+    if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
+     return fail(where+'Check the '+headings[j]+' cell.');
+    if(kind==='gate'){
+     const rule=(scope?scope+' ':'')+value.replace(/^(?:if|when|only if)\s+/i,'').replace(/[.!]$/,'');
+     if(!scopedConditions(rule,vocabulary,true).every(Boolean))
+      return fail(where+'Check the '+headings[j]+' condition. Put chart actions in a separate column.');
+     checks.push('Condition: '+rule);
+    }else if(kind==='frame'||kind==='market')context.push((kind==='frame'?'Timeframe: ':'Market: ')+value);
+    else if(kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value))actions.push('Draw: '+value);
+    else actions.push(value);
+   }
+   if(!actions.length)return fail(where+'Add a chart action.');
+   if(groups.length>=6)return fail('Use up to six alternative setups per routine.');
+   groups.push({name,rows:[...context,...checks,...actions],table:true});
+  }
+  if(!groups.length)return fail('Add a setup row.');
+  return {shared:rows.slice(0,start),groups};
+ }
+}
 function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
- for(const row of rows){
+ const table=strategyTable(rows,vocabulary);
+ if(table?.error)return invalid(table.error);
+ if(table){shared.push(...table.shared);groups.push(...table.groups);}
+ else for(const row of rows){
   const title=row.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'');
   const match=/^(?:(?:setup|scenario|case)[: ]+)?(bullish|bearish|long|short|uptrend|downtrend|range|breakout|pullback|reversal|continuation)(?: (?:case|setup|scenario|rules|plan|bias))?\s*:?$/i.exec(title);
   const numbered=/^(?:setup|scenario|case) +([1-6a-f])\s*:?$/i.exec(title);
@@ -283,7 +368,7 @@ function compileStrategyBody(text,tools,vocabulary){
  if(groups.length>6)return invalid('Use up to six alternative setups per routine.');
  const branches=[],unresolved=[];
  for(const group of groups){
-  const label=group.name[0].toUpperCase()+group.name.slice(1);
+  const label=group.table?group.name:group.name[0].toUpperCase()+group.name.slice(1);
   const own=group.rows.join('\n');
   const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools,vocabulary);
   if(result.unresolved.length){
@@ -2178,7 +2263,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   apply(j);
   say(j.file.indexed?'Indexed '+j.file.name:'Saved '+j.file.name+' · add notes to make this file searchable');
  }
- const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
+ const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
   if(!recoveryTools){for(const f of picker.files)await upload(f);picker.value='';return;}
   const rejected=[],inventory=Array.from(picker.files);let stored=0;picker.value='';
   for(const f of inventory){if(!allowed())return;try{await upload(f);stored++;}catch(e){rejected.push(f.name+': '+e.message);}}
