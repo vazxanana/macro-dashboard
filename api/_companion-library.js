@@ -156,6 +156,7 @@ async function service(account,b,env,d={}){
  }
  const listing=data=>({...swingHint(data),files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
  if(b.action==='companionList'){
+  if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   const {data}=await read(),result=listing(data);
   // Resolve only within the authenticated account's snapshot.
   if(idOk(b.resume))result.resumed=data.chats.find(c=>c.id===b.resume)||null;
@@ -178,7 +179,9 @@ async function service(account,b,env,d={}){
   return {references,files:data.files.map(meta),state,scope:{files:scope.length,indexed}};
  }
  // the indexed text of one of the account's own documents (assets/saturn-strategy.js reads rules from it on the device)
- if(b.action==='companionText'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);return {id:f.id,text:f.text||''};}
+ if(b.action==='companionText'){
+  if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);return {id:f.id,text:f.text||''};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
  return serial(path,async()=>{

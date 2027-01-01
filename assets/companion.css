@@ -1110,3 +1110,9 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
  #aureumCompanion #ac-console .ac-swing-help p{margin:5px 0}
  #aureumCompanion #ac-console .ac-swing-help code{display:block;border-left:2px solid #668edb;padding:5px 8px;background:#668edb12;white-space:normal;user-select:all}
 }
+
+#aureumCompanion #ac-console .ac-doc-routine{display:block;padding:12px;margin:6px 0;background:#778abb12;border:1px solid #8190ac44;border-radius:14px;color:var(--w-ink,inherit);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ac-doc-routine :is(ol,ul){padding-left:20px;margin:6px 0}
+.ac-doc-routine .ac-doc-notice{margin:6px 0;color:var(--w-ink2,inherit);font-size:12px}
+.ac-doc-routine .ac-doc-draft{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;color:inherit;background:transparent;resize:vertical;border:1px solid #899cb8;border-radius:8px;font:inherit}
+.ac-doc-routine .ac-shortcuts{flex-wrap:wrap}

@@ -558,7 +558,7 @@ async function start(){
  lessons.type='checkbox';lessons.checked=true;
  function clearLessons(){
   lessonEpoch++;
-  log.querySelectorAll('.ac-lesson').forEach(row=>row.remove());
+  log.querySelectorAll('.ac-lesson,.ac-doc-routine').forEach(row=>row.remove());
  }
  if(lengths&&readerAvailable()){
   const label=element('label','ac-local-mode');
@@ -617,6 +617,135 @@ async function start(){
    }
    log.append(card);scrollLatest();return true;
   }finally{clearTimeout(timer);working(false);}
+ }
+ // Strategy files stay in the private Library. Only the validated chart command
+ // can cross into the existing chart driver, never the raw document or a script.
+ function documentPlan(command){
+  if(typeof command!=='string'||!command.trim()||command.length>480||/[\r\n<>]/.test(command))return null;
+  const tools=window.AureumPetTasks;
+  const plan=tools.swingChartRequest(command)||tools.chartMarkupIntent(command)||tools.chartBatchIntent(command,{nativeEdits:true,routine:true});
+  if(!plan||plan.panels||plan.panelError||plan.adjustment||plan.visibility)return null;
+  if(plan.drawing)return plan;
+  if(!Array.isArray(plan.steps)||!plan.steps.length||plan.steps.length>8)return null;
+  if(plan.steps.some(step=>!step.drawing&&(!step.indicators?.length||step.indicators.some(x=>x.t==='saved'))))return null;
+  return plan;
+ }
+ function documentRoutineRequest(q){
+  const m=/^(?:please )?(?:(?:build|make|create|preview|prepare|compile) (?:a |an |the |my )?(?:chart )?routine (?:from|using|for) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
+  return m?(m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim():null;
+ }
+ async function buildDocumentRoutine(file){
+  if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
+   if(localOnly.checked)status.textContent='Turn off page-only mode to read a Library file.';
+   return;
+  }
+  clearLessons();reader?.reset();clearRecovery();
+  const epoch=lessonEpoch;
+  const valid=()=>epoch===lessonEpoch&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
+  const read=async()=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+   try{
+    const result=await api({action:'companionText',id:file.id,expectedUser:who.u},controller.signal);
+    return result?.id===file.id&&typeof result.text==='string'?result.text:null;
+   }catch{return null;}finally{clearTimeout(timeout);}
+  };
+  let original;
+  working(true);
+  try{
+   if(file.query){
+    let listing;
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+    try{listing=await api({action:'companionList',expectedUser:who.u},controller.signal);}catch{}finally{clearTimeout(timeout);}
+    if(!valid())return;
+    if(!Array.isArray(listing?.files)){status.textContent='I couldn’t reach your Library.';return;}
+    const key=file.query.toLowerCase();
+    const exact=listing.files.filter(f=>f.name.toLowerCase()===key);
+    const matches=exact.length?exact:listing.files.filter(f=>f.name.replace(/\.[^.]+$/,'').toLowerCase()===key);
+    if(matches.length!==1){status.textContent=matches.length?'Several files match. Pick one in Library.':'No matching file. Check its name in Library.';return;}
+    file=matches[0];
+    if(!file.indexed){status.textContent='Add searchable text or notes to this file in Library first.';return;}
+   }
+   original=await read();
+  }finally{if(!disposed)working(false);}
+  if(!valid())return;
+  if(!original){status.textContent='I couldn’t read the file. Check its searchable text in Library.';return;}
+  const card=element('section','ac-message ac-doc-routine');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const header=element('strong','','Chart routine · '+file.name);
+  const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
+  notice.setAttribute('role','status');
+  const draft=element('textarea','ac-doc-draft');draft.hidden=true;draft.rows=6;
+  draft.setAttribute('aria-label','Chart routine draft');draft.spellcheck=false;
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const button=(label,handler)=>{
+   const b=element('button','',label);b.type='button';b.onclick=handler;controls.append(b);return b;
+  };
+  card.append(header,summary,draft,notice,controls);
+  log.append(card);latestReply='';copy.disabled=true;message.replayAllowed=false;
+  let compiled=null,plan=null,edited=false;
+  const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
+  const render=text=>{
+   let result;
+   try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
+   catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
+   compiled=result;plan=result.unresolved.length?null:documentPlan(result.command);
+   summary.replaceChildren();controls.replaceChildren();draft.hidden=true;
+   if(result.conditions?.length){
+    summary.append(element('strong','','Required on the last closed candle'));
+    const checks=element('ul','');
+    for(const check of result.conditions)checks.append(element('li','',check.label));
+    summary.append(checks);
+   }
+   const list=element('ol','');
+   for(const line of result.lines.slice(0,12))list.append(element('li','',line));
+   if(list.children.length)summary.append(list);
+   if(result.unresolved.length){
+    const issues=element('details','');issues.open=true;
+    issues.append(element('summary','',result.unresolved.length+' unresolved · nothing will run'));
+    const notes=element('ul','');
+    for(const line of result.unresolved.slice(0,8))notes.append(element('li','',String(line).slice(0,180)));
+    issues.append(notes);summary.append(issues);
+   }
+   const runnable=plan&&(chartPage||plan.market&&!result.conditions?.length)&&!(plan.track&&result.conditions?.length);
+   notice.textContent=runnable?(edited?'Edited draft · original file unchanged. ':'')+'Chart tools only. No orders.':
+    plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
+    plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
+   if(runnable)button('Run on chart',execute);
+   button('Edit draft',()=>{
+    if(!current()||busy)return;
+    if(!edited)draft.value=original;
+    summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
+    notice.textContent='One chart instruction per line. This edits the draft only.';
+    button('Check draft',()=>{if(current()&&!busy){edited=true;render(draft.value);}});
+    button('Reset',()=>{if(current()&&!busy){edited=false;render(original);}});
+    scrollLatest();draft.focus();
+   });
+   button('Dismiss',()=>{if(!busy)card.remove();});
+   scrollLatest();
+  };
+  async function execute(){
+   if(busy||!current()||!plan)return;
+   if(input.value.trim()){notice.textContent='Send or clear your chat draft first.';return;}
+   const before=chartPage?petWorld.chartState():null;
+   if(chartPage&&!before?.market){notice.textContent='Wait for the chart to finish loading.';return;}
+   let source;
+   working(true);
+   try{source=await read();}finally{if(!disposed)working(false);}
+   if(!current())return;
+   if(source!==original){
+    controls.replaceChildren();summary.replaceChildren();draft.value='';
+    notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
+   }
+   const now=chartPage?petWorld.chartState():null;
+   if(input.value.trim()||before&&(!now||['market','frame','layout','activeChart','replay'].some(k=>before[k]!==now[k]))){
+    notice.textContent='The active chart or message changed. Check it before running.';return;
+   }
+   const verified=documentPlan(compiled.command);
+   if(!verified||JSON.stringify(verified)!==JSON.stringify(plan)){notice.textContent='The chart steps changed. Rebuild from Library.';return;}
+   card.remove();
+   await chartMarkupTurn(compiled.command,verified,null,null,compiled.conditions);
+  }
+  render(original);
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
@@ -10888,7 +11017,7 @@ async function start(){
     {value:correction.value,fields:previous.fields,options:previous.options}:null;
   return {adjustment:{previous,inputs,restore,index,visible,fieldQuestion}};
  }
- async function chartMarkupTurn(q,intent,arrival=null,routine=null){
+ async function chartMarkupTurn(q,intent,arrival=null,routine=null,conditions=null){
   chartMarkupTurn.saved=null;
   const api=window.AureumPetTasks;
   const say=(text,spoken=null)=>{
@@ -11337,6 +11466,11 @@ async function start(){
    if(!alive()||!read.value||verified?.cx!==read.value.cx||verified.state.market!==market||
       verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
       verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
+   if(conditions?.length){
+    const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,verified.cx.bars(),window.CPC);
+    if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
+    if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
+   }
    if(batch){
     const receipts=[],completed=[],driver=onDesk();
     const same=()=>{
@@ -11380,7 +11514,7 @@ async function start(){
     for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
     if(!reason&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
     showStudyUndo(row,driver);
-    if(!reason&&completed.length===batch.length&&typeof captureChartRoutine==='function'){
+    if(!conditions?.length&&!reason&&completed.length===batch.length&&typeof captureChartRoutine==='function'){
      const edits=studyChanges.length;
      captureChartRoutine(row,q,intent,()=>same()&&edits===studyChanges.length&&
       receipts.every(([receipt])=>api.routineDrawingCurrent?.(receipt,petWorld)));
@@ -11390,7 +11524,7 @@ async function start(){
    const steps=api.directDrawing(drawing,petWorld,intent.filter);
    if(steps?.length!==1||steps[0].do!=='chartDrawing')return say('The chart opened, but I couldn’t prepare that drawing.');
    window.AureumSaturnPlanner?.release?.(petWorld);
-   await doSteps(steps,'',null,{text:q,intent});
+   await doSteps(steps,'',null,conditions?.length?null:{text:q,intent});
   }catch{say('I couldn’t verify the chart drawing. Check the active market and timeframe.');}
   finally{if(!disposed&&identityReady&&busy)working(false);}
  }
@@ -13730,6 +13864,10 @@ async function start(){
      return;
     }
    }
+   if(typeof documentRoutineRequest==='function'&&lengths){
+    const query=documentRoutineRequest(q);
+    if(query){if(input.value.trim()===q)input.value='';return buildDocumentRoutine({query});}
+   }
    const fromLibrary=typeof librarySwingTurn==='function'&&librarySwingTurn(q,api,stale);
    if(fromLibrary)return fromLibrary;
    const swing=typeof swingTurn==='function'&&swingTurn(q,api,stale);
@@ -14853,7 +14991,7 @@ async function start(){
  root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
  const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
  const suggestion=panel.querySelector('.ac-insight');if(suggestion)transcript.before(suggestion);
- vault=member?null:window.AureumCompanionLibrary?.mount({panel,api:libraryApi,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
+ vault=member?null:window.AureumCompanionLibrary?.mount({panel,api:libraryApi,name,account:who.u,onBuildRoutine:buildDocumentRoutine,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   if(view!=='chat')reader?.reset();
   const changed=panel.dataset.view!==view;if(changed)clearLessons();panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}

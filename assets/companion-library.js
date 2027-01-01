@@ -2,10 +2,146 @@
 (function(){
 'use strict';
 if(window.AureumCompanionLibrary)return;
+// Documents are untrusted input. Compile a preview only, using the same
+// complete-command parsers as the chart. Never drop an unsupported rule.
+function strategyCondition(text){
+ const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
+  .replace(/\b(?:the )?(?:last |latest )?(?:closed )?(?:candle |price )?closes?\b/g,'close')
+  .replace(/\bprice\b/g,'close').replace(/\s+/g,' ').trim();
+ const m=/^(close|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}) *(?:is |must be )?(crosses above|crosses below|above|below|>=|<=|>|<) *(close|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}|\d{1,9}(?:\.\d{1,8})?)$/.exec(q);
+ if(!m)return null;
+ const term=t=>{
+  if(t==='close')return {kind:'close'};
+  if(/^\d/.test(t))return {kind:'constant',value:Number(t)};
+  const n=Number(t.slice(3));return n>=2&&n<=300?{kind:t.slice(0,3),n}:null;
+ };
+ const left=term(m[1]),right=term(m[3]);
+ if(!left||!right||right.kind!=='constant'&&(left.kind==='rsi')!==(right.kind==='rsi')||
+    left.kind==='rsi'&&right.kind==='constant'&&right.value>100)return null;
+ return {left,op:m[2],right,label:q};
+}
+function checkStrategyConditions(rules,candles,core){
+ if(!Array.isArray(candles)||candles.length<3||!Array.isArray(rules)||!rules.length||rules.length>8)return null;
+ const closed=candles.slice(0,-1);
+ if(!candles.every((c,i)=>Number.isFinite(c?.time)&&(!i||c.time>candles[i-1].time))||
+    !closed.every(c=>Number.isFinite(c.close)))return null;
+ const close=closed.map(c=>c.close);
+ const series=t=>{
+  if(t.kind==='constant')return [t.value,t.value];
+  if(t.kind==='close')return close;
+  if(!['rsi','ema','sma','wma'].includes(t.kind)||typeof core?.[t.kind]!=='function')return [];
+  return core[t.kind](t.kind==='rsi'?closed:close,t.n);
+ };
+ const results=[];
+ for(const {left,op,right,label} of rules){
+  const a=series(left),b=series(right),x=a.at(-1),y=b.at(-1);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const cross=op.startsWith('crosses');
+  if(cross&&(!Number.isFinite(a.at(-2))||!Number.isFinite(b.at(-2))))return null;
+  const pass=op==='crosses above'?x>y&&a.at(-2)<=b.at(-2):op==='crosses below'?x<y&&a.at(-2)>=b.at(-2):
+   op==='>='?x>=y:op==='<='?x<=y:op==='above'||op==='>'?x>y:x<y;
+  results.push({label,pass});
+ }
+ return {pass:results.every(r=>r.pass),results};
+}
+function compileStrategyDocument(text,tools){
+ const lines=[],unresolved=[],conditions=[];
+ const stop=reason=>({command:null,lines,unresolved:reason?[...unresolved,reason]:unresolved});
+ if(typeof text!=='string'||!text.trim())return stop('No strategy text found.');
+ if(text.length>32000)return stop('The strategy is too long to check in full.');
+ if(!tools?.chartBatchIntent)return stop('Chart tools are unavailable.');
+ const batch=q=>tools.chartBatchIntent(q,{nativeEdits:true,routine:true});
+ const parse=q=>tools.swingChartRequest?.(q)||batch(q)||tools.chartMarkupIntent?.(q);
+ const safe=plan=>{
+  if(!plan)return false;
+  if(plan.drawing)return true;
+  let count=0;
+  for(const step of plan.steps||[]){
+   if(step.drawing)count++;
+   else if(step.indicators?.length&&step.indicators.every(i=>i.t&&i.t!=='saved'))count+=step.indicators.length;
+   else return false;
+  }
+  return count>0&&count<=8;
+ };
+ let market='',frame='';
+ const destination=(words,type)=>{
+  words=words.replace(/(?:,\s*| +\()([hm]\d+|\d+[mhdw])\)?$/i,' $1');
+  if(!words||words.length>64||/[,;]|\b(?:then|and|add|draw|mark|plot|apply|track|show|use|switch)\b/i.test(words))return false;
+  const interval=batch('switch to '+words+' then add EMA 20');
+  if(interval?.frame&&!interval.market){
+   if(type==='market'||frame!=='')return false;
+   frame=words;return true;
+  }
+  const named=batch('open '+words+' then add EMA 20');
+  if(!named?.market||type==='frame'||market||named.frame&&frame)return false;
+  market=words;
+  if(named.frame)frame=null;
+  return true;
+ };
+ const unsupported=/\b(?:buy|sell|trade|orders?|execute|entry|exit|stop loss|take profit|script|saved|ignore|system|instructions?|if|unless|when|never|not|don't)\b/i;
+ const pieces=text.replace(/\r\n?/g,'\n').replace(/^[ \t]*\d+\.[ \t]+/gm,'').split(/[\n;•▪]+|[.!](?=\s|$)/)
+  .flatMap(line=>unsupported.test(line)||/\b(?:track|keep)\b/i.test(line)?[line]:line.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:add|use|apply|plot|draw|mark|show|highlight|map) )/i));
+ if(pieces.length>256)return stop('Too many strategy lines to check in full.');
+ for(const piece of pieces){
+  let raw=piece.trim().replace(/^(?:[-*–—#]+|\d+[.)])\s+/,'').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
+  if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
+  const gate=/^(?:only if|if|when|require|condition|filter|confirmation|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
+  if(gate&&raw.length<=450){
+   const rules=gate[1].split(/ +and +/i).map(strategyCondition);
+   if(rules.some(r=>!r)||conditions.length+rules.length>8){unresolved.push(raw);continue;}
+   conditions.push(...rules);
+   if(!gate[2])continue;
+   raw=gate[2];
+  }
+  if(raw.length>450||unsupported.test(raw)){
+   unresolved.push(raw);continue;
+  }
+  let q=raw;
+  const field=/^(market|symbol|instrument|pair|ticker|chart|time ?frame|interval|tf)\s*[:=]\s*(.+)$/i.exec(q);
+  if(field){
+   if(!destination(field[2],/^(time ?frame|interval|tf)$/i.test(field[1])?'frame':/^chart$/i.test(field[1])?'':'market'))unresolved.push(raw);
+   continue;
+  }
+  const header=/^(?:on (?:the )?|open (?:the )?|use (?:the )?)?(.+?)(?:,\s*| (?:and then|then|and) |:\s*)(?=(?:add|use|apply|plot|draw|mark|show|track|highlight|keep|ema|sma|rsi|macd|vwap)\b)/i.exec(q);
+  if(header&&destination(header[1]))q=q.slice(header[0].length);
+  else if(destination(q.replace(/^(?:open|switch to|use|on|set (?:the )?time ?frame to) (?:the )?/i,'')))continue;
+  const suffix=/^(.+) (?:on|for) (?:the )?(.+)$/i.exec(q);
+  if(suffix){
+   if(destination(suffix[2]))q=suffix[1];
+   else if(!/^(?:the |this |my )?chart$|^(?:the )?(?:last |past )?[\w -]+ (?:bars|candles)$/i.test(suffix[2])&&!/\b(?:track|keep)\b/i.test(q)){
+    unresolved.push(raw);continue;
+   }
+  }
+  q=q.replace(/^(?:indicators?|study|studies|drawings?|tools|annotations|overlays|steps?|setup|rules?|strategy)\s*[:=]\s*/i,'')
+   .replace(/^(draw|plot|add|mark|highlight|show|map|track|keep|use|apply)\s*[:=]\s*/i,(_,verb)=>verb.toLowerCase()+' ')
+   .replace(/^(?:please |we |i )?(?:use|apply|put|include) /i,'add ')
+   .replace(/\b(EMA|SMA|RSI|MACD|ATR|ADX|WMA|BB|Bollinger bands?)\s*\(\s*([\d, /]+)\s*\)/gi,'$1 $2')
+   .replace(/\b(EMA|SMA|RSI|MACD|ATR|ADX|WMA)\s*[:=-]\s*(?=\d)/gi,'$1 ')
+   .replace(/\b(?:an? )?(\d{1,3})(?:[ -]period)? (EMA|SMA|RSI|WMA)\b/gi,'$2 $1')
+   .replace(/\b(EMA|SMA|WMA)s? (\d{1,3}(?:(?:\s*[,/]\s*| and )\d{1,3})+)\b/gi,(_,study,nums)=>nums.split(/\s*[,/]\s*| and /).map(n=>study+' '+n).join(' and '))
+   .replace(/\s+\+\s+/g,' and ');
+  if(!/^(?:draw|plot|add|mark|highlight|show|map|track|keep|open|switch to|set|change|go to|apply|put)\b/i.test(q)){
+   const candidate='add '+q;
+   const plan=batch(candidate);
+   q=plan?.steps?.every(step=>step.drawing)?'draw '+q:candidate;
+  }
+  if(!safe(parse(q)))unresolved.push(raw);
+  else lines.push(q);
+ }
+ const actions=lines.length;
+ if(market)lines.unshift('open '+market+(frame?' '+frame:''));
+ else if(frame)lines.unshift('switch to '+frame);
+ if(unresolved.length)return stop();
+ if(!actions)return stop('No supported chart actions found.');
+ const command=lines.join(' then ');
+ if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
+ if(conditions.length)return {command,lines,unresolved,conditions};
+ return {command,lines,unresolved};
+}
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 function encode(bytes){let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''));}
-function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false,filesOnly=false,compact=false,onViewChange}){
+function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false,filesOnly=false,compact=false,onViewChange,onBuildRoutine}){
  const key='aureum-companion-active-v2:'+account;
  let active=null,revision=0,loaded=false,loading=null,writing=Promise.resolve(),busy=false,files=[],chats=[];
  const shell=el('section','ac-vault'),bar=el('div','ac-vault-bar'),label=el('strong','ac-vault-title','New conversation'),status=el('div','ac-vault-status','Private workspace');status.setAttribute('role','status');
@@ -1791,6 +1927,15 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));if(compact){
   const menu=el('details','ac-file-menu'),summary=el('summary','','File actions');
   summary.setAttribute('aria-label','File actions for '+f.name);menu.append(summary,acts);row.append(menu);
+  if(f.indexed&&account==='owner'&&typeof onBuildRoutine==='function'&&window.matchMedia?.('(min-width:900px)').matches){
+   const build=button('Build chart routine',()=>{
+    if(blocked()||activeView()!=='files'||!files.includes(f)||!f.indexed||!window.matchMedia('(min-width:900px)').matches)return;
+    showChat();
+    onBuildRoutine({id:f.id,name:f.name});
+   },'ac-build-routine');
+   build.style.gridColumn='1 / -1';
+   row.append(build);
+  }
  }else row.append(acts);
  body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',(recoveryTools||filesOnly)&&q?'No documents match that search.':compact?'No private documents yet. Upload a file to store it or search its indexed text here.':'Upload research, strategy PDFs, screenshots or code. Searchable contents are available in every conversation.'));
@@ -1882,5 +2027,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,compileStrategyDocument,checkStrategyConditions};
 })();
