@@ -105,3 +105,35 @@ test('stale data waits for the next depth update and invalid books cannot be reu
   assert.match(await third,/300 USDT at 100/);
   p.api.stop();
 });
+test('a day of observations is opt-in, separated by side, limited to received prints and expires with the chart',async()=>{
+  const p=page();
+  assert.match(p.ask('show liquidation totals'),/No full observation/);
+  assert.equal(p.sockets.length,0);
+  const pending=p.ask('track liquidations for 24 hours'),s=p.sockets[0];
+  s.open();s.emit(snapshot(p.now()));
+  assert.match(await pending,/Tracking up to 24 hours.*No historical backfill/s);
+  const emit=(side,price)=>s.emit({topic:'allLiquidation.BTCUSDT',ts:p.now(),
+    data:[{s:'BTCUSDT',S:side,T:p.now(),p:String(price),v:'2'}]});
+  emit('Buy',100);
+  p.advance(3600000);p.fire(15000);
+  assert.equal(s.readyState,1);
+  emit('Sell',120);
+  assert.match(p.ask('show liquidation totals'),/1h 0m 0s.*long 200 USDT .*short 240 USDT/s);
+  p.advance(23*3600000);p.fire(15000);
+  assert.equal(s.readyState,3);
+  assert.equal(p.timers.size,0);
+  assert.match(p.ask('show 24h liquidations'),/Observation ended.*24h 0m 0s.*long 200 USDT/s);
+  p.st.market='eth';
+  assert.match(p.ask('show liquidation totals'),/No full observation/);
+  p.ask('stop liquidation tracking');p.st.market='btc';
+  assert.match(p.ask('show liquidation summary'),/No full observation/);
+});
+test('an explicit longer observation reuses the current socket and stops on replay',async()=>{
+  const p=page(),pending=p.ask(),s=p.sockets[0];
+  s.open();s.emit(snapshot(p.now()));await pending;
+  assert.match(p.ask('monitor liquidations for 24h'),/Tracking up to 24 hours/);
+  assert.equal(p.sockets.length,1);
+  p.st.replay=true;p.fire(15000);
+  assert.equal(s.readyState,3);
+  assert.equal(p.timers.size,0);
+});

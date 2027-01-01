@@ -8359,7 +8359,7 @@ async function start(){
   tools.onclick=()=>{
    if(base){shortcuts.replaceChildren(...base);base=null;tools.classList.remove('ac-map-open');tools.textContent='Mark chart';tools.setAttribute('aria-expanded','false');tools.focus();return;}
    base=[...shortcuts.children];shortcuts.replaceChildren(tools);tools.classList.add('ac-map-open');tools.textContent='Back';tools.setAttribute('aria-expanded','true');
-   for(const [label,cmd] of [['Key levels','mark the key levels'],['Structure','mark market structure'],['Liquidity','mark the liquidity'],['Support & resistance','mark support and resistance'],['Fair value gaps','mark fair value gaps'],['Supply & demand','mark supply and demand'],['High trend line','draw a trend line through the last two swing highs over 50 candles'],['Low trend line','draw a trend line through the last two swing lows over 50 candles'],['Live depth','show live liquidity'],['Undo drawing','undo Saturn drawing']]){
+   for(const [label,cmd] of [['Key levels','mark the key levels'],['Structure','mark market structure'],['Liquidity','mark the liquidity'],['Support & resistance','mark support and resistance'],['Fair value gaps','mark fair value gaps'],['Supply & demand','mark supply and demand'],['High trend line','draw a trend line through the last two swing highs over 50 candles'],['Low trend line','draw a trend line through the last two swing lows over 50 candles'],['Live depth','show live liquidity'],['Drawing settings','open drawing settings'],['Undo drawing','undo Saturn drawing']]){
     const b=element('button','',label);b.type='button';b.title=cmd;
     b.onclick=()=>{if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}tools.click();ask(cmd);};
     shortcuts.append(b);

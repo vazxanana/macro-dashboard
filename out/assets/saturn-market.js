@@ -99,14 +99,67 @@
   // One pass per approved overlay. Only time is stored, so zoom and resize
   // always use the chart's current coordinates.
   const motion=new WeakMap();
-  function animate(g,update){
-    if(!g.extra||motion.has(g)||typeof update!=='function'||!root.requestAnimationFrame||
+  const tools=new Set(['box','range','sr','swingLevels','supply','demand','zones','markGaps',
+    'highTrend','lowTrend','anchorTrend','fib','fibExtension','fibBand']);
+  // Reveal the native drawing through a moving clip. The existing renderer
+  // still owns every label, price, wick and boundary, even while zooming.
+  function trace(g,kind,c,x,y,size,render){
+    const p=motion.get(g)?.progress??1;
+    if(p>=1||!tools.has(kind)||!c.createRadialGradient)return render();
+    const strokes=[],w=size.width,h=size.height;
+    function line(a,b,d,e=b){
+      if(![a,b,d,e].every(Number.isFinite))return;
+      if(d<a){line(d,e,a,b);return;}
+      if(d<=0||a>=w||d===a||Math.min(b,e)>h||Math.max(b,e)<0)return;
+      strokes.push({a,b,d,e});
+    }
+    if(g.supply||g.demand||g.gaps){
+      for(const z of g.gaps||[g.supply,g.demand]){
+        if(!z)continue;
+        line(x(z.from),y(z.high),w);line(x(z.from),y(z.low),w);
+      }
+    }else if(kind==='anchorTrend'){
+      for(let i=1;i<g.points.length;i++){
+        const a=g.points[i-1],b=g.points[i];
+        line(x(a.time),y(a.price),x(b.time),y(b.price));
+      }
+    }else if(kind==='swingLevels'||kind==='fibBand'){
+      for(const r of g.rows)line(x(r.from??g.from),y(r.price),w);
+    }else if(kind==='fib'||kind==='fibExtension'){
+      for(const price of g.levels)line(x(g.from),y(price),w);
+    }else if(kind==='lowTrend'||kind==='highTrend'){
+      line(x(g.from),y(g.start),x(g.to),y(g.end));
+    }else{
+      const edge=kind==='box'?x(g.to):w;
+      line(x(g.from),y(g.high),edge);line(x(g.from),y(g.low),edge);
+    }
+    if(!strokes.length)return render();
+    const start=Math.max(0,Math.min(...strokes.map(s=>s.a)));
+    const end=Math.min(w,Math.max(...strokes.map(s=>s.d)));
+    const u=start+(end-start)*p;
+    c.save();
+    try{
+      c.beginPath();c.rect(0,0,u,h);c.clip();c.beginPath();
+      render();
+    }finally{c.restore();}
+    c.beginPath();
+    let count=0;
+    for(const {a,b,d,e} of strokes){
+      if(u<a||u>d)continue;
+      const v=b+(u-a)/(d-a)*(e-b);
+      if(v<0||v>h)continue;
+      spark(c,u,v,p);
+      if(++count>=2)break;
+    }
+  }
+  function animate(g,update,kind){
+    if(!g||(!g.extra&&!tools.has(kind))||motion.has(g)||typeof update!=='function'||!root.requestAnimationFrame||
        root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-    const state={start:root.performance.now(),progress:0};
+    const state={start:root.performance.now(),progress:0},duration=tools.has(kind)?1050:2200;
     motion.set(g,state);
     let frame;
     function tick(){
-      state.progress=Math.min(1,(root.performance.now()-state.start)/2200);
+      state.progress=Math.min(1,(root.performance.now()-state.start)/duration);
       if(state.progress<1)frame=root.requestAnimationFrame(tick);
       update();
     }
@@ -195,7 +248,12 @@
     if(!g.extra)return;
     c.save();
     try{
-      c.font='11px system-ui';c.lineWidth=1.25;
+      c.font='11px system-ui';c.lineWidth=g.style?.width||1.25;
+      const caption=(text,a,b)=>{
+        if(g.style?.labels==='none')return;
+        if(g.style?.labels==='column'){c.textAlign='right';a=size.width-7;}
+        c.fillText(text,a,b);
+      };
       // Depth is a transient annotation only while the original chart is connected.
       if(session&&session.cx===cx&&session.symbol===String(g.extra.market).toUpperCase()+'USDT'&&current(session)){
         const occupied=[];
@@ -213,9 +271,11 @@
       for(const b of g.extra.boxes){
         const a=x(b.from),t=y(b.high),u=y(b.low);
         if(![a,t,u].every(Number.isFinite)||a>size.width)continue;
+        c.globalAlpha=Number.isFinite(g.hover)&&(g.hover<t-5||g.hover>u+5) ? .23 : 1;
         c.fillStyle=b.color+'20';c.fillRect(a,t,size.width-a,Math.max(1,u-t));
-        c.fillStyle=b.color;c.fillText(b.label,Math.max(4,a+4),t-3);
+        c.fillStyle=b.color;caption(b.label,Math.max(4,a+4),t-3);
       }
+      c.globalAlpha=1;
       const edge=x(g.to);
       if(Number.isFinite(edge)&&edge>=0&&size.width-edge>30){
         for(const branch of g.extra.scenarios||[]){
@@ -234,12 +294,20 @@
         if(!p.flat().every(Number.isFinite))continue;
         c.strokeStyle=path.color;c.beginPath();c.moveTo(...p[0]);
         for(const point of p.slice(1))c.lineTo(...point);
-        c.stroke();c.fillStyle=path.color;c.fillText(path.label,Math.max(4,p[0][0]),p[0][1]-4);
+        c.stroke();c.fillStyle=path.color;caption(path.label,Math.max(4,p[0][0]),p[0][1]-4);
       }
     }finally{c.restore();}
   }
   function createFeed(symbol,now=Date.now){
     let book,events=[],since=now(),lastTime=0;
+    // Keep only side totals for longer observations, never a day of raw prints.
+    const totals=[0,0],counts=[0,0];
+    function observation(){
+      const elapsed=Math.min(86400,Math.max(0,Math.floor((now()-since)/1000)));
+      const span=Math.floor(elapsed/3600)+'h '+Math.floor(elapsed%3600/60)+'m '+elapsed%60+'s';
+      return 'Bybit '+symbol+' • received during '+span+' of this connection only. No historical backfill.\n'+
+        (counts[0]+counts[1]?'Estimated at bankruptcy prices • long '+short(totals[0])+' USDT ('+counts[0]+'), short '+short(totals[1])+' USDT ('+counts[1]+').':'No liquidation messages received.');
+    }
     const decimal=x=>(typeof x==='number'||typeof x==='string'&&/^\d+(?:\.\d+)?$/.test(x))&&Number.isFinite(+x);
     function fresh(){
       const age=now()-lastTime;
@@ -252,6 +320,10 @@
         for(const e of m.data){
           if(e?.s!==symbol||!['Buy','Sell'].includes(e.S)||!Number.isSafeInteger(e.T)||e.T<since-1000||e.T>t+5000||
              !decimal(e.p)||!decimal(e.v)||!(+e.p>0&&+e.v>0&&Number.isFinite(e.p*e.v)))continue;
+          if(e.T>=since&&e.T<since+86400000){
+            const side=e.S==='Buy'?0:1;
+            totals[side]+=e.p*e.v;counts[side]++;
+          }
           events.push({at:e.T,long:e.S==='Buy',price:+e.p,value:e.p*e.v});
         }
         events=events.filter(e=>e.at>=t-300000).slice(-5000);
@@ -300,7 +372,7 @@
       }
       return points;
     }
-    return {ingest,read,fresh,levels};
+    return {ingest,read,fresh,levels,observation};
   }
   const listeners=new WeakMap();
   function observe(cx,update){
@@ -322,7 +394,10 @@
       item.expiry=setTimeout(()=>{if(session===item)repaint(item.cx);},10100);
     },250);
   }
-  let session;
+  let session,completed;
+  function report(item){
+    return item.feed.read()+(item.day?'\nTracking up to 24 hours while this chart stays connected. Say “stop liquidation tracking” to end.\n'+item.feed.observation():'');
+  }
   const stopped='Live liquidity tracking is off.';
   const changed='The chart changed. Ask for live liquidity on the selected chart.';
   const unavailable='The public Bybit feed is unavailable. No exchange figures were estimated.';
@@ -334,6 +409,7 @@
     done(text);
   }
   function stop(reason){
+    completed=null;
     if(!session)return;
     const old=session;session=null;
     clearInterval(old.timer);clearTimeout(old.redraw);clearTimeout(old.expiry);repaint(old.cx);
@@ -352,14 +428,18 @@
     if(item!==session)return false;
     const chart=selected(item.env);
     if(chart?.cx!==item.cx||chart.symbol!==item.symbol||chart.cx.interval?.()!==item.frame){stop(changed);return false;}
-    if(Date.now()-item.at>=300000||Date.now()<item.at){
+    if(item.day&&Date.now()-item.at>=86400000){
+      const text='Observation ended. '+item.feed.observation();
+      stop(text);completed={cx:item.cx,symbol:item.symbol,frame:item.frame,text};return false;
+    }
+    if((!item.day&&Date.now()-item.at>=300000)||Date.now()<item.at){
       stop('The five-minute Bybit session ended. Ask again to start a new observation.');
       return false;
     }
     return true;
   }
   function waitForBook(item){
-    if(item.feed.fresh())return item.feed.read();
+    if(item.feed.fresh())return report(item);
     if(item.pending)return item.pending;
     item.pending=new Promise(resolve=>{item.resolve=resolve;});
     item.deadline=setTimeout(()=>{
@@ -367,31 +447,154 @@
     },3000);
     return item.pending;
   }
+  const defaults={labels:'shape',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
+  const styles=new WeakMap(),maps=new WeakMap(),hover=new WeakMap();
+  function bindMap(cx,g,valid,remove,update){
+    const set=maps.get(cx)||new Set(),item={g,valid,remove};
+    maps.set(cx,set);set.add(item);
+    const move=e=>{
+      if(!styles.get(cx)?.dim)return;
+      const y=e?.point?.y;
+      if(hover.get(cx)===y)return;
+      hover.set(cx,y);
+      update?.();
+    };
+    cx.chart?.subscribeCrosshairMove?.(move);
+    return ()=>{set.delete(item);cx.chart?.unsubscribeCrosshairMove?.(move);};
+  }
+  function styled(g,cx){
+    const s=styles.get(cx);
+    if(!s)return g;
+    const color=v=>v===red||v==='#e65d70'?s.bear:v===green||v==='#0cb398'?s.bull:s.level;
+    const tint=r=>({...r,color:color(r.color)});
+    return {...g,style:s,hover:s.dim?hover.get(cx):undefined,lines:g.lines.map(l=>({...l,color:/BSL|SSL/.test(l.label)?s.liquidity:s.level})),
+      rails:g.rails.map(tint),bands:g.bands.map(b=>({...b,color:b.side==='supply'?s.bear:s.bull})),
+      extra:{...g.extra,boxes:g.extra.boxes.map(tint),paths:g.extra.paths.map(tint),scenarios:g.extra.scenarios?.map(tint)}};
+  }
+  function nativeShapes(g,tz){
+    const shapes=[],w=g.style?.width||2,at=Date.now();
+    const put=(d,cc)=>shapes.push({...d,cc,w,at:at+shapes.length});
+    const label=(text,t1,p1,cc)=>{if(text&&g.style?.labels!=='none')put({type:'x',text,t1,p1},cc);};
+    for(const l of g.lines){
+      put({type:'hr',t1:l.time-tz,p1:l.price,ls:'dash'},l.color);
+      label(l.label,l.time-tz,l.price,l.color);
+    }
+    for(const r of g.rails)put({type:'t',t1:r.from-tz,p1:r.start,t2:g.to-tz,p2:r.end},r.color);
+    for(const b of [...g.bands,...g.extra.boxes]){
+      const cc=b.color||(b.side==='supply'?red:green);
+      put({type:'r',t1:b.from-tz,p1:b.high,t2:g.to-tz,p2:b.low,fc:cc},cc);
+      label(b.label||b.side,b.from-tz,b.high,cc);
+    }
+    for(const path of g.extra.paths){
+      const vertices=path.points.map(([t,v])=>[t-tz,v]);
+      put({type:'polyline',vertices},path.color);
+      label(path.label,...vertices[0],path.color);
+    }
+    return shapes;
+  }
+  function settings(env){
+    const selected=()=>{const state=env.chartState?.();return state&&state.ready!==false&&env.drawingChart?.(state);};
+    const cx=selected();
+    if(!cx||!root.document)return 'Open X Charts and choose a chart first.';
+    const market=cx.market(),frame=cx.interval?.();
+    const same=()=>selected()===cx&&market===cx.market()&&frame===cx.interval?.();
+    const modal=document.createElement('dialog');
+    modal.setAttribute('aria-label','Saturn drawings');
+    modal.style.cssText='background:#101816;color:#edf7f4;border:1px solid #33413c;border-radius:18px;padding:22px;width:min(365px,90vw);max-height:90vh;overflow:auto;font:14px system-ui;box-shadow:0 18px 70px #0007;color-scheme:dark';
+    const add=(tag,text,parent=modal)=>{
+      const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+    };
+    add('strong','Saturn drawings').style.fontSize='18px';
+    add('p','Key levels and liquidity maps on this chart').style.color='#adbfba';
+    const inputs={};
+    for(const [key,name,values] of [['labels','Labels',[['shape','On shape'],['column','Column'],['none','None']]],
+      ['dim','Dim other marks on hover'],['bull','Bullish'],['bear','Bearish'],['liquidity','Liquidity'],['level','Levels'],['width','Line width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]]]){
+      const row=add('label',name);row.style.cssText='display:flex;align-items:center;justify-content:space-between;min-height:39px';
+      const input=inputs[key]=add(values?'select':'input','',row);
+      if(values)for(const [v,t] of values)add('option',t,input).value=v;
+      else input.type=key==='dim'?'checkbox':'color';
+      input.style.cssText='border:0;border-radius:6px;background:#24342e;accent-color:#39cda4;cursor:pointer;padding:2px';
+    }
+    function fill(s){for(const [k,el] of Object.entries(inputs))el[k==='dim'?'checked':'value']=s[k];}
+    fill(styles.get(cx)||defaults);
+    const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,el])=>[k,k==='dim'?el.checked:k==='width'?+el.value:el.value]));
+    const note=add('p','Conversion saves the latest map as editable chart drawings. Live depth and projections stay out of the saved copy. Use chart Undo to remove it.');
+    note.style.cssText='font-size:12px;color:#adbfba';note.setAttribute('role','status');
+    const button=(parent,name,run)=>{
+      const b=add('button',name,parent);b.type='button';b.onclick=run;
+      b.style.cssText='border:0;border-radius:9px;padding:9px 13px;color:inherit;background:#273732;cursor:pointer';
+      return b;
+    };
+    const current=()=>Array.from(maps.get(cx)||[]).reverse().find(m=>m.valid());
+    const target=current();
+    const convert=button(modal,'Make ordinary drawings',()=>{
+      if(!same()||!target||current()!==target||!target.valid()){note.textContent='Chart changed. Reopen drawing settings.';return;}
+      convert.disabled=true;
+      const previous=styles.get(cx);
+      styles.set(cx,read());
+      try{
+        const shapes=nativeShapes(styled(target.g,cx),cx.TZ||0);
+        const saved=root.MSDraw.apply(market,shapes,[]);
+        if(!saved||saved.added.length!==shapes.length){
+          note.textContent='Could not verify all saved drawings. I kept the overlay. Check chart Undo before retrying.';
+          return;
+        }
+        target.remove();
+        note.textContent='Saved '+saved.added.length+' editable objects. Use chart Undo to remove them.';
+      }catch{note.textContent='Conversion interrupted. Check the chart before retrying.';}
+      finally{if(previous)styles.set(cx,previous);else styles.delete(cx);repaint(cx);}
+    });
+    convert.style.width='100%';
+    if(!target||!root.MSDraw?.apply){
+      convert.disabled=true;convert.style.opacity='.45';
+      note.textContent='Approve a key level or liquidity map on X Charts to convert it.';
+    }
+    const actions=add('div','');actions.style.cssText='display:flex;gap:8px;margin-top:18px';
+    button(actions,'Reset',()=>fill(defaults)).style.marginRight='auto';
+    button(actions,'Cancel',()=>modal.close());
+    button(actions,'Apply',()=>{
+      if(!same()){note.textContent='Chart changed. Reopen drawing settings.';return;}
+      styles.set(cx,read());hover.delete(cx);repaint(cx);modal.close();
+    }).style.cssText+=';background:#35c896;color:#06271e;font-weight:bold';
+    modal.onclose=()=>modal.remove();document.body.append(modal);modal.showModal();
+    return 'Drawing settings opened for this chart.';
+  }
   function turn(text,env){
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.?!]+$/,'');
+    if(/^(?:(?:open|show|change|edit) )?(?:saturn |assistant )?drawing (?:settings|styles?)$/.test(q))return settings(env);
     if(/^(?:stop|disconnect) (?:live liquidity|the order book|liquidation tracking)$/.test(q)){
       stop();return stopped;
     }
-    if(!/^(?:show|check|read|start|refresh)(?: me)? (?:the )?(?:live liquidity|live liquidations|liquidations|order book|order book and liquidations)(?: on this chart)?$/.test(q))return null;
+    const day=/^(?:track|monitor|watch) (?:live )?liquidations for (?:the next )?24 ?(?:hours?|h)$/.test(q);
+    if(/^(?:show|check|read)(?: me)? (?:the )?(?:24 ?(?:hour|h) liquidations|liquidation totals|liquidation summary)$/.test(q)){
+      const view=selected(env);
+      if(session?.day&&current(session))return session.feed.observation();
+      if(completed&&view?.cx===completed.cx&&view.symbol===completed.symbol&&view.cx.interval?.()===completed.frame)return completed.text;
+      return 'No full observation saved on this chart. Say “track liquidations for 24 hours” to start collecting Bybit messages from now.';
+    }
+    if(!day&&!/^(?:show|check|read|start|refresh)(?: me)? (?:the )?(?:live liquidity|live liquidations|liquidations|order book|order book and liquidations)(?: on this chart)?$/.test(q))return null;
     const chart=selected(env);
     if(!chart){stop(changed);return 'Select a live BTC or ETH chart. Bybit perpetual data is separate from the chart feed.';}
     const {cx,symbol}=chart;
-    if(session?.cx===cx&&session.symbol===symbol&&current(session)&&session.socket.readyState<=1)return waitForBook(session);
+    if(session?.cx===cx&&session.symbol===symbol&&current(session)&&session.socket.readyState<=1){
+      if(day)session.day=true;
+      return waitForBook(session);
+    }
     stop(changed);
     try{
       const socket=new root.WebSocket('wss://stream.bybit.com/v5/public/linear');
-      const item=session={socket,env,cx,symbol,frame:cx.interval?.(),feed:createFeed(symbol),at:Date.now()};
+      const item=session={socket,env,cx,symbol,day,frame:cx.interval?.(),feed:createFeed(symbol),at:Date.now()};
       const fail=()=>{if(item===session)stop(unavailable);};
       const send=msg=>{try{socket.send(JSON.stringify(msg));}catch{fail();}};
       socket.onopen=()=>{if(current(item))send({op:'subscribe',args:['orderbook.50.'+symbol,'allLiquidation.'+symbol]});};
       socket.onmessage=e=>{
-        if(item!==session)return;
+        if(item!==session||item.day&&Date.now()-item.at>=86400000&&!current(item))return;
         let msg;
         try{msg=JSON.parse(e.data);}catch{return;}
         if(msg?.success===false)return stop('Exchange subscription unavailable. Ask again to reconnect.');
         item.feed.ingest(msg);
         if(msg?.topic)bookChanged(item);
-        if(item.pending&&item.feed.fresh()&&current(item))finish(item,item.feed.read());
+        if(item.pending&&item.feed.fresh()&&current(item))finish(item,report(item));
       };
       socket.onerror=socket.onclose=fail;
       item.timer=setInterval(()=>{
@@ -401,6 +604,6 @@
     }catch{stop(unavailable);return unavailable;}
   }
   root.addEventListener?.('pagehide',stop);
-  const api={animate,reveal,enrich,paint,turn,stop,createFeed,observe};
+  const api={nativeShapes,bindMap,styled,animate,trace,reveal,enrich,paint,turn,stop,createFeed,observe};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnMap=api;
 })(globalThis);

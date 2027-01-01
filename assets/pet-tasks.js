@@ -11565,14 +11565,17 @@
       summary:n+' closed candles • '+notes.join(' • ')+'. BSL and SSL are potential buy-side and sell-side liquidity inferred from swings. '+(extra&&/^(btc|eth)$/.test(market)?'Exchange depth and observed liquidations are separate from the candle analysis':'No order book or liquidation data')};
   }
   function paintSaturnMap(c,g,x,y,size,cx){
+    g=globalThis.AureumSaturnMap?.styled?.(g,cx)||g;
+    c.lineWidth=g.style?.width||2;
     const w=size.width,h=size.height,labels=[];
     globalThis.AureumSaturnMap?.paint?.(c,g,x,y,size,cx);
     for(const b of g.bands){
       const a=x(b.from),top=y(b.high),bottom=y(b.low);
       if(![a,top,bottom].every(Number.isFinite))continue;
+      c.globalAlpha=Number.isFinite(g.hover)&&(g.hover<top-6||g.hover>bottom+6) ? .23 : 1;
       c.fillStyle=b.side==='supply'?'rgba(230,93,112,.15)':'rgba(12,179,152,.15)';
       if(c.createLinearGradient&&bottom>top){
-        const supply=b.side==='supply',tint=supply?'#e65d70':'#0cb398';
+        const supply=b.side==='supply',tint=b.color||(supply?'#e65d70':'#0cb398');
         const wash=c.createLinearGradient(0,top,0,bottom);
         wash.addColorStop(0,tint+(supply?'08':'42'));
         wash.addColorStop(1,tint+(supply?'42':'08'));
@@ -11583,18 +11586,22 @@
     }
     const segment=(a,b,d,e,color)=>{
       if(![a,b,d,e].every(Number.isFinite))return;
+      c.globalAlpha=Number.isFinite(g.hover)&&(g.hover<Math.min(b,e)-6||g.hover>Math.max(b,e)+6) ? .23 : 1;
       c.strokeStyle=color;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
     };
     for(const r of g.rails)segment(x(r.from),y(r.start),x(g.to),y(r.end),r.color);
-    c.setLineDash?.([5,3]);c.font='bold 11px system-ui';c.textAlign='right';c.lineWidth=1.5;
+    c.setLineDash?.([5,3]);c.font='bold 11px system-ui';c.textAlign='right';c.lineWidth=g.style?.width||1.5;
     for(const l of g.lines){
       const a=x(l.time),p=y(l.price);
       if(!Number.isFinite(a)||!Number.isFinite(p)||a>w||p<0||p>h)continue;
       segment(a,p,w,p,l.color);
+      if(g.style?.labels==='none')continue;
       let top=Math.max(14,p-5);
       while(labels.some(v=>Math.abs(v-top)<14))top+=14;
       if(top>h-2)continue;
-      labels.push(top);c.fillStyle=l.color;c.fillText(l.label+' '+l.price,w-7,top);
+      labels.push(top);c.fillStyle=l.color;const shape=g.style?.labels==='shape';
+      c.textAlign=shape?'left':'right';
+      c.fillText(l.label+' '+l.price,shape?Math.max(5,Math.min(a+5,w-172)):w-7,top);
     }
   }
   function chartLayer(cx,request,g,valid){
@@ -11623,6 +11630,7 @@
         if(!valid()||kind==='boxEvent'&&!boxMarkCurrent(request.source(),g,cx.bars()))return;
         const scale=cx.chart.timeScale(),x=t=>scale.timeToCoordinate(t),y=p=>cx.series.priceToCoordinate(p);
         target.useMediaCoordinateSpace(({context:c,mediaSize})=>{
+          const render=()=>{
           c.save();
           try{
             c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
@@ -11902,6 +11910,10 @@
             }
             c.stroke();
           }finally{c.restore();}
+          };
+          const trace=globalThis.AureumSaturnMap?.trace;
+          if(trace)trace(g,kind,c,x,y,mediaSize,render);
+          else render();
         });
       }catch{/* Ignore frames while the chart is being replaced. */}
     }};
@@ -32906,6 +32918,9 @@
     if(steps[0]?.kind==='markedReview'&&steps[0].compareEvents&&pending)return reply(false,'Finish or cancel the pending preview before comparing marked events.');
     if(!(steps[0]?.kind==='markedReview'&&steps[0].story)&&!['zoneComparison','listCustomStudies','compareCustomAverages','averageQuestion','vwInspect','superInspect','envelopeInspect','avInspect','spikeReview','studyView'].includes(steps[0]?.kind))DRAW_PENDING.delete(env);
     if(steps[0]?.kind==='invalidZonePlan')return reply(false,'Nothing applied. Choose matching sides and watch conditions, for example “mark demand then watch it for breaks”.');
+    if(steps[0]?.kind==='mapIssue')return reply(false,steps[0].reason==='triangle'?
+      'I can check symmetrical triangles only. No drawing queued.':
+      'Name one supported chart and timeframe, or ask for the levels on this chart. No drawing queued.');
     if(steps[0]?.kind==='invalidGroup')return reply(false,'Nothing applied. Group two to five distinct reusable drawings with “then”. Ask separately for navigation, reviews or approval.');
     try{
       const state=env.chartState(),cx=env.drawingChart?.(state),stack=DRAW_STACK.get(env)||[];
@@ -34071,8 +34086,11 @@
         request.levelSource=source;
         g={...result,from:source.repeated.to};
       }else if(kind==='keyMap'||kind==='liquidityMap'){
+        if(!approve&&steps[0].feature)request.feature=steps[0].feature;
         g=saturnLevelMap(bars,kind,market);
         if(!g)return reply(false,'No confirmed levels found. Show at least 10 completed candles with distinct swings.');
+        if(request.feature&&!mapHasFeature(g,request.feature,bars.at(-2).close))
+          return reply(false,'No matching '+request.feature+' in the last '+Math.min(100,bars.length-1)+' closed candles. No drawing queued.');
         crossSummary=g.summary;
       }else if(kind==='reviewRepeated'||kind==='repeated'){
         if(!approve)request.touches=steps[0].touches;
@@ -34454,11 +34472,20 @@
       let unobserve;
       layer.attached=({requestUpdate})=>{
         visibility.update=requestUpdate;
-        if(kind==='keyMap'||kind==='liquidityMap'){
-          unobserve?.();
-          const unsubscribe=globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
-          const cancel=globalThis.AureumSaturnMap?.animate?.(g,requestUpdate);
-          unobserve=()=>{cancel?.();unsubscribe?.();};
+        unobserve?.();
+        const map=kind==='keyMap'||kind==='liquidityMap';
+        const unsubscribe=map&&globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
+        const cancel=globalThis.AureumSaturnMap?.animate?.(g,requestUpdate,kind);
+        const release=map&&globalThis.AureumSaturnMap?.bindMap?.(cx,g,
+          ()=>!visibility.hidden&&valid()&&stack.some(e=>e.layer===layer),
+          ()=>{
+            const index=stack.findIndex(e=>e.layer===layer);
+            if(index<0)return;
+            cx.series.detachPrimitive(layer);
+            stack.splice(index,1);active=false;
+          },requestUpdate);
+        unobserve=()=>{cancel?.();if(map){unsubscribe?.();release?.();}};
+        if(map||globalThis.AureumSaturnMap?.trace){
           Promise.resolve().then(()=>{if(visibility.update===requestUpdate)requestUpdate?.();}).catch(()=>{});
         }
       };
@@ -42646,17 +42673,47 @@
       return {do:'chartDrawing',kind:'invalidGroup'};
     return null;
   }
+  function mapHasFeature(g,feature,close){
+    const [upper,lower]=g.rails;
+    const triangle=upper&&lower&&close>lower.end&&close<upper.end;
+    const patterns=g.extra?.paths?.map(p=>p.label.toLowerCase())||[];
+    if(feature==='chart pattern')return triangle||patterns.some(p=>p.includes('head and shoulders'));
+    if(feature==='symmetrical triangle')return triangle;
+    if(feature==='trend line')return g.rails.length>0;
+    if(feature==='order block')return g.extra?.boxes?.some(b=>b.label.endsWith('OB candidate'));
+    return patterns.some(p=>p.startsWith(feature));
+  }
+  function chartMapIntent(q){
+    const words=q.replace(/^(?:(?:hey )?saturn,? )?(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+    const analysis=/^(?:(?:do|run|give me) (?:a )?(?:ta|technical analysis)|analy[sz]e (?:this|my|the) chart)(?: (?:on|for) (.{1,48}))?$/.exec(words);
+    const map=/^(?:mark|draw|plot|map|show|find|highlight)(?: me)? (?:the |an? )?(key levels(?: (?:and|&) (?:the )?liquidity(?: levels)?)?|liquidity and (?:the )?key levels|market structure|(?:chart )?patterns?|order blocks?|liquidity(?: levels)?|buy[ -]side and sell[ -]side liquidity|(?:(?:symmetrical|symmetric|ascending|descending) )?triangles?|(?:inverse )?head (?:and|&) shoulders|trend ?lines?|fvgs?|fair[ -]value gaps?)(?: (?:here|on screen|on the screen|(?:on|for) (.{1,48})))?$/.exec(words);
+    if(!analysis&&!map){
+      // A mixed command must not fall through to the legacy day/week levels.
+      if(/^(?:mark|draw|plot|map|show|find|highlight)(?: me)? (?:the )?key levels (?:and|&) /.test(words))
+        return {do:'chartDrawing',kind:'invalidGroup'};
+      return null;
+    }
+    const term=(analysis?.[1]||map?.[2])?.replace(/^(?:bitcoin|btc\/?usd[t]?)\b/,'btc').replace(/^(?:ethereum|eth\/?usd[t]?)\b/,'eth');
+    const crypto=/^(btc|eth)(?: (.+))?$/.exec(term);
+    const scope=crypto?(!crypto[2]||frame(crypto[2])?{market:crypto[1],frame:crypto[2]&&frame(crypto[2])}:null):chartTarget(term);
+    if(!scope)return {do:'chartDrawing',kind:'mapIssue',reason:'target'};
+    const subject=map?.[1]||'';
+    if(/^(?:ascending|descending) triangle/.test(subject))return {do:'chartDrawing',kind:'mapIssue',reason:'triangle'};
+    const result={do:'chartDrawing',kind:subject.includes('liquidity')&&!subject.includes('key levels')?'liquidityMap':'keyMap',count:100};
+    if(analysis||term)result.analysisScope=scope;
+    if(/^(?:fvg|fair)/.test(subject))return {...result,kind:'markGaps',count:50};
+    if(subject.includes('triangle'))result.feature='symmetrical triangle';
+    else if(subject.includes('shoulders'))result.feature=subject.replace('&','and');
+    else if(subject.includes('pattern'))result.feature='chart pattern';
+    else if(subject.startsWith('trend'))result.feature='trend line';
+    else if(subject.startsWith('order'))result.feature='order block';
+    return result;
+  }
   function chartDrawingIntent(text){
     if(typeof text!=='string')return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
-    const analysis=/^(?:(?:can|could) you )?(?:please )?(?:do|run|give me) (?:a )?(?:ta|technical analysis)(?: (?:on|for) (.{1,48}))?$/.exec(q);
-    if(analysis){
-      const term=analysis[1]?.replace(/^(?:bitcoin|btc\/?usd[t]?)\b/,'btc').replace(/^(?:ethereum|eth\/?usd[t]?)\b/,'eth');
-      const scope=chartTarget(term)||(/^(btc|eth)(?: (1h|4h|15m|5m|1m|30m))?$/.test(term)?{market:term.split(' ')[0],frame:term.split(' ')[1]}:null);
-      if(scope)return {do:'chartDrawing',kind:'keyMap',count:100,analysisScope:scope};
-    }
-    const map=/^(?:hey saturn,? |saturn,? )?(?:can you |could you )?(?:please )?(?:mark|draw|plot|map|show)(?: me)? (?:the )?(key levels|market structure|(?:chart )?patterns|order blocks|liquidity(?: levels)?|buy[ -]side and sell[ -]side liquidity)(?: (?:here|on (?:this|my|the) chart))?(?: please)?$/.exec(q);
-    if(map)return {do:'chartDrawing',kind:map[1].includes('liquidity')?'liquidityMap':'keyMap',count:100};
+    const map=chartMapIntent(q);
+    if(map)return map;
     if(/^(?:explain (?:that|this|the) (?:trade )?setup|why no (?:trade )?setup|why no (?:confirmed )?retest|why (?:that|this) setup)$/.test(q))return {do:'chartDrawing',kind:'setupAnswer'};
     if(/^(?:check (?:that|the) (?:trade )?setup again|recheck (?:that|the) (?:trade )?setup)$/.test(q))return {do:'chartDrawing',kind:'setup'};
     const monitor=/^(?:please )?(watch for|monitor|alert me (?:to|when you see)|let me know when you see|notify me (?:of|when you see)) (?:a |the |any )?(next )?(?:(supply|demand) )?(?:trade )?(?:setups?|retests?)(?: on this chart)?$/.exec(q);
