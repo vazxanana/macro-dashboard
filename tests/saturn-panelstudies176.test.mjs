@@ -555,3 +555,68 @@ test('every configurable built-in offers a spoken follow-up for every chart para
   }
  }
 });
+
+const nativeChange=(index,patch)=>({index,inputs:settingsPatch(patch)});
+test('one redraw and one undo cover a mixed native group across four panels',async()=>{
+ const g=await grid(4,[{t:'bb',p:{n:18,k:3},w:3,c:['#123456']},hidden]);
+ const initial=g.view.studies([ema,macd,bb]),before=g.settings(),count=g.renders.length;
+ const edits=[nativeChange(2,{width:2.5}),nativeChange(0,{length:22}),nativeChange(1,{fast:27,slow:42})];
+ const result=initial.adjustNativeGroup(edits);
+ assert.ok(result.ok,result.text);
+ assert.equal(g.renders.length,count+4);
+ assert.deepEqual(labels(result),['EMA 22','MACD 27/42/7','Bollinger Bands 18/2.5']);
+ assert.match(result.text,/Bollinger Bands 18\/2\.5, EMA 22, MACD 27\/42\/7 on all 4 panels/);
+ assert.deepEqual(g.settings(),[{...before[0],p:{n:18,k:2.5}},{...before[1],p:{n:22}},{...before[2],p:{f:27,s:42,g:7}}]);
+ for(const cell of g.CELLS)for(const {x,vals} of cell.rows)
+  assert.deepEqual(vals.map(l=>l.v.at(-1)),C.IND[x.t].out(cell.bars,x.p).map(l=>l.v.at(-1)));
+ const after=g.settings();
+ assert.equal(initial.adjustNativeGroup(edits).ok,false);
+ const follow=result.adjustNativeGroup([nativeChange(1,{signal:11}),nativeChange(0,{length:32})]);
+ assert.ok(follow.ok,follow.text);
+ assert.equal(result.undo(),false);
+ assert.ok(follow.undo());assert.deepEqual(g.settings(),after);
+ assert.ok(result.undo());assert.deepEqual(g.settings(),before);
+ assert.equal(result.undo(),false);
+ assert.equal(result.adjustNativeGroup(edits).ok,false);
+});
+
+test('malformed, colliding and stale group requests cannot partially change a chart',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:44},off:true}]);
+ const initial=g.view.studies([ema,macd,bb]),before=g.settings(),count=g.renders.length;
+ const a=nativeChange(0,{length:30}),b=nativeChange(1,{fast:11});
+ let read=false;
+ for(const bad of [null,[],[a],[a,a],[a,b,b],[a,{...b,index:3}],[a,{...b,index:'1'}],
+  [a,{...b,extra:1}],[a,Object.create(b)],[a,{index:1,get inputs(){read=true;return b.inputs;}}],
+  [a,,b],[a,nativeChange(1,{fast:30})],[a,nativeChange(1,{width:3})],[a,b,nativeChange(2,{width:12})],
+  [nativeChange(0,{length:44}),b]]){
+  assert.equal(initial.adjustNativeGroup(bad).ok,false);
+  assert.deepEqual(g.settings(),before);
+ }
+ assert.equal(read,false);
+ assert.equal(initial.adjustNativeGroup([a,b],{aborted:true}).ok,false);
+ assert.equal(initial.adjustNativeGroup([a,b],null,()=>false).ok,false);
+ g.CELLS[1].token++;
+ assert.equal(initial.adjustNativeGroup([a,b]).ok,false);
+ assert.equal(g.renders.length,count);
+ assert.deepEqual(g.settings(),before);
+});
+
+test('swapping two settings preserves slot styles and rejects a duplicate final state',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20},w:3},{t:'ema',p:{n:30},w:2}]);
+ const first=g.view.studies([ema,{t:'ema',n:30}]),before=g.settings();
+ const pair=(a,b)=>[nativeChange(0,{length:a}),nativeChange(1,{length:b})];
+ assert.equal(first.adjustNativeGroup(pair(24,24)).ok,false);
+ assert.deepEqual(g.settings(),before);
+ const swap=first.adjustNativeGroup(pair(30,20));
+ assert.ok(swap.ok,swap.text);
+ assert.deepEqual(g.settings(),[{...before[0],p:{n:30}},{...before[1],p:{n:20}}]);
+ assert.ok(swap.undo());assert.deepEqual(g.settings(),before);
+});
+
+test('failure to paint a group on one panel restores every edited indicator',async()=>{
+ const g=await grid(3),first=g.view.studies([ema,bb]),before=g.settings(),render=g.ctx.inds;
+ g.ctx.inds=c=>{render(c);if(c.i===2&&c.rows[1].x.p.k===2)c.rows[1].bad=true;};
+ const edit=first.adjustNativeGroup([nativeChange(0,{length:33}),nativeChange(1,{width:2})]);
+ assert.equal(edit.ok,false);assert.deepEqual(g.settings(),before);
+ for(const c of g.CELLS)assert.deepEqual(c.rows.map(r=>r.x.p),before.map(x=>x.p));
+});

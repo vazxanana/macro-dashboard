@@ -4667,29 +4667,49 @@
         if(!Object.keys(keys).length)continue;
         slots.push(index);studies.push({t,p,label,keys});
       }
-      if(!slots.length||typeof ACCT_U==='undefined'||!ACCT_U)return [];
+      if(!slots.length||typeof ACCT_U==='undefined'||!ACCT_U)return null;
       permitted ||= panelPermission(()=>true);
       const plans=S.cells.slice(0,S.n),targets=CELLS.slice(0,S.n);
-      if(plans.length!==S.n||targets.length!==S.n||targets.some((c,j)=>c?.i!==j||!plans[j]))return [];
+      if(plans.length!==S.n||targets.length!==S.n||targets.some((c,j)=>c?.i!==j||!plans[j]))return null;
       const {sameGrid,loaded}=bindPanelGrid(plans,permitted);
       const ready=()=>sameGrid()&&loaded();
-      return studies.map(({t,label,keys},selected)=>({name:label,t,fields:Object.keys(keys),adjust(inputs,signal,active){
+      const nativeChoices=studies.map(({t,label,keys},index)=>({name:label,t,fields:Object.keys(keys),adjust(inputs,signal,active){
+        return applyEdits([{index,inputs}],signal,active);
+      }}));
+      const adjustNativeGroup=(edits,signal,active)=>applyEdits(edits,signal,active,2);
+      return studies.length>1?{nativeChoices,adjustNativeGroup}:{nativeChoices};
+      function applyEdits(changes,signal,active,minimum=1){
         const stale={ok:false,text:'The chart or its indicators changed. Check the current settings first.'};
+        const invalid={ok:false,text:'Choose each indicator once and specify its settings together.'};
         try{
           const current=()=>!undone()&&!signal?.aborted&&(!active||active())&&ready();
           if(!current()||JSON.stringify(S.ind)!==after)return stale;
-          const edits=studyInputList(inputs),patch={};
-          const invalid={ok:false,text:'Use each setting at most once. Supported settings: '+Object.keys(keys).join(', ')+'.'};
-          if(!edits)return invalid;
-          for(const {field,value} of edits){
-            const key=keys[field==='period'?'length':field];
-            if(!key||Object.hasOwn(patch,key))return invalid;
-            patch[key]=value;
+          if(!Array.isArray(changes)||changes.length<minimum||changes.length>Math.min(8,studies.length)||
+             Reflect.ownKeys(changes).length!==changes.length+1)return invalid;
+          const indices=new Set(),proposed=studies.map(x=>({t:x.t,...x.p}));
+          for(let i=0;i<changes.length;i++){
+            const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
+            if(!change||typeof change!=='object'||Array.isArray(change)||Reflect.ownKeys(change).length!==2)return invalid;
+            const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
+            if(!Number.isInteger(index)||index<0||index>=studies.length||indices.has(index))return invalid;
+            indices.add(index);
+            const {keys,label}=studies[index],patch=Object.create(null);
+            const edits=studyInputList(Object.getOwnPropertyDescriptor(change,'inputs')?.value);
+            const unsupported={ok:false,text:label+' supports these settings once each: '+Object.keys(keys).join(', ')+'.'};
+            if(!edits)return unsupported;
+            for(const {field,value} of edits){
+              const key=keys[field==='period'?'length':field];
+              if(!key||Object.hasOwn(patch,key))return unsupported;
+              patch[key]=value;
+            }
+            Object.assign(proposed[index],patch);
           }
-          // Check the full proposed configuration together. Moving both MACD
-          // periods may be valid even if changing the fast one alone is not.
-          const next=studyGroup(studies.map((x,j)=>({t:x.t,...x.p,...(j===selected?patch:{})})),true,true);
+          // Validate the final configuration, then render once for the entire request.
+          const next=studyGroup(proposed,true,true);
           if(!next){
+            const failed=[...indices].find(i=>!studyGroup([proposed[i]],true,true));
+            if(failed===undefined)return invalid;
+            const {t,keys}=studies[failed];
             if(t==='vprof')return {ok:false,text:'Use 10 to 200 rows and a value area from 10 to 99 percent, both whole numbers.'};
             if(t==='vwap')return {ok:false,text:'Choose day, week or month and a bands multiplier from 0.1 to 10 in tenths.'};
             if(t==='piv')return {ok:false,text:'Choose the previous day, week or month.'};
@@ -4705,9 +4725,10 @@
           const state={market,frame,layout,activeChart:S.act+1};
           const result=applyStudyGroup(next,state,current,targets,ready,signal,null,{slots,permitted});
           if(!result.ok)return result;
-          return {...result,text:'Showing '+next[selected].label+(layout>1?' on all '+layout+' panels.':'.')};
+          const names=[...indices].map(i=>next[i].label);
+          return {...result,text:'Showing '+names.join(', ')+(layout>1?' on all '+layout+' panels.':'.')};
         }catch{return stale;}
-      }}));
+      }
     }
     function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup,nativeEdit){
       const reject=text=>({ok:false,text});
@@ -4736,8 +4757,7 @@
             if(nativeEdit){
               const index=nativeEdit.slots[wanted.length],item=next[index];
               if(item?.t!==t||item.off)return reject('The original indicator is no longer visible.');
-              if(!same(item)&&next.some((x,j)=>j!==index&&same(x)))
-                return reject('That indicator already exists with those settings. Choose different settings.');
+              const changed=!same(item);
               Object.assign(item.p,p);
               if(!same(item))return reject('I could not preserve the other indicator settings.');
               if(t==='vwap'&&lines===3){
@@ -4746,7 +4766,7 @@
                 on[1]=on[2]=true;
                 next[index]=C.cleanInd([{...item,on}])[0];
               }
-              wanted.push({index,same,lines});
+              wanted.push({index,same,lines,changed});
               continue;
             }
             let index=next.findIndex(x=>same(x)&&!x.off);
@@ -4771,6 +4791,9 @@
             }else delete next[index].off;
             wanted.push({index,same,lines});
           }
+          // Compare against the final slots so two moving periods can cross or swap.
+          if(nativeEdit&&wanted.some(({index,same,changed})=>changed&&next.some((x,j)=>j!==index&&same(x))))
+            return reject('That indicator already exists with those settings. Choose different settings.');
           const after=JSON.stringify(C.cleanInd(next));
           if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
           function swap(expected,replacement,complete,ready=current){
@@ -4813,7 +4836,7 @@
             const receipt={ok:true},scripts=specs.filter(x=>x.sid);
             if(!scripts.length){
               const choices=nativeStudyChoices(specs,wanted,after,()=>done,nativeEdit?.permitted||(verifyCells&&undoReady));
-              if(choices.length)receipt.nativeChoices=choices;
+              if(choices)Object.assign(receipt,choices);
             }else{
               // Every edit gets new callbacks bound to the just-rendered state.
               // Retain the original library guard even for unselected scripts.

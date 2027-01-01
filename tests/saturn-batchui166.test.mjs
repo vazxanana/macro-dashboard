@@ -262,7 +262,20 @@ async function nativeChat(text='add EMA 20 and RSI 14',fields={}){
   p.messages.push([role,value]);
   e.log.lastElementChild={isConnected:true,append(){}};
  };
- const group=items=>({ok:true,text:'Indicators updated',undo:()=>true,nativeChoices:items.map(({t,n},i)=>({
+ const group=items=>({ok:true,text:'Indicators updated',undo:()=>true,
+  adjustNativeGroup(changes,signal,active){
+   assert.ok(active());
+   const next=items.slice();
+   const values=[];
+   for(const {index,inputs} of changes){
+    const {t}=items[index];
+    values.push([t,...inputs.map(x=>x.field+'='+x.value)]);
+    if(inputs[0].value===499)return {ok:false,text:'Rejected group'};
+    if(inputs[0].field==='length')next[index]={t,n:inputs[0].value};
+   }
+   edits.push(values);
+   return group(next);
+  },nativeChoices:items.map(({t,n},i)=>({
   t,fields:fields[t],name:t.toUpperCase()+(n?' '+n:''),adjust(inputs,signal,active){
    assert.ok(active());
    const value=inputs[0].value;
@@ -358,4 +371,41 @@ test('an anchor correction uses calendar words and keeps the same indicator',asy
  await ask('make that monthly');
  await ask('make that 1');
  assert.deepEqual(edits,[['vwap','anchor=1'],['vwap','anchor=2']]);
+});
+
+test('cross-study edits retain the new settings and resolve an ambiguous length by original request order',async()=>{
+ for(const mode of ['button','ordinal','cancel','undo']){
+  const {ask,edits,buttons,p}=await nativeChat();
+  await ask('set RSI to 21 and EMA to 30');
+  assert.deepEqual(edits,[[['rsi','length=21'],['ema','length=30']]]);
+  await ask('make that 19');
+  assert.deepEqual(buttons.slice(-3).map(b=>b.textContent),['1. RSI 21 length','2. EMA 30 length','Cancel']);
+  const control=buttons.at(-2);
+  if(mode==='button')await control.onclick();
+  if(mode==='ordinal')await ask('the second one');
+  if(mode==='cancel')await ask('never mind');
+  if(mode==='undo'){
+   await ask('undo that setting');
+   assert.match(p.messages.at(-1)[1],/Restored/);
+  }
+  assert.ok(control.disabled);
+  if(mode==='button'||mode==='ordinal')assert.deepEqual(edits.at(-1),['ema',30,19]);
+  else assert.equal(edits.length,1);
+ }
+});
+test('a rejected batch can be corrected without replaying chart navigation or the previous edits',async()=>{
+ const {ask,edits,p}=await nativeChat();
+ await ask('set EMA to 30 and RSI to 499');
+ assert.deepEqual(edits,[]);
+ assert.match(p.messages.at(-1)[1],/Rejected group/);
+ await ask('set EMA to 30 and RSI to 21');
+ await ask('set RSI to 12');
+ assert.deepEqual(edits,[[['ema','length=30'],['rsi','length=21']],['rsi',21,12]]);
+ assert.equal(p.calls.length,1);
+});
+test('a group expires without touching any chart setting',async()=>{
+ const {ask,edits,p}=await nativeChat();
+ p.env.chartMarkupTurn.saved.expires=0;
+ assert.match((await ask('set EMA to 30 and RSI to 21')).panelError,/expired/);
+ assert.deepEqual(edits,[]);
 });

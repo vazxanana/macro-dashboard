@@ -9041,14 +9041,33 @@ async function start(){
   const native=previous.receipt?.nativeChoices;
   const choices=native||previous.receipt?.savedChoices;
   const displayed=previous.visible?.map(i=>native[i])||native;
+  const changes=native&&typeof previous.receipt.adjustNativeGroup==='function'&&api?.chartNativeGroup?.(q,displayed);
+  if(changes?.length){
+   if(previous.driver!==onDesk()||Date.now()>previous.expires)
+    return {panelError:'That indicator request expired or the chart changed. Name the indicators again.'};
+   const edits=changes.map(({index,inputs})=>({index:previous.visible?.[index]??index,inputs}));
+   return {adjustment:{previous,edits}};
+  }
   const target=native?api?.chartNativeTarget?.(q,displayed,!!previous.pending):
     choices&&api?.chartSavedTarget?.(q,choices.map(c=>c.name),!!previous.pending);
-  const picked=previous.fieldQuestion&&api?.chartSavedTarget?.(q,previous.fields,true);
+  let picked=previous.fieldQuestion&&api?.chartSavedTarget?.(q,previous.fields,true);
+  const options=previous.fieldQuestion?.options;
+  if(options&&!picked){
+   const word=q.trim().toLowerCase();
+   const number=/^(?:number )?([1-9]\d?)$/.exec(word);
+   const matches=options.filter(o=>o.field===word||o.name.toLowerCase()===word);
+   const pos=number?Number(number[1])-1:matches.length===1?options.indexOf(matches[0]):-1;
+   if(options[pos])picked={index:pos,inputs:null};
+  }
   if((previous.pending||previous.fieldQuestion)&&/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
    return {panelError:'Cancelled. No indicator settings changed.'};
   let inputs=target?target.inputs||previous.pending:native?api?.chartNativeFollowup?.(q):api?.chartSavedFollowup?.(q);
-  if(!inputs&&picked&&picked.inputs===null&&previous.fields[picked.index])
-   inputs=[{field:previous.fields[picked.index],value:previous.fieldQuestion.value}];
+  let pickedStudy;
+  if(!inputs&&picked&&picked.inputs===null&&previous.fields[picked.index]){
+   const option=options?.[picked.index];
+   pickedStudy=option?.index;
+   inputs=[{field:option?.field??previous.fields[picked.index],value:previous.fieldQuestion.value}];
+  }
   if(!inputs&&native&&previous.field==='anchor'){
    const anchor=/^(?:make (?:it|that)|actually,?) (day|week|month|daily|weekly|monthly)[.!]?$/i.exec(q.trim());
    if(anchor)inputs=api?.chartNativeFollowup?.('set anchor to '+anchor[1]);
@@ -9060,7 +9079,7 @@ async function start(){
    return {panelError:'That indicator request expired or the chart changed. Name the indicator again.'};
   if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
   if(correction&&previous.field&&!(native&&previous.field==='anchor'))inputs=[{field:previous.field,value:correction.value}];
-  let index=target?.index==null?previous.index:previous.visible?.[target.index]??target.index;
+  let index=target?.index==null?pickedStudy??previous.index:previous.visible?.[target.index]??target.index;
   let visible;
   if(native&&inputs){
    visible=native.flatMap((choice,i)=>inputs.every(({field})=>
@@ -9070,8 +9089,8 @@ async function start(){
    if(!visible.includes(index))index=visible.length===1?visible[0]:null;
   }
   if(index!=null&&!choices?.[index])return {panelError:'Check the indicator name and try again.'};
-  const fieldQuestion=correction&&!inputs&&native&&index!=null&&previous.fields?.length>1?
-    {value:correction.value,fields:previous.fields}:null;
+  const fieldQuestion=correction&&!inputs&&native&&(index!=null||previous.options)&&previous.fields?.length?
+    {value:correction.value,fields:previous.fields,options:previous.options}:null;
   return {adjustment:{previous,inputs,restore,index,visible,fieldQuestion}};
  }
  async function chartMarkupTurn(q,intent,arrival=null){
@@ -9183,7 +9202,7 @@ async function start(){
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
   if(intent.adjustment){
-   const {previous,inputs,restore,index,visible,fieldQuestion}=intent.adjustment,{driver,receipt,row}=previous;
+   const {previous,inputs,restore,index,visible,fieldQuestion,edits}=intent.adjustment,{driver,receipt,row}=previous;
    const active=()=>alive()&&row.isConnected&&driver===onDesk();
    if(restore){
     if(!previous.restore)return say('There isn’t a separate setting change to undo in that reply.');
@@ -9191,14 +9210,14 @@ async function start(){
     say('Restored the previous indicator settings. Drawings kept.');
     context();return;
    }
-   if(!inputs&&!fieldQuestion){
+   if(!edits&&!inputs&&!fieldQuestion){
     const fields=receipt.nativeChoices?.[index]?.fields;
     say(fields?.length?'Which setting should I change? Choose '+fields.join(', ')+'.':'Which input should I change? Try “change the length to 20”.');
     if(active())rememberStudy(driver,receipt,[],previous.expires,index);
     return;
    }
    const choices=receipt.nativeChoices||receipt.savedChoices;
-   if(fieldQuestion||(choices&&index==null)){
+   if(fieldQuestion||(!edits&&choices&&index==null)){
     if(!active())return say('The original chart changed. Name the indicator again.');
     const names=fieldQuestion?fieldQuestion.fields:visible?visible.map(i=>choices[i].name):choices.map(c=>c.name);
     const prompt=fieldQuestion?'Which setting should I change to '+fieldQuestion.value+'?':receipt.nativeChoices?'Which indicator should I change?':'Which saved indicator should I change?';
@@ -9209,14 +9228,17 @@ async function start(){
     if(fieldQuestion){
      question.fields=fieldQuestion.fields;
      question.fieldQuestion=fieldQuestion;
+     question.options=fieldQuestion.options;
      question.restore=previous.restore;
     }
     question.pending=inputs;
     question.visible=visible;
     const follow=nearLatest(),group=element('div','ac-shortcuts');
+    if(group.style)group.style.flexWrap='wrap';
     question.controls=[...names,'Cancel'].map((name,i)=>{
      const button=element('button','',i===names.length?'Cancel':(i+1)+'. '+name);
      button.type='button';
+     if(button.style)Object.assign(button.style,{maxWidth:'100%',whiteSpace:'normal',overflowWrap:'anywhere'});
      button.onclick=()=>{
       if(busy||button.disabled||panel.hidden||disposed||!identityReady||chartMarkupTurn.saved!==question||
          !question.row.isConnected||log.lastElementChild!==question.row)return;
@@ -9234,16 +9256,27 @@ async function start(){
    working(true);status.textContent='Checking the indicator settings…';
    try{
     if(!active())return say('The original chart changed. Name the indicator again.');
-    const result=receipt.nativeChoices?selected.adjust(inputs,null,active):
+    const result=edits?receipt.adjustNativeGroup(edits,null,active):receipt.nativeChoices?selected.adjust(inputs,null,active):
       await applyStudies([{t:'saved'}],signal=>selected.adjustSaved(inputs,signal,active));
     if(!row.isConnected||disposed||!identityReady)return;
     finished=true;
     say(result?.text||'I couldn’t verify the indicator settings.');
     if(!result?.ok){
-     if(active())rememberStudy(driver,receipt,inputs,previous.expires,index);
+     if(active()){
+      if(edits)chartMarkupTurn.saved={...previous,row:log.lastElementChild,controls:null};
+      else rememberStudy(driver,receipt,inputs,previous.expires,index);
+     }
      return;
     }
-    if(typeof result.adjustSaved==='function'||result.nativeChoices?.length)rememberStudy(driver,result,inputs,undefined,index);
+    if(edits&&result.nativeChoices?.length){
+     rememberStudy(driver,result,[]);
+     const saved=chartMarkupTurn.saved;
+     if(saved){
+      saved.options=edits.flatMap(({index,inputs})=>inputs.filter(x=>x.field!=='anchor').map(({field})=>
+       ({index,field,name:result.nativeChoices[index].name+' '+field})));
+      saved.fields=saved.options.map(o=>o.name);
+     }
+    }else if(typeof result.adjustSaved==='function'||result.nativeChoices?.length)rememberStudy(driver,result,inputs,undefined,index);
     if(typeof result.undo==='function')studyChanges.push(result);
     showStudyUndo(log.lastElementChild,driver);
     context();
