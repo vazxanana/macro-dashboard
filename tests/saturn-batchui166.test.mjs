@@ -647,3 +647,63 @@ test('pure additions and drawings stay with their own handlers and invalid mixed
   assert.deepEqual(changes,[]);
  }
 });
+
+test('mixed drawings run on the active chart in order and provide separate undo buttons',async()=>{
+ const {p,changes,ask,buttons}=await visibilityChat();
+ const before=p.calls.length;
+ await ask('hide RSI, change EMA to 30, then draw Fibonacci and mark support and resistance');
+ assert.deepEqual(changes,[[{index:1,action:'hide'},{index:0,action:'edit',inputs:[{field:'length',value:30}]}]]);
+ assert.equal(p.drawn.length,2);
+ assert.deepEqual(p.undo,['Undo Fibonacci','Undo support and resistance']);
+ assert.equal(buttons.at(-1).textContent,'Undo indicators');
+ assert.equal(p.calls.length,before);
+ assert.equal(p.env.busy,false);
+});
+test('failed drawing preflight and rejected indicators leave no partial actions',async()=>{
+ for(const phase of ['invalid','reject','replay']){
+  const {p,changes,ask}=await visibilityChat();
+  if(phase==='invalid')p.api.directDrawing=()=>[{do:'other'}];
+  if(phase==='replay')p.cx.replay=()=>true;
+  if(phase==='reject'){
+   const view=p.driver.chartStudyVisibility;
+   p.driver.chartStudyVisibility=(...args)=>({...view(...args),apply:()=>({ok:false,text:'No room'})});
+  }
+  await ask('hide RSI then draw Fibonacci');
+  assert.deepEqual(changes,[],phase);
+  assert.deepEqual(p.drawn,[],phase);
+  assert.equal(p.env.busy,false);
+ }
+});
+test('a failed third drawing reverses only new layers in reverse order, then restores studies',async()=>{
+ const {p,changes,ask}=await visibilityChat();
+ let n=0;
+ p.api.run=async()=>++n===3?{ok:false,text:'Missing swing'}:{ok:true,n};
+ p.api.drawingUndo=r=>()=>{changes.push(r.n);return {ok:true};};
+ await ask('hide RSI then draw Fibonacci then mark support and resistance then draw a box');
+ assert.deepEqual(changes.slice(1),[2,1,'undo']);
+ assert.match(p.messages.at(-1)[1],/Missing swing.*Previous indicators restored/);
+ assert.deepEqual(p.undo,[]);
+ assert.equal(p.env.busy,false);
+});
+test('an interrupted request keeps recovery buttons when the original chart is unavailable',async()=>{
+ const {p,changes,ask,buttons}=await visibilityChat();
+ p.api.run=async()=>{p.env.document.hidden=true;return {ok:true};};
+ p.api.drawingUndo=()=>()=>({ok:false});
+ await ask('hide RSI then draw Fibonacci');
+ assert.equal(changes.length,1);
+ assert.match(p.messages.at(-1)[1],/Check the original chart.*remaining drawings/);
+ assert.deepEqual(p.undo,['Undo Fibonacci']);
+ assert.equal(buttons.at(-1).textContent,'Undo indicators');
+ assert.equal(p.env.busy,false);
+});
+test('choosing one copy retains the pending drawing and cancellation touches nothing',async()=>{
+ for(const pick of ['cancel','the second one']){
+  const {p,changes,ask}=await duplicateChat();
+  await ask('hide EMA and draw Fibonacci');
+  assert.deepEqual(changes,[]);
+  assert.deepEqual(p.drawn,[]);
+  await ask(pick);
+  assert.deepEqual(structuredClone(changes),pick==='cancel'?[]:[[{index:2,action:'hide'}]]);
+  assert.equal(p.drawn.length,pick==='cancel'?0:1);
+ }
+});

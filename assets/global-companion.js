@@ -9042,9 +9042,12 @@ async function start(){
   try{
    const driver=onDesk();
    const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
-   if((adding||visibility)&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
+   const drawing=api?.chartStudyDrawingChanges&&/\b(?:draw|highlight|map|mark|plot|show|add)\b/i.test(q);
+   if((adding||visibility||drawing)&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
     const view=driver.chartStudyVisibility(petWorld.chartState(),active);
     if(!view)return null;
+    const combined=drawing&&api.chartStudyDrawingChanges(q,view.choices);
+    if(combined)return {visibility:{driver,view,...combined}};
     const parse=adding?api.chartAddStudyChanges:replace?api.chartReplaceStudies:api.chartStudyVisibility;
     if(!parse)return null;
     const changes=(!adding&&!replace&&api.chartMixedStudies?.(q,view.choices))||parse(q,view.choices);
@@ -9052,13 +9055,14 @@ async function start(){
     // Only ask for a single ambiguous source. Keep all additions pending
     // until the user picks the source and the chart revalidates the group.
     const candidates=view.choices.flatMap((choice,index)=>{
-     const plan=parse(q,[choice]);
+     const match=drawing&&api.chartStudyDrawingChanges(q,[choice]);
+     const plan=match?.changes||parse(q,[choice]);
      if(!plan)return [];
      const existing=plan.filter(x=>x.action!=='add');
      if(existing.length!==1||existing[0].index!==0)return [];
-     return [{index,action:existing[0].action,plan}];
+     return [{index,action:existing[0].action,plan,drawings:match?.drawings}];
     });
-    if(candidates.length>1&&candidates.every(x=>JSON.stringify(x.plan)===JSON.stringify(candidates[0].plan))){
+    if(candidates.length>1&&candidates.every(x=>JSON.stringify([x.plan,x.drawings])===JSON.stringify([candidates[0].plan,candidates[0].drawings]))){
      const names=candidates.map(x=>view.choices[x.index].name);
      if(new Set(names).size===names.length)return {visibility:{driver,view,candidates,names}};
      return {panelError:'Those indicators have identical names. Choose a copy in the chart controls.'};
@@ -9091,9 +9095,9 @@ async function start(){
    const pick=api?.chartNativeTarget?.(q,candidates.map(c=>view.choices[c.index]),true);
    if(!pick||pick.inputs!==null||!candidates[pick.index])return null;
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
-   const {index,plan}=candidates[pick.index];
+   const {index,plan,drawings}=candidates[pick.index];
    const changes=plan.map(x=>x.action==='add'?x:{...x,index});
-   return {visibility:{driver,view,changes}};
+   return {visibility:{driver,view,changes,drawings}};
   }
   if(previous.restore&&/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim())){
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
@@ -9306,9 +9310,66 @@ async function start(){
     }
     return;
    }
+   const drawings=intent.visibility.drawings||[],receipts=[];
+   const drawingLabel=name=>name.replace(/^(draw|mark|plot|highlight|map|show|add) /,'').replace(/^fibonacci/,'Fibonacci');
    let result;
-   try{result=view.apply(changes);}catch{}
-   say(result?.text||'I couldn’t verify the indicator changes. Check the chart.');
+   if(drawings.length){
+    const start=ready();
+    const same=()=>{
+     const now=ready();
+     return alive()&&driver===onDesk()&&start&&now&&now.cx===start.cx&&now.state.market===start.state.market&&
+      now.state.frame===start.state.frame&&now.state.activeChart===start.state.activeChart&&now.state.layout===start.state.layout&&
+      now.cx.market()===market&&!now.cx.replay()&&(!now.cx.interval||now.cx.interval()===start.state.frame)&&now.cx.bars()?.length>=5;
+    };
+    let failure='',uncertain=false;
+    working(true);
+    try{
+     if(!same())return say('Wait for fresh candles on the original chart and exit replay. Nothing changed.');
+     window.AureumSaturnPlanner?.release?.(petWorld);
+     const plans=drawings.map(name=>api.directDrawing(name,petWorld));
+     if(plans.some(plan=>plan?.length!==1||plan[0].do!=='chartDrawing'||plan[0].indicators)||!same())
+      return say('I couldn’t prepare every drawing. No indicators changed.');
+     result=view.apply(changes);
+     if(!result?.ok)return say(result?.text||'I couldn’t verify the indicator changes. No drawing started.');
+     for(const [i,plan] of plans.entries()){
+      if(!same()){failure='The active chart changed.';break;}
+      status.textContent='Drawing '+(i+1)+' of '+plans.length+'…';
+      uncertain=true;
+      const run=()=>api.run(plan,petWorld);
+      const receipt=typeof stoppable==='function'?await stoppable(run,()=>{stopped=true;return true;},'Stop drawing'):await run();
+      const undo=receipt?.ok&&api.drawingUndo?.(receipt,petWorld);
+      if(!undo){
+       uncertain=receipt?.ok!==false;
+       failure=receipt?.ok===false&&receipt.text||'I couldn’t verify the drawing.';
+       break;
+      }
+      receipts.push({receipt,undo,name:drawings[i]});
+      uncertain=false;
+      if(stopped){failure='Stopped the drawing request.';break;}
+      if(!same()){failure='The active chart changed.';break;}
+     }
+    }catch{failure='I couldn’t verify that chart request.';}
+    finally{if(!disposed&&identityReady&&busy)working(false);}
+    if(failure){
+     for(let i=receipts.length-1;i>=0;i--){
+      try{if(receipts[i].undo()?.ok)receipts.splice(i,1);}catch{}
+     }
+     let restored=false;
+     try{restored=result?.undo?.()===true;}catch{}
+     if(disposed||!identityReady)return;
+     say(failure+' '+(restored?'Previous indicators restored.':'Check the original chart for indicator changes.')+
+      (uncertain||receipts.length?' Check the chart for remaining drawings.':''));
+     if(!restored&&result?.undo){studyChanges.push(result);showStudyUndo(log.lastElementChild,driver);}
+     for(const {receipt,name} of receipts)showDrawingUndo(log.lastElementChild,receipt,'Undo '+drawingLabel(name));
+     return;
+    }
+    finished=true;
+   }else{
+    try{result=view.apply(changes);}catch{}
+   }
+   const labels=receipts.map(({name})=>drawingLabel(name));
+   say((result?.text||'I couldn’t verify the indicator changes. Check the chart.')+(labels.length?' Drew '+labels.join(', ')+'.':''));
+   receipts.forEach(({receipt},i)=>showDrawingUndo(log.lastElementChild,receipt,'Undo '+labels[i]));
    if(result?.ok&&typeof result.undo==='function'){
     const row=log.lastElementChild;
     if(row?.isConnected){
