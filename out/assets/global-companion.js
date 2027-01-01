@@ -9001,8 +9001,70 @@ async function start(){
   }
   status.textContent='Ready';return true;
  }
+ function drawingColourGroup(q){
+  if(typeof q!=='string'||q.length>480||/[?？\r\n]/.test(q))return null;
+  const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'').replace(/^(?:hey )?saturn[, ]+/,'')
+   .replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+  const command=/^(make|turn|(?:re)?colou?r|paint|change|set|reset|restore) (.+)$/.exec(text);
+  if(!command)return null;
+  const reset=/^(?:reset|restore)$/.test(command[1]);
+  let body=command[2].replace(/^(?:the )?colou?rs? of /,'');
+  if(reset){
+   if(!/\bcolou?rs?\b/.test(command[2]))return null;
+   body=body.replace(/(?: original)? colou?rs?$/,'');
+  }
+  if(!/^(?:all (?:of )?)?(?:your|(?:my )?saturn(?:['’]s)?) /.test(body))return null;
+  // Preserve compound tool names. A trailing colour can cover several names,
+  // while an explicit “all” applies only to the noun that follows it.
+  const parts=body.replace(/\b(support and resistance|resistance and support|highs and lows|supply and demand|demand and supply)\b/g,m=>m.replace(' and ',' & '))
+   .split(/, *(?:(?:and|then) )?| (?:and then|then|and|plus) /);
+  if(parts.length>8||parts.length===1&&!body.startsWith('all '))return null;
+  const edits=[];
+  let colour=null;
+  for(let i=parts.length-1;i>=0;i--){
+   let item=parts[i].replace(' & ',' and ');
+   if(!reset)item=item.replace(/^(?:make|turn|(?:re)?colou?r|paint|change|set) /,'');
+   const all=/^all (?:of )?/.test(item);
+   const name=item.replace(/^all (?:of )?/,'').replace(/^(?:your|(?:my )?saturn(?:['’]s)?) /,'');
+   const match=/^(.+?) (?:to )?(blue|red|green|purple|orange|gold|yellow|pink|teal|white|black|gr[ae]y)$/.exec(name);
+   if(reset&&match)return null;
+   if(match)colour=match[2].replace('gray','grey');
+   if(!reset&&!colour)return null;
+   const target=match?match[1]:name;
+   if(!/^[a-z][a-z /-]*$/.test(target)||/\b(?:not|except|without|remove|delete|keep|undo|cancel|buy|sell|trade|order|draw|hide)\b/.test(target))return null;
+   edits.unshift({query:'find your '+target,all,colour:reset?'reset':colour});
+  }
+  return edits;
+ }
+ function drawingGroupTurn(q,api){
+  const row=log.lastElementChild;
+  const undo=/^(?:please )?undo (?:the |those )?colou?rs?(?: changes?)?[.!]?$/i.test(q)&&drawingGroupTurn.actions?.get(row);
+  const edits=undo?null:drawingColourGroup(q);
+  if(!undo&&!edits)return false;
+  clearRecovery();input.value='';message('user',q,false);
+  let result;
+  try{result=undo?api.undoDrawingGroup(undo,petWorld):api.styleDrawingGroup(edits,petWorld);}catch{}
+  message('assistant',result?.text||'I couldn’t verify the colours. Check the active chart.',false);
+  if(undo){
+   drawingGroupTurn.actions.delete(row);
+   row.querySelector('.ac-shortcuts')?.remove();
+  }else if(result?.ok){
+   const answer=log.lastElementChild,group=element('div','ac-shortcuts'),button=element('button','','Undo colours');
+   button.type='button';
+   button.title='Restore the previous colours together on this chart within two minutes.';
+   button.onclick=()=>{
+    if(busy||button.disabled||panel.hidden||disposed||!identityReady||!answer.isConnected||log.lastElementChild!==answer)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+    ask('Undo colours');
+   };
+   (drawingGroupTurn.actions??=new WeakMap()).set(answer,result);
+   group.append(button);answer.append(group);scrollLatest();
+  }
+  status.textContent='Ready';return true;
+ }
  function browseDrawingTurn(q,api){
   if(!api?.browseDrawings||!chartPage||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return false;
+  if(api.styleDrawingGroup&&drawingGroupTurn(q,api))return true;
   const edit=drawingColourRequest(q);
   const named=edit?.reference?.startsWith('find ');
   const result=api.browseDrawings(named?edit.reference:q,petWorld);
