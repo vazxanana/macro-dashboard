@@ -9099,9 +9099,11 @@ async function start(){
  function repeatDrawingRequest(q,api){
   const row=log.lastElementChild,link=repeatDrawingRequest.links?.get(row);
   if(!link)return null;
-  const {grid,sources,at}=link;
+  const {grid,sources,at,choices}=link;
+  const answer=choices?.length?api?.drawingSourceReply?.(q,grid.panels,choices):null;
+  if(answer?.command)q=answer.command;
   // The parser sees commands and panel numbers. Only this reply can verify the original layers.
-  const sourced=api?.sourcedPanelDrawings?.(q,grid.panels,sources.map(({source,drawings})=>({source,drawings})));
+  const sourced=answer?.error?{error:answer.error,choices}:api?.sourcedPanelDrawings?.(q,grid.panels,sources.map(({source,drawings})=>({source,drawings})));
   const single=sources.length===1?sources[0]:null;
   if(!sourced&&!single)return null;
   const multi=sourced||api?.multiPanelDrawings?.(q,grid.panels,single.source,single.drawings);
@@ -9111,7 +9113,7 @@ async function start(){
   const stale={panelError:'The drawing or layout changed, or the shortcut expired. Ask for the drawings again.'};
   const age=Date.now()-at;
   if(!row.isConnected||!link.row.isConnected||age<0||age>=120000||!openRoutineGrid())return stale;
-  if(request.error)return {panelError:request.error,retry:true};
+  if(request.error)return {panelError:request.error,retry:true,choices:request.choices};
   // Resolve every destination before asking the chart driver to change focus.
   // Keep clause order even when one chart receives several different drawings.
   let panelSteps;
@@ -9140,16 +9142,39 @@ async function start(){
  function repeatDrawingTurn(q,api){
   const request=repeatDrawingRequest(q,api);
   if(!request)return null;
-  if(!request.retry)return chartMarkupTurn(q,request);
-  // A correction may reuse the original source, but cannot extend its lifetime.
   const link=repeatDrawingRequest.links.get(log.lastElementChild);
+  link.controls?.remove?.();
+  if(!request.retry)return chartMarkupTurn(q,request);
+  // A short answer resolves only this reply. Preserve the original time and grid.
   clearRecovery();input.value='';message('user',q,false);
-  const names=link.sources.map(({source,drawings})=>{
+  const choices=request.choices?.length?request.choices:null;
+  const names=link.sources.filter(item=>!choices||choices.some(c=>c.source===item.source)).map(({source,drawings})=>{
+   const target=link.grid.panels[source];
+   if(choices)return 'panel '+(source+1)+' ('+target.market.toUpperCase()+' '+target.frame+')';
    const list=drawings.map(d=>d.replace(/^(?:draw|mark|map) /,'').replace(/fibonacci/g,'Fibonacci')).join(' or ');
    return list+' from panel '+(source+1);
   });
-  message('assistant',request.panelError+' I can copy '+names.join(', or ')+'.',false);
-  repeatDrawingRequest.links.set(log.lastElementChild,link);
+  const prompt=!choices?request.panelError+' I can copy '+names.join(', or ')+'.':
+   names.length===1?'Only '+names[0]+' can supply this drawing. Select it or tell me the panel number.':
+   'Which source should I use, '+names.join(' or ')+'?';
+  message('assistant',prompt,false);
+  const row=log.lastElementChild;
+  const controls=choices?element('div','ac-shortcuts'):null;
+  repeatDrawingRequest.links.set(row,{...link,choices,controls});
+  if(controls){
+   for(const {source} of choices){
+    const target=link.grid.panels[source];
+    const button=element('button','','Panel '+(source+1)+' · '+target.market.toUpperCase()+' '+target.frame);
+    button.type='button';
+    button.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask('From panel '+(source+1));
+    };
+    controls.append(button);
+   }
+   row.append(controls);scrollLatest();
+  }
   status.textContent='Ready';return true;
  }
  function visibleChartRoutine(q,api,review=null){

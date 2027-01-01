@@ -203,3 +203,34 @@ test('an ambiguous source can be corrected without repeating the original reques
  assert.equal(p.calls[0].panelSteps[0].drawing,'draw an orange box');
  assert.equal(p.calls[0].panelSteps[0].index,0);
 });
+
+function sourcePrompt(){
+ const p=setup(tripleGrid);
+ let valid=true;
+ p.sources([1,2].map(source=>({source,drawings:['draw a blue box over the last '+(source*20)+' candles'],current:()=>valid})));
+ p.copy('copy the box to Gold in teal');
+ assert.equal(p.calls.length,0);
+ return {...p,undo:()=>valid=false};
+}
+test('a short answer resolves the offered source and retains destination, range and colour',()=>{
+ const p=sourcePrompt();
+ p.copy('panel 1');
+ assert.equal(p.calls.length,0);
+ p.copy('from Bitcoin');
+ assert.equal(p.calls.length,1);
+ assert.equal(p.calls[0].snapshot,tripleGrid);
+ assert.deepEqual(JSON.parse(JSON.stringify(p.calls[0].panelSteps)),[{index:0,drawing:'draw a teal box over the last 40 candles'}]);
+});
+test('short answers are bound to one live prompt and cannot extend the original deadline',()=>{
+ for(const reason of ['expiry','undo','message']){
+  const p=sourcePrompt();
+  if(reason==='expiry'){p.tick(119999);p.copy('panel 1');p.tick(1);}
+  if(reason==='undo')p.undo();
+  if(reason==='message')p.log.lastElementChild={};
+  p.copy('from panel 2');
+  assert.ok(!p.calls.some(plan=>plan.panelSteps),reason);
+ }
+ const p=sourcePrompt();
+ assert.equal(p.copy('from Bitcoin then cancel orders'),null);
+ assert.equal(p.calls.length,0);
+});
