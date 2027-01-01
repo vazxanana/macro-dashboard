@@ -53368,6 +53368,25 @@
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
     if(checkSize&&(!draftCommand||previewFirst))return;
     const clarify=text=>({action:'clarify',text});
+    // Demo suffixes identify a candidate only. The panel checks uniqueness before review.
+    const account=/\bdemo (?:account )?(?:ending (?:in )?)?(\d{4})(?= |$)/.exec(lower);
+    if(account){
+      const tail=account[1],line=lower.replace(account[0],'demo');
+      if(/^(?:show|open|view) (?:me )?(?:my )?demo$/.test(line))return {action:'account',tail,field:'show'};
+      const role=/^(?:make|set) (?:my )?demo (?:as |to )?(?:the |a )?(master|follower|slave)$/.exec(line);
+      if(role||/^(?:turn off (?:my )?demo|turn (?:my )?demo off|disable (?:my )?demo|set (?:my )?demo to off)$/.test(line))
+        return {action:'account',tail,field:'role',value:role?(role[1]==='follower'?'slave':role[1]):'off'};
+      const limit=/^(?:set|change|update) (?:the |my )?(risk(?: per trade| a trade)?|daily (?:loss )?limit)(?: (?:on|for) (?:my )?demo)? to ((?:0|[1-9]\d?)(?:\.\d{1,2})?|\.\d{1,2})(?: ?%| percent)(?: (?:on|for) (?:my )?demo)?$/.exec(line);
+      if(limit&&line.indexOf('demo')===line.lastIndexOf('demo')){
+        const field=limit[1].startsWith('risk')?'risk':'day';
+        const [whole,fraction='']=limit[2].split('.');
+        const value=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+        if(field==='risk'?value>=5&&value<=100:value>=50&&value<=1000)
+          return {action:'account',tail,field,value};
+        return clarify('Check the allowed percentage range in Trade under Accounts.');
+      }
+      return clarify('Choose one demo account using its last four digits and request one setting at a time. Include % for risk or daily limits.');
+    }
     if(/^(?:place|open|prepare|draft|start|create) (?:a |an |the )?(?:new )?(?:demo )?(?:trade|order|position)$/.test(lower))return {action:'show',tab:'ticket'};
     const show=/^(?:show|open|view|bring up|go to) (?:me )?(?:(?:the|my) )?(?:x charts? )?(?:demo )?(.+)$/.exec(lower);
     if(show){

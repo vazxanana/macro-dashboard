@@ -408,9 +408,85 @@
     const ago = Date.now() - Math.max(m.seen || 0, m.since || 0), bad = m.note || (ago > 150e3 ? 'The copier has not answered for a few minutes. Trades from the cTrader app are not being copied.' : '');
     return `<p class="ct-n${bad ? ' bad' : ''}">${bad ? esc(bad) : m.seen ? '<b class="up">Copying.</b> Trades you open on the master with a stop are copied to the slaves. Closing one there closes the copies.' : 'Starting: the copier begins within a minute.'}</p>${m.bots ? '<p class="ct-n">A bot is on at this master. Its type of order is not copied, so some trades you open in the cTrader app may be left out. Trades from here are always copied.</p>' : ''}`;
   }
+  let accountReview = null, accountNotice = '', accountRead = 0;
+  const reviewRole = (data,a) => data.master?.key === a.key ? 'master' : a.on ? 'slave' : 'off';
+  const roleName = {master:'Master',slave:'Follower',off:'Off'};
+  function accountChange(data,q) {
+    const matches = data.accounts.filter(a=>a.tail===q.tail);
+    if (matches.length!==1 || matches[0].kind!=='demo' || !/^[A-Za-z0-9_-]{43}$/.test(matches[0].key))
+      throw Error('I need one matching demo account. Check the last four digits under Accounts.');
+    const a = matches[0], key = a.key, role = reviewRole(data,a), v = q.value;
+    if (q.field === 'show') return {key};
+    const expectedSettings = data.settingsVersion;
+    if (!/^[A-Za-z0-9_-]{22}$/.test(expectedSettings||'')) throw Error('Refresh Accounts before changing settings.');
+    const body = {expectedSettings,account:key,on:a.on,riskBps:a.riskBps,dayBps:a.dayBps};
+    let label, note, before, after;
+    if (q.field === 'role') {
+      if (!['master','slave','off'].includes(v)) throw Error('Choose master, follower or off.');
+      if (v === role) throw Error('That account already has this role.');
+      label = 'Role'; before = roleName[role]; after = roleName[v];
+      note = v === 'master' ? 'This enables the account and makes it the source for demo copying.' :
+        v === 'slave' ? 'This enables the account for future demo orders.' : 'This disables future copying to this account. Existing trades stay open.';
+      if (data.master && (role === 'master' || v === 'master'))
+        note += ' Existing copies stay open with their stops and will no longer follow the previous master.';
+      if (v === 'master' || (role === 'master' && v === 'slave'))
+        return {key,label,note,before,after,action:'chart-master',body:{account:v==='master'?key:null,expectedSettings}};
+      body.on = v === 'slave';
+    } else {
+      const limits = data.limits[q.field], field = q.field === 'risk' ? 'riskBps' : 'dayBps';
+      label = q.field === 'risk' ? 'Risk per trade' : 'Daily loss limit';
+      if (!Number.isInteger(v) || v<limits.min || v>limits.max) throw Error(label+' must be between '+limits.min/100+'% and '+limits.max/100+'%.');
+      if (a[field]===v) throw Error('That setting is already in place.');
+      before = a[field]/100+'%'; after = v/100+'%'; body[field] = v;
+      note = q.field==='risk' ? 'This changes risk-based sizing for future demo trades. Existing positions stay unchanged.' :
+        'New orders stop at 85% of this limit. The trading day starts at 00:00 UTC.';
+      if (!a.on) note += ' This account will remain off.';
+    }
+    return {key,label,note,before,after,action:'chart-set',body};
+  }
+  function accountView(g) {
+    return '<h4>Demo account review</h4><p class="ct-n"><b>'+esc(g.summary)+'</b></p><p class="ct-n">'+esc(g.plan.note)+'</p>'+
+      '<button type="button" class="ct-go" data-a="account-review">Review and confirm</button>'+
+      '<button type="button" class="ct-q" data-a="account-back">Discard change</button>';
+  }
+  async function confirmAccount(g) {
+    if (!g || g!==accountReview || busy) return;
+    accountReview = null;
+    await run('account-review',async()=>{
+      const current = () => g.current() && !el.hidden && !small && tab==='accounts' && !offline && !document.hidden;
+      const stale = 'The account or chart changed, or the review expired. Ask again.';
+      if (!current()) throw Error(stale);
+      const question = g.summary+'. '+g.plan.note+' Apply this change?';
+      if (!(await (root.msConfirm ? root.msConfirm(question,{title:'Confirm demo settings',ok:'Apply change',danger:true}) : root.confirm(question)))) {
+        accountNotice = 'Review dismissed. No settings changed.'; return;
+      }
+      if (!current()) throw Error(stale);
+      const latest = await ask('chart-accounts');
+      if (!current()) throw Error(stale);
+      ACC = latest;
+      if (JSON.stringify(accountChange(latest,g.q))!==JSON.stringify(g.plan)) throw Error(stale);
+      accountRead++; settingsEpoch++; resetCheck();
+      let saved;
+      try { saved = await ask(g.plan.action,g.plan.body); }
+      catch { throw Error('The change could not be confirmed. Refresh Accounts before trying again.'); }
+      if (!current()) throw Error('The review ended during saving. Refresh Accounts to verify the result.');
+      ACC = saved;
+      const row = saved.accounts.find(a=>a.key===g.plan.key && a.kind==='demo' && a.tail===g.q.tail);
+      const actual = row && (g.q.field==='role'?reviewRole(saved,row):g.q.field==='risk'?row.riskBps:row.dayBps);
+      if (actual!==g.q.value) throw Error('The requested setting was not confirmed. Refresh Accounts.');
+      accountNotice = 'Saved. '+g.summary+'.';
+      syncAccounts().catch(()=>{});
+    });
+  }
   function accounts() {
+    if (busy==='account-review') return '<p class="ct-n" role="status">Checking the demo account…</p>';
+    if (accountReview) {
+      if (accountReview.current()) return accountView(accountReview);
+      accountReview = null; accountNotice = 'The review expired or the account changed. Ask again.';
+    }
+
     if (!ACC) return `<p class="ct-n">${err || offline ? '' : 'Reading your accounts…'}</p>`; const L = ACC.limits, live = ACC.accounts.filter((a) => a.kind === 'live'), demo = ACC.accounts.filter((a) => a.kind === 'demo');
-    return `${copier()}${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${first(demo).map((a) => `<li data-acc="${esc(a.key)}"><div class="ct-role"><b>${esc(nameOf(a.key))} <button type="button" data-label="" data-account="${esc(a.key)}" aria-label="Rename ${esc(nameOf(a.key))}">Rename</button></b><span class="ct-seg" role="group" aria-label="What ${esc(nameOf(a.key))} does">${[['off', 'Off', !a.on], ['slave', 'Slave', a.on && a.key !== boss()], ['master', 'Master', a.key === boss()]].map(([k, w, v]) => `<button type="button" data-role="${k}" aria-pressed="${v}"${busy ? ' disabled' : ''}>${w}</button>`).join('')}</span></div>
+    return (accountNotice ? '<p class="ct-n" role="status">'+esc(accountNotice)+'</p>' : '') + `${copier()}${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${first(demo).map((a) => `<li data-acc="${esc(a.key)}"><div class="ct-role"><b>${esc(nameOf(a.key))} <button type="button" data-label="" data-account="${esc(a.key)}" aria-label="Rename ${esc(nameOf(a.key))}">Rename</button></b><span class="ct-seg" role="group" aria-label="What ${esc(nameOf(a.key))} does">${[['off', 'Off', !a.on], ['slave', 'Slave', a.on && a.key !== boss()], ['master', 'Master', a.key === boss()]].map(([k, w, v]) => `<button type="button" data-role="${k}" aria-pressed="${v}"${busy ? ' disabled' : ''}>${w}</button>`).join('')}</span></div>
       <label>Risk a trade<span><input type="text" inputmode="decimal" data-r value="${a.riskBps / 100}" aria-label="Risk a trade in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label><label>Stop for the day at<span><input type="text" inputmode="decimal" data-d value="${a.dayBps / 100}" aria-label="Daily loss limit in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label></li>`).join('')}</ul>
       <p class="ct-n">Risk ${L.risk.min / 100}% to ${L.risk.max / 100}%, daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. New orders stop at 85% of each daily limit. We check closed and open results, stops and pending orders, including bots. You can still close trades. The day starts at 00:00 UTC.</p>${live.length ? `<p class="ct-n">Real money (${live.map((a) => esc([alias(a.key),a.tail,prefs.get(a.key)?.day?prefs.get(a.key).day+'% tracking':''].filter(Boolean).join(' · '))).join(', ')}) is not available here: demo accounts only.</p>` : ''}`;
   }
@@ -432,12 +508,13 @@
   async function readBook(loud) { if (offline) return; const s = ++seq; try { const j = await ask('chart-book'); if (s !== seq) return; BK = j; let left = false; if (E) { const t = j.trades.find((x) => x.ticket === E.id), c = t && lead(t); if (!c || (['open', 'resting'].includes(c.state) && (c.state === 'resting') !== E.rest)) { E = null; left = true; } } err = left ? 'That trade filled or closed meanwhile. Nothing was changed.' : ''; } catch (e) { if (s !== seq || !loud) return; err = e.message; } if (!drag && !(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) draw(); }
   async function readAcc() {
     if (offline) return;
-    const epoch = networkEpoch;
+    if (accountReview || busy==='account-review') return;
+    const epoch = networkEpoch, request = ++accountRead;
     try {
       const accounts = await ask('chart-accounts');
-      if (epoch !== networkEpoch) return;
+      if (epoch !== networkEpoch || request !== accountRead) return;
       ACC = accounts; renderMonitor(); err = ''; syncAccounts().catch(()=>{});
-    } catch (e) { if (epoch !== networkEpoch) return; err = e.message; }
+    } catch (e) { if (epoch !== networkEpoch || request !== accountRead) return; err = e.message; }
     if (!el.hidden) draw();
   }
   let ticketEpoch = 0;
@@ -510,6 +587,16 @@
   }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.a === 'account-review') {
+      if (e.isTrusted && b === el.querySelector('[data-a="account-review"]')) return confirmAccount(accountReview);
+      return;
+    }
+    if (d.a === 'account-back') { accountReview = null; accountNotice = ''; draw(); return; }
+    if (d.tab || d.a==='fold') {
+      accountRead++;
+      if (accountReview || busy==='account-review') saturnEpoch++;
+      accountReview = null; accountNotice = '';
+    }
     if (d.a === 'group-review') {
       if (e.isTrusted && group && b === el.querySelector('[data-a="group-review"]')) return confirmGroup(group);
       return;
@@ -537,7 +624,7 @@
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; settingsEpoch++; renderMonitor(); });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
-  function hide() { resetCheck(); saturnEpoch++; group = null; groupNotice = ''; el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
+  function hide() { accountReview = null; accountNotice = ''; accountRead++; resetCheck(); saturnEpoch++; group = null; groupNotice = ''; el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
   function returnToChart() {
     const button = document.getElementById('cp-b-trade');
     (button?.offsetParent ? button : document.querySelector('#cp-tabs [data-tab=more]'))?.focus({preventScroll:true});
@@ -564,7 +651,9 @@
   let saturnEpoch = 0;
   async function saturn(command, guard = {}) {
     const fail = text => ({ok:false, text}), success = text => ({ok:true, text});
-    if (busy === 'group') return fail('Finish the current demo review first.');
+    if (busy === 'group' || busy === 'account-review') return fail('Finish the current demo review first.');
+    accountNotice = '';
+    if (accountReview) { accountReview = null; draw(); }
     groupNotice = '';
     if (group) { group = null; draw(); }
     const tick = ++saturnEpoch, network = networkEpoch;
@@ -581,7 +670,7 @@
       else {
         draw();
         if (!freshBook && panel === 'open') readBook(true);
-        if (panel === 'accounts') readAcc();
+        if (!freshBook && panel === 'accounts') readAcc();
       }
       const body = el.querySelector('.ct-b');
       if (body) body.scrollTop = 0;
@@ -609,6 +698,33 @@
       if (!(px > 0) || !Number.isFinite(px)) return fail('Wait for a current chart price and exit replay first.');
       const price = v => Number.isFinite(v) && v > 0 && Number(v.toFixed(dec(market))) === v;
       const levels = ['entry','stop','target'];
+      if (action === 'account') {
+        const showOnly = q.field === 'show';
+        if (!only('market','field','tail',...(showOnly?[]:['value'])) || !['risk','day','role','show'].includes(q.field) ||
+            typeof q.tail !== 'string' || !/^\d{4}$/.test(q.tail) || (!showOnly && typeof guard.reviewCurrent!=='function'))
+          return fail('Choose a demo account by its last four digits and one setting.');
+        const request = ++accountRead, panel = tab, hidden = el.hidden;
+        const data = await ask('chart-accounts',undefined,guard.signal);
+        if (!fresh() || request!==accountRead || tab!==panel || hidden!==el.hidden || mk()!==market ||
+            H.act()!==cell || cell.token!==token || P || E || el.querySelector('input:focus')) return stale();
+        let plan;
+        try { plan = accountChange(data,q); } catch (e) { return fail(e.message); }
+        ACC = data;
+        if (showOnly) {
+          reveal('accounts',true);
+          const row = el.querySelector('[data-acc="'+plan.key+'"]');
+          if (!row) return stale();
+          row.scrollIntoView?.({block:'nearest'}); row.style.outline = '2px solid currentColor';
+          return success('Selected the demo account under Accounts.');
+        }
+        const until = Date.now()+60000;
+        const current = () => tick===saturnEpoch && network===networkEpoch && Date.now()<until && guard.reviewCurrent() &&
+          mk()===market && H.act()===cell && cell.token===token && !cell.replay && !cell.past && !cell.stale;
+        if (!current()) return stale();
+        accountReview = {plan,q,current,summary:'Demo '+q.tail+' · '+plan.label+' from '+plan.before+' to '+plan.after};
+        reveal('accounts',true);
+        return accountReview ? success('Review the proposed change under Accounts and confirm within one minute. Nothing saved yet.') : stale();
+      }
       if (action === 'adjust') {
         const keys = [...levels,'lots','r'].filter(k=>Object.hasOwn(q,k)), key = keys[0], v = q[key];
         if (keys.length !== 1 || !only('market',key)) return fail('Change one draft field at a time.');
@@ -747,7 +863,7 @@
       root.addEventListener('offline', () => networkChanged(true));
       root.addEventListener('online', () => networkChanged(false));
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { resetCheck(); saturnEpoch++; group = null; groupNotice = ''; suspend(); return; }
+        if (document.hidden) { accountReview = null; accountNotice = ''; accountRead++; resetCheck(); saturnEpoch++; group = null; groupNotice = ''; suspend(); return; }
         connect();
         if (!el.hidden && !offline && !busy) { readBook(); if (!ACC || tab === 'accounts') readAcc(); }
       });

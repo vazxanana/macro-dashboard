@@ -10243,6 +10243,8 @@ async function start(){
    return {action:'help'};
   const command=window.AureumPetTasks?.tradeControlIntent?.(q);
   if(command)return command;
+  if(/\b(?:demo|live|real)(?: account)?(?: ending(?: in)?)?\s*#?\d{4,}\b/i.test(q))
+   return {action:'clarify',text:'Use one demo account and its last four digits. Ask for one change at a time.'};
   // Questions and compound requests bypass the order grammar. Keep ticket IDs out of the remote planner too.
   if(/(?:^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{16}(?![A-Za-z0-9_-])/.test(q)&&
      /\b(?:order|ticket|trade|position|cancel|breakeven|close half)\b/i.test(q))
@@ -10260,7 +10262,7 @@ async function start(){
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
@@ -10273,7 +10275,7 @@ async function start(){
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
      if(result.value?.ok)spoken=({
-      show:'The demo panel is open.',adjust:'Draft updated. Check the size again before confirming.',discard:'Draft cleared. Existing orders are unchanged.',preview:'Check the estimated sizes in Trade. Nothing sent.',bulk:'Check the group of demo trades in Trade. Nothing has changed yet.',cancel:'Review the cancellation in Trade. Nothing cancelled yet.',
+      show:'The demo panel is open.',account:command.field==='show'?'Look under Accounts in Trade.':'Review the proposed setting in Trade. Nothing saved yet.',adjust:'Draft updated. Check the size again before confirming.',discard:'Draft cleared. Existing orders are unchanged.',preview:'Check the estimated sizes in Trade. Nothing sent.',bulk:'Check the group of demo trades in Trade. Nothing has changed yet.',cancel:'Review the cancellation in Trade. Nothing cancelled yet.',
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
      })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';

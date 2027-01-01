@@ -1195,32 +1195,62 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (b.action === 'chart-set' && (!CT.keyOk(b.account) || typeof b.on !== 'boolean' || !CT.between(b.riskBps, CT.LIM.risk) || !CT.between(b.dayBps, CT.LIM.day)))
         return res.status(400).json({ error: `Risk is ${CT.LIM.risk.min / 100}% to ${CT.LIM.risk.max / 100}% a trade, the daily limit ${CT.LIM.day.min / 100}% to ${CT.LIM.day.max / 100}%` });
       if (b.action === 'chart-master' && b.account !== null && !CT.keyOk(b.account)) return res.status(400).json({ error: 'Choose an account' });
+      if ((b.action === 'chart-set' || b.action === 'chart-master') && b.expectedSettings !== undefined &&
+          (typeof b.expectedSettings !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(b.expectedSettings)))
+        return res.status(400).json({ error: 'Check the demo account settings again.' });
       const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
         const rec = await ownerLiveLink(deps.store, env, who.u);
         if (!rec?.accessToken || !(rec.exp > Date.now()) || rec.scope !== 'trade') return res.status(200).json({ state: 'reconnect' });
         secrets.push(rec.accessToken, rec.refreshToken);
         const head = await CM.get(mine), x = { db: mine, master: head && head.key, WS, env, token: rec.accessToken, timing: d.chartTiming, timeout: d.chartTimeout };
-        const listed = async () => { const saved = new Map((await CT.list(mine)).map(a => [a.key, a]));
-          return selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true })).map(a => { const key = linkedKey(env, a, who.u), s = saved.get(key), demo = linkedKind(a) === 'demo';
+        const listed = async () => {
+          const linked = selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true }));
+          const saved = new Map((await CT.list(mine)).map(a => [a.key, a]));
+          return linked.map(a => { const key = linkedKey(env, a, who.u), s = saved.get(key), demo = linkedKind(a) === 'demo';
             return { id: String(a.id), login: String(a.login || '').replace(/[^0-9]/g, ''), key, kind: linkedKind(a), tail: String(a.login || '').replace(/[^0-9]/g, '').slice(-4) || null, on: demo && !!s && s.on, riskBps: s ? s.riskBps : CT.LIM.risk.def, dayBps: s ? s.dayBps : CT.LIM.day.def }; }); };
+        // Cover the whole demo list so the same suffix cannot silently resolve to a different account.
+        // Copier heartbeat and broker ordering do not affect a settings review.
+        const settingsVersion = (accounts, m) => {
+          const rows = accounts.filter(a => a.kind === 'demo').map(a => [a.key, a.tail, a.on, a.riskBps, a.dayBps])
+            .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+          return fpOf(env, JSON.stringify(['chart-settings', who.u, m?.key || null, rows]));
+        };
+        const reviewedMaster = async accounts => {
+          if (b.expectedSettings === undefined) return head;
+          const m = await CM.get(mine);
+          if (!sameKey(b.expectedSettings, settingsVersion(accounts, m)))
+            throw Object.assign(Error('Changed demo settings'), { chartConflict: true, say: 'Demo settings changed. Review the accounts again.' });
+          return m;
+        };
         // the master (api/_copy-master.js): which account, when the copier last looked, what stops it, and whether a bot is on there
         const open = async (l) => { const m = await CM.get(mine), here = m && l.some(a => a.key === m.key && a.on);
-          return { state: 'ok', limits: CT.LIM, accounts: l.map(({ id, login, ...a }) => a), master: here ? { key: m.key, seen: m.seen, note: m.note, since: m.since, bots: (await CM.botKinds(mine, m, env)).size > 0 } : null }; };
+          return { state: 'ok', settingsVersion: settingsVersion(l, m), limits: CT.LIM, accounts: l.map(({ id, login, ...a }) => a), master: here ? { key: m.key, seen: m.seen, note: m.note, since: m.since, bots: (await CM.botKinds(mine, m, env)).size > 0 } : null }; };
         if (b.action === 'chart-accounts') return res.status(200).json(await open(await listed()));
         if (b.action === 'chart-set') {
-          const l = await listed(), a = l.find(y => sameKey(y.key, b.account)); if (!a) return res.status(404).json({ error: 'This account is not linked' });
+          const l = await listed(), master = await reviewedMaster(l);
+          const a = l.find(y => sameKey(y.key, b.account)); if (!a) return res.status(404).json({ error: 'This account is not linked' });
           if (a.kind !== 'demo') return res.status(403).json({ error: 'Chart trading is for demo accounts only' });
-          if (b.on && !a.on) { if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` }); await CT.verify(x, a.id); }
+          if (b.on && !a.on) {
+            if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` });
+            await CT.verify(x, a.id);
+            if (b.expectedSettings !== undefined) await reviewedMaster(await listed());
+          }
           await CT.set(mine, { key: a.key, accountId: a.id, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps, now: Date.now() });
-          if (!b.on && head && sameKey(head.key, a.key)) await CM.clear(mine);
+          if (!b.on && master && sameKey(master.key, a.key)) await CM.clear(mine);
           return res.status(200).json(await open(l.map(y => (y.key === a.key ? { ...y, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps } : y))));
         }
         if (b.action === 'chart-master') {   // null = no master
-          const l = await listed(); if (b.account === null) { await CM.clear(mine); return res.status(200).json(await open(l)); }
+          const l = await listed(); await reviewedMaster(l);
+          if (b.account === null) { await CM.clear(mine); return res.status(200).json(await open(l)); }
           const a = l.find(y => sameKey(y.key, b.account)); if (!a) return res.status(404).json({ error: 'This account is not linked' });
           if (a.kind !== 'demo') return res.status(403).json({ error: 'Chart trading is for demo accounts only' });
-          if (!a.on) { if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` }); await CT.verify(x, a.id); await CT.set(mine, { key: a.key, accountId: a.id, on: true, riskBps: a.riskBps, dayBps: a.dayBps, now: Date.now() }); }
+          if (!a.on) {
+            if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` });
+            await CT.verify(x, a.id);
+            if (b.expectedSettings !== undefined) await reviewedMaster(await listed());
+            await CT.set(mine, { key: a.key, accountId: a.id, on: true, riskBps: a.riskBps, dayBps: a.dayBps, now: Date.now() });
+          }
           await CM.choose(mine, { key: a.key, accountId: a.id, login: a.login, now: Date.now() });
           return res.status(200).json(await open(l.map(y => (y.key === a.key ? { ...y, on: true } : y))));
         }

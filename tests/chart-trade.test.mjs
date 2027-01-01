@@ -261,6 +261,51 @@ test('only the owner, from the site itself; settings are kept to their limits an
   const b = await ask(B, db, { action: 'chart-book' }); assert.equal(b.body.trades.length, 1); assert.doesNotMatch(JSON.stringify([p.body, s.body, b.body]), /tok-private|ref-private|secret-app/);
   assert.equal((await ask(B, db, { action: 'chart-manage', trade: b.body.trades[0].ticket, act: 'close' })).body.results[0].state, 'closed');
 });
+test('reviewed demo settings reject stale limits, enabled copies and master roles without side effects', async () => {
+  const B = broker(), db = d1(), call = body => ask(B, db, body);
+  const read = async () => (await call({ action: 'chart-accounts' })).body;
+  const start = await read(), [a,b] = ['5011','5012'].map(t => start.accounts.find(x => x.tail === t).key);
+  assert.match(start.settingsVersion, /^[A-Za-z0-9_-]{22}$/);
+  assert.equal((await read()).settingsVersion, start.settingsVersion);
+  const set = (expectedSettings, patch = {}) => call({ action:'chart-set', account:a, on:false, riskBps:50, dayBps:300, expectedSettings, ...patch });
+  const pick = (account, expectedSettings) => call({ action:'chart-master', account, expectedSettings });
+  const first = await set(start.settingsVersion);
+  assert.equal(first.code, 200);
+  assert.notEqual(first.body.settingsVersion, start.settingsVersion);
+  assert.equal((await set(start.settingsVersion,{ account:b, on:true })).code, 409);
+  assert.equal((await pick(b,start.settingsVersion)).code, 409);
+  assert.deepEqual(await read(),first.body);
+  const next = await set(first.body.settingsVersion,{ dayBps:400 });
+  assert.equal(next.code, 200);
+  assert.notEqual(next.body.settingsVersion,first.body.settingsVersion);
+  const enabled = await set(next.body.settingsVersion,{dayBps:400, on:true});
+  assert.equal(enabled.code, 200);
+  assert.notEqual(enabled.body.settingsVersion,next.body.settingsVersion);
+  const master = await pick(a,enabled.body.settingsVersion);
+  assert.equal(master.code, 200);
+  assert.notEqual(master.body.settingsVersion,enabled.body.settingsVersion);
+  assert.equal((await pick(null,enabled.body.settingsVersion)).code, 409);
+  assert.equal((await set(enabled.body.settingsVersion)).code, 409);
+  assert.equal((await read()).master.key,a);
+  const cleared = await pick(null,master.body.settingsVersion);
+  assert.equal(cleared.code,200);
+  assert.equal(cleared.body.master,null);
+  assert.equal(cleared.body.settingsVersion,enabled.body.settingsVersion);
+  assert.equal(orders(B).length,0);
+});
+test('malformed and cross-member settings versions cannot update demo settings', async () => {
+  const B = broker(), db = d1(), read = async u => (await ask(B,db,{action:'chart-accounts'},{u})).body;
+  const own = await read('owner'), other = await read('macro'), a = own.accounts.find(x=>x.kind==='demo').key;
+  for (const body of [{action:'chart-master',account:a},{action:'chart-set',account:a,on:true,riskBps:20,dayBps:400}]) {
+    for (const expectedSettings of [null, true, {}, [], '', 'x'.repeat(23), '!'.repeat(22)])
+      assert.equal((await ask(B,db,{...body,expectedSettings})).code,400);
+    assert.equal((await ask(B,db,{...body,expectedSettings:other.settingsVersion})).code,409);
+  }
+  assert.deepEqual(await read('owner'),own);
+  delete B.acc[11];
+  const missing = own.accounts.find(x=>x.tail==='5011').key;
+  assert.equal((await ask(B,db,{action:'chart-set',account:missing,on:false,riskBps:20,dayBps:400,expectedSettings:own.settingsVersion})).code,409);
+});
 test('a demo preview cannot change its master or silently apply typed lots to other accounts', async () => {
   const B = broker(), db = d1(), call = body => ask(B, db, body);
   const accounts = (await call({ action: 'chart-accounts' })).body.accounts;

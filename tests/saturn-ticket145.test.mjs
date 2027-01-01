@@ -11,7 +11,7 @@ function panel(){
   function element(){
     const children=new Map();
     const node={dataset:{},style:{},classList:{toggle:noop},hidden:false,innerHTML:'',
-      append:noop,prepend:noop,contains:()=>false,focus:noop,addEventListener:noop,setAttribute:noop,removeAttribute:noop,
+      append:noop,prepend:noop,contains:()=>false,focus:noop,addEventListener(type,fn){if(type==='click')node.click=fn},setAttribute:noop,removeAttribute:noop,
       querySelector(q){
         if(q==='input:focus'||q==='.ct-plan')return null;
         if(!children.has(q)){
@@ -29,7 +29,17 @@ function panel(){
   const window={navigator:{onLine:true},addEventListener:noop};
   const ctx={window,document,AbortController,setInterval:noop,clearInterval:noop,setTimeout:noop,clearTimeout:noop,
     getComputedStyle:()=>({getPropertyValue:()=>''}),fetch:async(url,init)=>{
-      const body=JSON.parse(init.body);calls.push(body.action);
+      const body=JSON.parse(init.body);calls.push(body.action==='account-prefs' && Object.keys(body).length>1?'account-prefs-write':body.action);
+      if(body.action==='chart-set' && state.settings){
+        state.saved=body;
+        return {ok:true,json:async()=>({...state.settings,accounts:[{...state.settings.accounts[0],riskBps:body.riskBps}]})};
+      }
+      if(body.action==='chart-accounts' && state.settings){
+        if(state.settingsPending)await state.settingsPending;
+        return {ok:true,json:async()=>structuredClone(state.settings)};
+      }
+      if(body.action==='account-prefs' && state.settings && Object.keys(body).length===1)
+        return {ok:true,json:async()=>({accounts:[]})};
       if(body.action==='chart-preview'){
         previews.push(body);
         if(state.previewPending)await state.previewPending;
@@ -37,7 +47,10 @@ function panel(){
         return {ok:true,json:async()=>({state:'ok',ticket:'checked-'+previews.length,
           plans:[{ok:true,key:'a'.repeat(43),lots:0.25,risk:3,ccy:'USD'}]})};
       }
-      if(body.action!=='chart-book')return new Promise(()=>{});
+      if(body.action!=='chart-book'){
+        if(state.settings && body.action!=='obsidian-v3-all')throw Error('Unexpected account request');
+        return new Promise(()=>{});
+      }
       if(state.pending)await state.pending;
       const copies=[state.book,...(state.extra?[state.extra]:[])].map((value,i)=>({state:value,key:'demo'+i,price:95,stop:90,target:110}));
       return {ok:true,json:async()=>({trades:[{ticket:id,market:'nq',side:'buy',kind:'limit',copies},...(state.others||[])],done:[],bad:state.bad||[],incomplete:state.incomplete})};
@@ -46,7 +59,13 @@ function panel(){
   const api=window.CPTrade;
   api.mount({S:{act:0,cells:[{get k(){return state.key;}}]},C:{BY:{nq:{dec:2},eth:{dec:2}},fmtPx:v=>String(v),labelOf:k=>k},
     act:()=>cell,shown:()=>[{close:state.px}],cells:()=>[]});
-  return {api,state,cell,scrolled,calls,previews,html:()=>nodes[0].innerHTML,readsOnly:()=>assert.ok(calls.every(x=>['chart-book','chart-accounts','obsidian-v3-all'].includes(x)),calls.join(','))};
+  function confirmAccount(approve,isTrusted=true){
+    window.msConfirm=approve;
+    const button=nodes[0].querySelector('[data-a="account-review"]');
+    button.dataset.a='account-review';
+    return nodes[0].click({target:{closest:()=>button},isTrusted});
+  }
+  return {api,state,cell,scrolled,calls,previews,confirmAccount,html:()=>nodes[0].innerHTML,readsOnly:()=>assert.ok(calls.every(x=>['chart-book','chart-accounts','obsidian-v3-all'].includes(x)),calls.join(','))};
 }
 test('native demo draft keeps stop, target and size for manual account check',async()=>{
  const p=panel();
@@ -264,5 +283,111 @@ test('a failed recheck never leaves the previous checked ticket available to sen
   p.state.reply=reply;
   assert.equal((await p.api.saturn(preview,guard())).ok,false);
   assert.doesNotMatch(p.html(),/data-a="send"/);noWrites(p);
+ }
+});
+
+const demoAccount={tail:'1234',kind:'demo',key:'a'.repeat(43),on:true,riskBps:25,dayBps:300};
+const accountCommand=(field,value)=>({action:'account',market:'nq',tail:'1234',field,...(value===undefined?{}:{value})});
+function accountPanel(...accounts){
+ const p=panel();
+ p.state.settings={state:'ok',settingsVersion:'v'.repeat(22),master:null,
+  limits:{risk:{min:5,max:100},day:{min:50,max:1000},accounts:12},
+  accounts:accounts.length?accounts:[{...demoAccount}]};
+ p.assertAccountReads=()=>assert.ok(p.calls.every(x=>['chart-book','chart-accounts','account-prefs','obsidian-v3-all'].includes(x)),p.calls.join(','));
+ return p;
+}
+test('Saturn can show one exact demo account without preparing a settings change',async()=>{
+ const p=accountPanel();
+ const r=await p.api.saturn(accountCommand('show'));
+ assert.equal(r.ok,true,r.text);
+ assert.ok(p.calls.includes('chart-accounts'));
+ assert.match(p.html(),/aria-labelledby="ct-tab-accounts"/);
+ assert.match(p.html(),/1234/);
+ assert.doesNotMatch(p.html(),/data-a="account-review"/);
+ p.assertAccountReads();
+});
+test('role and limit requests open one review without writing any account setting',async()=>{
+ for(const [field,value] of [['risk',5],['risk',100],['day',50],['day',1000],['role','master'],['role','off'],['role','slave']]){
+  const p=accountPanel({...demoAccount,on:value!=='slave'});
+  const result=await p.api.saturn(accountCommand(field,value),guard());
+  assert.equal(result.ok,true,JSON.stringify({field,value})+' '+result.text);
+  assert.ok(!result.text.includes(demoAccount.key) && !result.text.includes(p.state.settings.settingsVersion));
+  assert.ok(p.calls.includes('chart-accounts'));
+  assert.match(p.html(),/aria-labelledby="ct-tab-accounts"/);
+  assert.equal((p.html().match(/data-a="account-review"/g)||[]).length,1);
+  p.assertAccountReads();
+ }
+});
+test('a demo suffix cannot resolve a live, duplicate, missing or malformed account',async()=>{
+ const other={...demoAccount,key:'b'.repeat(43)},live={...other,kind:'live'};
+ for(const rows of [[live],[demoAccount,other],[live,demoAccount],[{...demoAccount,tail:'5678'}],[{...demoAccount,key:'short'}]]){
+  for(const cmd of [accountCommand('show'),accountCommand('role','master')]){
+   const p=accountPanel(...rows);
+   const result=await p.api.saturn(cmd,guard());
+   assert.equal(result.ok,false);
+   assert.doesNotMatch(p.html(),/data-a="account-review"/);
+   p.assertAccountReads();
+  }
+ }
+});
+test('settings reviews reject unchanged values, unsupported fields, invalid precision and conflicting scope',async()=>{
+ const valid=accountCommand('risk',50);
+ for(const patch of [{value:25},{value:4},{value:101},{value:25.5},{value:'50'},{value:NaN},{value:null},
+  {field:'day',value:300},{field:'day',value:49},{field:'day',value:1001},{field:'day',value:50.1},
+  {field:'role',value:'slave'},{field:'role',value:'live'},{field:'show'},{field:'accountId'},
+  {tail:'123'},{tail:1234},{tail:'12345'},{market:'eth'},{all:true},{confirm:true},{key:demoAccount.key}]){
+  const p=accountPanel();
+  const r=await p.api.saturn({...valid,...patch},guard());
+  assert.equal(r.ok,false,JSON.stringify(patch));assert.doesNotMatch(p.html(),/data-a="account-review"/);
+  p.assertAccountReads();
+ }
+});
+test('an account change requires a bound version and current host review guard',async()=>{
+ for(const mode of ['unguarded','missing','invalid','expired']){
+  const p=accountPanel(),g=guard();
+  if(mode==='unguarded')delete g.reviewCurrent;
+  if(mode==='missing')delete p.state.settings.settingsVersion;
+  if(mode==='invalid')p.state.settings.settingsVersion='short';
+  if(mode==='expired')g.reviewCurrent=()=>false;
+  const r=await p.api.saturn(accountCommand('risk',50),g);
+  assert.equal(r.ok,false,mode);assert.doesNotMatch(p.html(),/data-a="account-review"/);p.assertAccountReads();
+ }
+});
+test('late account responses cannot present a review on a different chart or after stop',async()=>{
+ for(const mode of ['market','token','guard','signal']){
+  const p=accountPanel(),controller=new AbortController();let release,current=true;
+  p.state.settingsPending=new Promise(resolve=>release=resolve);
+  const pending=p.api.saturn(accountCommand('day',200),{current:()=>current,reviewCurrent:()=>true,signal:controller.signal});
+  assert.ok(p.calls.includes('chart-accounts'));
+  if(mode==='market')p.state.key='eth';
+  if(mode==='token')p.cell.token++;
+  if(mode==='guard')current=false;
+  if(mode==='signal')controller.abort();
+  release();
+  assert.equal((await pending).ok,false,mode);
+  assert.doesNotMatch(p.html(),/data-a="account-review"/);p.assertAccountReads();
+ }
+});
+
+test('account review needs a trusted click, fresh settings and approval, and can be consumed once',async()=>{
+ for(const mode of ['decline','changed','expired','accept']){
+  const p=accountPanel(),g=guard();
+  const result=await p.api.saturn(accountCommand('risk',50),g);
+  assert.equal(result.ok,true);
+  await p.confirmAccount(()=>true,false);
+  assert.equal(p.state.saved,undefined);
+  await p.confirmAccount(()=>{
+   if(mode==='expired')p.cell.token++;
+   if(mode==='changed')p.state.settings.settingsVersion='c'.repeat(22);
+   return mode!=='decline';
+  });
+  await p.confirmAccount(()=>true);
+  if(mode==='accept'){
+   const a=p.state.settings.accounts[0];
+   assert.deepEqual(p.state.saved,{action:'chart-set',expectedSettings:p.state.settings.settingsVersion,
+     account:a.key,on:true,riskBps:50,dayBps:a.dayBps});
+   assert.equal(p.calls.filter(x=>x==='chart-set').length,1);
+   assert.match(p.html(),/Saved/);
+  }else p.assertAccountReads();
  }
 });

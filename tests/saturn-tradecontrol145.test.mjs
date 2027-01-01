@@ -144,3 +144,33 @@ test('one explicit sizing preview can follow a fully specified draft',()=>{
   'buy NQ then check the size','prepare and check a buy NQ stop 7 and cancel all orders'])
   assert.ok([undefined,'clarify'].includes(parse(q)?.action),q);
 });
+test('demo account settings preserve four digits and convert explicit percentages to exact basis points',()=>{
+ for(const [q,field,value] of [
+  ['set risk per trade on demo 1234 to 0.25%','risk',25],
+  ['set the daily loss limit to 2% on demo account 1234','day',200],
+  ['change my risk to .29 percent for demo account ending in 1234','risk',29],
+  ['update daily limit for demo 1234 to 10 %','day',1000],
+  ['set risk on demo 1234 to 0.05%','risk',5],
+  ['set risk on demo 1234 to 1%','risk',100],
+  ['set daily loss limit on demo 1234 to 0.5%','day',50],
+  ['make demo 1234 the master','role','master'],
+  ['set demo 1234 as follower','role','slave'],
+  ['set demo account 1234 to slave','role','slave'],
+  ['turn off demo account 1234','role','off'],
+  ['turn demo 1234 off','role','off'],
+  ['Saturn, please disable demo 1234.','role','off']
+ ])assert.deepEqual(parse(q),{action:'account',tail:'1234',field,value},q);
+ assert.deepEqual(parse('show demo 1234'),{action:'account',tail:'1234',field:'show'});
+ assert.deepEqual(parse('show me my demo account 0007'),{action:'account',tail:'0007',field:'show'});
+});
+test('demo changes reject malformed suffixes, live scope, out-of-range values and combined requests',()=>{
+ for(const q of ['make account 1234 the master','make live account 1234 the master','make demo 123 the master',
+  'make demo 12345 the master','turn off demo account 12a4','disable demo 1234 and 4321','disable all demo accounts',
+  'show demo 1234 and demo 5678','turn off demo 1234 if it hits the limit','do not turn off demo 1234',
+  'set demo 1234 as master?','what if I make demo 1234 the master','set risk on demo 1234 to 0.25',
+  'set risk on demo 1234 to 0.250%','set risk on demo 1234 to 0.01%','set risk on demo 1234 to 1.01%',
+  'set risk on demo 1234 to -0.8%','set risk on demo 1234 to 0,50%','set risk on demo 1234 to 0.5% on demo 4321','set risk on demo 1234 to 0.5% on demo',
+  'set daily limit on demo 1234 to 10.01%','set daily limit on demo 1234 to 0.49%',
+  'set daily limit on demo 1234 to 1% and buy','make demo 1234 master then close all positions'])
+  assert.ok([undefined,'clarify'].includes(parse(q)?.action),q);
+});
