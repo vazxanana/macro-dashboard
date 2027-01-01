@@ -9043,19 +9043,27 @@ async function start(){
   }catch{return false;}
  }
  // A short market reply continues only the immediately preceding swing request.
- function rememberSwing(row,intent,current=null){
+ function rememberSwing(row,intent,current=null,receipt=null){
   if(!row?.isConnected||row!==log.lastElementChild||!identityReady||disposed)return;
   const chart=current?routineContext():null;
   if(current&&!chart)return;
-  (swingTurn.links??=new WeakMap()).set(row,{intent,current,chart,at:Date.now(),owner:who.u});
+  (swingTurn.links??=new WeakMap()).set(row,{intent,current,chart,receipt,at:Date.now(),owner:who.u});
  }
  function swingTurn(q,api){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
   let intent=api?.swingChartRequest?.(q);
   if(!intent&&link&&row.isConnected&&link.owner===who.u){
    const now=Date.now();
-   if(now>=link.at&&now-link.at<120000&&(!link.current||routineLinkCurrent(link,routineContext(),now)))
-    intent=api.swingRetarget?.(q,link.intent);
+   if(now>=link.at&&now-link.at<120000&&(!link.current||routineLinkCurrent(link,routineContext(),now))){
+    const answer=link.receipt&&api?.swingReadback?.(q,link.receipt,petWorld);
+    if(answer){
+     clearRecovery();input.value='';message('user',q,false);message('assistant',answer,false);
+     // Preserve the original expiry and chart binding through an explanation.
+     swingTurn.links.set(log.lastElementChild,link);
+     status.textContent='Ready';return true;
+    }
+    intent=api?.swingRetarget?.(q,link.intent);
+   }
   }
   if(!intent)return;
   if(!chartPage&&!intent.market){
@@ -9066,10 +9074,10 @@ async function start(){
   // Rebuild a portable command for the Desk handoff. Keep the actual reply in chat.
   return chartMarkupTurn(q,intent);
  }
- function captureChartRoutine(row,q,intent,current){
+ function captureChartRoutine(row,q,intent,current,receipt=null){
   try{
    if(intent?.drawing&&window.AureumPetTasks?.swingChartRequest?.(intent.drawing)&&current())
-    rememberSwing(row,{...intent,frame:petWorld.chartState()?.frame||intent.frame},current);
+    rememberSwing(row,{...intent,frame:petWorld.chartState()?.frame||intent.frame},current,receipt);
    const command=window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
    if(command&&current()){
     rememberChartRoutine(row,{command,current});
@@ -9870,7 +9878,7 @@ async function start(){
   if(chartPage&&single==='chartDrawing'&&laid){
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
    if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')
-    captureChartRoutine(log.lastElementChild,routineSource.text,routineSource.intent,()=>window.AureumPetTasks?.routineDrawingCurrent?.(done,petWorld));
+    captureChartRoutine(log.lastElementChild,routineSource.text,routineSource.intent,()=>window.AureumPetTasks?.routineDrawingCurrent?.(done,petWorld),done);
    if(!done?.ok&&steps[0].kind==='removeNamed'&&typeof showRemovalChoices==='function')
     showRemovalChoices(log.lastElementChild,done);
    if(done?.ok&&steps[0].kind==='removeNamed'&&typeof showDrawingRestore==='function')
