@@ -11084,31 +11084,36 @@ async function start(){
      /\b(?:order|ticket|trade|position|cancel|breakeven|close half)\b/i.test(q))
    return {action:'clarify',text:'Ask for one demo ticket at a time. Try “show open orders” or “cancel order” followed by its ID.'};
  }
- async function tradeTurn(command,stale,guarded){
+ async function tradeTurn(command,stale,guarded,draftCurrent=null){
+  if(typeof log!=='undefined')log.querySelector?.('[data-draft-buttons]')?.remove();
+  let draft;
   const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
   const current=()=>!disposed&&identityReady&&!stale()&&!controller.signal.aborted&&
     driver===window.AureumPageCompanion?.pet&&!localOnly.checked;
   clearRecovery();clearPageRun();input.value='';
   // Never send a ticket ID, size or price to the planner or saved chat.
-  message('user',command.action==='show'?'Show demo trading':'Review demo trade request',false,false,true,true);
+  message('user',command.action==='show'?'Show demo trading':command.action==='inspect'?'Show my demo draft':'Review demo trade request',false,false,true,true);
   working(true);status.textContent='Opening demo trading…';
   let answer,spoken='Check my reply on screen. No order was sent.';
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
    else if(localOnly.checked)answer='Trade needs the account connection. Turn off “On this page only” to open it.';
    else if(!driver?.saturnTrade)answer='Demo trading controls are unavailable on this chart.';
    else {
-    const pending=driver.saturnTrade(command,{current,signal:controller.signal});
+    const pending=driver.saturnTrade(command,{current,signal:controller.signal,draftCurrent});
     const result=await interruptibleRead(pending,8500,()=>controller.abort());
     if(result.reason)answer=result.reason==='stop'?'Stopped the review. No order was sent.':'The trading panel took too long. No order was sent.';
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
+     if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
+        (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
+      inspect:'Your unsent ticket is on screen. Nothing changed.',
       show:'The demo panel is open.',account:command.field==='show'?'Look under Accounts in Trade.':'Review the proposed setting in Trade. Nothing saved yet.',adjust:'Draft updated. Check the size again before confirming.',discard:'Draft cleared. Existing orders are unchanged.',preview:'Check the estimated sizes in Trade. Nothing sent.',bulk:'Check the group of demo trades in Trade. Nothing has changed yet.',cancel:'Review the cancellation in Trade. Nothing cancelled yet.',
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
@@ -11120,7 +11125,36 @@ async function start(){
    controller.abort();
    if(!disposed&&identityReady){
     working(false);
-    if(!stale()){status.textContent='Ready';message('assistant',answer,false,false,true,false,null,spoken,{private:true});}
+    if(!stale()){
+     status.textContent='Ready';
+     message('assistant',answer,false,false,true,false,null,spoken,{private:true});
+     if(draft&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
+      const row=log.lastElementChild,controls=element('div','ac-shortcuts');
+      controls.dataset.draftButtons='true';
+      controls.setAttribute('role','group');controls.setAttribute('aria-label','Unsent demo ticket');
+      controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+      const add=(label,next)=>{
+       const b=element('button','',label);
+       b.type='button';b.dataset.draftAction=next.kind||next.action;
+       b.style.cssText='min-width:0;justify-content:center;padding:6px;min-height:34px;font-size:12px;white-space:normal';
+       if(next.action==='preview')b.style.gridColumn='1 / -1';
+       b.onclick=()=>{
+        if(busy||disposed||!identityReady||stale()||!b.isConnected||!row.isConnected)return;
+        if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+        let valid=false;
+        try{valid=driver===window.AureumPageCompanion?.pet&&row===log.lastElementChild&&draft.current();}catch{}
+        if(!valid){controls.remove();status.textContent='Ticket changed. Say “show my draft” again.';return;}
+        live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+        return tradeTurn(next,stale,false,draft.current);
+       };
+       controls.append(b);
+      };
+      for(const kind of ['market','limit','stop'])if(draft.kind!==kind)
+       add('Switch to '+kind,{action:'adjust',kind});
+      add('Recheck size',{action:'preview'});
+      row.append(controls);scrollLatest();
+     }
+    }
    }
   }
  }

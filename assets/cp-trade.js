@@ -649,8 +649,43 @@
   // Saturn prepares demo tickets only. The existing panel owns every write,
   // including sizing, account checks, confirmations and sending the order.
   let saturnEpoch = 0;
+  // A chat shortcut applies only to the reviewed local draft. It cannot survive a
+  // replacement with identical fields, a new sizing review, or a panel change.
+  function draftStatus(guard, changed) {
+    const order=D, fields=JSON.stringify(order), cell=H.act(), token=cell.token;
+    const epoch=ticketEpoch, network=networkEpoch, preview=P, px=last();
+    const kind=order.kind==='now'?'market':order.only||waits(order,px);
+    const current=()=>D===order && JSON.stringify(D)===fields && ticketEpoch===epoch && P===preview &&
+      cell===H.act() && cell.token===token && networkEpoch===network && mk()===order.k &&
+      !offline && !document.hidden && !el.hidden && !small && tab==='ticket' && !busy && !drag &&
+      !E && !SENT && !group && !accountReview && !el.querySelector('input:focus') &&
+      H.allowed?.()!==false && (!guard.reviewCurrent || guard.reviewCurrent()) &&
+      Number.isFinite(last()) && last()>0 && (kind==='market' || kind===waits(order,last()));
+    const entry=kind==='market'?'market price '+fp(px):'entry '+fp(order.entry);
+    const size=order.lots>0?order.lots+' lots':'automatic sizing by account risk';
+    const issue=wrong(order,px);
+    const review=issue?issue:preview?.ticket && preview.until>Date.now() && preview.current()?
+      'Sizes checked in Trade.':'Say “check my ticket” for fresh account sizes.';
+    const text=(changed?'Updated the draft. ':'')+'Unsent demo draft · '+H.C.labelOf(order.k)+' '+order.side+' '+kind+
+      ', '+entry+', stop '+fp(order.stop)+', target '+fp(order.target)+(order.r?' ('+order.r+'R)':'')+
+      ', '+size+'. '+review+' Nothing sent.';
+    return {ok:true,kind,text,current};
+  }
   async function saturn(command, guard = {}) {
     const fail = text => ({ok:false, text}), success = text => ({ok:true, text});
+    // Reading the draft must not cancel another panel's pending review.
+    if (command?.action === 'inspect') {
+      try {
+        if (!H || !el || Array.isArray(command) || !Object.hasOwn(command,'action') || !Object.hasOwn(command,'market') ||
+            Object.keys(command).some(k=>!['action','market'].includes(k)) || !D || D.k!==command.market ||
+            mk()!==D.k || !H.C.BY[D.k] || H.allowed?.()===false || offline || document.hidden || busy || drag ||
+            group || accountReview || E || SENT || el.hidden || small || tab!=='ticket' || el.querySelector('input:focus') ||
+            !Number.isFinite(last()) || !(last()>0) || guard.signal?.aborted || (guard.current && !guard.current()) ||
+            (guard.reviewCurrent && !guard.reviewCurrent()))
+          return fail('Open the unsent draft on its active chart first. Nothing changed.');
+        return draftStatus(guard,false);
+      } catch { return fail('I couldn’t read this draft. Check the Trade panel.'); }
+    }
     if (busy === 'group' || busy === 'account-review') return fail('Finish the current demo review first.');
     accountNotice = '';
     if (accountReview) { accountReview = null; draw(); }
@@ -726,6 +761,30 @@
         return accountReview ? success('Review the proposed change under Accounts and confirm within one minute. Nothing saved yet.') : stale();
       }
       if (action === 'adjust') {
+        if (Object.hasOwn(q,'kind')) {
+          const now=q.kind==='market', explicit=Object.hasOwn(q,'entry');
+          if (!only('market','kind','entry') || !['market','pending','limit','stop'].includes(q.kind) ||
+              (explicit && (now || !price(q.entry))) || !['buy','sell'].includes(D.side) ||
+              H.allowed?.()===false || (guard.reviewCurrent && !guard.reviewCurrent()))
+            return fail('Choose market, pending, limit or stop. Only a waiting draft takes an entry price.');
+          const next={...D,kind:now?'now':'limit',entry:null};
+          delete next.only;
+          if (!now) {
+            if (q.kind!=='pending') next.only=q.kind;
+            // Keep a compatible existing price. Otherwise mirror the native
+            // quarter-distance suggestion on the requested side of the quote.
+            const keep=D.kind==='limit' && D.entry>0 && (!next.only || next.only===waits(D,px));
+            const distance=Math.abs(px-D.stop)*0.25*(D.side==='buy'?1:-1);
+            next.entry=explicit?q.entry:keep?D.entry:+(px+(q.kind==='stop'?distance:-distance)).toFixed(dec(market));
+            if (!price(next.entry)) return fail('Specify an entry price at the precision shown on the chart.');
+          }
+          next.target=targetFor(next,px);
+          if (next.r && !(next.target>0)) return fail('That risk multiple gives an invalid target.');
+          const issue=wrong(next,px);
+          if (issue) return fail(issue);
+          resetCheck(); D=next; err=''; draw();
+          return draftStatus(guard,true);
+        }
         const keys = [...levels,'lots','r'].filter(k=>Object.hasOwn(q,k)), key = keys[0], v = q[key];
         if (keys.length !== 1 || !only('market',key)) return fail('Change one draft field at a time.');
         const next = {...D};

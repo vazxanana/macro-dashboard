@@ -4520,7 +4520,7 @@
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
         if(!canTrade())return fail('Demo trading is unavailable for this account.');
-        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard','account'].includes(command.action))
+        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard','account','inspect'].includes(command.action))
           return fail('Choose a demo ticket or open orders.');
         const i=S.act,cell=CELLS[i],token=cell?.token,user=ACCT_U,layout=S.n;
         const market=S.cells[i]?.k,frame=S.cells[i]?.tf,review=command.action!=='show';
@@ -4538,6 +4538,8 @@
         if(!panel?.saturn)return fail('The demo trading panel did not load. Try opening Trade on the chart.');
         mountTrade(panel);
         if(!current())return fail('The chart changed before review. No order was sent.');
+        if(guard.draftCurrent&&(!guard.draftCurrent()||!['adjust','preview'].includes(command.action)))
+          return fail('The ticket changed. Say “show my draft” to review it again.');
         return panel.saturn(request,{current,reviewCurrent,signal:guard.signal});
       },
       // Local-only transaction. Provider actions cannot supply the two callbacks.

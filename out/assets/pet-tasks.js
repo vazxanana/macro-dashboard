@@ -54005,10 +54005,14 @@
   // X Charts demo control parses complete commands only. The chart host binds
   // an omitted market and the native ticket still owns review and execution.
   function tradeControlIntent(text){
-    if(typeof text!=='string'||text.length>260||/[?\uFF1F\r\n]/.test(text))return;
+    if(typeof text!=='string'||text.length>260||/[\r\n]/.test(text))return;
     const raw=text.trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/i,'')
       .replace(/^please /i,'').replace(/[.!]$/,'').replace(/,? please$/i,'');
     const lower=raw.toLowerCase();
+    // A question can read the draft, never adjust it or start a sizing preview.
+    if(/^(?:show(?: me)?|read(?: back)?|inspect|describe|summari[sz]e|what(?: is|['’]s) (?:in|on)) (?:(?:my|the|this|current) )?(?:demo )?(?:draft(?: order| ticket| trade)?|unsent (?:order|ticket|trade)|(?:trade|order|ticket) draft)(?: details)?[?\uFF1F]?$/.test(lower))
+      return {action:'inspect'};
+    if(/[?\uFF1F]/.test(text))return;
     // The only compound order command is one draft followed by a sizing preview.
     const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
     const draftText=checkSize?lower.slice(0,checkSize.index):lower;
@@ -54107,6 +54111,21 @@
     if(/^(?:check|preview|recheck) (?:(?:my|the|this) )?(?:(?:demo )?(?:draft |trade |order )?ticket|(?:draft )?order|(?:order |ticket |trade |lot )?size (?:on|for) (?:each|every) account)$/.test(lower))return {action:'preview'};
     if(/^(?:discard|clear|reset) (?:(?:my|the|this) )?(?:demo )?(?:draft (?:order|trade|ticket)|(?:order|trade) draft|unsent (?:order|ticket|trade))$/.test(lower))return {action:'discard'};
     if(/^(?:use|restore) (?:the )?(?:account risk|automatic sizing|auto sizing) (?:on|for) (?:(?:my|this|the) )?(?:ticket|draft(?: order| ticket)?)$/.test(lower))return {action:'adjust',lots:null};
+    // Only an explicitly named draft or ticket can switch type. Keep a
+    // requested limit or stop distinct from a generic waiting order.
+    const switchType=/^(?:switch|change|convert|set|turn) (?:(?:the|this|my) )?(?:demo )?(?:draft(?: order| ticket| trade)?|unsent (?:order|ticket|trade)|(?:order |trade )?ticket)(?: (?:order )?type)? (?:to|into) (.+)$/.exec(lower);
+    if(switchType){
+      const invalid=()=>clarify('Choose market, pending, limit or stop for the unsent draft. Only a waiting order can include an entry price.');
+      const type=/^(?:a )?(market|pending|waiting|limit|stop|at price)(?: order)?(?: (?:at|@|with entry(?: price)?(?: at)?) ([.,\d]+))?$/.exec(switchType[1]);
+      const at=/^at (?:price )?([.,\d]+)$/.exec(switchType[1]);
+      if(!type&&!at)return invalid();
+      const kind=!type||['pending','waiting','at price'].includes(type[1])?'pending':type[1];
+      const value=at?.[1]||type?.[2];
+      if(!value)return {action:'adjust',kind};
+      const params=fields('entry '+value);
+      if(!params||kind==='market')return invalid();
+      return {action:'adjust',kind,entry:params.entry};
+    }
     const draftField=/^(set|change|move|update|edit|modify|remove|clear) (?:(?:the|this|my) )?(?:demo )?(?:draft(?: order| ticket| trade)?|(?:order |trade )?ticket) (entry(?: price)?|stop(?:[ -]loss)?|sl|target|take[ -]profit|tp|lots?|lot size|size)(?: (?:to|at) (.+))?$/.exec(lower);
     if(draftField){
       const [,verb,label,value]=draftField;
