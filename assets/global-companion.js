@@ -9089,7 +9089,7 @@ async function start(){
  }
  function eventMarkPlan(intent){
   if(!intent?.trigger)return '';
-  return 'mark '+(intent.once?'the next ':'each ')+intent.trigger+(intent.then?' then mark its retest':'');
+  return 'mark '+(intent.once?'the next ':'each ')+intent.trigger+(intent.then?' and its retest':'');
  }
  function eventMarkAction(intent){
   return intent?.trigger?{trigger:intent.trigger,once:intent.once,...(intent.then?{then:intent.then}:{})}:null;
@@ -9102,6 +9102,65 @@ async function start(){
   if(active.finished)return ' '+active.finished;
   return active.action?' I’ll '+eventMarkPlan(active.action)+'.':'';
  }
+ function trackingCaption(watch){
+  const first=watch.pending?.[0],plan=watch.action;
+  const step=watch.finished?(/expired/i.test(watch.finished)?'Expired':'Complete'):
+   first?'Retest '+first.side+' '+first.price+(watch.pending.length>1?' +'+(watch.pending.length-1):''):
+   plan?(plan.once?'Next ':'Each ')+plan.trigger:
+   watch.tracking?'Tracking':'Watching';
+  return watch.title+' · '+step;
+ }
+ // Keep the active plan outside the transcript. Its controls and recent
+ // changes survive message trimming without adding more chat turns.
+ function mountTrackingBar(watch,stop,queued){
+  const bar=watch.controls;
+  bar.className='ac-track-bar';
+  const strip=element('div','ac-track-strip'),toggle=element('button','ac-track-toggle');
+  const label=element('span','ac-track-label'),mute=element('button','ac-track-mute');
+  const feed=element('ol','ac-track-feed');
+  feed.id='ac-track-history';feed.hidden=true;feed.tabIndex=0;
+  feed.setAttribute('aria-label','Latest chart changes, newest first');
+  toggle.type=mute.type='button';
+  toggle.setAttribute('aria-controls',feed.id);
+  toggle.setAttribute('aria-expanded','false');
+  toggle.append(label);
+  stop.className='ac-track-stop';
+  stop.setAttribute('aria-label',stop.textContent);stop.title=stop.textContent;
+  stop.textContent='Stop';
+  mute.setAttribute('aria-label','Mute tracking alerts');
+  const current=()=>swingTurn.watch===watch&&identityReady&&!disposed&&who.u===watch.owner;
+  function refresh(){
+   label.textContent=trackingCaption(watch);
+   toggle.title=label.textContent+' · '+(feed.hidden?'Show':'Hide')+' recent changes';
+   mute.setAttribute('aria-pressed',String(!!watch.muted));
+   mute.textContent=watch.muted?'Unmute':'Mute';
+   mute.title=watch.muted?'Resume chat alerts':'Keep drawing without chat alerts';
+   if(!feed.hidden){
+    const lines=watch.recent.length?watch.recent.slice().reverse():['Waiting for the first change.'];
+    feed.replaceChildren(...lines.map(text=>element('li','',text)));
+   }
+  }
+  function expand(open){
+   feed.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+   refresh();
+  }
+  toggle.onclick=()=>{if(current())expand(feed.hidden);};
+  bar.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||feed.hidden)return;
+   event.stopPropagation();expand(false);toggle.focus();
+  });
+  watch.setMuted=value=>{
+   if(!current())return;
+   watch.muted=value;
+   queued.length=0;
+   refresh();
+  };
+  mute.onclick=()=>watch.setMuted(!watch.muted);
+  strip.append(toggle,mute,stop);bar.append(strip,feed);
+  watch.refresh=refresh;
+  refresh();form.before(bar);
+ }
  function watchSwingTurns(q,api,link,automatic=false){
   const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
   const tracking=automatic||/^(?:start tracking|track|keep tracking) (?:these|those|the|my) levels$/.test(words);
@@ -9111,7 +9170,8 @@ async function start(){
   const cancelMarks=/^(?:stop marking events|cancel event marks)$/.test(words);
   const change=swingTurn.watch?.tracking&&words.startsWith('mark ')?
    api.swingChartRequest?.('track a and v levels and '+words):null;
-  const query=undoMark||cancelMarks||!!change?.trigger||recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|what are you waiting for|tracking status)\??$/.test(words);
+  const silence=swingTurn.watch?.setMuted&&/^(mute|silence|unmute|resume) (?:tracking|chart) alerts$/.exec(words);
+  const query=!!silence||undoMark||cancelMarks||!!change?.trigger||recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|what are you waiting for|tracking status)\??$/.test(words);
   const stop=/^(?:stop tracking(?: (?:these |those |the |my |a and v )?levels)?|stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
   const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
   if(!stop&&!start&&!tracking&&!query)return false;
@@ -9144,7 +9204,10 @@ async function start(){
     return true;
    }
    if(!active||active.owner!==who.u)return reply('No active A/V tracking on this chart.');
-   if(change?.trigger||cancelMarks){
+   if(silence){
+    active.setMuted(['mute','silence'].includes(silence[1]));
+    reply(active.muted?'Alerts muted. Tracking continues.':'Tracking alerts resumed.');
+   }else if(change?.trigger||cancelMarks){
     const next=cancelMarks?null:eventMarkAction(change);
     if(!active.tracking||!routineContext()||!active.check.setAction(next))return reply('I couldn’t change event marking on this chart.');
     active.action=next;active.pending=[];active.finished='';
@@ -9155,6 +9218,7 @@ async function start(){
    }else if(focus){
     if(!active.tracking)return reply('This fixed watch only reports closing breaks.');
     active.focus=focus[1]||'everything';
+    if(active.muted)active.setMuted(false);
     reply(active.focus==='everything'?'All tracking alerts are on for '+active.title+'.':
       'I’ll only alert you about '+active.focus+'.');
    }else if(recap){
@@ -9164,11 +9228,13 @@ async function start(){
     const plan=eventMarkStatus(active).trim();
     reply(/^what are you waiting for/.test(words)&&plan?plan:
      (active.tracking?'Tracking ':'Watching ')+active.title+'.'+
-     (active.focus!=='everything'?' Alerts for '+active.focus+' only.':'')+(plan?' '+plan:''));
+     (active.muted?' Alerts muted.':active.focus!=='everything'?' Alerts for '+active.focus+' only.':'')+(plan?' '+plan:''));
    }
    active.link.at=Date.now();
    swingTurn.links.set(log.lastElementChild,active.link);
-   log.lastElementChild.append(active.controls);scrollLatest();
+   if(active.refresh)active.refresh();
+   else log.lastElementChild.append(active.controls);
+   scrollLatest();
    return true;
   }
   if(stop){
@@ -9187,7 +9253,8 @@ async function start(){
   if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
   const state=petWorld.chartState();
   const title=String(state.market).toUpperCase()+' '+state.frame;
-  reply(tracking?'Tracking '+title+'.'+(action?' I’ll '+eventMarkPlan(action)+'.':''):
+  const summary=action?(action.once?'Next ':'Each ')+action.trigger+(action.then?' and retest':''):'';
+  reply(tracking?'Tracking '+title+(summary?' · '+summary:'')+'.':
    'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+' for closing breaks.');
   const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','',tracking?'Stop tracking':'Stop watching');
   const watch={title,controls,owner:who.u,tracking,link,check,action,total:0,recent:[],focus:'everything'};
@@ -9198,8 +9265,10 @@ async function start(){
    if(swingTurn.watch!==watch||watch.owner!==who.u)return;
    endSwingWatch();status.textContent='Stopped watching '+title+'.';
   };
-  controls.append(button);row.append(controls);scrollLatest();
   const queued=[];
+  if(tracking&&window.matchMedia('(min-width:900px)').matches)mountTrackingBar(watch,button,queued);
+  else{controls.append(button);row.append(controls);}
+  scrollLatest();
   function tick(){
    if(swingTurn.watch!==watch)return;
    if(disposed||!identityReady||who.u!==watch.owner||!controls.isConnected||localOnly.checked){
@@ -9248,6 +9317,8 @@ async function start(){
     lines.push(note);
    }
    if(result.done)watch.action=null;
+   if(lines.length||changes.length)watch.refresh?.();
+   if(watch.muted)return;
    // Keep chart actions current during typing without interrupting the draft.
    queued.push(...lines);
    if(queued.length>3)queued.splice(0,queued.length-2,'More in tracking recap.');
