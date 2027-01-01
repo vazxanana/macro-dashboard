@@ -322,24 +322,28 @@
     return (!Object.hasOwn(q,'side')||(['buy','sell'].includes(q.side)&&q.mode!=='flatten')) &&
       (!Object.hasOwn(q,'orderKind')||(['limit','stop'].includes(q.orderKind)&&q.mode==='cancel'));
   }
-  function combinedFilters(actions) {
+  function combinedFilters(actions,named) {
     if(!Array.isArray(actions)||actions.length<2||actions.length>4)return null;
     const filters=[];
     for(const item of actions){
       if(!item||typeof item!=='object'||Array.isArray(item))return null;
       const f={...item};
+      if(named&&(!Object.hasOwn(f,'market')||typeof f.market!=='string'||!Object.hasOwn(H.C.BY,f.market)))return null;
       if(!['cancel','positions'].includes(f.mode)||!validGroupFilter(f)||
-         Object.keys(f).some(k=>!['mode','side','orderKind'].includes(k)))return null;
+         Object.keys(f).some(k=>!(named&&k==='market')&&!['mode','side','orderKind'].includes(k)))return null;
       // Reject overlapping instructions even if the current book happens
       // to contain no ticket in the intersection.
-      if(filters.some(a=>a.mode===f.mode&&(!a.side||!f.side||a.side===f.side)&&
+      if(filters.some(a=>a.market===f.market&&a.mode===f.mode&&(!a.side||!f.side||a.side===f.side)&&
          (!a.orderKind||!f.orderKind||a.orderKind===f.orderKind)))return null;
       filters.push(Object.freeze(f));
     }
     return Object.freeze(filters);
   }
+  function groupStepLabel(f) {
+    return groupLabel(f)+(f.market?' on '+H.C.labelOf(f.market):'');
+  }
   function groupLabel(q) {
-    if(q.mode==='combined')return q.actions.map(groupLabel).join(' → ');
+    if(q.mode==='combined')return q.actions.map(groupStepLabel).join(' → ');
     if (q.mode==='positions'&&q.side) return 'Close '+(q.side==='buy'?'long':'short')+' positions';
     if (q.mode==='cancel'&&(q.side||q.orderKind))
       return ['Cancel',q.orderKind?'':'pending',q.side,q.orderKind,'orders'].filter(Boolean).join(' ');
@@ -347,9 +351,14 @@
   }
   function groupRows(book, q) {
     if(q.mode==='combined'){
+      const named=q.scope==='named';
+      // The server addresses a ticket by ID. Reject inconsistent market
+      // assignments before filtering the book to individual steps.
+      if(named&&Array.isArray(book?.trades)&&new Set(book.trades.map(t=>t.ticket)).size!==book.trades.length)
+        throw Error('Duplicate tickets in Open. Refresh the order list first.');
       return q.actions.flatMap((filter,index)=>{
-        const matches=groupRows(book,{...filter,scope:q.scope,market:q.market});
-        if(!matches.length)throw Error('No matching tickets for step '+(index+1)+' ('+groupLabel(filter)+'). Nothing sent.');
+        const matches=groupRows(book,{...filter,scope:named?'chart':q.scope,market:named?filter.market:q.market});
+        if(!matches.length)throw Error('No matching tickets for step '+(index+1)+' ('+groupStepLabel(filter)+'). Nothing sent.');
         return matches.map(t=>({...t,step:index}));
       });
     }
@@ -456,7 +465,7 @@
     for(const t of g.rows){
       if(g.mode==='combined'&&step!==t.step){
         step=t.step;
-        lines.push('Step '+(step+1)+' · '+groupLabel(g.actions[step]));
+        lines.push('Step '+(step+1)+' · '+groupStepLabel(g.actions[step]));
       }
       lines.push(H.C.labelOf(t.market)+' · '+t.side+' · '+t.kind+' · '+t.ticket);
       for(const c of t.copies)lines.push((c.state==='open'?'Close at market':'Cancel pending')+
@@ -1325,10 +1334,11 @@
         return success('Prepared a demo '+q.side+' '+q.kind+' ticket. Say “check my ticket” to estimate the size on each account, then confirm in Trade. Nothing sent.');
       }
       if (action === 'bulk') {
-        if(!['chart','all'].includes(q.scope)||typeof guard.reviewCurrent!=='function')
+        const named=q.scope==='named'&&q.mode==='combined';
+        if((!named&&!['chart','all'].includes(q.scope))||typeof guard.reviewCurrent!=='function')
           return fail('Choose which demo tickets to review.');
         if(q.mode==='combined'){
-          if(!only('mode','market','scope','actions')||!(q.actions=combinedFilters(q.actions)))
+          if(!only('mode','market','scope','actions')||!(q.actions=combinedFilters(q.actions,named)))
             return fail('Choose two to four separate groups of demo tickets without overlap.');
         }else if(!only('mode','market','scope','side','orderKind')||typeof q.mode!=='string'||
                  !Object.hasOwn(groupNames,q.mode)||!validGroupFilter(q))
@@ -1345,7 +1355,7 @@
         const current = () => tick === saturnEpoch && network === networkEpoch && Date.now() < until &&
           guard.reviewCurrent() && mk() === market && H.act() === cell && cell.token === token;
         const count = rows.reduce((n,t)=>n+t.copies.length,0);
-        const summary = groupLabel(q)+' · '+(q.scope==='all'?'all markets':H.C.labelOf(market))+' · '+
+        const summary = groupLabel(q)+(named?'':' · '+(q.scope==='all'?'all markets':H.C.labelOf(market)))+' · '+
           rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.';
         group = {...q,rows,current,summary};
         reveal('open',true);

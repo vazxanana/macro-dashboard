@@ -146,3 +146,18 @@ test('combined demo reviews name each step and never mount without a verified la
  await missing.open();
  assert.equal(missing.log.lastElementChild.children.length,0);
 });
+
+test('named groups keep each market in the chat text and spoken prompt without claiming chart-wide scope',async()=>{
+ const groupLabel='Cancel buy limit orders on ES → Close short positions on NQ';
+ const c=bulkConversation({action:'bulk',mode:'combined',scope:'named',actions:[
+  {mode:'cancel',orderKind:'limit',side:'buy',market:'es'},{mode:'positions',side:'sell',market:'nq'}
+ ]},{groupLabel});
+ await c.open();
+ const reply=c.messages.at(-1);
+ for(const text of [reply[1],reply[7]]){
+  assert.match(text,/on ES.*on NQ/);
+  assert.doesNotMatch(text,/this chart|all markets/);
+ }
+ assert.equal(c.log.lastElementChild.lastElementChild.dataset.demoReview,'true');
+ assert.deepEqual(c.tickets,[]);
+});

@@ -65,3 +65,39 @@ test('conflicting scopes and overlapping groups never degrade into broader actio
   'close all shorts across all markets then cancel all buy limits','close all long positions on NQ for ES'
  ])assert.ok([undefined,'clarify'].includes(parse(request)?.action),request);
 });
+
+test('each named group retains its own market, filter and order',()=>{
+ const base={action:'bulk',mode:'combined',scope:'named'};
+ const buys={mode:'cancel',side:'buy',orderKind:'limit',market:'es'};
+ const shorts={mode:'positions',side:'sell',market:'nq'};
+ for(const join of [' then ',' and ',' and then ']){
+  assert.deepEqual(parse('cancel all buy limits on ES'+join+'close all shorts on NQ'),{...base,actions:[buys,shorts]});
+  assert.deepEqual(parse('close all shorts for NQ'+join+'cancel all buy limits on ES'),{...base,actions:[shorts,buys]});
+ }
+ assert.deepEqual(parse('cancel all pending orders on NQ and close all positions on ES'),{
+  ...base,actions:[{mode:'cancel',market:'nq'},{mode:'positions',market:'es'}]
+ });
+ assert.deepEqual(parse('cancel all buy limits on ES then cancel all buy limits for Bitcoin then close all shorts on NQ'),{
+  ...base,actions:[buys,{...buys,market:'btc'},shorts]
+ });
+ assert.deepEqual(parse('close all shorts on NQ and close all longs on NQ then close all shorts for Gold and then close all shorts on ES'),{
+  ...base,actions:[shorts,{...shorts,side:'buy'},{...shorts,market:'xau'},{...shorts,market:'es'}]
+ });
+});
+test('named groups reject conflicting scopes and overlapping aliases before review',()=>{
+ for(const text of [
+  'cancel all buy limits on ES then close all shorts',
+  'cancel all buy limits on ES then close all shorts on this chart',
+  'cancel all buy limits on ES then close all shorts on UNKNOWN',
+  'cancel all buy limits on ES then close all shorts for on NQ',
+  'cancel all buy limits on ES then close all shorts on NQ across all markets',
+  'close all shorts on NQ and cancel all pending orders across all markets',
+  'close all shorts on NQ and close all long positions and cancel all pending orders on ES',
+  'close all shorts on BTC then close all positions for Bitcoin',
+  'cancel all buy limit orders on Gold then cancel all pending orders on XAUUSD',
+  'cancel all pending orders on NQ and close all positions on ES then cancel all buy limits on NQ',
+
+  'close all shorts on NQ then close all shorts on ES then close all shorts on ETH then close all shorts on BTC then close all shorts on Gold'
+ ])assert.equal(parse(text)?.action,'clarify',text);
+ assert.equal(parse('close all shorts on NQ then close all shorts on ES if price rises'),undefined);
+});

@@ -54486,45 +54486,54 @@
       const market=exact.test(s)?s:Object.hasOwn(aliases,s)?aliases[s]:marketNames.get(s)||marketLabels.get(s);
       return market?{market}:null;
     };
-    // Match the complete request before resolving scope. A plural order request
-    // stays on the active chart unless the user explicitly names all markets.
+    // A single trailing scope applies to the whole request. If any earlier
+    // step names a market, every step needs its own explicit market.
     if(/^(?:flatten\b|(?:cancel|close) all\b.*\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b)/.test(lower)){
       const across=lower.endsWith(' across all markets');
-      const suffix=!across&&/ (?:on|for) (.+)$/.exec(lower);
+      const separator=/ (?:and then|and|then) /;
+      const clauses=lower.split(separator);
+      const named=clauses.slice(0,-1).some(part=>/ (?:on|for) /.test(part));
+      if(named&&across)return clarify('Choose a market for every step or one shared scope at the end.');
+      const suffix=!named&&!across&&/ (?:on|for) (.+)$/.exec(lower);
       const body=across?lower.slice(0,-' across all markets'.length):suffix?lower.slice(0,suffix.index):lower;
       const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
       const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
-      const parts=body.split(/ (?:and then|and|then) /);
+      const parts=named?clauses:body.split(separator);
       // Preserve the original unfiltered "and" request. "Then" means
       // ordered operations, even when neither clause has a filter.
-      const both=parts.length===2&&parts.join(' and ')===body&&
+      const both=!named&&parts.length===2&&parts.join(' and ')===body&&
         ((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
       const flatten=body==='flatten this chart'||body==='flatten'&&(across||suffix);
       if(parts.length>4||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
         return clarify('Choose one chart or say “across all markets”. Specify up to four groups.');
       const market=instrument(suffix?suffix[1]:'');
       if(!market)return clarify('Choose one chart market or explicitly say “across all markets”.');
-      const group={action:'bulk',scope:across?'all':'chart',...market};
+      const group={action:'bulk',scope:named?'named':across?'all':'chart',...market};
       if(both||flatten)return {...group,mode:'flatten'};
       const actions=[];
-      for(const part of parts){
+      for(const clause of parts){
+        const target=named&&/ (?:on|for) (.+)$/.exec(clause);
+        const symbol=target&&!/^(?:on|for) /.test(target[1])&&instrument(target[1])?.market;
+        if(named&&!symbol)return clarify('Name one market for every step, or give one shared scope at the end.');
+        const part=named?clause.slice(0,target.index):clause;
         const waiting=/^cancel all (?:my )?(?:demo )?(?:(pending|working|waiting) )?(?:(buy|sell|long|short) )?(?:(limit|stop) )?orders$/.exec(part);
         const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(part);
         const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(part);
         const mode=close.test(part)||positions?'positions':waiting||typed?'cancel':null;
-        if(!mode)return clarify('Specify pending orders or open positions for each step and give one market scope at the end.');
+        if(!mode)return clarify('Specify pending orders or open positions for each step.');
         const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2];
         const orderKind=waiting?.[3]||typed?.[2];
         if(waiting&&direction&&!waiting[1]&&!orderKind)
           return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
-        if(part==='cancel all orders'&&!across&&!suffix)
+        if(part==='cancel all orders'&&!named&&!across&&!suffix)
           return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
         const action={mode};
+        if(named)action.market=symbol;
         if(direction)action.side=['long','buy'].includes(direction)?'buy':'sell';
         if(orderKind)action.orderKind=orderKind;
         // Each ticket must be owned by a single clause, even if the current
         // book happens to have no matching tickets in the overlap.
-        if(actions.some(a=>a.mode===mode&&(!a.side||!action.side||a.side===action.side)&&
+        if(actions.some(a=>a.market===action.market&&a.mode===mode&&(!a.side||!action.side||a.side===action.side)&&
             (!a.orderKind||!orderKind||a.orderKind===orderKind)))
           return clarify('These groups overlap. Choose each group of demo tickets only once.');
         actions.push(action);
