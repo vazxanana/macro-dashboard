@@ -8957,13 +8957,31 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
- function showRemovalChoices(row,receipt,pinned=null,initialRelease=null){
+ function browseDrawingText(names,index){
+  if(index===null)return 'Choose a number to preview a drawing. Say “done” to close the list.';
+  const compare=names.length>1?' Say “'+(index===names.length-1?'previous':'next')+'” to compare.':'';
+  return 'Previewing '+names[index]+'.'+compare+' Say “remove that one” to remove only this drawing, or “done” to close.';
+ }
+ function browseDrawingTurn(q,api){
+  if(!api?.browseDrawings||!chartPage||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return false;
+  const result=api.browseDrawings(q,petWorld);
+  if(!result)return false;
+  const {receipt,text}=result;
+  const names=receipt&&api.namedRemovalChoices(receipt,petWorld);
+  clearRecovery();input.value='';message('user',q,false);
+  const release=names?.length===1&&api.previewNamedRemoval(receipt,petWorld,0);
+  const index=release?0:null;
+  message('assistant',release?browseDrawingText(names,index):text,false);
+  if(names?.length)showRemovalChoices(log.lastElementChild,receipt,index,release||null,true);
+  status.textContent='Ready';return true;
+ }
+ function showRemovalChoices(row,receipt,pinned=null,initialRelease=null,browsing=false){
   const names=window.AureumPetTasks?.namedRemovalChoices?.(receipt,petWorld);
   if(!row?.isConnected||!names?.length){initialRelease?.();return;}
   const follow=nearLatest(),group=element('div','ac-shortcuts');
   group.style.flexWrap='wrap';
   group.setAttribute('role','group');
-  group.setAttribute('aria-label','Choose a drawing to remove. Hover or focus to highlight it.');
+  group.setAttribute('aria-label',browsing?'Choose a drawing to preview.':'Choose a drawing to remove. Hover or focus to highlight it.');
   let active=null,release=null,watch;
   const stop=()=>{
    clearInterval(watch);
@@ -9003,13 +9021,13 @@ async function start(){
    button.onclick=()=>{
     if(busy||button.disabled||panel.hidden||disposed||!identityReady||!row.isConnected||log.lastElementChild!==row)return;
     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
-    ask(i===names.length?'Cancel':'Number '+(i+1));
+    ask(i===names.length?'Cancel':(browsing?'Preview number ':'Number ')+(i+1));
    };
    group.append(button);
   });
   // A pointer hovering over a different choice must not redirect “remove that one”.
   const selected=()=>pinned!==null&&active===group.children[pinned]?pinned:null;
-  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop,selected});
+  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop,selected,browsing});
   if(pinned!==null)preview(group.children[pinned],initialRelease);
   row.append(group);if(follow)scrollLatest();else refreshJump();
  }
@@ -9035,11 +9053,12 @@ async function start(){
    'one two three four five six seven eight nine ten'.split(' ').indexOf(word));
   return index<0?null:index<count?index:unresolved;
  }
- function removalReply(q,names,pinned){
+ function removalReply(q,names,pinned,browsing=false){
   const question=/[?？]$/.test(q.trim());
   const text=q.trim().toLowerCase().replace(/[.!?？]$/,'').replace(/^please /,'');
   const retry={action:'retry',index:null},cancel={action:'cancel',index:null};
   const preview=index=>Number.isInteger(index)&&index>=0&&index<names.length?{action:'preview',index}:retry;
+  if(browsing&&/^(?:done|close|stop preview|clear highlight|hide list|stop highlighting)$/.test(text))return cancel;
   const hasPin=Number.isInteger(pinned)&&pinned>=0&&pinned<names.length;
   if(/^(?:keep (?:it|this one|that one|them|both|everything)|cancel removal|leave (?:it|them) alone)$/.test(text))return cancel;
   if(/^(?:remove|delete|erase) (?:that|this|it|that one|this one|the highlighted one)$/.test(text))
@@ -9057,7 +9076,9 @@ async function start(){
   if(index===null)return null;
   if(index===-1)return show?null:cancel;
   if(index===-2)return retry;
-  return show||question?preview(index):{action:'remove',index};
+  // In the drawing list, an ordinal is only a request to look.
+  if(show||question||(browsing&&!text.startsWith('remove ')))return preview(index);
+  return {action:'remove',index};
  }
  // Only a live response can restore the exact layers it removed. Never
  // reconstruct a deletion from the transcript or a saved drawing name.
@@ -12053,8 +12074,8 @@ async function start(){
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
    if(typeof showRemovalChoices==='function'&&showRemovalChoices.actions?.has(log.lastElementChild)){
-    const row=log.lastElementChild,{receipt,group,names,stop,selected}=showRemovalChoices.actions.get(row);
-    const reply=removalReply(q,names,selected());
+    const row=log.lastElementChild,{receipt,group,names,stop,selected,browsing}=showRemovalChoices.actions.get(row);
+    const reply=removalReply(q,names,selected(),browsing);
     stop();
     showRemovalChoices.actions.delete(row);
     group.remove();
@@ -12069,14 +12090,14 @@ async function start(){
      if(current&&(action==='preview'||action==='retry')&&api?.namedRemovalChoices?.(receipt,petWorld)?.length===names.length){
       const summary=api.namedRemovalSummary?.(receipt,petWorld);
       const release=action==='preview'&&summary&&api.previewNamedRemoval?.(receipt,petWorld,index);
-      const text=release?'Previewing '+names[index]+'. Nothing removed. Say “'+(index===names.length-1?'previous':'next')+'” to compare, “remove that one” to finish removing '+summary+', or “keep it” to cancel.':
+      const text=browsing?browseDrawingText(names,release?index:null):release?'Previewing '+names[index]+'. Nothing removed. Say “'+(index===names.length-1?'previous':'next')+'” to compare, “remove that one” to finish removing '+summary+', or “keep it” to cancel.':
        'I couldn’t match just one drawing. Say “show me the first one” to preview, or pick a number to remove.';
       message('assistant',text,false);
-      showRemovalChoices(log.lastElementChild,receipt,release?index:null,release||null);
+      showRemovalChoices(log.lastElementChild,receipt,release?index:null,release||null,browsing);
       status.textContent='Ready';return;
      }
      if(!steps?.length){
-      message('assistant',action==='cancel'?'Cancelled. I left the drawings in place.':'I couldn’t verify that choice. Ask again on the original chart.',false);
+      message('assistant',action==='cancel'?(browsing?'Preview closed. All drawings stayed in place.':'Cancelled. I left the drawings in place.'):'I couldn’t verify that choice. Ask again on the original chart.',false);
       status.textContent='Ready';return;
      }
      working(true);
@@ -12084,6 +12105,7 @@ async function start(){
      return;
     }
    }
+   if(typeof browseDrawingTurn==='function'&&browseDrawingTurn(q,api))return;
    if(typeof showDrawingRestore==='function'&&showDrawingRestore.actions?.has(log.lastElementChild)&&
       /^(?:please )?(?:restore (?:the |my )?(?:removed )?drawings|undo (?:that|the removal))[.!]?$/i.test(q)){
     const result=showDrawingRestore.actions.get(log.lastElementChild)();
