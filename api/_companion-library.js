@@ -8,6 +8,15 @@ const bad=(msg,status=400)=>Object.assign(new Error(msg),{status});
 const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const idOk=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const meta=f=>({id:f.id,name:f.name,type:f.type,size:f.size,at:f.at,indexed:!!f.text,characters:f.text?.length||0});
+// Definitions live with one indexed file. Never expose them in listings or evidence.
+const vocabulary=f=>({id:f.id,revision:f.definitionRevision||0,definitions:f.definitions||[]});
+function replaceIndex(f,text){
+ if(f.text!==text){
+  delete f.definitions;
+  f.definitionRevision=(f.definitionRevision||0)+1;
+  f.text=text;
+ }
+}
 const chatMeta=c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.messages.length});
 const tokens=s=>[...new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[])].slice(0,40);
 function contentType(b){
@@ -181,11 +190,34 @@ async function service(account,b,env,d={}){
  // the indexed text of one of the account's own documents (assets/saturn-strategy.js reads rules from it on the device)
  if(b.action==='companionText'){
   if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
-  if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);return {id:f.id,text:f.text||''};}
+  if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);if(b.routine===true&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  return {id:f.id,text:f.text||'',...(b.routine===true?vocabulary(f):{})};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
  return serial(path,async()=>{
   const {prior,data}=await read();
+  if(b.action==='companionDefinitions'){
+   if(b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+   if(!idOk(b.id))throw bad('Invalid file');
+   const f=data.files.find(x=>x.id===b.id);
+   if(!f?.text)throw bad('File not found',404);
+   if(b.revision!==(f.definitionRevision||0))throw bad('This routine changed. Rebuild from Library.',409);
+   const items=b.definitions,names=new Set();
+   if(!Array.isArray(items)||items.length>16)throw bad('Invalid definitions');
+   const definitions=items.map(item=>{
+    const {name,condition}=item||{};
+    if(typeof name!=='string'||!/^[a-z][a-z0-9 -]{0,47}$/.test(name)||name.trim()!==name||names.has(name)||
+       typeof condition!=='string'||!condition.trim()||condition.length>360||/[;\x00-\x1f\x7f\u2028\u2029]/.test(condition))
+     throw bad('Invalid definition');
+    names.add(name);
+    return {name,condition};
+   });
+   if(definitions.length)f.definitions=definitions;
+   else delete f.definitions;
+   f.definitionRevision=(f.definitionRevision||0)+1;
+   await store.put(path,data,prior);
+   return vocabulary(f);
+  }
   if(b.action==='companionUpload'){
    const f=parseFile(b);if(data.files.length>=MAX_FILES||data.files.reduce((n,x)=>n+x.size,0)+f.size>MAX_TOTAL)throw bad('Library storage limit reached',413);
    let text=f.text;
@@ -210,12 +242,12 @@ async function service(account,b,env,d={}){
    const raw=await store.get(filePath(f.id));if(!raw)throw bad('File storage unavailable',503);
    let text;try{text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);}catch{throw bad('Document conversion failed; the previous index is unchanged',503);}
    if(!text)throw bad('No searchable text was found; the previous index is unchanged',400);
-   f.text=text;await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
+   replaceIndex(f,text);await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionIndex'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
    const text=clean(b.text,MAX_TEXT);if(!text)throw bad('Provide extracted document text or image description');
-   f.text=text;await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
+   replaceIndex(f,text);await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionFileDelete'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);

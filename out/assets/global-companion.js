@@ -654,16 +654,16 @@ async function start(){
    return;
   }
   clearLessons();reader?.reset();clearRecovery();
-  const epoch=lessonEpoch;
-  const valid=()=>epoch===lessonEpoch&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
+  const epoch=lessonEpoch,account=who.u;
+  const valid=()=>epoch===lessonEpoch&&who?.u===account&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
   const read=async()=>{
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
    try{
-    const result=await api({action:'companionText',id:file.id,expectedUser:who.u},controller.signal);
-    return result?.id===file.id&&typeof result.text==='string'?result.text:null;
+    const result=await api({action:'companionText',id:file.id,expectedUser:account,routine:true},controller.signal);
+    return result?.id===file.id&&typeof result.text==='string'?result:null;
    }catch{return null;}finally{clearTimeout(timeout);}
   };
-  let original;
+  let snapshot;
   working(true);
   try{
    if(file.query){
@@ -679,9 +679,10 @@ async function start(){
     file=matches[0];
     if(!file.indexed){status.textContent='Add searchable text or notes to this file in Library first.';return;}
    }
-   original=await read();
+   snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
+  const original=snapshot?.text;
   if(!original){status.textContent='I couldn’t read the file. Check its searchable text in Library.';return;}
   const card=element('section','ac-message ac-doc-routine');
   card.dataset.role='assistant';card.dataset.transient='true';
@@ -697,6 +698,34 @@ async function start(){
   card.append(header,summary,draft,notice,controls);
   log.append(card);latestReply='';copy.disabled=true;message.replayAllowed=false;
   let compiled=null,plan=null,edited=false;
+  const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
+  let saved=supportsMemory?snapshot.definitions:[],pending=saved;
+  // Stored strings are never chart commands. Re-validate the names and predicates
+  // against the current compiler before adding them to the preview.
+  function withDefinitions(items){
+   if(!items.length)return original;
+   if(items.length>16||items.some(item=>typeof item?.name!=='string'||!/^[a-z][a-z0-9 -]{0,47}$/.test(item.name)||
+      !window.AureumCompanionLibrary.definitionRules(item.condition)))return null;
+   const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+original;
+   return text.length<=32000?text:null;
+  }
+  async function remember(items){
+   if(!current()||busy||!supportsMemory)return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+   let result;
+   working(true);
+   try{
+    result=await api({action:'companionDefinitions',expectedUser:account,id:file.id,revision:snapshot.revision,definitions:items},controller.signal);
+   }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+   if(!current())return;
+   if(result?.id!==file.id||result.revision!==snapshot.revision+1||!Array.isArray(result.definitions)||
+      result.definitions.length!==items.length||items.some((item,i)=>item.name!==result.definitions[i]?.name||item.condition!==result.definitions[i]?.condition)){
+    controls.replaceChildren();summary.replaceChildren();draft.value='';
+    notice.textContent='I couldn’t verify the saved definitions. Rebuild from Library.';return;
+   }
+   snapshot=result;saved=pending=items;edited=false;
+   render(withDefinitions(saved));
+  }
   const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
   const render=text=>{
    let result;
@@ -736,6 +765,11 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    if(runnable)button('Run on chart',execute);
+   if(supportsMemory&&saved.length&&text===withDefinitions(saved))
+    summary.prepend(element('strong','','Using saved definitions for this file.'));
+   if(supportsMemory&&pending.length&&pending!==saved&&text===withDefinitions(pending)&&plan)
+    button('Remember definitions',()=>remember(pending));
+   if(saved.length&&!edited)button('Forget definitions',()=>remember([]));
    const term=result.missingTerms?.[0];
    if(!runnable&&term&&result.unresolved.length){
     const field=element('input','ac-doc-definition');
@@ -753,6 +787,7 @@ async function start(){
      }
      const updated='Define '+term+' = '+value+'\n'+text;
      if(updated.length>32000){notice.textContent='This draft is too long. Shorten it in Edit draft.';return;}
+     if(text===withDefinitions(pending))pending=[{name:term,condition:value},...pending];
      draft.value=updated;edited=true;render(updated);
     };
     field.onkeydown=e=>{
@@ -763,11 +798,11 @@ async function start(){
    }
    button('Edit draft',()=>{
     if(!current()||busy)return;
-    if(!edited)draft.value=original;
+    draft.value=text;
     summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
     notice.textContent='One chart instruction per line. This edits the draft only.';
     button('Check draft',()=>{if(current()&&!busy){edited=true;render(draft.value);}});
-    button('Reset',()=>{if(current()&&!busy){edited=false;render(original);}});
+    button('Reset',()=>{if(current()&&!busy){pending=saved;edited=false;render(withDefinitions(saved)||original);}});
     scrollLatest();draft.focus();
    });
    button('Dismiss',()=>{if(!busy)card.remove();});
@@ -782,7 +817,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if(source!==original){
+   if(source?.text!==original||source.revision!==snapshot.revision){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }
@@ -795,7 +830,13 @@ async function start(){
    card.remove();
    await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
-  render(original);
+  const restored=withDefinitions(saved);
+  if(restored)render(restored);
+  else{
+   notice.textContent='Saved definitions are invalid. Forget them to start over.';
+   button('Forget definitions',()=>remember([]));
+   button('Dismiss',()=>{if(!busy)card.remove();});
+  }
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
