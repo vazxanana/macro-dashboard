@@ -636,3 +636,145 @@ test('storage failures before the half-close reservation leave the position unto
   assert.equal((await independentManage(x,request))[0].state,'part');
   assert.equal(writes().length,1);
 });
+
+async function reviewedEdit(kind='now',ids=[11,12]) {
+  const B=broker(), x=await desk(B,ids), expectedKeys=ids.map(K);
+  const order=kind==='now'?BUY:kind==='limit'?{...BUY,kind,entry:3995,stop:3985}:{...BUY,kind,entry:4010,stop:4000,target:4040};
+  await CT.submit(x,order,TK,expectedKeys);
+  const copies=(await CT.book(x)).trades[0].copies;
+  assert.equal(copies.length,ids.length);
+  const expectedEdit=Object.fromEntries(copies.map(({key,state,lots,price,stop,target})=>[key,{state,lots,price,stop,target}]));
+  const go=extra=>ask(B,x.db,{action:'chart-manage',trade:TK,act:'edit',expectedKeys,expectedEdit,...extra});
+  const writes=()=>B.sent.filter(m=>[T.amend,T.change,T.cancel,T.close].includes(m.type));
+  const at=id=>(kind==='now'?B.acc[id].positions:B.acc[id].orders)[0];
+  return {B,go,expectedEdit,at,writes};
+}
+
+test('reviewed edit rejects malformed snapshots and open entry changes before broker contact',async()=>{
+  const {B,go,expectedEdit}=await reviewedEdit();
+  const n=B.sent.length;
+  for(const extra of [{entry:4001},{account:K(11)},{expectedKeys:undefined},{expectedEdit:undefined},
+      {expectedEdit:{[K(11)]:expectedEdit[K(11)]}},{expectedLots:{[K(11)]:1,[K(12)]:2}}]){
+    const r=await go({stop:3995,...extra});
+    assert.equal(r.code,400,JSON.stringify(extra));
+  }
+  assert.equal(B.sent.length,n);
+});
+
+test('reviewed edit tightens both open stops and removes targets, leaving manual control available',async()=>{
+  const {go,at,writes}=await reviewedEdit();
+  const r=await go({stop:3995,target:null});
+  assert.equal(r.code,200,JSON.stringify(r.body));
+  assert.equal(r.body.results.length,2);
+  for(const item of r.body.results)assert.deepEqual([item.state,item.stop,item.target],['moved',3995,null]);
+  for(const id of [11,12])assert.deepEqual([at(id).stopLoss,at(id).takeProfit],[3995,undefined]);
+  assert.equal((await go({stop:3996})).code,409);
+  assert.equal(writes().length,2);
+  const manual=await go({expectedKeys:undefined,expectedEdit:undefined,account:K(11),target:4040});
+  assert.equal(manual.body.results[0].state,'moved');
+  assert.equal(at(11).takeProfit,4040);
+  assert.equal(at(12).takeProfit,undefined);
+});
+
+for(const kind of ['limit','stop'])test('reviewed edit preserves '+kind+' type and verifies the new price, levels and account size',async()=>{
+  const {go,at}=await reviewedEdit(kind);
+  const entry=kind==='stop'?4020:3990, stop=entry-20;
+  const r=await go({entry,stop,target:4050});
+  assert.equal(r.code,200,JSON.stringify(r.body));
+  assert.equal(r.body.results.length,2);
+  for(const id of [11,12]){
+    const v=r.body.results.find(item=>item.key===K(id)), o=at(id);
+    assert.deepEqual([v.state,v.price,v.stop,v.target,v.lots],['moved',entry,stop,4050,o.tradeData.volume/10000]);
+    assert.equal(o[kind+'Price'],entry);
+    assert.equal(o.orderType,kind==='stop'?3:2);
+  }
+  assert.equal(at(11).tradeData.volume,200);
+});
+
+for(const kind of ['now','limit']){
+  test('reviewed edit blocks the entire '+kind+' set if one copy has changed',async()=>{
+    const {go,at,writes}=await reviewedEdit(kind);
+    for(const [obj,key] of [[at(12),'stopLoss'],[at(12),'takeProfit'],[at(12),kind==='now'?'price':'limitPrice'],[at(12).tradeData,'volume']]){
+      const original=obj[key];
+      obj[key]+=key==='volume'?100:1;
+      const r=await go({target:4050});
+      assert.equal(r.code,409,key+' '+JSON.stringify(r.body));
+      assert.equal(writes().length,0);
+      obj[key]=original;
+    }
+  });
+
+  test('reviewed edit does not claim a successful '+kind+' change on an unverified copy',async()=>{
+    const {B,go,at,writes}=await reviewedEdit(kind);
+    const send=B.WS.prototype.send;
+    B.WS.prototype.send=function(text){
+      send.call(this,text);
+      const m=JSON.parse(text);
+      if([T.amend,T.change].includes(m.payloadType)&&m.payload.ctidTraderAccountId===12)at(12).stopLoss=undefined;
+    };
+    const r=await go({target:4050});
+    assert.equal(r.code,200,JSON.stringify(r.body));
+    assert.equal(r.body.results.find(v=>v.key===K(11)).state,'moved');
+    const failed=r.body.results.find(v=>v.key===K(12));
+    assert.ok(failed.why,JSON.stringify(failed));
+    assert.notEqual(failed.state,'moved');
+    assert.equal(writes().filter(m=>[T.amend,T.change].includes(m.type)).length,2);
+  });
+}
+
+test('reviewed edit of a filled order cannot switch to editing the new position',async()=>{
+  const {B,go,writes}=await reviewedEdit('limit');
+  const a=B.acc[12],o=a.orders.pop();
+  a.positions.push({positionId:991,price:o.limitPrice,stopLoss:o.stopLoss,takeProfit:o.takeProfit,tradeData:o.tradeData});
+  a.deals.push({orderId:o.orderId,positionId:991});
+  assert.equal((await go({target:4050})).code,409);
+  assert.equal(writes().length,0);
+});
+
+for(const kind of ['now','limit'])test('reviewed edit rechecks '+kind+' levels after the quote and before writing',async()=>{
+  const {B,go,at,writes}=await reviewedEdit(kind,[11]);
+  const send=B.WS.prototype.send;
+  let changed=false;
+  B.WS.prototype.send=function(text){
+    send.call(this,text);
+    if(JSON.parse(text).payloadType===T.spots){
+      at(11).takeProfit=4030;
+      changed=true;
+    }
+  };
+  const r=await go({target:4050});
+  assert.equal(changed,true);
+  assert.equal(r.code,200);
+  assert.ok(r.body.results[0].why);
+  assert.equal(at(11).takeProfit,4030);
+  assert.equal(writes().length,0);
+});
+
+test('reviewed edit refuses to loosen a single open stop or silently round a proposed level',async()=>{
+  const {go,expectedEdit,at,writes}=await reviewedEdit();
+  expectedEdit[K(12)].stop=at(12).stopLoss=3997;
+  for(const extra of [{stop:3995},{target:4020.345}]){
+    assert.equal((await go(extra)).code,409);
+    assert.equal(writes().length,0);
+  }
+});
+
+for(const kind of ['now','limit'])test('reviewed edit preserves the size of a matching '+kind+' copy while editing its sibling',async()=>{
+  const {go,expectedEdit,at,writes}=await reviewedEdit(kind);
+  const original={...expectedEdit[K(11)]};
+  if(kind==='limit') {
+    at(11).tradeData.volume=100;
+    original.lots=expectedEdit[K(11)].lots=0.01;
+  }
+  expectedEdit[K(12)].target=at(12).takeProfit=4030;
+  const r=await go({target:4020});
+  assert.equal(r.code,200);
+  const same=r.body.results.find(c=>c.key===K(11));
+  const moved=r.body.results.find(c=>c.key===K(12));
+  assert.deepEqual(same,{key:K(11),...original,state:'same'});
+  assert.equal(at(11).tradeData.volume,original.lots*10000);
+  assert.equal(writes().length,1);
+  assert.equal(writes()[0].p.ctidTraderAccountId,12);
+  assert.deepEqual([moved.state,moved.price,moved.lots,moved.stop,moved.target],
+    ['moved',expectedEdit[K(12)].price,at(12).tradeData.volume/10000,expectedEdit[K(12)].stop,4020]);
+});

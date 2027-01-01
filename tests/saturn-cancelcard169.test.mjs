@@ -58,10 +58,10 @@ test('unknown responses and unverified copies never claim completion or retry',a
   assert.equal(p.state.writes.length,1);
  }
 });
-test('no inline confirmation without a complete checked book or on unsupported actions',async()=>{
+test('no inline confirmation without a complete checked book or for unchanged levels',async()=>{
  const p=panel();p.state.data.checkedGroups=false;
  assert.equal((await p.review()).review,undefined);
  const other=panel();
- assert.equal((await other.run({action:'modify',ticket:other.trades[2].ticket,target:85})).review,undefined);
+ assert.equal((await other.run({action:'modify',ticket:other.trades[2].ticket,target:90})).review,undefined);
  assert.equal(other.state.writes.length,0);
 });

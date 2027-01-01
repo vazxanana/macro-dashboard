@@ -11272,7 +11272,10 @@ async function start(){
  async function tradeTurn(command,stale,guarded,draftCurrent=null,pickCurrent=null){
   if(typeof log!=='undefined')log.querySelector?.('[data-pick-buttons]')?.remove();
   let picker,demoCard;
-  if(typeof log!=='undefined')log.querySelector?.('[data-demo-review]')?.remove();
+  if(typeof log!=='undefined'){
+   const previous=log.querySelector?.('[data-demo-review]');
+   if(previous){previous.dispatchEvent?.(new Event('saturn-review-end'));previous.remove();}
+  }
   if(typeof log!=='undefined')log.querySelector?.('[data-draft-buttons]')?.remove();
   let draft;
   const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
@@ -11299,7 +11302,7 @@ async function start(){
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
      if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
-        ['draft','preview','cancel','close','half','breakeven'].includes(command.action))demoCard=result.value;
+        ['draft','preview','cancel','close','half','breakeven','modify'].includes(command.action))demoCard=result.value;
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({

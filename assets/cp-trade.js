@@ -809,7 +809,7 @@
   // A picker is a local view of chart-book. Account keys stay in the closure.
   // Ignore changing P&L and copy order, but bind every editable level and size.
   function reviewSingleDemo(outcome,t,action,guard) {
-    if (!['cancel','close','half','breakeven'].includes(action) || typeof guard.reviewCurrent!=='function') return outcome;
+    if (!['cancel','close','half','breakeven','modify'].includes(action) || typeof guard.reviewCurrent!=='function') return outcome;
     const cancel=action==='cancel', market=t.market, trade=t.ticket, stamp=pickStamp(t);
     const cell=H.act(), token=cell.token, net=networkEpoch, version=saturnEpoch, ticketVersion=ticketEpoch;
     const expectedKeys=t.copies.map(c=>c.key).sort(), until=Date.now()+60000;
@@ -817,7 +817,29 @@
     if (partial && t.copies.some(c=>c.state!=='open'||!Number.isFinite(c.lots)||c.lots<=0)) return outcome;
     const expectedLots=Object.fromEntries(t.copies.map(c=>[c.key,c.lots]));
     const entries=new Map(t.copies.map(c=>[c.key,c.price]));
-    const act=action==='close'?'close-open':action;
+    const editing=action==='modify', editor=editing?E:null, editorStamp=JSON.stringify(editor);
+    const changes=editor&&change(editor);
+    if (editing&&(!changes||editor.id!==trade)) return outcome;
+    const expectedEdit=editing&&Object.fromEntries(t.copies.map(({key,state,lots,price,stop,target})=>
+      [key,{state,lots,price,stop,target:target??null}]));
+    const unchanged=()=>E===editor&&JSON.stringify(E)===editorStamp;
+    const release=()=>{
+      // Leave any manual changes and any replacement editor alone.
+      if (editor&&unchanged()&&!el.querySelector('input:focus')) { E=null;draw(); }
+    };
+    const editorReady=()=>!editing?!E:unchanged()&&Number.isFinite(last())&&t.copies.every(c=>{
+      const was={entry:c.price,stop:c.stop,target:c.target??null};
+      return c.stop>0&&c.state===(editor.rest?'resting':'open')&&
+        !editWrong({...editor,...was,...changes,was},last());
+    });
+    const verifiedEdit=r=>{
+      const before=expectedEdit[r.key], price=changes.entry??before.price, stop=changes.stop??before.stop;
+      const target=Object.hasOwn(changes,'target')?changes.target:before.target;
+      const same=price===before.price&&stop===before.stop&&target===before.target;
+      return r.state===(same?'same':'moved')&&r.price===price&&r.stop===stop&&r.target===target&&
+        Number.isFinite(r.lots)&&r.lots>0&&((editor.rest&&!same&&!t.copies.find(c=>c.key===r.key).typed)||r.lots===before.lots);
+    };
+    const act=editing?'edit':action==='close'?'close-open':action;
     const demo=(data,key)=>{
       const rows=data?.accounts?.filter(a=>a.key===key);
       return rows?.length===1 && rows[0].kind==='demo' ? rows[0] : null;
@@ -832,7 +854,7 @@
       try{
         return Date.now()<until && net===networkEpoch && version===saturnEpoch && ticketVersion===ticketEpoch &&
           guard.reviewCurrent() && !offline && !document.hidden && !el.hidden && !small && tab==='open' &&
-          !drag && !E && !P && !accountReview && !group && !el.querySelector('input:focus') &&
+          !drag && editorReady() && !P && !accountReview && !group && !el.querySelector('input:focus') &&
           cell===H.act() && token===cell.token && !cell.replay && !cell.past && !cell.stale &&
           H.allowed?.()!==false && mk()===market && last()>0 && matches(BK) &&
           (!ACC || expectedKeys.every(k=>demo(ACC,k)));
@@ -844,7 +866,7 @@
     const stale='This demo ticket changed or expired. Nothing sent. Refresh Open and review it again.';
     const unknown='I could not verify the result. Check Open and cTrader before trying again.';
     const execute=async connected=>{
-      if (!valid() || !connected()) return stale;
+      if (!valid() || !connected()) { if (!used) release();return stale; }
       used=true;
       let result=stale;
       await run('act',async()=>{
@@ -860,14 +882,16 @@
         // or a full position close that would instead cancel a waiting order.
         result=unknown;
         try {
-          const {results}=await ask('chart-manage',{trade,act,expectedKeys,...(partial?{expectedLots}:{})});
+          if (editing) E=null;
+          const {results}=await ask('chart-manage',{trade,act,expectedKeys,
+            ...(editing?{expectedEdit,...changes}:partial?{expectedLots}:{})});
           if (Array.isArray(results) && results.length===expectedKeys.length &&
               expectedKeys.every(k=>results.filter(r=>r?.key===k).length===1)) {
             const state=cancel?'cancelled':half?'part':move?'moved':'closed';
-            const n=results.filter(r=>!r.why&&r.state===state&&(!move||
-              (Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-entries.get(r.key))<=1e-9))).length;
+            const n=results.filter(r=>!r.why&&(editing?verifiedEdit(r):r.state===state&&(!move||
+              (Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-entries.get(r.key))<=1e-9)))).length;
             const count=n+' of '+expectedKeys.length+' demo '+(n===1&&expectedKeys.length===1?'copy':'copies');
-            const verb=cancel?'Cancelled ':half?'Reduced ':move?'Moved the stop to entry on ':'Closed ';
+            const verb=editing?'Verified changes on ':cancel?'Cancelled ':half?'Reduced ':move?'Moved the stop to entry on ':'Closed ';
             result=n===expectedKeys.length?verb+count+'.':
               'Confirmed '+count+'. Check Open and cTrader before retrying.';
             if (half&&results.some(r=>r.why==='This size was already reviewed. Check Open before trying again.'))
@@ -884,9 +908,10 @@
         }
         if (net===networkEpoch && guard.reviewCurrent()) void readBook(true);
       });
+      release();
       return result;
     };
-    const detail=cancel?t.kind+' order':half?'close half at market':move?'stop to entry':'full position at market';
+    const detail=editing?(editor.rest?t.kind+' order':'open position'):cancel?t.kind+' order':half?'close half at market':move?'stop to entry':'full position at market';
     const lines=[H.C.labelOf(market)+' · '+t.side+' · '+detail+' · '+trade];
     if (half) lines.push('Each copy closes half its current size, rounded down to the allowed lot step. Small copies may stay unchanged.');
     if (move) lines.push('Each eligible stop moves to its own entry price. Fees and slippage can still affect the result.');
@@ -895,10 +920,14 @@
       lines.push('Demo …'+(a?.tail||c.key.slice(-6))+' · '+c.lots+' lots at '+fp(c.price,market)+
         ' · stop '+(c.stop?fp(c.stop,market):'none')+' · target '+(c.target?fp(c.target,market):'none'));
     }
-    const title=cancel?'Cancel pending demo order':half?'Close half of demo position':
+    if (editing) {
+      lines.push('New levels for all copies: '+Object.entries(changes).map(([k,v])=>k+' '+(v===null?'remove':fp(v,market))).join(' · '));
+      if (editor.rest) lines.push('Pending sizes are recalculated for each account. Manually entered lots stay fixed.');
+    }
+    const title=editing?(editor.rest?'Edit pending demo order':'Edit demo position'):cancel?'Cancel pending demo order':half?'Close half of demo position':
       move?'Move demo stop to breakeven':'Close entire demo position';
-    const button=cancel?'Cancel demo order':half?'Close half':move?'Move stop to entry':'Close demo position';
-    return attachDemoReview(outcome,{title,lines,button,valid,execute});
+    const button=editing?'Save demo changes':cancel?'Cancel demo order':half?'Close half':move?'Move stop to entry':'Close demo position';
+    return attachDemoReview(outcome,{title,lines,button,valid,execute,release:editing?release:null});
   }
   function pickStamp(t) {
     return JSON.stringify([t.ticket,t.market,t.side,t.kind,t.at,t.copies.map(c=>
@@ -978,15 +1007,16 @@
       const live=()=>connected()&&!document.hidden&&current()&&heading.parentElement===card&&heading.textContent===title&&
         details.every((el,i)=>el.parentElement===card&&el.textContent===lines[i])&&confirm.textContent===caption;
       const finish=text=>{
-        used=true;clearInterval(timer);actions.remove();status.textContent=text;
+        used=true;clearInterval(timer);review.release?.();actions.remove();status.textContent=text;
         delete card.dataset.demoReview;card.dataset.demoReceipt='true';
       };
       const expired='Review expired or changed. Ask for a fresh review. Nothing submitted here.';
       timer=setInterval(()=>{
-        if(used||!connected()){clearInterval(timer);return;}
+        if(used||!connected()){clearInterval(timer);if(!used)review.release?.();return;}
         if(!review.valid())finish(expired);
       },1000);
-      dismiss.addEventListener('click',()=>{if(!used)finish('Dismissed here. The Trade panel is unchanged.');});
+      if(review.release)card.addEventListener('saturn-review-end',()=>{if(!used)finish(expired);});
+      dismiss.addEventListener('click',()=>{if(!used)finish(review.release?'Edit review dismissed. Nothing submitted here.':'Dismissed here. The Trade panel is unchanged.');});
       confirm.addEventListener('click',async event=>{
         if(!event.isTrusted||event.currentTarget!==confirm||used||confirm.disabled)return;
         if(!live()||!review.valid()||!confirm.getClientRects().length||!card.getClientRects().length){
@@ -1176,7 +1206,7 @@
         resetCheck(); D = next; err = ''; draw();
         return success('Updated the draft. Say “check my ticket” for fresh account sizes. Nothing sent.');
       }
-      if (levels.some(k => Object.hasOwn(q,k) && !price(q[k]))) return fail('Use positive prices with the precision shown on this chart.');
+      if (levels.some(k => Object.hasOwn(q,k) && !(action==='modify'&&k==='target'&&q[k]===null) && !price(q[k]))) return fail('Use positive prices with the precision shown on this chart.');
       if (action === 'draft') {
         if (!only('side','kind','market','entry','stop','target','lots','preview') || (Object.hasOwn(q,'preview') && q.preview !== true) || !['buy','sell'].includes(q.side) ||
           !['market','limit','stop'].includes(q.kind) || !price(q.stop) ||
@@ -1287,6 +1317,10 @@
         for (const k of levels) if (Object.hasOwn(q,k)) editDraft[k] = q[k];
         const issue = picked && !levels.some(k=>Object.hasOwn(q,k)) ? '' : editWrong(editDraft,last());
         if (issue) { E = null; return fail(issue); }
+        if (!change(editDraft)&&levels.some(k=>Object.hasOwn(q,k))) {
+          E=null;
+          return fail('The selected levels already match the editor. Check each copy under Open. Nothing changed.');
+        }
       }
       reveal('open', true);
       const row = el.querySelector('[data-trade="'+q.ticket+'"]');
