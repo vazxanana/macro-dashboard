@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,78 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ async function chartListsTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  log.querySelector('[data-watch-buttons]')?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  const request=log.lastElementChild;
+  let result;
+  working(true);
+  try{result=await driver?.chartLists?.(command);}catch{}
+  finally{if(!disposed&&identityReady)working(false);}
+  if(disposed||!identityReady||!request?.isConnected||log.lastElementChild!==request||driver!==window.AureumPageCompanion?.pet)return;
+  const show=command.action==='list'&&result?.ok;
+  const answer=show?'Choose a watchlist or change the order of its markets.':result?.text||'I couldn’t verify the change. Check your watchlist.';
+  const spoken=result?.ok?({list:'Your watchlists are on screen.',create:'Watchlist created.',rename:'Watchlist renamed.',switch:'Watchlist selected.',copy:'Watchlist copied.',move:'Watchlist order updated.',sort:'Watchlist sorting updated.'})[command.action]:null;
+  message('assistant',answer,false,false,true,false,null,spoken||'Check your watchlist on screen.',{private:true});
+  status.textContent='Ready';
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||!driver?.chartLists)return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.watchButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Watchlist controls');
+  controls.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,description)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.watchAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 10px;min-height:32px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(description)b.setAttribute('aria-label',description);
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartListsTurn(description||label,next.action==='list'?next:{...next,revision:result.revision});
+   };
+   controls.append(b);
+  };
+  if(show&&result.revision){
+   for(const item of result.items){
+    const label=(item.index+1)+'. '+item.name+' ('+item.count+')';
+    const b=element('div','',label);
+    if(item.active){
+     b.style.cssText='padding:6px 10px;overflow-wrap:anywhere;font-weight:600';
+     controls.append(b,element('div','','Active'));
+    }else{
+     add(label,{action:'switch',index:item.index},'Switch to '+label);
+     controls.lastElementChild.style.gridColumn='1 / -1';
+    }
+   }
+   if(result.rows.length){
+    const heading=element('strong','','Markets');
+    heading.style.cssText='grid-column:1 / -1;margin-top:6px';
+    controls.append(heading);
+    for(const [sort,label] of [['az','A to Z'],['za','Z to A'],['up','Gainers first'],['dn','Losers first'],['manual','Manual order']]){
+     add(label,{action:'sort',sort},'Sort watchlist by '+label);
+     controls.lastElementChild.setAttribute('aria-pressed',String(sort===(result.sort||'manual')));
+    }
+    controls.lastElementChild.style.gridColumn='1 / -1';
+    for(const [i,label] of result.rows.entries()){
+     const name=element('div','',(i+1)+'. '+label);
+     name.style.cssText='padding:6px;overflow-wrap:anywhere';
+     controls.append(name);
+     if(i)add('To top',{action:'move',from:i+1,to:'top'},'Move '+label+' to the top of this watchlist');
+     else name.style.gridColumn='1 / -1';
+    }
+   }else controls.append(element('div','','No markets yet.'));
+  }else add('My watchlists',{action:'list'},'List my watchlists');
+  row.append(controls);
+  if(show&&row.offsetHeight>log.clientHeight){
+   endDue=false;
+   log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
+   refreshJump();
+  }else scrollLatest();
+ }
  function chartStudyTurn(q,command){
   const driver=window.AureumPageCompanion?.pet;
   log.querySelector('[data-study-buttons]')?.remove();
@@ -10504,6 +10576,10 @@ async function start(){
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartListsTurn==='function'){
+    const lists=window.AureumPetTasks?.chartListsIntent?.(q);
+    if(lists)return chartListsTurn(q,lists);
+   }
    if(typeof chartStudyTurn==='function'){
     const study=window.AureumPetTasks?.chartStudyIntent?.(q,typeof petWorld==='undefined'?null:petWorld);
     if(study)return chartStudyTurn(q,study);

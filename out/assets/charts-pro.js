@@ -3594,7 +3594,108 @@
       if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('indp'))closePop();
       return done(text,action==='up'?i-1:action==='down'?i+1:i);
     }
+    // Row buttons belong to one ordered view. A quote can change the order even when membership is unchanged.
+    let listView,listRevision=0,confirmingList=false;
+    async function chartLists(command){
+      const bad=text=>({ok:false,text}), invalid=()=>bad('Choose one watchlist action and check the name or row number.');
+      const stale=()=>bad('The watchlists changed. Ask for the list again.');
+      if(!command||typeof command!=='object'||Array.isArray(command)||!Object.hasOwn(command,'action'))return invalid();
+      const {action}=command, fields={list:[],create:['name'],copy:['name'],rename:['name'],switch:['index','name'],delete:[],sort:['sort'],move:['from','to']};
+      const has=k=>Object.hasOwn(command,k);
+      if(typeof action!=='string'||!Object.hasOwn(fields,action)||Object.keys(command).some(k=>!['action','revision',...fields[action]].includes(k))||
+        (action==='switch'?has('index')===has('name'):!fields[action].every(has)))return invalid();
+      const personal=()=>!VT&&!POP&&!(typeof VIEW!=='undefined'&&VIEW)&&!(typeof GUEST!=='undefined'&&GUEST)&&!!ACCT_U;
+      if(!personal())return bad('Open your signed-in X Charts workspace to manage watchlists.');
+      if(!Array.isArray(S.watch))return bad('Wait for the watchlist to load.');
+      const W=S.wls||{a:0,l:[{n:'Watchlist',k:S.watch}]},active=W.l[W.a];
+      const order=wlOrder(), sort=S.wsort||'manual';
+      const mark=()=>{
+        const data=JSON.stringify([S.wls,S.watch,S.wsort,wlOrder()]);
+        if(!listView||listView.user!==ACCT_U||listView.state!==S||listView.watch!==S.watch||listView.lists!==S.wls||
+           listView.active!==S.wls?.l[S.wls.a]||listView.data!==data){
+          listView={user:ACCT_U,state:S,watch:S.watch,lists:S.wls,active:S.wls?.l[S.wls.a],data};
+          listRevision++;
+        }
+        return String(listRevision);
+      };
+      const revision=mark();
+      if(has('revision')&&command.revision!==revision)return stale();
+      const done=text=>{
+        const current=S.wls||W;
+        return {ok:true,text,revision:mark(),sort:S.wsort||'manual',rows:wlOrder().map(k=>C.BY[k]?.label||k),
+          items:current.l.map(({n,k},index)=>({name:n,index,count:index===current.a?S.watch.length:k.length,active:index===current.a}))};
+      };
+      if(action==='list')return done('Your current watchlist is '+active.n+'.');
+      if(confirmingList)return bad('Finish the watchlist confirmation first.');
+      let name='',matches=[];
+      if(has('name')){
+        if(typeof command.name!=='string'||/[\x00-\x1f\x7f]/.test(command.name))return invalid();
+        name=command.name.replace(/\s+/g,' ').trim();
+        if(!name||name.length>24)return bad('Use a watchlist name of 1 to 24 characters.');
+        const key=n=>n.normalize('NFC').toLowerCase();
+        matches=W.l.map((x,i)=>key(x.n)===key(name)?i:-1).filter(i=>i>=0);
+        if(action!=='switch'&&matches.length)return bad('A watchlist already has that name.');
+      }
+      const prior=JSON.stringify({wls:S.wls,watch:S.watch,wsort:S.wsort}),editing=WLED;
+      try{
+        if(action==='switch'){
+          if(matches.length>1)return bad('Several watchlists have that name. Choose one by number.');
+          const i=has('index')?command.index:matches[0];
+          if(!Number.isInteger(i)||i<0||i>=W.l.length)return bad('I could not find that watchlist.');
+          if(i!==W.a)openWl(i);
+          return done('The current watchlist is '+W.l[i].n+'.');
+        }
+        if(action==='create'||action==='copy'){
+          if(W.l.length>=C.MAX_LISTS)return bad('You already have '+C.MAX_LISTS+' watchlists.');
+          if(action==='copy'&&S.watch.length>C.MAX_WATCH)return bad('This watchlist is too large to copy.');
+          const L=lists().l;
+          L.push({n:name,k:action==='copy'?S.watch.slice():[]});openWl(L.length-1);
+          return done((action==='copy'?'Copied the current watchlist to ':'Created and selected ')+name+'.');
+        }
+        if(action==='rename'){
+          lists().l[W.a].n=name;save();wl();
+          return done('Renamed the current watchlist to '+name+'.');
+        }
+        if(action==='delete'){
+          if(W.l.length===1)return bad('Keep at least one watchlist.');
+          if(typeof window.msConfirm!=='function')return bad('The delete confirmation is unavailable.');
+          confirmingList=true;
+          let approved;
+          try{approved=await window.msConfirm('Delete the list "' +active.n+'"? The markets themselves stay in X Charts.',
+            {title:'Delete this list',ok:'Delete',danger:true});}
+          catch{return bad('The confirmation could not open. Nothing deleted.');}
+          finally{confirmingList=false;}
+          if(approved!==true)return bad('Nothing deleted.');
+          if(!personal()||W!==S.wls||W.l[W.a]!==active||mark()!==revision)return stale();
+          W.l.splice(W.a,1);W.a=0;S.watch=W.l[0].k.slice();WLED=false;save();wl();wlQuotes();
+          return done('Deleted '+active.n+'. The current watchlist is '+W.l[0].n+'.');
+        }
+        if(action==='sort'){
+          const labels={az:'A to Z',za:'Z to A',up:'best daily change first',dn:'worst daily change first',manual:'manual order'};
+          if(typeof command.sort!=='string'||!Object.hasOwn(labels,command.sort))return invalid();
+          if(command.sort!==sort){
+            if(command.sort==='manual')delete S.wsort;else S.wsort=command.sort;
+            save();wl();
+          }
+          return done('Watchlist order is '+labels[command.sort]+'.');
+        }
+        const from=command.from,to=command.to==='top'?1:command.to==='bottom'?order.length:command.to;
+        if(![from,to].every(i=>Number.isInteger(i)&&i>=1&&i<=order.length))return invalid();
+        const displayed=$('#cp-wl-list')?.querySelectorAll?.('li[data-k]');
+        if(displayed?.length&&JSON.stringify([...displayed].map(n=>n.dataset.k))!==JSON.stringify(order))return stale();
+        const k=order[from-1];
+        if(from===to)return done('That market is already in row '+to+'.');
+        if(!wlMove(k,to-1))return stale();
+        return done('Moved '+(C.BY[k]?.label||k)+' to row '+to+'. The watchlist is now in manual order.');
+      }catch{
+        const restored=JSON.parse(prior);
+        delete S.wls;delete S.wsort;Object.assign(S,restored);WLED=editing;
+        try{save();wl();wlQuotes();}catch{}
+        return bad('I could not update the watchlist. Check it before trying again.');
+      }
+    }
     return Object.freeze({
+      chartLists,
       chartStudy,
       chartSetup,
       chartLook,
