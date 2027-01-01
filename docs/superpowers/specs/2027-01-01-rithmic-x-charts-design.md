@@ -72,10 +72,21 @@ File layout inside the new module, table names, the wording on the page.
 
 ## Messages to send (drafts)
 **To Rithmic (developer kit request, R | Protocol API)**
-> We run a trading website with its own charts and order ticket. We would like its users to place orders on their own
-> Rithmic-connected accounts, starting with futures prop firm evaluation and sim-funded accounts. Please send the Protocol API
-> developer kit, and tell us: the conformance steps and any fees; whether a server-held stop can be attached to an entry order;
-> whether users of one application may sign in with their prop firm logins; and what we may publish from the kit.
+> Hello,
+>
+> I hope you are well. We run a trading website with its own charts and order ticket, and we would be very grateful for the chance
+> to let our users place orders on their own Rithmic-connected accounts, starting with futures prop firm evaluation and sim-funded
+> accounts.
+>
+> Could you kindly send us the Protocol API developer kit? When you have a moment, we would also appreciate your guidance on:
+> - the conformance steps and any fees;
+> - whether a server-held stop can be attached to an entry order;
+> - whether users of one application may sign in with their prop firm logins;
+> - what we may publish from the kit.
+>
+> Thank you very much for your time and help. We look forward to hearing from you.
+>
+> Kind regards
 
 **To Lucid support**
 > May I place orders on my evaluation and funded accounts by clicking a ticket on my own website, which sends them from its
