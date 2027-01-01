@@ -9038,20 +9038,23 @@ async function start(){
   chartMarkupTurn.saved=null;
   if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
   previous.controls?.forEach(b=>{b.disabled=true;});
-  const choices=previous.receipt?.savedChoices;
-  const target=choices&&api?.chartSavedTarget?.(q,choices.map(c=>c.name),!!previous.pending);
+  const native=previous.receipt?.nativeChoices;
+  const choices=native||previous.receipt?.savedChoices;
+  const target=native?api?.chartNativeTarget?.(q,native,!!previous.pending):
+    choices&&api?.chartSavedTarget?.(q,choices.map(c=>c.name),!!previous.pending);
   if(previous.pending&&/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
    return {panelError:'Cancelled. No indicator settings changed.'};
   let inputs=target?target.inputs||previous.pending:api?.chartSavedFollowup?.(q);
   const correction=!inputs&&api?.chartSavedCorrection?.(q);
   const restore=!inputs&&!correction&&/^(?:please )?(?:undo|revert) (?:that|the last|my last) (?:setting|input)(?: change)?[.!]?$/i.test(q.trim());
   if(!inputs&&!correction&&!restore)return null;
+  if(native&&inputs&&(inputs.length!==1||!['length','period'].includes(inputs[0].field)))return null;
   if(previous.driver!==onDesk()||Date.now()>previous.expires)
-   return {panelError:'That indicator request expired or the chart changed. Name the saved indicator again.'};
+   return {panelError:'That indicator request expired or the chart changed. Name the indicator again.'};
   if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
   if(correction&&previous.field)inputs=[{field:previous.field,value:correction.value}];
-  const index=target?.index??previous.index;
-  if(index!=null&&!choices?.[index])return {panelError:'Check the saved indicator name and try again.'};
+  const index=target?.index??previous.index??(native?.length===1?0:null);
+  if(index!=null&&!choices?.[index])return {panelError:'Check the indicator name and try again.'};
   return {adjustment:{previous,inputs,restore,index}};
  }
  async function chartMarkupTurn(q,intent,arrival=null){
@@ -9118,6 +9121,10 @@ async function start(){
    if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires,field,index};
   };
   const rememberGroup=driver=>{
+   if(!savedCount&&latestStudy?.nativeChoices?.length){
+    rememberStudy(driver,latestStudy,[{field:'length'}]);
+    return;
+   }
    const unique=savedCount===1&&latestStudy?.adjustSaved;
    const complete=savedCount>1&&latestStudy?.savedChoices?.length===savedCount;
    rememberStudy(driver,unique||complete?latestStudy:null);
@@ -9170,10 +9177,11 @@ async function start(){
     if(active())rememberStudy(driver,receipt,[],previous.expires,index);
     return;
    }
-   if(receipt.savedChoices&&index==null){
-    if(!active())return say('The original chart changed. Name the saved indicator again.');
-    const names=receipt.savedChoices.map(c=>c.name);
-    const prompt='Which saved indicator should I change?';
+   const choices=receipt.nativeChoices||receipt.savedChoices;
+   if(choices&&index==null){
+    if(!active())return say('The original chart changed. Name the indicator again.');
+    const names=choices.map(c=>c.name);
+    const prompt=receipt.nativeChoices?'Which indicator should I change?':'Which saved indicator should I change?';
     say(prompt,prompt+' '+names.map((name,i)=>(i+1)+'. '+name).join('. '));
     rememberStudy(driver,receipt,inputs,previous.expires);
     const question=chartMarkupTurn.saved;
@@ -9196,11 +9204,12 @@ async function start(){
     if(follow)log.scrollTop=log.scrollHeight;
     return;
    }
-   const selected=index==null?receipt:receipt.savedChoices[index];
+   const selected=index==null?receipt:choices[index];
    working(true);status.textContent='Checking the indicator settings…';
    try{
-    if(!active())return say('The original chart changed. Name the saved indicator again.');
-    const result=await applyStudies([{t:'saved'}],signal=>selected.adjustSaved(inputs,signal,active));
+    if(!active())return say('The original chart changed. Name the indicator again.');
+    const result=receipt.nativeChoices?selected.adjust(inputs,null,active):
+      await applyStudies([{t:'saved'}],signal=>selected.adjustSaved(inputs,signal,active));
     if(!row.isConnected||disposed||!identityReady)return;
     finished=true;
     say(result?.text||'I couldn’t verify the indicator settings.');
@@ -9208,7 +9217,7 @@ async function start(){
      if(active())rememberStudy(driver,receipt,inputs,previous.expires,index);
      return;
     }
-    if(typeof result.adjustSaved==='function')rememberStudy(driver,result,inputs,undefined,index);
+    if(typeof result.adjustSaved==='function'||result.nativeChoices?.length)rememberStudy(driver,result,inputs,undefined,index);
     if(typeof result.undo==='function')studyChanges.push(result);
     showStudyUndo(log.lastElementChild,driver);
     context();
@@ -9316,7 +9325,7 @@ async function start(){
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
-    if(savedCount&&!problem)rememberGroup(driver);
+    if(!problem&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
     showStudyUndo(row,driver);
     context();return;
    }
@@ -9365,7 +9374,7 @@ async function start(){
     say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
     const row=log.lastElementChild;
     for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
-    if(savedCount&&!reason)rememberGroup(driver);
+    if(!reason&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
     showStudyUndo(row,driver);
     context();return;
    }
@@ -11664,7 +11673,7 @@ async function start(){
    if(edit)return chartMarkupTurn(q,edit);
    const follow=visiblePanelRequest(q,api);
    if(follow)return chartMarkupTurn(q,follow);
-   const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q);
+   const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q,{nativeEdits:chartPage});
    if(intent?.panels)return chartMarkupTurn(q,intent);
    if(intent&&(intent.market||chartPage)){
     const legacy=chartPage&&!intent.market&&!intent.frame&&api.directDrawing?.(q,petWorld)?.[0];

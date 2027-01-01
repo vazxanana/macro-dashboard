@@ -250,3 +250,62 @@ test('cancel, new topics, expired prompts and stale buttons cannot execute a pen
   assert.deepEqual(p.selections,[],mode);
  }
 });
+
+async function nativeChat(text='add EMA 20 and RSI 14'){
+ const p=fixture(),e=p.env,edits=[],buttons=[];
+ Object.assign(e,{chartPage:true,nearLatest:()=>false,panel:{hidden:false},element:(tag,cls,textContent)=>{
+  const el={textContent,append(){}};
+  if(tag==='button')buttons.push(el);
+  return el;
+ }});
+ e.message=(role,value)=>{
+  p.messages.push([role,value]);
+  e.log.lastElementChild={isConnected:true,append(){}};
+ };
+ const group=items=>({ok:true,text:'Indicators updated',undo:()=>true,nativeChoices:items.map(({t,n},i)=>({
+  t,name:t.toUpperCase()+' '+n,adjust(inputs,signal,active){
+   assert.ok(active());
+   const value=inputs[0].value;
+   edits.push([t,n,value]);
+   if(value>500)return {ok:false,text:'Invalid length'};
+   return group(items.map((x,j)=>j===i?{t,n:value}:x));
+  }
+ }))});
+ p.driver.chartBatchStudies=group;
+ await e.chartMarkupTurn(text,tasks.chartBatchIntent(text,{nativeEdits:true}));
+ e.ask=async q=>{
+  const intent=e.savedStudyFollowup(q,p.api);
+  if(intent)await e.chartMarkupTurn(q,intent);
+  return intent;
+ };
+ return {p,edits,buttons,ask:e.ask};
+}
+test('plain desktop EMA and RSI requests retain the chosen series through corrections and undo',async()=>{
+ const {p,edits,buttons,ask}=await nativeChat();
+ await ask('change the length to 30');
+ assert.match(p.messages.at(-1)[1],/Which indicator/);
+ assert.deepEqual(buttons.slice(1).map(x=>x.textContent),['1. EMA 20','2. RSI 14','Cancel']);
+ assert.deepEqual(edits,[]);
+ await ask('the first one');
+ await ask('set RSI to 21');
+ await ask('make that 12');
+ assert.deepEqual(edits,[['ema',20,30],['rsi',14,21],['rsi',21,12]]);
+ await ask('undo that setting');
+ assert.equal(buttons.at(-1).disabled,true);
+ assert.equal(p.calls.length,1);
+ assert.deepEqual(p.drawn,[]);
+});
+test('a single native correction can recover from an invalid length without touching a drawing',async()=>{
+ const {p,edits,ask}=await nativeChat('add EMA 20 then draw Fibonacci');
+ await ask('make that 501');
+ await ask('actually 12');
+ assert.deepEqual(edits,[['ema',20,501],['ema',20,12]]);
+ assert.deepEqual(p.drawn,['fib']);
+});
+test('non-period switches and trading instructions do not become native edits',async()=>{
+ for(const text of ['turn its labels off','change the multiplier to 3','sell 20','cancel my order','set RSI to 21 then buy Gold']){
+  const {edits,ask}=await nativeChat();
+  assert.equal(await ask(text),null,text);
+  assert.deepEqual(edits,[]);
+ }
+});

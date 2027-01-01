@@ -4641,7 +4641,41 @@
         }catch{return stale;}
       };
     }
-    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup){
+    // Period corrections edit the exact native slots rendered by the last
+    // request. Keep the original group order even when chart order differs.
+    function nativePeriodChoices(specs,wanted,after,undone,permitted){
+      const slots=[],studies=[];
+      for(const [j,{t,p,label}] of specs.entries()){
+        const index=wanted[j].index;
+        if(!Object.hasOwn(p,'n')||slots.includes(index))continue;
+        slots.push(index);studies.push({t,p,label});
+      }
+      if(!slots.length||typeof ACCT_U==='undefined'||!ACCT_U)return [];
+      permitted ||= panelPermission(()=>true);
+      const plans=S.cells.slice(0,S.n),targets=CELLS.slice(0,S.n);
+      if(plans.length!==S.n||targets.length!==S.n||targets.some((c,j)=>c?.i!==j||!plans[j]))return [];
+      const {sameGrid,loaded}=bindPanelGrid(plans,permitted);
+      const ready=()=>sameGrid()&&loaded();
+      return studies.map(({t,label},selected)=>({name:label,t,adjust(inputs,signal,active){
+        const stale={ok:false,text:'The chart or its indicators changed. Check the current settings first.'};
+        try{
+          const current=()=>!undone()&&!signal?.aborted&&(!active||active())&&ready();
+          if(!current()||JSON.stringify(S.ind)!==after)return stale;
+          const edits=studyInputList(inputs);
+          if(edits?.length!==1||!['length','period'].includes(edits[0].field))
+            return {ok:false,text:'Choose one length or period for this indicator.'};
+          const n=edits[0].value;
+          const next=studyGroup(studies.map((x,j)=>({t:x.t,...x.p,...(j===selected?{n}:{})})),true);
+          if(!next)return {ok:false,text:'Choose a whole number from '+(['ema','sma','rsi'].includes(t)?1:2)+' to 500 for the period.'};
+          const {k:market,tf:frame}=plans[S.act],layout=plans.length;
+          const state={market,frame,layout,activeChart:S.act+1};
+          const result=applyStudyGroup(next,state,current,targets,ready,signal,null,{slots,permitted});
+          if(!result.ok)return result;
+          return {...result,text:'Showing '+next[selected].label+(layout>1?' on all '+layout+' panels.':'.')};
+        }catch{return stale;}
+      }}));
+    }
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup,periodEdit){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4664,6 +4698,16 @@
             if(sid){
               const existing=next.find(x=>x.sid===sid);
               if(existing){existing.t=t;if(over)existing.in=over;}
+            }
+            if(periodEdit){
+              const index=periodEdit.slots[wanted.length],item=next[index];
+              if(item?.t!==t||item.off)return reject('The original indicator is no longer visible.');
+              if(item.p.n!==p.n&&next.some((x,j)=>j!==index&&same(x)))
+                return reject('That indicator already exists with those settings. Choose a different period.');
+              item.p.n=p.n;
+              if(!same(item))return reject('I could not preserve the other indicator settings.');
+              wanted.push({index,same,lines});
+              continue;
             }
             let index=next.findIndex(x=>same(x)&&!x.off);
             // msInd displays only the first enabled profile. Reconfigure that
@@ -4719,6 +4763,7 @@
           });
           if(!swap(before,after,()=>targets.every(visible)&&attach())){
             if(saved)return reject('A saved indicator did not show a usable plot on every chart. Check its inputs and visibility.');
+            if(periodEdit)return reject('I couldn’t verify the new period on every chart. Check the candles and indicator visibility.');
             return reject('I could not verify both the indicators and drawing. Check the chart.');
           }
           let done=false;
@@ -4726,7 +4771,10 @@
           // the exact post-edit list, including styles, before restoring it.
           if(undoReady){
             const receipt={ok:true},scripts=specs.filter(x=>x.sid);
-            if(scripts.length){
+            if(!scripts.length){
+              const choices=nativePeriodChoices(specs,wanted,after,()=>done,periodEdit?.permitted||(verifyCells&&undoReady));
+              if(choices.length)receipt.nativeChoices=choices;
+            }else{
               // Every edit gets new callbacks bound to the just-rendered state.
               // Retain the original library guard even for unselected scripts.
               const group=originalGroup||{titles:scripts.map(x=>x.title),library,permitted:verifyCells&&undoReady};

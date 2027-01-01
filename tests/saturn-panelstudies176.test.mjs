@@ -297,3 +297,100 @@ test('a full chart can restore a hidden profile and undo without deleting a newe
  assert.equal(result.undo(),false);
  assert.equal(g.settings()[0].p.va,82);
 });
+
+
+const periodEdit=(value,field='length')=>[{field,value}];
+const labels=result=>Array.from(result.nativeChoices,x=>x.name);
+test('native corrections retain request order, exact style and independent undo after refocus',async()=>{
+ const prior=[{t:'bb',p:{n:18,k:3},w:3,c:['#123456'],fill:{c:'#aaaaaa',a:.2}},hidden];
+ const g=await grid(3,prior),first=g.view.studies([ema,macd,bb,{t:'rsi',n:14}]);
+ assert.deepEqual(labels(first),['EMA 20','Bollinger Bands 18/3','RSI 14']);
+ assert.equal(first.savedChoices,undefined);
+ assert.equal(first.adjustSaved,undefined);
+ const before=g.settings();
+ assert.ok(g.view.select(1));
+ const a=first.nativeChoices[1].adjust(periodEdit(24,'period'));
+ assert.ok(a.ok,a.text);
+ assert.deepEqual(labels(a),['EMA 20','Bollinger Bands 24/3','RSI 14']);
+ const after=g.settings();
+ assert.deepEqual(after,[{...before[0],p:{n:24,k:3}},...before.slice(1)]);
+ const b=a.nativeChoices[0].adjust(periodEdit(50));
+ assert.ok(b.ok,b.text);
+ assert.equal(g.S.act,1);
+ assert.deepEqual(g.settings()[1],{...before[1],p:{n:50}});
+ for(const c of g.CELLS){
+  for(const row of c.rows.slice(0,2)){
+   const lines=C.IND[row.x.t].out(c.bars,row.x.p);
+   assert.deepEqual(row.vals.map(v=>v.v.at(-1)),lines.map(v=>v.v.at(-1)));
+  }
+ }
+ assert.equal(a.undo(),false);
+ assert.equal(b.undo(),true);
+ assert.deepEqual(g.settings(),after);
+ assert.equal(a.undo(),true);
+ assert.deepEqual(g.settings(),before);
+ assert.equal(first.undo(),true);
+ assert.deepEqual(g.settings(),prior);
+ assert.equal(first.nativeChoices[0].adjust(periodEdit(30)).ok,false);
+});
+
+test('active-chart native edits verify all cells and roll back when a second panel fails',async()=>{
+ const g=await grid(),state={market:'xau',frame:'1h',layout:2,activeChart:1};
+ const first=g.driver.chartBatchStudies([ema,bb],state),before=g.settings(),render=g.ctx.inds;
+ assert.ok(first.ok,first.text);
+ g.ctx.inds=c=>{render(c);if(c.i===1&&c.rows[1].x.p.n===40)c.rows[1].vals[2].hid=true;};
+ assert.equal(first.nativeChoices[1].adjust(periodEdit(40)).ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.ok(g.CELLS.every(c=>c.rows[1].x.p.n===18&&!c.rows[1].vals[2].hid));
+ const changed=first.nativeChoices[1].adjust(periodEdit(32));
+ assert.ok(changed.ok,changed.text);
+ assert.ok(g.CELLS.every(c=>c.rows[1].x.p.n===32));
+ assert.equal(changed.undo(),true);
+ assert.deepEqual(g.settings(),before);
+});
+
+test('native correction rejects another slot, invalid arguments and cancelled requests without rendering',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:50},off:true}]);
+ const initial=g.view.studies([ema,{t:'ema',n:30}]),before=g.settings(),count=g.renders.length;
+ const {adjust}=initial.nativeChoices[0];
+ for(const bad of [null,[],periodEdit(30),periodEdit(50),periodEdit(0),periodEdit(501),periodEdit(3.5),
+  periodEdit('20'),periodEdit(true),periodEdit(10,'multiplier'),[...periodEdit(12),...periodEdit(13,'period')],
+  [{field:'length',value:20,slot:2}]]){
+  assert.equal(adjust(bad).ok,false,JSON.stringify(bad));
+ }
+ assert.equal(adjust(periodEdit(14),{aborted:true}).ok,false);
+ assert.equal(adjust(periodEdit(14),null,()=>false).ok,false);
+ assert.equal(g.renders.length,count);
+ assert.deepEqual(g.settings(),before);
+ const noop=adjust(periodEdit(20));
+ assert.equal(noop.ok,true);
+ assert.equal(noop.undo,undefined);
+ assert.deepEqual(labels(noop),['EMA 20','EMA 30']);
+});
+
+test('manual edits, changed grid or account and lost permission revoke native adjustments',async()=>{
+ for(const change of [g=>g.S.ind[0].w=3,g=>g.ctx.allowed=false,g=>g.ctx.ACCT_U='different',
+  g=>g.ctx.window.localStorage={getItem:()=>'{"u":"other"}'},g=>g.ctx.document.hidden=true,
+  g=>g.ctx.lookLayoutRevision++,g=>g.CELLS[1].token++,g=>g.CELLS[0].stale=true,g=>g.CELLS[1].replay=true]){
+  const g=await grid(),first=g.view.studies([ema]);
+  change(g);
+  const before=g.settings();
+  assert.equal(first.nativeChoices[0].adjust(periodEdit(25)).ok,false,String(change));
+  assert.deepEqual(g.settings(),before);
+ }
+});
+
+test('every built-in batch study with an n parameter preserves its other native settings',async()=>{
+ for(const [t,d] of Object.entries(C.IND)){
+  if(!d.p.some(([k])=>k==='n'))continue;
+  const g=await grid(),p=Object.fromEntries(d.p.map(([key,,v])=>[key,v]));
+  const first=g.view.studies([{t,...p}]);
+  assert.ok(first.ok,t+' '+first.text);
+  const n=p.n===12?13:12;
+  const result=first.nativeChoices[0].adjust(periodEdit(n));
+  assert.ok(result.ok,t+' '+result.text);
+  assert.deepEqual(g.settings(),[{t,p:{...p,n}}],t);
+  assert.ok(result.undo(),t);
+  assert.deepEqual(g.settings(),[{t,p}],t);
+ }
+});
