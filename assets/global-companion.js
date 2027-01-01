@@ -9220,6 +9220,7 @@ async function start(){
   swingTurn.watch=null;
   clearInterval(watch.timer);
   watch.detach?.();
+  watch.check.restore?.();
   watch.controls.remove?.();
   return true;
  }
@@ -9267,6 +9268,34 @@ async function start(){
   stop.textContent='Stop';
   mute.setAttribute('aria-label','Mute tracking alerts');
   const current=()=>swingTurn.watch===watch&&identityReady&&!disposed&&who.u===watch.owner;
+  const back=element('button','ac-track-return','Return to previous view');
+  back.type='button';back.hidden=true;
+  const note=element('span','ac-track-note');
+  note.setAttribute('role','status');
+  const safe=()=>current()&&!busy&&!document.hidden&&!localOnly.checked&&!document.querySelector('dialog[open]');
+  back.onclick=()=>{
+   if(!safe())return;
+   note.textContent=watch.check.restore()?'':'View changed. Your pan was kept.';
+   back.hidden=true;
+   toggle.focus({preventScroll:true});
+  };
+  function historyItem(entry){
+   const item=element('li');
+   if(!entry.event||watch.link.chart?.cx?.chart?.timeScale?.()?.timeToIndex==null){
+    item.textContent=entry.line;return item;
+   }
+   const jump=element('button','ac-track-event',entry.line);
+   jump.type='button';jump.title='Show this candle';
+   jump.onclick=()=>{
+    if(!safe())return;
+    if(!watch.check.focus(entry.event)){
+     note.textContent='Candle unavailable. Check the original chart.';return;
+    }
+    note.textContent='';
+    back.hidden=false;
+   };
+   item.append(jump);return item;
+  }
   function refresh(){
    label.textContent=trackingCaption(watch);
    toggle.title=label.textContent+' · '+(feed.hidden?'Show':'Hide')+' recent changes';
@@ -9274,8 +9303,8 @@ async function start(){
    mute.textContent=watch.muted?'Unmute':'Mute';
    mute.title=watch.muted?'Resume chat alerts':'Keep drawing without chat alerts';
    if(!feed.hidden){
-    const lines=watch.recent.length?watch.recent.slice().reverse():['Waiting for the first change.'];
-    feed.replaceChildren(...lines.map(text=>element('li','',text)));
+    const lines=watch.recent.length?watch.recent.slice().reverse():[{line:'Waiting for the first change.'}];
+    feed.replaceChildren(...lines.map(historyItem));
    }
   }
   function clearCount(){
@@ -9306,7 +9335,7 @@ async function start(){
    refresh();
   };
   mute.onclick=()=>watch.setMuted(!watch.muted);
-  strip.append(toggle,mute,stop);bar.append(strip,feed);
+  strip.append(toggle,mute,stop);bar.append(strip,feed,back,note);
   watch.refresh=refresh;
   // Move the same controls so minimising never starts a second watcher.
   watch.dock=minimized=>{
@@ -9382,7 +9411,7 @@ async function start(){
       'I’ll only alert you about '+active.focus+'.');
    }else if(recap){
     const lead=active.total>active.recent.length?'Latest '+active.recent.length+' of '+active.total+' changes':'Since tracking started';
-    reply(active.title+' · '+(active.total?lead+'\n'+active.recent.join('\n'):'No changes recorded since tracking started.'));
+    reply(active.title+' · '+(active.total?lead+'\n'+active.recent.map(item=>item.line).join('\n'):'No changes recorded since tracking started.'));
    }else{
     const plan=eventMarkStatus(active).trim();
     reply(/^what are you waiting for/.test(words)&&plan?plan:
@@ -9465,13 +9494,13 @@ async function start(){
      }
     }
     watch.total++;
-    watch.recent.push(line);
+    watch.recent.push({line,event:e});
     if(watch.recent.length>12)watch.recent.shift();
     if(watch.focus==='everything'||watch.focus===category)lines.push(line);
    }
    for(const e of result.expired||[]){
     const note=e.side+' '+e.price+' left the tracking window before a retest.';
-    watch.total++;watch.recent.push(note);
+    watch.total++;watch.recent.push({line:note});
     if(watch.recent.length>12)watch.recent.shift();
     lines.push(note);
    }

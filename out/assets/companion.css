@@ -1080,3 +1080,16 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
   mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 6h4V2m4 0v4h4m0 4h-4v4m-4 0v-4H2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
  }
 }
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed .ac-track-event,
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-return:not([hidden]){
+ display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;
+ border:0;border-radius:5px;text-align:left;white-space:normal;font:inherit;color:inherit;
+ padding:2px 0;background:transparent;cursor:pointer
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-event::after{content:'↗';font-size:14px;flex:none}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-return:not([hidden]){
+ background:var(--w-soft2);font-size:12px;justify-content:center;padding:6px
+}
+#aureumCompanion .ac-track-bar .ac-track-return[hidden]{display:none}
+#aureumCompanion .ac-track-note:not(:empty){display:block;font-size:12px;padding:5px 8px}
+#aureumCompanion .ac-track-event:hover{text-decoration:underline}

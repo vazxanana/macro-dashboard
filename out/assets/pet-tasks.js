@@ -11953,6 +11953,16 @@
                 c.textBaseline=peak?'bottom':'top';
                 c.fillText(row.side,pivot,price+(peak?-6:6));
               }
+              const focus=visibility?.eventFocus;
+              if(focus){
+                const at=x(focus.time),price=y(focus.price);
+                if(Number.isFinite(at)&&Number.isFinite(price)){
+                  c.fillStyle='rgba(66,126,221,.12)';
+                  c.fillRect(at-9,0,18,mediaSize.height);
+                  c.strokeStyle='#437bd0';c.lineWidth=2;
+                  c.beginPath();c.arc(at,price,9,0,Math.PI*2);c.stroke();
+                }
+              }
               // Event marks stay on the triggering candle even if a newer
               // swing displaces the original level in the rolling selection.
               for(const mark of visibility?.eventMarks||[]){
@@ -34088,6 +34098,54 @@
     if(!facts||bars.length<=count)return null;
     const copy=({time,open,high,low,close})=>({time,open,high,low,close});
     let history=bars.slice(-count-1,-1).map(copy),cursor=facts.liveTime,enabled=true;
+    // Associate navigation with the exact emitted object, never a price
+    // inferred from assistant text or a candle supplied by a caller.
+    const evidence=new WeakMap();
+    let zoom=null;
+    const sameView=(a,b)=>a&&b&&Math.abs(a.from-b.from)<.05&&Math.abs(a.to-b.to)<.05;
+    function canNavigate(){
+      return enabled&&routineDrawingCurrent(receipt,env)&&cx.series===series&&env.chartState().layout===1;
+    }
+    function focus(event){
+      const point=evidence.get(event);
+      try{
+        if(!point||!canNavigate())return false;
+        const scale=cx.chart.timeScale(),bars=cx.bars();
+        const candle=bars.find(b=>b.time===point.bar.time);
+        if(!candle||candle===bars.at(-1)||Object.keys(point.bar).some(k=>candle[k]!==point.bar[k]))return false;
+        const index=scale.timeToIndex(candle.time,false),last=scale.timeToIndex(bars.at(-1).time,false);
+        const before=pairView(cx);
+        if(!before||!Number.isInteger(index)||index<0||!Number.isInteger(last)||index>=last)return false;
+        const span=Math.min(36,Math.max(12,before.to-before.from));
+        const to=Math.max(span,Math.min(last+4,index+span/2));
+        const target={from:to-span,to};
+        const original=zoom&&sameView(before,zoom.target)?zoom.original:before;
+        const old=view.eventFocus;
+        try{
+          scale.setVisibleLogicalRange(target);
+          view.eventFocus={time:candle.time,price:point.price};
+          view.update?.();
+        }catch{
+          view.eventFocus=old;
+          if(sameView(pairView(cx),target))scale.setVisibleLogicalRange(before);
+          return false;
+        }
+        zoom={original,target};
+        return true;
+      }catch{return false;}
+    }
+    function restore(){
+      if(!zoom)return false;
+      try{
+        const saved=zoom;
+        zoom=null;view.eventFocus=null;
+        if(!canNavigate())return false;
+        view.update?.();
+        if(!sameView(pairView(cx),saved.target))return false;
+        cx.chart.timeScale().setVisibleLogicalRange(saved.original);
+        return true;
+      }catch{return false;}
+    }
     let action=null;
     function setAction(request){
       if(!enabled||!routineDrawingCurrent(receipt,env)||cx.series!==series)return false;
@@ -34191,16 +34249,20 @@
         }
         if(action){action.done=done;action.pending=pending;}
         Object.assign(snapshot,next);
+        for(const event of [...events,...added]){
+          const candle=bars.find(b=>b.time===(event.from??event.time));
+          if(candle)evidence.set(event,{bar:copy(candle),price:event.price});
+        }
         history=window;facts=data;cursor=live;
       }
       return {events,added,...(action?{marked:marked.map(m=>({...m}))}:{}),
         ...(action?.chain?{pending:pending.map(m=>({...m})),expired,done}:{}),
         remaining:visible.filter(r=>r.intact).length};
     }
-    return {setAction,check(){
+    return {setAction,focus,restore,check(){
       if(!enabled)return null;
       try{const result=advance();if(result)return result;}catch{}
-      enabled=false;return null;
+      restore();enabled=false;return null;
     }};
   }
   function reviewSwingMarks(review,snapshot,env,state,filter=false){
