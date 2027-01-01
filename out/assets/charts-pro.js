@@ -4904,15 +4904,113 @@
         return snapshot;
       }catch{return null;}
     }
-    // A fresh request may refer to studies added with the chart controls.
-    // Snapshot the visible slots without applying defaults or replaying an add.
-    function chartExistingStudies(state,active=()=>true){
-      try{
+    function currentStudyGrid(state,active){
         const i=S.act,slot=S.cells[i],permitted=panelPermission(()=>S.act===i&&active());
         if(!permitted()||!Number.isInteger(S.n)||S.n<1||S.n>4||state?.ready===false||
            state?.activeChart!==i+1||state.layout!==S.n||state.market!==slot.k||state.frame!==slot.tf)return null;
         const plans=S.cells.slice(0,S.n),{panels,sameGrid,loaded}=bindPanelGrid(plans,permitted);
         if(!sameGrid()||!loaded())return null;
+        return {panels,sameGrid,loaded,permitted};
+    }
+    // One snapshot covers the entire request. Keep source slot numbers private:
+    // removing one indicator must never shift the target of the next action.
+    function chartStudyVisibility(state,active=()=>true){
+      try{
+        const grid=currentStudyGrid(state,active);
+        if(!grid)return null;
+        const {panels,sameGrid,loaded}=grid;
+        const before=JSON.stringify(S.ind),slots=[],choices=[];
+        for(const [index,x] of S.ind.entries()){
+          if(x.sid||!C.IND[x.t]||C.IND[x.t].mine)continue;
+          const item=x.t==='vwap'?{t:x.t,a:x.p.a}:{t:x.t,...x.p};
+          const spec=studyGroup([item],true,true)?.[0];
+          if(!spec||choices.length===8)return null;
+          slots.push(index);
+          choices.push({t:x.t,name:spec.label});
+        }
+        if(!choices.length)return null;
+        const ready=()=>sameGrid()&&loaded();
+        const reject=text=>({ok:false,text});
+        const invalid=()=>reject('Choose each indicator once and specify hide, show or remove.');
+        const stale=()=>reject('The chart or indicator list changed. Ask me again on the current chart.');
+        const usable=row=>row&&!row.bad&&row.vals?.some((line,k)=>line&&!line.hid&&C.lineOn(row.x,k,line)&&line.v?.some(Number.isFinite));
+        function swap(expected,replacement,required,profile){
+          if(!ready()||JSON.stringify(S.ind)!==expected)return false;
+          let committed=false;
+          try{
+            S.ind=JSON.parse(replacement);redo();
+            committed=ready()&&JSON.stringify(S.ind)===replacement&&panels.every(({cell},j)=>{
+              // Stale rows would leave a removed or hidden plot on the page.
+              if(!cell.rows?.every(row=>S.ind.includes(row.x)&&!row.x.off))return false;
+              if(!required[j].every(i=>usable(cell.rows.find(r=>r.x===S.ind[i]))))return false;
+              if(!profile)return true;
+              const cx=window.msCharts?.list?.find(v=>v.id==='cp'+cell.i&&v.chart===cell.chart);
+              if(!cx||typeof window.msVprofVerify!=='function')return false;
+              const enabled=S.ind.filter(x=>x.t==='vprof'&&!x.off);
+              if(enabled.length>1)return false;
+              if(enabled.length)return window.msVprofVerify(cx,enabled[0].p.rows,enabled[0].p.va)===true;
+              // The verifier also synchronously clears the disabled canvas.
+              window.msVprofVerify(cx,profile.rows,profile.va);
+              return !cx.vpc?.isConnected;
+            });
+            return committed;
+          }finally{
+            if(!committed&&JSON.stringify(S.ind)===replacement){S.ind=JSON.parse(expected);redo();}
+          }
+        }
+        let applied=false;
+        return {choices,apply(changes){
+          try{
+            if(applied||!ready()||JSON.stringify(S.ind)!==before)return stale();
+            if(!Array.isArray(changes)||!changes.length||changes.length>slots.length||
+              Reflect.ownKeys(changes).length!==changes.length+1)return invalid();
+            const actions=new Map(),groups={hide:[],show:[],remove:[]};
+            let profile;
+            for(let i=0;i<changes.length;i++){
+              const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
+              if(!change||typeof change!=='object'||Reflect.ownKeys(change).length!==2)return invalid();
+              const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
+              const action=Object.getOwnPropertyDescriptor(change,'action')?.value;
+              if(!Number.isInteger(index)||index<0||index>=slots.length||actions.has(slots[index])||
+                 typeof action!=='string'||!Object.hasOwn(groups,action))return invalid();
+              const slot=slots[index];
+              if(S.ind[slot].t==='vprof')profile=S.ind[slot].p;
+              actions.set(slot,action);groups[action].push(choices[index].name);
+            }
+            const original=panels.map(({cell})=>cell.rows.filter(r=>r.x.t!=='vprof'&&usable(r)).map(r=>S.ind.indexOf(r.x)));
+            const required=panels.map(()=>[]),next=[];
+            for(const [i,x] of JSON.parse(before).entries()){
+              const action=actions.get(i);
+              if(action==='remove')continue;
+              if(action==='hide')x.off=true;
+              if(action==='show')delete x.off;
+              if(!x.off&&x.t!=='vprof')required.forEach((list,j)=>{
+                if(action==='show'||original[j].includes(i))list.push(next.length);
+              });
+              next.push(x);
+            }
+            const after=JSON.stringify(C.cleanInd(next));
+            if(after===before)return reject('Those indicators already have the requested visibility.');
+            if(!swap(before,after,required,profile))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
+            applied=true;
+            let done=false;
+            const words={hide:'Hidden',show:'Shown',remove:'Removed'};
+            const text=Object.keys(groups).filter(k=>groups[k].length).map(k=>words[k]+' '+groups[k].join(', ')+'.').join(' ');
+            return {ok:true,text,undo(){
+              if(done)return false;
+              try{done=swap(after,before,original,profile);return done;}catch{return false;}
+            }};
+          }catch{return stale();}
+        }};
+      }catch{return null;}
+    }
+    // A fresh request may refer to studies added with the chart controls.
+    // Snapshot the visible slots without applying defaults or replaying an add.
+    function chartExistingStudies(state,active=()=>true){
+      try{
+        const grid=currentStudyGrid(state,active);
+        if(!grid)return null;
+        const {panels,permitted}=grid;
         const wanted=[],specs=[];
         for(const [index,x] of S.ind.entries()){
           if(x.off||x.sid||!C.IND[x.t]?.p?.length)continue;
@@ -4937,7 +5035,7 @@
     }
     const localDriver=Object.freeze({
       chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
-      chartStudy,chartExistingStudies,
+      chartStudy,chartExistingStudies,chartStudyVisibility,
       chartSetup,
       chartLook,
       can:(what)=>Object.hasOwn(D,what),

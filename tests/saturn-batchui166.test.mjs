@@ -460,3 +460,57 @@ test('current chart discovery ignores guesses and requires the active page',asyn
   assert.deepEqual(edits,[],mode);
  }
 });
+
+async function visibilityChat(){
+ const chat=await existingChat(),{p}=chat,changes=[];
+ p.driver.chartStudyVisibility=(state,active)=>({
+  choices:[{t:'ema',name:'EMA 20'},{t:'rsi',name:'RSI 14'}],
+  apply(group){
+   assert.ok(active());
+   changes.push(group);
+   return {ok:true,text:'Updated indicators',undo(){if(!active())return false;changes.push('undo');return true;}};
+  }
+ });
+ return {...chat,changes};
+}
+test('visibility actions run together and support one undo by button or conversation',async()=>{
+ for(const mode of ['button','undo that','undo indicators','undo last indicator change']){
+  const {ask,changes,buttons,p}=await visibilityChat();
+  await ask('hide EMA and remove RSI');
+  const button=buttons.at(-1);
+  assert.equal(button.textContent,'Undo indicators');
+  if(mode==='button')button.onclick();
+  else await ask(mode);
+  assert.equal(button.disabled,true);
+  button.onclick();
+  assert.deepEqual(changes,[[{index:0,action:'hide'},{index:1,action:'remove'}],'undo']);
+  assert.deepEqual(p.drawn,[]);
+ }
+});
+test('stale visibility prompts, unrelated corrections and mixed commands never dispatch a change',async()=>{
+ for(const q of ['show EMA and sell','hide EMA and close my order','remove all indicators','make that 12']){
+  const {ask,changes}=await visibilityChat();
+  assert.equal(await ask(q),null,q);
+  assert.deepEqual(changes,[]);
+ }
+ const {p,changes,ask}=await visibilityChat();
+ const intent=p.env.existingStudyRequest('show RSI and hide EMA',p.api);
+ p.env.onDesk=()=>null;
+ await p.env.chartMarkupTurn('show RSI and hide EMA',intent);
+ assert.deepEqual(changes,[]);
+});
+test('a failed visibility operation has no undo and a retry starts from fresh chart state',async()=>{
+ const {ask,changes,p,buttons}=await visibilityChat();
+ const driver=p.driver.chartStudyVisibility;
+ p.driver.chartStudyVisibility=(...args)=>({...driver(...args),apply:()=>({ok:false,text:'Panel changed'})});
+ const count=buttons.length;
+ await ask('hide EMA and RSI');
+ assert.match(p.messages.at(-1)[1],/Panel changed/);
+ assert.equal(buttons.length,count);
+ p.driver.chartStudyVisibility=driver;
+ await ask('hide EMA and RSI');
+ assert.equal(changes.length,1);
+ p.env.chartMarkupTurn.saved.expires=0;
+ assert.match((await ask('undo indicators')).panelError,/expired/);
+ assert.equal(changes.length,1);
+});

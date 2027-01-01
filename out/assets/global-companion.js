@@ -9034,12 +9034,19 @@ async function start(){
  // Explicit names can also refer to built-ins added by hand. A fresh
  // snapshot is local to this page and never used to resolve a bare correction.
  function existingStudyRequest(q,api){
-  if(!chartPage||!api?.chartExistingEdit||localOnly.checked||document.hidden||
-     !/\b(?:set|change|adjust|make)\b/i.test(q)||document.querySelector('dialog[open]'))return null;
+  if(!chartPage||localOnly.checked||document.hidden||document.querySelector('dialog[open]'))return null;
+  const visibility=/\b(?:hide|show|unhide|remove)\b/i.test(q);
+  if(!visibility&&!/\b(?:set|change|adjust|make)\b/i.test(q))return null;
   try{
    const driver=onDesk();
-   if(!driver?.chartExistingStudies)return null;
    const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
+   if(visibility&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
+    const view=driver.chartStudyVisibility(petWorld.chartState(),active);
+    const changes=view&&api.chartStudyVisibility(q,view.choices);
+    if(changes?.length)return {visibility:{driver,view,changes}};
+    return null;
+   }
+   if(!driver?.chartExistingStudies||!api?.chartExistingEdit)return null;
    const receipt=driver.chartExistingStudies(petWorld.chartState(),active);
    if(!receipt?.nativeChoices?.length)return null;
    const match=api.chartExistingEdit(q,receipt.nativeChoices);
@@ -9058,6 +9065,11 @@ async function start(){
   chartMarkupTurn.saved=null;
   if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
   previous.controls?.forEach(b=>{b.disabled=true;});
+  if(previous.visibility){
+   if(!/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim()))return null;
+   if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
+   return {adjustment:{previous,restore:true}};
+  }
   const native=previous.receipt?.nativeChoices;
   const choices=native||previous.receipt?.savedChoices;
   const displayed=previous.visible?.map(i=>native[i])||native;
@@ -9211,7 +9223,7 @@ async function start(){
    };
    button.onclick=restore;
    // A correction can undo its own setting, never the original multi-study group.
-   if(intent.adjustment&&chartMarkupTurn.saved?.row===row)chartMarkupTurn.saved.restore=restore;
+   if((intent.adjustment||intent.visibility)&&chartMarkupTurn.saved?.row===row)chartMarkupTurn.saved.restore=restore;
    group.append(button);row.append(group);
    if(follow)log.scrollTop=log.scrollHeight;
   };
@@ -9221,6 +9233,23 @@ async function start(){
    const cx=petWorld.drawingChart(state);
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
+  if(intent.visibility){
+   const {driver,view,changes}=intent.visibility;
+   if(!alive()||driver!==onDesk())return say('The chart changed. Name the indicators again.');
+   let result;
+   try{result=view.apply(changes);}catch{}
+   say(result?.text||'I couldn’t verify the indicator changes. Check the chart.');
+   if(result?.ok&&typeof result.undo==='function'){
+    const row=log.lastElementChild;
+    if(row?.isConnected){
+     chartMarkupTurn.saved={visibility:true,driver,receipt:result,row,expires:Date.now()+300000};
+     studyChanges.push(result);
+     showStudyUndo(row,driver);
+    }
+    context();
+   }
+   return;
+  }
   if(intent.adjustment){
    const {previous,inputs,restore,index,visible,fieldQuestion,edits}=intent.adjustment,{driver,receipt,row}=previous;
    const active=()=>alive()&&row.isConnected&&driver===onDesk();

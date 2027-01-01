@@ -666,3 +666,70 @@ test('fresh indicator discovery and subsequent changes require the same permitte
   assert.deepEqual(g.renders,[]);
  }
 });
+
+const visibility=(g,active)=>g.driver.chartStudyVisibility(existingState(g),active);
+const visibilityAction=(index,action)=>({index,action});
+test('one visibility request changes all panels once and restores the full original list',async()=>{
+ const g=await grid(4,[{t:'wma',p:{n:30},w:3},{t:'custom',sid:'abcd',off:true,in:{Length:13}},hidden,
+   {t:'rsi',p:{n:14},ls:'dash'},{t:'obv'},{t:'bb',p:{n:20,k:2},on:[true,false,true]}]);
+ const before=g.settings(),read=visibility(g);
+ assert.deepEqual(Array.from(read.choices,c=>c.name),['WMA 30','EMA 20','RSI 14','OBV','Bollinger Bands 20/2']);
+ assert.deepEqual(g.renders,[]);
+ assert.equal(g.driver.can('chartStudyVisibility'),false);
+ const result=read.apply([visibilityAction(0,'remove'),visibilityAction(1,'show'),visibilityAction(2,'hide')]);
+ assert.ok(result.ok,result.text);
+ assert.equal(result.text,'Hidden RSI 14. Shown EMA 20. Removed WMA 30.');
+ assert.deepEqual(g.renders,[0,1,2,3]);
+ assert.deepEqual(g.settings(),[before[1],{t:'ema',p:{n:20},w:3},{...before[3],off:true},before[4],before[5]]);
+ for(const c of g.CELLS)assert.deepEqual(Array.from(c.rows,r=>r.x.t),['ema','obv','bb']);
+ assert.equal(read.apply([visibilityAction(3,'hide')]).ok,false);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+ assert.equal(result.undo(),false);
+ assert.deepEqual(g.focus,[]);
+});
+test('multiple visibility turns restore individually in reverse order',async()=>{
+ const g=await grid(2,[{t:'wma',p:{n:30},w:3},{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);
+ const before=g.settings();
+ const first=visibility(g).apply([visibilityAction(1,'hide'),visibilityAction(2,'hide')]);
+ const bothHidden=g.settings();
+ const second=visibility(g).apply([visibilityAction(2,'show'),visibilityAction(1,'remove')]);
+ const moved=g.settings();
+ const third=visibility(g).apply([visibilityAction(0,'hide')]);
+ assert.ok(first.ok&&second.ok&&third.ok);
+ assert.equal(first.undo(),false);
+ assert.ok(third.undo());assert.deepEqual(g.settings(),moved);
+ assert.ok(second.undo());assert.deepEqual(g.settings(),bothHidden);
+ assert.ok(first.undo());assert.deepEqual(g.settings(),before);
+});
+test('visibility rejects invalid, duplicate, stale and no-op requests before redraw',async()=>{
+ const g=await grid(2,[hidden,{t:'rsi',p:{n:14}}]),before=g.settings(),read=visibility(g);
+ const hide=visibilityAction(1,'hide');
+ for(const changes of [[],[hide,hide],[hide,{index:0,action:'buy'}],[hide,{index:0,action:'remove',side:'buy'}],
+  [hide,visibilityAction(2,'remove')],[visibilityAction(0,'hide')],[visibilityAction(1,'show')]])assert.equal(read.apply(changes).ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+ for(const revoke of [g=>g.ctx.allowed=false,g=>g.ctx.ACCT_U='other',g=>g.CELLS[1].replay=true,
+  g=>g.CELLS[0].token++,g=>g.S.act=1,g=>g.S.ind[0].w=2,g=>g.ctx.document.hidden=true]){
+  const g=await grid(2,[hidden,{t:'rsi',p:{n:14}}]);
+  const read=visibility(g,()=>g.ctx.allowed);
+  revoke(g);
+  assert.equal(read.apply([hide]).ok,false);
+  assert.deepEqual(g.renders,[]);
+ }
+});
+test('a missing plot on one panel rolls back every visibility change',async()=>{
+ const g=await grid(2,[hidden,{t:'rsi',p:{n:14}}]),before=g.settings(),render=g.ctx.inds;
+ g.ctx.inds=c=>{render(c);if(c.i===1)c.rows=c.rows.filter(r=>r.x.t!=='ema');};
+ const result=visibility(g).apply([visibilityAction(1,'remove'),visibilityAction(0,'show')]);
+ assert.equal(result.ok,false);
+ assert.deepEqual(g.renders,[0,1,0,1]);
+ assert.deepEqual(g.settings(),before);
+ for(const c of g.CELLS)assert.deepEqual(Array.from(c.rows,r=>r.x.t),['rsi']);
+});
+test('showing an oscillator cannot silently replace another visible pane',async()=>{
+ const g=await grid(2,[{t:'rsi',p:{n:14},off:true},...['atr','mfi','cci','obv'].map(t=>({t}))]);
+ const before=g.settings();
+ assert.equal(visibility(g).apply([visibilityAction(0,'show')]).ok,false);
+ assert.deepEqual(g.settings(),before);
+});
