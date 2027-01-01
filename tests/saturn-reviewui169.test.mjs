@@ -174,3 +174,17 @@ test('breakeven review repeats the precise side and does not offer to close posi
  assert.equal(c.log.lastElementChild.lastElementChild.dataset.demoReview,'true');
  assert.deepEqual(c.tickets,[]);
 });
+
+test('a group half close always identifies the fraction in the private message and spoken prompt',async()=>{
+ const groupLabel='Close half of each short position';
+ const command={action:'bulk',mode:'half',scope:'chart',side:'sell'};
+ const c=bulkConversation(command,{groupLabel});
+ await c.open();
+ const reply=c.messages.at(-1);
+ for(const text of [reply[1],reply[7]])assert.ok(text.startsWith(groupLabel+' on this chart?'));
+ assert.equal(c.log.lastElementChild.lastElementChild.dataset.demoReview,'true');
+ assert.deepEqual(c.tickets,[]);
+ const missing=bulkConversation(command);
+ await missing.open();
+ assert.equal(missing.log.lastElementChild.children.length,0);
+});

@@ -317,7 +317,7 @@
   }
   // The panel and private review card share a single, consumable group.
   let group = null, groupNotice = '';
-  const groupNames = {breakeven:'Move stops to breakeven',cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
+  const groupNames = {half:'Close half of each position',breakeven:'Move stops to breakeven',cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
   function validGroupFilter(q) {
     return (!Object.hasOwn(q,'side')||(['buy','sell'].includes(q.side)&&q.mode!=='flatten')) &&
       (!Object.hasOwn(q,'orderKind')||(['limit','stop'].includes(q.orderKind)&&q.mode==='cancel'));
@@ -329,7 +329,7 @@
       if(!item||typeof item!=='object'||Array.isArray(item))return null;
       const f={...item};
       if(named&&(!Object.hasOwn(f,'market')||typeof f.market!=='string'||!Object.hasOwn(H.C.BY,f.market)))return null;
-      if(!['cancel','positions','breakeven'].includes(f.mode)||!validGroupFilter(f)||
+      if(!['cancel','positions','breakeven','half'].includes(f.mode)||!validGroupFilter(f)||
          Object.keys(f).some(k=>!(named&&k==='market')&&!['mode','side','orderKind'].includes(k)))return null;
       // Reject overlapping instructions even if the current book happens
       // to contain no ticket in the intersection.
@@ -344,6 +344,7 @@
   }
   function groupLabel(q) {
     if(q.mode==='combined')return q.actions.map(groupStepLabel).join(' → ');
+    if (q.mode==='half'&&q.side) return 'Close half of each '+(q.side==='buy'?'long':'short')+' position';
     if (q.mode==='breakeven'&&q.side) return 'Move '+(q.side==='buy'?'long':'short')+' stops to breakeven';
     if (q.mode==='positions'&&q.side) return 'Close '+(q.side==='buy'?'long':'short')+' positions';
     if (q.mode==='cancel'&&(q.side||q.orderKind))
@@ -404,14 +405,17 @@
   function groupMode(g,t) {
     return g.mode==='combined'?g.actions[t.step].mode:g.mode;
   }
-  function stopReview(t,c) {
-    return 'Stop '+(c.stop?fp(c.stop,t.market):'none')+' → entry '+fp(c.price,t.market);
+  function copyReview(g,t,c) {
+    const mode=groupMode(g,t);
+    if(mode==='breakeven')return 'Stop '+(c.stop?fp(c.stop,t.market):'none')+' → entry '+fp(c.price,t.market);
+    if(mode==='half')return 'Close half at market · current size';
+    return c.state==='open'?'Close at market':'Cancel pending';
   }
   function groupView(g) {
     const list = g.rows.map(t=>'<li class="ct-t"><b>'+esc(H.C.labelOf(t.market))+' · '+esc(t.side)+'</b> <small>'+esc(t.ticket)+'</small><ul>'+
       t.copies.map(c=>'<li>'+(ACC?.accounts?.some(a=>a.key===c.key)?tag(c.key):'<b>Demo …'+esc(c.key.slice(-6))+'</b>')+'<span>'+
-        (groupMode(g,t)==='breakeven'?esc(stopReview(t,c)):(c.state==='open'?'Close':'Cancel')+(c.price?' at '+fp(c.price,t.market):''))+
-        ' · '+esc(String(c.lots))+' lots</span></li>').join('')+'</ul></li>').join('');
+        esc(copyReview(g,t,c))+' · '+esc(String(c.lots))+' lots'+
+        (c.price&&groupMode(g,t)!=='breakeven'?' at '+fp(c.price,t.market):'')+'</span></li>').join('')+'</ul></li>').join('');
     return '<h4>Demo review</h4><p class="ct-n">'+esc(g.summary)+'</p><ul class="ct-l">'+list+
       '</ul><button type="button" class="ct-go" data-a="group-review">Review and confirm</button>'+
       '<button type="button" class="ct-q" data-a="group-back">Back to open orders</button>';
@@ -440,16 +444,16 @@
     let done = 0, stopped = false;
     for (const t of g.rows) {
       const mode=groupMode(g,t);
-      const act={positions:'close-open',cancel:'cancel',flatten:'close',breakeven:'breakeven'}[mode];
+      const act={half:'half',positions:'close-open',cancel:'cancel',flatten:'close',breakeven:'breakeven'}[mode];
       if (!act||!current()) { stopped = true; break; }
       const expectedKeys = t.copies.map(c=>c.key);
       try {
         const move=act==='breakeven';
-        const sizes=move?{expectedLots:Object.fromEntries(t.copies.map(c=>[c.key,c.lots]))}:{};
+        const sizes=(move||act==='half')?{expectedLots:Object.fromEntries(t.copies.map(c=>[c.key,c.lots]))}:{};
         const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys,...sizes});
         if (!Array.isArray(results)||results.length !== expectedKeys.length ||
           !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
-            (move?r.state==='moved'&&Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-c.price)<=1e-9:
+            (act==='half'?r.state==='part':move?r.state==='moved'&&Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-c.price)<=1e-9:
               r.state===(c.state==='open'?'closed':'cancelled'))))) { stopped = true; break; }
         done++;
       } catch { stopped = true; break; }
@@ -489,7 +493,7 @@
       }
       lines.push(H.C.labelOf(t.market)+' · '+t.side+' · '+t.kind+' · '+t.ticket);
       const moving=groupMode(g,t)==='breakeven';
-      for(const c of t.copies)lines.push((moving?stopReview(t,c):c.state==='open'?'Close at market':'Cancel pending')+
+      for(const c of t.copies)lines.push(copyReview(g,t,c)+
         ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(!moving&&c.price?' at '+fp(c.price,t.market):''));
     }
     const stale='The demo review expired or the tickets or accounts changed. Nothing sent. Refresh Open and review again.';
@@ -1378,6 +1382,7 @@
         const count = rows.reduce((n,t)=>n+t.copies.length,0);
         const summary = groupLabel(q)+(named?'':' · '+(q.scope==='all'?'all markets':H.C.labelOf(market)))+' · '+
           rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.'+
+          (rows.some(t=>groupMode(q,t)==='half')?' Each reduction rounds down to the broker’s lot step. Positions below the minimum cannot be reduced.':'')+
           (rows.some(t=>groupMode(q,t)==='breakeven')?' Stops at entry or better are skipped. Broker price checks, fees and slippage still apply.':'');
         group = {...q,rows,current,summary};
         reveal('open',true);

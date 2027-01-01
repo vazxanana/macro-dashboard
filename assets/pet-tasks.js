@@ -54421,7 +54421,8 @@
     // A draft may be followed only by a sizing preview. Bulk steps are parsed separately.
     const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
     const draftText=checkSize?lower.slice(0,checkSize.index):lower;
-    const orderedBulk=/^(?:cancel|close|move) all\b.* then (?:cancel|close|move) all\b/.test(lower);
+    const bulkStart=/^(?:(?:cancel|close|move) all\b|reduce (?:all|each|every) |close (?:half|50%) (?:of )?(?:each|every|all) )/;
+    const orderedBulk=bulkStart.test(lower)&&lower.split(' then ').slice(1).some(part=>bulkStart.test(part));
     if(!draftText||(!orderedBulk&&/\bthen\b/.test(draftText))||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|except)\b/.test(draftText))return;
     const draftCommand=/^(?:(place|draft|prepare|open|set up|create|review|preview|prepare and check) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(draftText);
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
@@ -54488,11 +54489,13 @@
     };
     // A single trailing scope applies to the whole request. If any earlier
     // step names a market, every step needs its own explicit market.
-    if(/^(?:flatten\b|(?:cancel|close|move) all\b.*\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b)/.test(lower)){
+    if(/^flatten\b/.test(lower)||bulkStart.test(lower)&&/\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b/.test(lower)){
       // Both "on ES to entry" and "to entry on ES" address the same
       // group. Never move a symbol across a clause boundary.
       const bulk=lower.replace(/(^| (?:and then|and|then) )(move all [a-z -]+?) ((?:on|for) [a-z0-9./-]+) (to (?:break[ -]?even|entry))(?=$| (?:and|then) )/g,
-        (match,start,subject,target,price)=>/ (?:and|then|on|for|to) /.test(subject)?match:start+subject+' '+price+' '+target);
+        (match,start,subject,target,price)=>/ (?:and|then|on|for|to) /.test(subject)?match:start+subject+' '+price+' '+target)
+        .replace(/(^| (?:and then|and|then) )(reduce (?:all|each|every) [a-z ]+?) ((?:on|for) [a-z0-9./-]+) (by (?:half|50%))(?=$| (?:and|then) )/g,
+          (match,start,subject,target,size)=>/ (?:and|then|on|for|by) /.test(subject)?match:start+subject+' '+size+' '+target);
       const across=bulk.endsWith(' across all markets');
       const separator=/ (?:and then|and|then) /;
       const clauses=bulk.split(separator);
@@ -54524,9 +54527,15 @@
         const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(part);
         const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(part);
         const move=/^move all (?:my )?(?:demo )?(?:open )?(?:(?:(long|short|buy|sell) )?(?:positions|trades|stops|stop[ -]losses)|(long|short)s) to (?:break[ -]?even|entry)$/.exec(part);
-        const mode=move?'breakeven':close.test(part)||positions?'positions':waiting||typed?'cancel':null;
+        // Require an explicit group and an exact fraction. Never interpret a
+        // single ticket, a direction alone or another size as a bulk reduction.
+        const reduce=/^reduce (.+) by (?:half|50%)$/.exec(part);
+        const subject=reduce?.[1]||/^close (?:half|50%) (?:of )?(.+)$/.exec(part)?.[1];
+        const half=subject&&(/^(?:each|every) (?:demo )?(?:open )?(?:(long|short|buy|sell) )?(?:position|trade)$/.exec(subject)||
+          /^all (?:my )?(?:demo )?(?:open )?(?:(?:(long|short|buy|sell) )?(?:positions|trades)|(long|short)s)$/.exec(subject));
+        const mode=half?'half':move?'breakeven':close.test(part)||positions?'positions':waiting||typed?'cancel':null;
         if(!mode)return clarify('Specify pending orders or open positions for each step.');
-        const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2]||move?.[1]||move?.[2];
+        const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2]||move?.[1]||move?.[2]||half?.[1]||half?.[2];
         const orderKind=waiting?.[3]||typed?.[2];
         if(waiting&&direction&&!waiting[1]&&!orderKind)
           return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
