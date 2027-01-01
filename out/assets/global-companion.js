@@ -9507,20 +9507,41 @@ async function start(){
    const items=[];
    const all=element('button','','Undo all drawings');
    all.type='button';all.title='Remove only the drawings from this reply';
-   const run=(target=null,filter=null)=>{
-    if(!ready()||localOnly.checked)return 'Return to the original charts and turn off “On this page only” to undo.';
+   const select=(target,filter)=>{
     const scoped=target!==null;
-    if(scoped&&(!Number.isInteger(target)||!grid?.[target]))return 'Choose a panel in the original layout.';
+    if(scoped&&(!Number.isInteger(target)||!grid?.[target]))return {error:'Choose a panel in the original layout.'};
     const suffix=scoped?' on panel '+(target+1)+' ('+grid[target].market.toUpperCase()+' '+grid[target].frame+')':' from that reply';
     const pending=items.filter(item=>!item.done&&(!scoped||item.index===target)&&
      (!filter||item.kind&&item.kind===filter.kind)).reverse();
     if(filter){
-     if(!pending.length)return 'No matching drawings left in that reply'+(scoped?suffix:'')+'.';
+     if(!pending.length)return {error:'No matching drawings left in that reply'+(scoped?suffix:'')+'.'};
      // A singular request may match one drawing per named chart, never several on one chart.
      if(!filter.plural&&new Set(pending.map(item=>item.index)).size!==pending.length)
-      return 'More than one matches on the same chart. Use the individual Undo buttons or ask for all matching drawings in the plural.';
+      return {error:'More than one matches on the same chart. Use the individual Undo buttons or ask for all matching drawings in the plural.'};
     }
-    if(!pending.length)return scoped?'No drawings left from that reply'+suffix+'.':'These drawings have already been removed.';
+    if(!pending.length)return {error:scoped?'No drawings left from that reply'+suffix+'.':'These drawings have already been removed.'};
+    return {pending,suffix};
+   };
+   const run=(target=null,filter=null)=>{
+    if(!ready()||localOnly.checked)return 'Return to the original charts and turn off “On this page only” to undo.';
+    const multi=Array.isArray(filter);
+    let pending,suffix;
+    if(multi){
+     if(!grid||filter.length<2||filter.length>8)return 'Choose two to eight removals on the original charts.';
+     // Resolve all clauses before touching focus. Overlapping requests share one receipt.
+     const selected=new Set();
+     for(const [i,step] of filter.entries()){
+      if(!step?.kind||typeof step.plural!=='boolean'||step.error)return 'Check removal '+(i+1)+'. Nothing was removed.';
+      const part=select(step.index,step);
+      if(part.error)return 'Nothing was removed. Request '+(i+1)+' - '+part.error;
+      for(const item of part.pending)selected.add(item);
+     }
+     pending=[...selected];suffix=' from that reply';
+    }else{
+     const part=select(target,filter);
+     if(part.error)return part.error;
+     ({pending,suffix}=part);
+    }
     let original,removed=0,problem='',restored=true;
     try{
      if(restore)original=petWorld.chartState()?.activeChart;
@@ -9538,7 +9559,12 @@ async function start(){
       try{restored=restore(original-1);}catch{restored=false;}
      }
     }
-    return ['Removed '+removed+' of '+pending.length+(filter?' matching drawings':' remaining drawings')+suffix+'.',problem,
+    if(multi&&removed){
+     const counts=new Map();
+     for(const {index} of pending.slice(0,removed))counts.set(index,(counts.get(index)||0)+1);
+     suffix=' ('+[...counts].map(([i,n])=>grid[i].market.toUpperCase()+' '+grid[i].frame+' × '+n).join(', ')+')';
+    }
+    return ['Removed '+removed+' of '+pending.length+(filter?' matching':' remaining')+(pending.length===1?' drawing':' drawings')+suffix+'.',problem,
      restored?'':'Check the active panel. I couldn’t restore focus.'].filter(Boolean).join(' ');
    };
    batch={items,all,run,grid};actions.set(row,batch);
@@ -9575,11 +9601,13 @@ async function start(){
   if(scoped){
    const grid=batch?.grid||[];
    const active=grid.length?petWorld.chartState()?.activeChart:null;
-   const typed=api?.typedDrawingUndo?.(q,grid,active);
+   const multi=api?.multiDrawingUndo?.(q,grid,active);
+   const typed=multi||api?.typedDrawingUndo?.(q,grid,active);
    const choice=typed||api?.scopedDrawingUndo?.(q,grid,active);
    if(!choice)return false;
    if(batch){
     if(choice.error)text=choice.error;
+    else if(Array.isArray(multi?.steps))text=batch.run(null,multi.steps);
     else if(typed?.kind&&(choice.index===null||Number.isInteger(choice.index)))text=batch.run(choice.index,typed);
     else if(!typed&&Number.isInteger(choice.index))text=batch.run(choice.index);
     else text='Choose a panel in the original layout.';

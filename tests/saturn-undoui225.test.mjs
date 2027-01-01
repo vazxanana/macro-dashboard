@@ -81,3 +81,39 @@ test('a type filter never widens to other marks or another panel',()=>{
  p.batch.run(null,{kind:'box',plural:true});
  assert.deepEqual(p.removed,[3,1]);
 });
+
+const boxes={index:null,kind:'box',plural:true};
+const goldFib={index:0,kind:'fib',plural:false};
+test('multi-removal checks every selection before detaching anything',()=>{
+ for(const last of [{...boxes,plural:false},{...goldFib,index:1},{...goldFib,index:3},null,{}]){
+  const p=setup();
+  assert.match(p.batch.run(null,[goldFib,last]),/Nothing was removed/);
+  assert.deepEqual(p.removed,[]);
+  assert.equal(p.state.activeChart,2);
+ }
+ const p=setup();
+ p.receipts[1].invalid=true;
+ assert.match(p.batch.run(null,[boxes,goldFib]),/Removed 0 of 3/);
+ assert.deepEqual(p.removed,[]);
+ assert.equal(p.state.activeChart,2);
+});
+test('overlapping requests share one removal per receipt in clause order',()=>{
+ const p=setup();
+ const response=p.batch.run(null,[goldFib,boxes,{...boxes,index:1}]);
+ assert.match(response,/Removed 3 of 3.*XAU 1h.*NQ 15m/);
+ assert.deepEqual(p.removed,[2,3,1]);
+ assert.equal(p.state.activeChart,2);
+ assert.equal(p.batch.all.disabled,true);
+});
+test('runtime interruption reports only completed panels and preserves pending controls',()=>{
+ const p=setup();
+ p.receipts[2].fail=true;
+ const response=p.batch.run(null,[goldFib,boxes]);
+ assert.match(response,/Removed 1 of 3.*XAU 1h.*Study changed/);
+ assert.doesNotMatch(response,/NQ/);
+ assert.deepEqual(p.removed,[2]);
+ assert.equal(p.state.activeChart,2);
+ p.receipts[2].fail=false;
+ p.batch.run(null,boxes);
+ assert.deepEqual(p.removed,[2,3,1]);
+});
