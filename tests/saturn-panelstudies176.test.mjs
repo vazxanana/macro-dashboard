@@ -128,3 +128,64 @@ test('already configured indicators are still checked on inactive charts',async(
  assert.deepEqual(settings(),before);
  assert.deepEqual(renders,[]);
 });
+
+for(const count of [2,3,4])test('shared undo restores all '+count+' charts without moving panel focus',async()=>{
+ const {ctx,S,CELLS,view,settings,focus,renders}=await grid(count,[hidden,{t:'bb',p:{n:18,k:2}}]);
+ const before=settings(),values=CELLS.map(c=>c.rows[0].vals[0].v.at(-1));
+ assert.ok(view.select(count-1));
+ const result=view.studies([ema,bb,vwap]);
+ assert.ok(result.ok,result.text);
+ const duplicate=view.studies([ema,bb,vwap]);
+ assert.ok(duplicate.ok,duplicate.text);
+ assert.equal(duplicate.undo,undefined);
+ if(count===2)assert.ok(view.select(0));
+ else ctx.setAct(1);
+ const active=S.act,previousFocus=focus.slice();
+ renders.length=0;
+ assert.equal(result.undo(),true);
+ assert.deepEqual(settings(),before);
+ assert.deepEqual(renders,CELLS.map(c=>c.i));
+ assert.ok(CELLS.every(c=>c.rows.length===1));
+ assert.deepEqual(CELLS.map(c=>c.rows[0].vals[0].v.at(-1)),values);
+ assert.equal(S.act,active);assert.deepEqual(focus,previousFocus);
+ assert.equal(result.undo(),false);
+ assert.deepEqual(renders,CELLS.map(c=>c.i));
+});
+
+test('shared undo refuses changed settings, inactive panel staleness and expired permissions',async()=>{
+ for(const change of [c=>c.allowed=false,c=>c.ACCT_U='different',c=>c.document.hidden=true,c=>c.lookLayoutRevision++,
+   c=>c.CELLS[1].token++,c=>c.CELLS[1].replay=true,c=>c.CELLS[1].studyKey='other',c=>c.CELLS[1].stale=true,
+   c=>c.S.cells[1].tf='1h',c=>c.S.ind[0].w=2,c=>c.S.ind[1].p.k=4,c=>c.S.act=2]){
+  const {ctx,view,renders,settings}=await grid(2,[hidden]);
+  const result=view.studies([ema,bb]);
+  assert.ok(result.ok,result.text);
+  change(ctx);
+  const before=settings();renders.length=0;
+  assert.equal(result.undo(),false,String(change));
+  assert.deepEqual(settings(),before);
+  assert.deepEqual(renders,[]);
+ }
+});
+
+test('a stale inactive panel mid-undo rolls back to the full shared group',async()=>{
+ const {ctx,CELLS,view,settings}=await grid(3,[hidden]);
+ const result=view.studies([ema,bb]),after=settings(),render=ctx.inds;
+ ctx.inds=c=>{render(c);if(c.i===2&&!c.rows.length)c.stale=true;};
+ assert.equal(result.undo(),false);
+ assert.deepEqual(settings(),after);
+ assert.ok(CELLS.every(c=>c.rows.length===2));
+});
+
+test('drawing refocus follows manual panel changes only on the original fresh layout',async()=>{
+ const {ctx,view,S}=await grid(2);
+ ctx.setAct(1);
+ assert.equal(view.refocus(0),true);
+ assert.equal(S.act,0);
+ ctx.CELLS[0].stale=true;
+ assert.equal(view.refocus(1),false);
+ assert.equal(S.act,0);
+ ctx.CELLS[0].stale=false;
+ ctx.CELLS[1].token++;
+ assert.equal(view.refocus(1),false);
+ assert.equal(S.act,0);
+});

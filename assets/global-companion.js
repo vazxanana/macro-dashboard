@@ -9041,6 +9041,30 @@ async function start(){
   let stopped=false,finished=false;
   const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
    (finished||!arrival||arrival.current());
+  const studyChanges=[];
+  const showStudyUndo=(row,driver)=>{
+   if(!row||!studyChanges.length)return;
+   const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','','Undo indicators');
+   button.type='button';
+   const describe=()=>{
+    button.title='Restore the previous indicator settings for this step. '+studyChanges.at(-1).text;
+    button.textContent='Undo indicators'+(studyChanges.length>1?' ('+studyChanges.length+' steps left)':'');
+   };
+   describe();
+   button.onclick=()=>{
+    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected||button.disabled)return;
+    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
+    let restored=false;
+    try{restored=alive()&&driver===onDesk()&&studyChanges.at(-1).undo()===true;}catch{}
+    if(!restored){status.textContent='Couldn’t restore indicators. Check the original chart and undo any newer indicator changes first.';return;}
+    studyChanges.pop();
+    status.textContent='Previous indicators restored. Drawings kept.';
+    if(studyChanges.length)describe();
+    else{button.disabled=true;button.textContent='Indicators restored';button.title=status.textContent;}
+   };
+   group.append(button);row.append(group);
+   if(follow)log.scrollTop=log.scrollHeight;
+  };
   const ready=()=>{
    const state=petWorld.chartState();
    if(!state?.activeChart||state.ready===false)return;
@@ -9093,6 +9117,7 @@ async function start(){
        if(!alive()||driver!==onDesk()){problem='The chart grid changed.';break;}
        const result=view.studies?.(step.indicators);
        if(!result?.ok){problem=result?.text||'Couldn’t verify the indicators on every panel.';break;}
+       if(typeof result.undo==='function')studyChanges.push(result);
        applied.push(result.text);
       }catch{problem='Couldn’t verify the shared indicators.';break;}
       continue;
@@ -9121,7 +9146,7 @@ async function start(){
        const focus=()=>{
         try{
          if(!alive()||driver!==onDesk())return false;
-         if(ready()?.state.activeChart!==i+1&&!view.select(i))return false;
+         if(view.refocus?!view.refocus(i):ready()?.state.activeChart!==i+1&&!view.select(i))return false;
          const active=ready();
          return matches(i,active)&&active.cx===start.cx&&active.state.frame===start.state.frame;
         }catch{return false;}
@@ -9142,6 +9167,7 @@ async function start(){
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
+    showStudyUndo(row,driver);
     context();return;
    }
    const verified=ready();
@@ -9170,6 +9196,7 @@ async function start(){
       if(task.indicators){
        const result=await driver.chartBatchStudies?.(task.indicators,verified.state);
        if(!result?.ok){reason=result?.text||'Couldn’t verify the indicators.';break;}
+       if(typeof result.undo==='function')studyChanges.push(result);
        completed.push((result.text||name).replace(/[.]$/,''));
       }else{
        const plan=api.directDrawing(task.drawing,petWorld);
@@ -9183,12 +9210,14 @@ async function start(){
      }catch{reason='The chart couldn’t verify this step.';break;}
     }
     if(disposed||!identityReady)return;
+    finished=true;
     const title=(window.CPC?.labelOf?.(market)||market.toUpperCase())+' '+verified.state.frame;
     const progress=title+' · '+completed.length+' of '+batch.length+' steps complete.';
     const summary=completed.length?'\n'+completed.join(' · '):'';
     say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
     const row=log.lastElementChild;
     for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
+    showStudyUndo(row,driver);
     context();return;
    }
    const steps=api.directDrawing(drawing,petWorld);

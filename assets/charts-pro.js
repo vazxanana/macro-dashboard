@@ -4412,7 +4412,7 @@
       return specs;
     }
     // Indicator changes affect every panel, so restore only a matching snapshot.
-    function applyStudyGroup(specs,state,attach,verifyCells){
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4436,12 +4436,12 @@
         }
         const after=JSON.stringify(C.cleanInd(next));
         if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
-        function swap(expected,replacement,complete){
-          if(!current()||JSON.stringify(S.ind)!==expected)return false;
+        function swap(expected,replacement,complete,ready=current){
+          if(!ready()||JSON.stringify(S.ind)!==expected)return false;
           let committed=false;
           try{
             if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
-            if(current()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
+            if(ready()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
             return committed;
           }finally{
             if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
@@ -4461,6 +4461,15 @@
         if(!swap(before,after,()=>(verifyCells||[cell]).every(visible)&&attach()))
           return reject('I could not verify both the indicators and drawing. Check the chart.');
         let done=false;
+        // A standalone study receipt owns only the change it made. Require
+        // the exact post-edit list, including styles, before restoring it.
+        if(undoReady){
+          if(before===after)return {ok:true};
+          return {ok:true,undo(){
+            if(done)return false;
+            try{done=swap(after,before,()=>true,undoReady);return done;}catch{return false;}
+          }};
+        }
         return {ok:true,undo(detach){
           if(done||typeof detach!=='function')return false;
           try{done=swap(after,before,detach);return done;}catch{return false;}
@@ -4666,9 +4675,11 @@
           const layoutId=S.lay,revision=()=>typeof lookLayoutRevision==='number'?lookLayoutRevision:0,version=revision();
           const panels=plans.map(({k,tf},i)=>({slot:S.cells[i],cell:CELLS[i],key:k+'|'+tf,token:CELLS[i].token}));
           let active=S.act,expired=false;
-          const unchanged=()=>permitted()&&S.act===active&&act()===CELLS[active]&&S.n===n&&S.lay===layoutId&&revision()===version&&
+          const sameGrid=()=>permitted()&&Number.isInteger(S.act)&&S.act>=0&&S.act<n&&act()===CELLS[S.act]&&
+            S.n===n&&S.lay===layoutId&&revision()===version&&
             panels.every(({slot,cell,key,token},i)=>S.cells[i]===slot&&CELLS[i]===cell&&cell.i===i&&
               slot.k+'|'+slot.tf===key&&cell.token===token&&cell.key===key&&!cell.replay&&!cell.past&&!cell.pick);
+          const unchanged=()=>S.act===active&&sameGrid();
           const loaded=()=>panels.every(({cell,key})=>cell.fresh===true&&!cell.stale&&cell.studyKey===key&&
             Array.isArray(cell.bars)&&cell.bars.length>=5);
           await until(()=>{
@@ -4685,6 +4696,15 @@
             if(!Number.isInteger(i)||i<0||i>=n||!valid())return false;
             try{setAct(i);active=i;return current(i);}catch{expired=true;return false;}
           };
+          // A later drawing undo can follow a manual panel switch. Keep
+          // execution-time select strict so it still stops on interruptions.
+          const refocus=i=>{
+            try{
+              if(!Number.isInteger(i)||i<0||i>=n||!sameGrid()||!loaded())return false;
+              if(S.act!==i)setAct(i);
+              return S.act===i&&sameGrid()&&loaded();
+            }catch{return false;}
+          };
           // Indicators share one workspace list. Check all rendered copies
           // in the same transaction so a hidden or stale panel rolls it back.
           const studies=list=>{
@@ -4694,14 +4714,15 @@
               if(!valid())return bad(changed);
               const {k:market,tf:frame}=plans[active];
               const state={market,frame,layout:n,activeChart:active+1};
-              const result=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell));
+              // Undo is shared by every panel and never needs to move focus.
+              const result=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell),()=>sameGrid()&&loaded());
               if(!result.ok)return bad(result.text.includes('indicator slots')?result.text:
                 'Couldn’t verify the indicators on every panel. Check candles and line visibility.');
               const labels=[...new Set(specs.map(spec=>spec.label))];
-              return {ok:true,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
+              return {...result,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
             }catch{return bad(changed);}
           };
-          return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current,studies};
+          return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current,studies,refocus};
         }catch(e){return bad(e?.plain?e.message:'Couldn’t verify the requested chart grid. Check the panels first.');}
       },
       // Only the local chart handoff may request an indicator-only batch.
@@ -4717,11 +4738,19 @@
           state.market===slot.k&&state.frame===slot.tf&&c.key===slot.k+'|'+slot.tf&&
           c.studyKey===c.key&&Array.isArray(c.bars)&&c.bars.length>=5;
         if(!current())return reject('Wait for fresh candles on the requested panel and exit replay first.');
-        const result=applyStudyGroup(specs,state,current);
+        const scope=()=>JSON.stringify([typeof ACCT_U==='undefined'?null:ACCT_U,S.act,S.n,S.lay,
+          S.cells.slice(0,S.n).map(x=>[x.k,x.tf]),typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+        const original=scope();
+        const undoReady=()=>{
+          if(!current()||scope()!==original||c.pick)return false;
+          const hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;
+          return (!hint||hint===ACCT_U)&&!window.document?.hidden;
+        };
+        const result=applyStudyGroup(specs,state,current,null,undoReady);
         if(!result.ok)return reject(result.text.includes('indicator slots')?result.text:
           'I could not verify every indicator. Check the available candles, chart and line visibility.');
         const labels=[...new Set(specs.map(spec=>spec.label))];
-        return {ok:true,text:'Showing '+labels.join(', ')+'.'};
+        return {...result,text:'Showing '+labels.join(', ')+'.'};
       },
       withStudies(list,state,attach){
         const specs=studyGroup(list,false);

@@ -67,3 +67,26 @@ test('same-chart requests retain the selected market',async()=>{
  assert.deepEqual(p.calls,[['nq',null]]);
  assert.deepEqual(p.drawn,['keyMap',[{t:'ema',n:20}],'fib']);
 });
+
+test('indicator undo remains available after a refused attempt and never reruns after success',async()=>{
+ const p=fixture(),e=p.env,buttons=[];
+ Object.assign(e,{nearLatest:()=>true,panel:{hidden:false},element:(tag,cls,textContent)=>{
+  const el={textContent,append(){}};
+  if(tag==='button')buttons.push(el);
+  return el;
+ }});
+ e.log.lastElementChild={isConnected:true,append(){}};
+ let count=0;
+ p.driver.chartBatchStudies=()=>({ok:true,text:'EMA and RSI',undo:()=>++count===2});
+ await p.start();await p.arrive();
+ const [btn]=buttons;
+ assert.equal(btn.textContent,'Undo indicators');
+ e.localOnly.checked=true;btn.onclick();e.localOnly.checked=false;
+ e.busy=true;btn.onclick();e.busy=false;
+ e.log.lastElementChild.isConnected=false;btn.onclick();e.log.lastElementChild.isConnected=true;
+ assert.equal(count,0);
+ btn.onclick();assert.match(e.status.textContent,/newer indicator/);
+ btn.onclick();assert.equal(btn.disabled,true);
+ btn.onclick();assert.equal(count,2);
+ assert.deepEqual(p.undo,['Undo key levels','Undo fibonacci']);
+});

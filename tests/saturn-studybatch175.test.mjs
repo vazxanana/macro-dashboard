@@ -125,3 +125,55 @@ test('VWAP without volume cannot be reported as shown',()=>{
  assert.equal(p.apply([bb,vwap]).ok,false);
  assert.deepEqual(p.rows(),[]);
 });
+
+test('undo restores the original hidden settings and visible rows only once',()=>{
+ const p=fixture([{t:'ema',p:{n:20},w:3},{t:'vwap',p:{a:1,k:3},w:2,off:true}]);
+ const initial=p.rows(),value=p.cell.rows[0].vals[0].v.at(-1);
+ const result=p.apply([vwap,bb]);
+ assert.ok(result.ok,result.text);
+ assert.equal(p.cell.rows.length,3);
+ const duplicate=p.apply([vwap,bb]);
+ assert.ok(duplicate.ok,duplicate.text);
+ assert.equal(duplicate.undo,undefined);
+ assert.equal(result.undo(),true);
+ assert.deepEqual(p.rows(),initial);
+ assert.equal(p.cell.rows.length,1);
+ assert.equal(p.cell.rows[0].vals[0].v.at(-1),value);
+ assert.equal(result.undo(),false);
+ assert.deepEqual(p.rows(),initial);
+});
+
+test('a newer group protects its changes until undone in reverse order',()=>{
+ const p=fixture(),first=p.apply([macd]),middle=p.rows(),second=p.apply([bb,vwap]),last=p.rows();
+ assert.equal(first.undo(),false);
+ assert.deepEqual(p.rows(),last);
+ assert.equal(second.undo(),true);
+ assert.deepEqual(p.rows(),middle);
+ assert.equal(first.undo(),true);
+ assert.deepEqual(p.rows(),[]);
+});
+
+test('undo refuses manual edits, stale data, account switches and a different active chart',()=>{
+ for(const change of [p=>p.S.ind[0].w=3,p=>p.S.ind[1].p.n++,p=>p.cell.token++,p=>p.cell.stale=true,
+   p=>p.cell.fresh=false,p=>p.cell.replay=true,p=>p.cell.past=true,p=>p.S.act=0,p=>p.S.n=3,
+   p=>p.S.cells[1].k='nq',p=>p.S.cells[0].tf='1h',p=>p.ctx.ACCT_U='another',p=>p.ctx.CELLS[1]={...p.cell},
+   p=>p.ctx.window.localStorage={getItem:()=>JSON.stringify({u:'different'})},p=>p.cell.pick=true,
+   p=>p.ctx.lookLayoutRevision=12,p=>p.ctx.window.document={hidden:true}]){
+  const p=fixture([{t:'ema',p:{n:20}}]);
+  p.ctx.ACCT_U='original';
+  const result=p.apply([bb]);assert.ok(result.ok,result.text);
+  change(p);
+  const before=p.rows(),rows=p.cell.rows;
+  assert.equal(result.undo(),false,String(change));
+  assert.deepEqual(p.rows(),before);
+  assert.equal(p.cell.rows,rows);
+ }
+});
+
+test('if rendering fails during undo the applied indicator group remains intact',()=>{
+ const p=fixture(),result=p.apply([bb,vwap]),after=p.rows(),render=p.ctx.inds;
+ p.ctx.inds=c=>{if(!p.S.ind.length)throw Error('refresh failed');render(c);};
+ assert.equal(result.undo(),false);
+ assert.deepEqual(p.rows(),after);
+ assert.equal(p.cell.rows.length,2);
+});
