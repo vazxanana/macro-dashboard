@@ -1,6 +1,6 @@
 (()=>{
 const root=document.createElement('aside');root.id='xr';document.body.append(root);
-root.innerHTML='<button class="xr-launch">Room</button><section hidden><header><strong>Chart room</strong><button data-a="close" aria-label="Close room controls">×</button></header><div class="xr-start"><button data-a="create">Create private room</button><label>Invitation<input class="xr-code" placeholder="Paste invite link or code"></label><button data-a="join">Join room</button></div><div class="xr-live" hidden><div class="xr-actions"><button data-a="invite">Copy invite</button><button data-a="lock">Lock</button><button data-a="leave">Leave</button></div><div class="xr-members"></div><div class="xr-log" aria-live="polite"></div><form><input maxlength="800" placeholder="Message room" aria-label="Message room"><button>Send</button></form></div><small role="status"></small></section><div class="xr-call" hidden><span class="xr-faces"></span><button data-a="mic">Mic off</button><button data-a="chat">Chat</button><button data-a="pin">Pin candle</button><button data-a="unfollow" hidden>Leave view</button></div>';
+root.innerHTML='<section hidden><header><strong>Chart room</strong><button data-a="close" aria-label="Close room controls">×</button></header><div class="xr-start"><button data-a="create">Create private room</button><label>Invitation<input class="xr-code" placeholder="Paste invite link or code"></label><button data-a="join">Join room</button></div><div class="xr-live" hidden><div class="xr-actions"><button data-a="invite">Copy invite</button><button data-a="lock">Lock</button><button data-a="leave">Leave</button></div><div class="xr-members"></div><div class="xr-log" aria-live="polite"></div><form><input maxlength="800" placeholder="Message room" aria-label="Message room"><button>Send</button></form></div><small role="status"></small></section><div class="xr-call" hidden><span class="xr-faces"></span><button data-a="mic">Mic off</button><button data-a="chat">Chat</button><button data-a="pin">Pin candle</button><button data-a="unfollow" hidden>Leave view</button></div>';
 const q=s=>root.querySelector(s),panel=q('section'),call=q('.xr-call'),log=q('.xr-log'),status=text=>q('small').textContent=text;
 let socket,code='',me='',host='',people=[],follow='',mic=null,muted=true,desired=false,retry=0,seq=0,focused=null,armed=false,lastView='',recent=new Map(),pointMode=false,lastPoint=0;
 const peers=new Map(),audioEls=new Map(),wired=new WeakSet(),cx=()=>window.XRoomCharts?.active(),send=m=>{if(socket?.readyState===1)socket.send(JSON.stringify(m))};
@@ -23,7 +23,7 @@ function wire(){const c=cx();if(!c||wired.has(c))return;wired.add(c);function po
  c.chart.subscribeClick(p=>{const pt=point(p);if(armed&&pt){send({type:'pin',...pt,text:'Pinned candle'});armed=false;q('[data-a=pin]').textContent='Pin candle';panel.hidden=false}});
  c.el.addEventListener('pointerdown',()=>{if(follow)unfollow()});c.el.addEventListener('wheel',()=>{if(follow)unfollow()},{passive:true})}
 function unfollow(){seq++;follow='';q('[data-a=unfollow]').hidden=true;render()}
-function render(){q('.xr-launch').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
+function render(){document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
  for(const p of people){const b=btn((p.mic?'● ':'○ ')+p.name+(p.id===host?' · host':'')+(p.id===me?' · you':follow===p.id?' · following':' · follow'),()=>{if(p.id===me)return;follow=p.id;q('[data-a=unfollow]').hidden=false;q('[data-a=unfollow]').textContent='Following '+p.name+' ×';apply(recent.get(follow));render()});q('.xr-members').append(b);const face=btn(p.name.slice(0,1).toUpperCase(),()=>{panel.hidden=false;b.click()});face.dataset.member=p.id;face.title=p.name;face.setAttribute('aria-label',p.name);q('.xr-faces').append(face)}
  q('[data-a=lock]').hidden=host!==me}
 function item(m){const row=document.createElement('div'),name=document.createElement('b');name.textContent=m.name;row.append(name,document.createTextNode(' '+m.text));
@@ -37,7 +37,7 @@ function drop(id){unmeter(id);peers.get(id)?.pc.close();peers.delete(id);audioEl
 function peer(id){if(peers.has(id))return peers.get(id);const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]}),tx=me<id?pc.addTransceiver('audio',{direction:'sendrecv'}):null;
  const p={pc,tx,pending:[],chain:Promise.resolve()};peers.set(id,p);if(mic&&tx)tx.sender.replaceTrack(mic.getAudioTracks()[0]).catch(()=>{});
  pc.onicecandidate=e=>{if(e.candidate)send({type:'signal',to:id,data:{ice:e.candidate}})};
- pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.srcObject=new MediaStream([e.track]);root.append(a);audioEls.set(id,a);meter(id,a.srcObject);a.play().catch(()=>status('Click Enable audio to hear the call.'))};
+ pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.muted=deaf;a.srcObject=new MediaStream([e.track]);root.append(a);audioEls.set(id,a);meter(id,a.srcObject);a.play().catch(()=>status('Click Enable audio to hear the call.'))};
  if(me<id)p.chain=p.chain.then(async()=>{await pc.setLocalDescription(await pc.createOffer());send({type:'signal',to:id,data:{sdp:pc.localDescription}})}).catch(()=>status('Voice connection interrupted.'));
  return p}
 function signal(m){if(!people.some(p=>p.id===m.from))return;const p=peer(m.from),d=m.data||{};
@@ -48,14 +48,52 @@ async function microphone(){try{if(!mic){const s=await navigator.mediaDevices.ge
  const to=people.filter(p=>p.id!==me&&peers.get(p.id)?.pc.connectionState!=='connected').map(p=>p.id);
  if(to.length)send({type:'audio',to,frame:encode()})}).catch(()=>status('Voice relay unavailable in this browser.'));for(const p of peers.values())await p.tx?.sender.replaceTrack(s.getAudioTracks()[0])}
  if(!meters.has(me))meter(me,mic);audioContext?.resume().catch(()=>{});muted=!muted;XRoomRelay.enable(!muted);mic.getAudioTracks()[0].enabled=!muted;send({type:'mic',on:!muted});q('[data-a=mic]').textContent=muted?'Mic off':'Mic on'}catch{status('Microphone unavailable. Check the browser microphone permission.');panel.hidden=false}}
-function clear(){XRoomRelay.close();unmeter(me);for(const id of peers.keys())drop(id);mic?.getTracks().forEach(t=>t.stop());mic=null;muted=true;armed=false;me=host=follow='';people=[];recent.clear();seq++;marker.hidden=true;q('[data-a=mic]').textContent='Mic off';q('[data-a=pin]').textContent='Pin candle';q('[data-a=unfollow]').hidden=true;call.hidden=q('.xr-live').hidden=true;q('.xr-start').hidden=false;render()}
-function connect(value){if(socket&&socket.readyState<2)return;code=value;if(!code){status('Paste a valid invitation.');return}desired=true;XRoomRelay.unlock();status('Connecting…');
+function clear(){relaySeen.clear();XRoomRelay.close();unmeter(me);for(const id of peers.keys())drop(id);mic?.getTracks().forEach(t=>t.stop());mic=null;muted=true;armed=false;me=host=follow='';people=[];recent.clear();seq++;marker.hidden=true;q('[data-a=mic]').textContent='Mic off';q('[data-a=pin]').textContent='Pin candle';q('[data-a=unfollow]').hidden=true;call.hidden=q('.xr-live').hidden=true;q('.xr-start').hidden=false;render()}
+function connect(value){if(socket&&socket.readyState<2)return;code=value;if(!code){status('Paste a valid invitation.');return}stopTest();retryButton.hidden=true;desired=true;XRoomRelay.unlock();status('Connecting…');
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/xroom?room='+code);socket=ws;
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){me=m.id;retry=0;log.replaceChildren();m.history.forEach(item);call.hidden=q('.xr-live').hidden=false;q('.xr-start').hidden=true;lastView='';status('Hold P to point on the chart.');wire()}
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){me=m.id;retry=0;log.replaceChildren();m.history.forEach(item);call.hidden=q('.xr-live').hidden=false;q('.xr-start').hidden=true;lastView='';status(wasDropped?'Reconnected · microphone off.':'Hold P to point on the chart.');wasDropped=false;wire()}
  if(m.type==='roster'){people=m.people;host=m.host;q('[data-a=lock]').textContent=m.locked?'Unlock':'Lock';for(const id of peers.keys())if(!people.some(p=>p.id===id))drop(id);if(follow&&!people.some(p=>p.id===follow))unfollow();render();if(window.RTCPeerConnection)people.filter(p=>p.id!==me).forEach(p=>peer(p.id));lastView=''}
- if(m.type==='audio'&&people.some(p=>p.id===m.from)&&XRoomRelay.play(m.from,m.frame))q('.xr-call').dataset.voice='relay';if(m.type==='signal')signal(m);if(m.type==='chat'||m.type==='pin')item(m);if(m.type==='view'){recent.set(m.from,m.view);if(follow===m.from)apply(m.view)}if(m.type==='pointer'&&m.from!==me)display(m)};
- ws.onclose=e=>{clear();if(e.code===4003){desired=false;status(e.reason);return}if(desired&&retry++<5){status('Reconnecting…');setTimeout(()=>{if(desired)connect(code)},Math.min(5000,500*retry))}else status(desired?'Could not connect. Sign in and try again.':'Left room.')}}
-q('.xr-launch').onclick=()=>panel.hidden=!panel.hidden;q('form')?.addEventListener('submit',e=>{e.preventDefault();const input=q('form input');send({type:'chat',text:input.value});input.value=''});
+ if(m.type==='audio'&&people.some(p=>p.id===m.from)){relaySeen.set(m.from,Date.now());if(!deaf&&XRoomRelay.play(m.from,m.frame))q('.xr-call').dataset.voice='relay';}if(m.type==='signal')signal(m);if(m.type==='chat'||m.type==='pin')item(m);if(m.type==='view'){recent.set(m.from,m.view);if(follow===m.from)apply(m.view)}if(m.type==='pointer'&&m.from!==me)display(m)};
+ ws.onclose=e=>{wasDropped=desired;clear();retryButton.hidden=!desired||e.code===4003;if(e.code===4003){desired=false;status(e.reason);return}if(desired&&retry++<5){status('Reconnecting…');setTimeout(()=>{if(desired)connect(code)},Math.min(5000,500*retry))}else status(desired?'Could not connect. Sign in and try again.':'Left room.')}}
+document.getElementById('cp-b-room').onclick=()=>panel.hidden=!panel.hidden;q('form')?.addEventListener('submit',e=>{e.preventDefault();const input=q('form input');send({type:'chat',text:input.value});input.value=''});
+const relaySeen=new Map();let deaf=false,testStream=null,testEpoch=0,testTimer=0,wasDropped=false;
+const level=document.createElement('meter');level.min=0;level.max=1;level.hidden=true;level.setAttribute('aria-label','Microphone input');
+function stopTest(){testEpoch++;clearInterval(testTimer);unmeter('test:local');testStream?.getTracks().forEach(t=>t.stop());testStream=null;level.hidden=true;testBtn.textContent='Test mic'}
+const testBtn=btn('Test mic',async()=>{
+ if(testStream){stopTest();status('Microphone test ended.');return}
+ const epoch=++testEpoch;status('Requesting microphone…');
+ try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(epoch!==testEpoch){stream.getTracks().forEach(t=>t.stop());return}
+   testStream=stream;meter('test:local',stream);await audioContext.resume();
+   if(epoch!==testEpoch)return;
+   testBtn.textContent='Stop test';level.hidden=false;status('Speak to check input. This test stays on your device.');
+   const start=Date.now();testTimer=setInterval(()=>{
+     const m=meters.get('test:local');if(m){m.node.getByteTimeDomainData(m.buf);level.value=Math.min(1,Math.max(...m.buf.map(v=>Math.abs(v-128)))/64)}
+     if(panel.hidden||Date.now()-start>15000){stopTest();status('Microphone test ended.')}
+   },100)
+ }catch{if(epoch===testEpoch){stopTest();status('Microphone unavailable. Check browser permissions and the selected input.')}}
+});
+q('.xr-start').append(testBtn,level);
+const health=document.createElement('details');health.className='xr-health';const summary=document.createElement('summary');summary.textContent='Call quality';health.append(summary);q('.xr-live').prepend(health);
+const metrics=document.createElement('div');health.append(metrics);
+const listen=btn('Mute room audio',()=>{deaf=!deaf;audioEls.forEach(a=>a.muted=deaf);listen.textContent=deaf?'Unmute room audio':'Mute room audio';refreshHealth()});health.append(listen);
+let reading=false;
+async function refreshHealth(){
+ if(!health.open||panel.hidden||!me||reading)return;
+ reading=true;const rows=[];
+ try{rows.push('Your mic '+(muted?'off':'on')+' · room audio '+(deaf?'muted':'on'));
+ for(const p of people.filter(p=>p.id!==me)){
+   const pc=peers.get(p.id)?.pc;let path=Date.now()-(relaySeen.get(p.id)||0)<2500?'Room relay':pc?.connectionState==='connected'?'Direct':'Awaiting audio';
+   if(path==='Direct'){const stats=await pc.getStats();const pair=[...stats.values()].find(r=>r.type==='candidate-pair'&&r.state==='succeeded'&&r.nominated);
+    if(Number.isFinite(pair?.currentRoundTripTime))path+=' · '+Math.round(pair.currentRoundTripTime*1000)+' ms round trip'}
+   rows.push(p.name+' · '+(p.mic?'mic on':'mic off')+' · '+path);
+ }
+ metrics.replaceChildren(...rows.map(t=>{const line=document.createElement('div');line.textContent=t;return line}))
+ }catch{}finally{reading=false}
+}
+health.ontoggle=refreshHealth;setInterval(refreshHealth,1500);
+const retryButton=btn('Reconnect to room',()=>{retry=0;connect(code)});retryButton.hidden=true;q('.xr-start').append(retryButton);
 q('.xr-actions').append(btn('Enable audio',()=>audioEls.forEach(a=>a.play().catch(()=>{}))));
 root.addEventListener('click',async e=>{switch(e.target.dataset.a){case 'create':connect(crypto.randomUUID().replaceAll('-',''));break;case 'join':connect(roomCode(q('.xr-code').value));break;
  case 'close':panel.hidden=true;break;case 'chat':panel.hidden=!panel.hidden;break;case 'invite':{const u=new URL(location.href);u.search='';u.hash='room='+code;try{await navigator.clipboard.writeText(u.href);status('Invite copied.')}catch{status(u.href)}break}

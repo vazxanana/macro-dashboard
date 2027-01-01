@@ -2843,7 +2843,7 @@
       add(tools,'view','Chart','M5 4v3m0 9v4M2.5 7h5v9h-5zM12 2v3m0 7v5M9.5 5h5v7h-5zM19 6v5m0 7v4m-2.5-11h5v7h-5z');
       move(tools,'#cp-b-ind');
       add(tools,'smart','Smart','M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z');
-      for(const q of ['#cp-b-rp','#cp-b-trade','#cp-twin'])move(tools,q);
+      for(const q of ['#cp-b-rp','#cp-b-trade','#cp-b-room','#cp-twin'])move(tools,q);
       for(const q of ['#cp-b-wl','#cp-b-fs','#cp-learn','#cp-acct','#cp-b-in','#cp-b-more'])move(account,q);
       $('#cp-b-more').title='Workspace, analysis and tools';
       if(CELLS[S.act])phoneReadout();
