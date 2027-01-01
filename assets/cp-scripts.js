@@ -183,7 +183,7 @@
     return {osc:k.oscResult};
   }
   // own pane or on the price, as the script itself says (a script saved without a run does not know yet)
-  const paneOf = (B, id, baseSec, context) => { const r = res(B, id, null, baseSec, context), q = get(id); return r && !r.error ? oscOf(r) : !!(q && q.osc); };
+  const paneOf = (B, id, baseSec, context, over) => { const r = res(B, id, over, baseSec, context), q = get(id); return r && !r.error ? oscOf(r) : !!(q && q.osc); };
   const oscOf = (r) => !r.overlay && Boolean(!r.strategy || r.plots.some((p) => !p.hidden) || r.hlines.length || r.drawings?.length);
   function calc(B,id,over,baseSec,context) {
     { const sc0 = drawn(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }

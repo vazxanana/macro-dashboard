@@ -3881,6 +3881,12 @@
     // A script selector names a local library entry. A delayed action may not
     // move to another chart, edited script, saved input set or signed-in member.
     let scriptView,scriptVersion=0,deletingScript=false;
+    function validStudyNumber(f,v){
+      if(!Number.isFinite(v)||f.kind==='int'&&!Number.isSafeInteger(v)||f.min!=null&&v<f.min||f.max!=null&&v>f.max)return false;
+      if(!(f.step>0))return true;
+      const n=(v-(f.min??f.def??0))/f.step;
+      return Number.isFinite(n)&&Math.abs(n-Math.round(n))<=1e-7;
+    }
     async function chartScripts(command,signal){
       const bad=text=>({ok:false,text}),stale=()=>bad('The chart or scripts changed. List your scripts again.');
       const invalid=()=>bad('Choose a saved script by its exact name or number.');
@@ -4006,11 +4012,7 @@
           if(match.length!==1)return wrong();
           v=match[0];
         }else if(type==='number'){
-          if(!Number.isFinite(v)||f.kind==='int'&&!Number.isSafeInteger(v)||f.min!=null&&v<f.min||f.max!=null&&v>f.max)return wrong();
-          if(f.step>0){
-            const n=(v-(f.min??f.def??0))/f.step;
-            if(Math.abs(n-Math.round(n))>1e-7)return wrong();
-          }
+          if(!validStudyNumber(f,v))return wrong();
         }else if(type==='tick'){if(typeof v!=='boolean')return wrong();}
         else if(type==='date'){if(!Number.isSafeInteger(v)||!Number.isFinite(new Date(v).getTime()))return wrong();}
         else{
@@ -4420,11 +4422,14 @@
         }else if(t==='stoch'&&exact('n','d')&&period(item.n)&&period(item.d)){
           const {n,d}=item;
           specs.push({t,p:{n,d},lines:2,label:'Stochastic '+n+'/'+d});
-        }else if(t==='saved'&&exact('name')&&typeof item.name==='string'&&item.name.length<=40&&
+        }else if(t==='saved'&&(exact('name')||exact('name','inputs'))&&typeof item.name==='string'&&item.name.length<=40&&
             item.name.trim()&&!/[\u0000-\u001f\u007f]/.test(item.name)){
           const name=savedStudyKey(item.name);
           if(specs.some(x=>x.name===name))return null;
-          specs.push({t,name,label:'Saved indicator '+name});
+          const inputs=exact('name')?[]:studyInputList(item.inputs);
+          if(!inputs)return null;
+          const note=inputs.length?' ('+inputs.map(x=>x.field+' '+x.value).join(', ')+')':'';
+          specs.push({t,name,inputs,note,label:'Saved indicator '+name+note});
         }else if(t==='vprof'&&exact('rows','va')&&Number.isInteger(item.rows)&&item.rows>=10&&item.rows<=200&&
             Number.isInteger(item.va)&&item.va>=10&&item.va<=99&&!specs.some(x=>x.t===t)){
           const {rows,va}=item;
@@ -4465,6 +4470,47 @@
       return specs;
     }
     const savedStudyKey=name=>String(name??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+    function studyInputList(list){
+      if(!Array.isArray(list)||!list.length||list.length>6||Reflect.ownKeys(list).length!==list.length+1)return null;
+      const clean=[];
+      for(let i=0;i<list.length;i++){
+        const entry=Object.getOwnPropertyDescriptor(list,i)?.value;
+        if(!entry||typeof entry!=='object'||Array.isArray(entry)||Reflect.ownKeys(entry).length!==2)return null;
+        const raw=Object.getOwnPropertyDescriptor(entry,'field')?.value,value=Object.getOwnPropertyDescriptor(entry,'value')?.value;
+        if(typeof raw!=='string'||raw.length>60||/[\u0000-\u001f\u007f]/.test(raw)||!Number.isFinite(value)&&typeof value!=='boolean')return null;
+        const field=savedStudyKey(raw);
+        if(!field||['__proto__','prototype','constructor'].includes(field)||clean.some(x=>x.field===field))return null;
+        clean.push({field,value});
+      }
+      return clean;
+    }
+    // Resolve labels separately on each panel. Only native input keys are
+    // persisted, and each requested setting must address a different key.
+    function studyOverrides(fields,requested){
+      const values={};
+      for(const {field,value} of requested){
+        const matches=fields.filter(f=>savedStudyKey(f.k)===field||savedStudyKey(f.label)===field);
+        if(matches.length!==1)return {error:matches.length?'More than one input matches “'+field+'”. Use its exact key.':
+          'I couldn’t find “'+field+'”. Check the saved indicator’s input names.'};
+        const f=matches[0],k=f.k;
+        if(typeof k!=='string'||!k.trim()||k.length>60||Object.hasOwn(values,k)||f.active===false||
+            ['__proto__','prototype','constructor'].includes(k))return {error:'Choose a different editable input for “'+field+'”.'};
+        const type=C.fieldOf(f,f.def);
+        if(type==='list'){
+          if(!f.options.includes(value))return {error:'Choose a listed value for “'+field+'”.'};
+        }else if(type==='tick'){
+          if(typeof value!=='boolean')return {error:'Set “'+field+'” to on or off.'};
+        }else if(type!=='number')return {error:'Use the indicator settings to edit “'+field+'”.'};
+        else if(!validStudyNumber(f,value)){
+          const low=Number.isFinite(f.min),high=Number.isFinite(f.max);
+          const range=low&&high?' from '+f.min+' to '+f.max:low?' of at least '+f.min:high?' no higher than '+f.max:'';
+          const step=f.step>0&&Number.isFinite(f.step)?' in steps of '+f.step:'';
+          return {error:'“'+field+'” needs a '+(f.kind==='int'?'whole number':'number')+range+step+'.'};
+        }
+        values[k]=value;
+      }
+      return {values};
+    }
     // A carried request names a study. Only the signed-in chart resolves the
     // name to a local record. Keep its source and identity out of chat.
     function resolveSavedStudies(specs,targets){
@@ -4499,24 +4545,40 @@
         let pane;
         for(const c of targets){
           const slot=S.cells[c.i],B=shown(c),sec=tfOf(c).sec,ctx=chartPineContext(c);
-          if(c.replay||c.stale||c.fresh===false||!slot||c.key!==slot.k+'|'+slot.tf||c.studyKey!==c.key||!B||B.length<5||
-              !python&&P.error(B,id,copies[0]?.in,sec,ctx))return {error:'Check the saved indicator and candles on each chart before retrying.'};
+          const invalid={error:'Check the saved indicator and candles on each chart before retrying.'};
+          if(c.replay||c.stale||c.fresh===false||!slot||c.key!==slot.k+'|'+slot.tf||c.studyKey!==c.key||!B||B.length<5)return invalid;
+          let over=copies[0]?.in;
+          if(spec.inputs.length){
+            const fields=P.inputs(B,id,sec,ctx,over);
+            const changes=studyOverrides(fields,spec.inputs);
+            if(changes.error)return changes;
+            const settings=JSON.stringify(changes.values);
+            if(spec.settings&&spec.settings!==settings)return {error:'The input names refer to different settings across these panels.'};
+            spec.settings=settings;
+            spec.over=over={...over,...changes.values};
+          }
+          if(!python&&P.error(B,id,over,sec,ctx))return invalid;
+          if(spec.inputs.length&&!python){
+            const confirmed=studyOverrides(P.inputs(B,id,sec,ctx,over),spec.inputs);
+            if(confirmed.error)return confirmed;
+            if(JSON.stringify(confirmed.values)!==spec.settings)return invalid;
+          }
           if(python){
             jobs.push(async()=>{
               const bars=srcBars(scriptBars(c,B).B,copies[0]?.src);
-              const result=await P.preparePython(bars,id,copies[0]?.in);
+              const result=await P.preparePython(bars,id,over);
               if(typeof result?.osc!=='boolean'||pane!==undefined&&pane!==result.osc)throw Error();
               pane=result.osc;
               spec.t=pane?'customosc':'custom';
             });
             continue;
           }
-          const separate=P.paneOf(B,id,sec,ctx);
+          const separate=P.paneOf(B,id,sec,ctx,over);
           if(typeof separate!=='boolean'||pane!==undefined&&pane!==separate)
             return {error:'The saved indicator needs different panes on these charts.'};
           pane=separate;
         }
-        Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},label:'Saved indicator '+name});
+        Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},label:'Saved indicator '+name+spec.note});
       }
       return {jobs,current:()=>!!allowed()&&checks.every(check=>check())};
     }
@@ -4562,11 +4624,11 @@
           ()=>current()&&undoReady()&&attach()&&JSON.stringify(S.ind)===before,commit);
         return commit();
         function commit(){
-          for(const {t,p,lines,sid} of specs){
-            const same=x=>x?.t===t&&(!sid||x.sid===sid)&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
+          for(const {t,p,lines,sid,over} of specs){
+            const same=x=>x?.t===t&&(!sid||x.sid===sid)&&(!over||JSON.stringify(x.in)===JSON.stringify(over))&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
             if(sid){
               const existing=next.find(x=>x.sid===sid);
-              if(existing)existing.t=t;
+              if(existing){existing.t=t;if(over)existing.in=over;}
             }
             let index=next.findIndex(x=>same(x)&&!x.off);
             // msInd displays only the first enabled profile. Reconfigure that
@@ -4583,7 +4645,7 @@
             if(index<0)index=next.findIndex(same);
             if(index<0){
               if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
-              const base=sid?{sid}:S.indDef?.[t]||{};
+              const base=sid?{sid,in:over}:S.indDef?.[t]||{};
               const study=C.cleanInd([{...base,t,p:{...base.p,...p}}])[0];
               if(!same(study))return reject('I could not preserve the requested indicator settings.');
               index=next.push(study)-1;

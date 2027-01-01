@@ -53709,7 +53709,7 @@
   // free-form indicator text or script source to a chart on another page.
   // Only one visible-range profile is drawn per chart, whichever settings
   // were requested. Reject a second one even across separate steps.
-  const batchStudyKey=study=>study.t==='vprof'?'vprof':JSON.stringify(study);
+  const batchStudyKey=study=>study.t==='vprof'?'vprof':study.t==='saved'?'saved:'+study.name:JSON.stringify(study);
   function batchProfile(q){
     const profile=/^(?:visible[ -]range volume profile|volume profile(?: visible[ -]range)?|vprof|vrvp)(?: (?:with )?(.+))?$/.exec(q);
     if(!profile)return;
@@ -53726,10 +53726,34 @@
   }
   // Resolve names in the signed-in chart library only. Never carry script
   // bodies, volatile list positions or internal script IDs between pages.
+  function batchSavedInputs(words){
+    const inputs=[],parts=words.split(/\s*,\s*(?:and )?| and /);
+    if(parts.length>6)return;
+    for(const part of parts){
+      const m=/^(input )?(.+?)(?: (?:set to |to )?| *= *)(true|false|on|off|[+-]?(?:\d+(?:\.\d+)?|\.\d+))$/.exec(part);
+      if(!m)return;
+      const quoted=/^(?:"([^"]+)"|“([^”]+)”)$/.exec(m[2]);
+      const field=(quoted?(quoted[1]||quoted[2]):m[2]).normalize('NFC');
+      if(field.length>60||field!==field.trim()||!/^[\p{L}][\p{L}\p{M}\p{N} _%-]*$/u.test(field)||
+          ['constructor','prototype'].includes(field)||inputs.some(x=>x.field===field))return;
+      if(!quoted){
+        if(/\b(?:then|unless|if|or|without|to|with|on|off|when|and|plus|for|across|buy|sell|trade|trades|order|orders|place|cancel|close|open|move|enter|exit|stop|limit|risk|position|positions|submit|delete|remove|clear|mark|map|add|apply|set|draw|plot|script|indicator|saved|custom)\b/.test(field))return;
+        // Leave adjacent studies to markupList. An explicit "input" or
+        // quoted field name disambiguates an input named after a study.
+        if(!m[1]&&(markupDrawing(part)||markupDrawing(field)||batchStudy(part)||batchStudy(field)||batchStudy(field+' 20')))return;
+      }
+      const value=/^(?:true|on)$/.test(m[3])?true:/^(?:false|off)$/.test(m[3])?false:Number(m[3]);
+      if(typeof value==='number'&&(!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER))return;
+      inputs.push({field,value});
+    }
+    return inputs;
+  }
   function batchSavedStudy(words){
     const match=/^(?:my |the )?(?:saved (?:custom )?indicator|custom indicator|(?:saved )?(?:chart )?script) (.+)$/.exec(words);
     if(!match)return;
-    const title=match[1].replace(/^(?:called|named) /,'');
+    const target=match[1].replace(/^(?:called|named) /,'');
+    const settings=/^("[^"]+"|“[^”]+”|[^"“”]+?) with (.+)$/.exec(target);
+    const title=settings?settings[1]:target;
     const quoted=/^(?:"([^"]+)"|“([^”]+)”)$/.exec(title);
     const name=(quoted?(quoted[1]||quoted[2]):title).normalize('NFC');
     if(!name||name!==name.trim()||name.length>40||!/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._'’:/()%,&+-]*$/u.test(name))return;
@@ -53740,7 +53764,9 @@
       const parsed=chartScriptsIntent('apply script '+name);
       if(parsed?.action!=='apply'||parsed.name!==name)return;
     }
-    return [{t:'saved',name}];
+    if(!settings)return [{t:'saved',name}];
+    const inputs=batchSavedInputs(settings[2]);
+    if(inputs)return [{t:'saved',name,inputs}];
   }
   function batchStudy(words){
     const saved=batchSavedStudy(words);
@@ -53850,7 +53876,7 @@
     }
     if(!steps.length||steps.length>8)return null;
     if(!market&&!tf){
-      if(!drawings.size&&studies.size===1&&steps[0].indicators[0].t==='saved'&&chartScriptsIntent(text)?.action==='apply')return null;
+      if(!drawings.size&&studies.size===1&&steps[0].indicators[0].t==='saved'&&!steps[0].indicators[0].inputs&&chartScriptsIntent(text)?.action==='apply')return null;
       if(drawings.size&&steps.length<2)return null;
       if(!drawings.size&&(!/^(?:add|apply|put|plot) /.test(q)||
         !steps.some(step=>step.indicators.some(x=>!['ema','sma','rsi'].includes(x.t)))))return null;

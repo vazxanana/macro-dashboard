@@ -27,7 +27,7 @@ async function grid(initial=[]){
   renders.push(c.i);
   let panes=0;
   c.rows=S.ind.filter(x=>!x.off&&(C.IND[x.t].on!=='osc'||++panes<=4)).map(x=>{
-   const output=x.sid?P.calc(c.bars,x.sid):C.IND[x.t].out(c.bars,x.p,x);
+   const output=x.sid?P.calc(c.bars,x.sid,x.in,C.TF[S.cells[c.i].tf].sec,{market:S.cells[c.i].k}):C.IND[x.t].out(c.bars,x.p,x);
    return {x,vals:output.map((line,i)=>({...line,hid:!C.lineOn(x,i,line)}))};
   });
  }
@@ -152,8 +152,8 @@ test('active-chart commands verify all affected panels, including a stale or fai
  assert.deepEqual(g.settings(),[]);
 });
 
-test('the signed-in native Pine library plots separate values on both requested markets',async()=>{
- const g=await grid(),w=g.ctx.window;
+function nativePine(g){
+ const w=g.ctx.window;
  const scripts=readFileSync(new URL('../assets/cp-scripts.js',import.meta.url),'utf8');
  const records=g.list.map(q=>({...q,code:'//@version=5\n'+q.code}));
  const localStorage={getItem:key=>key==='ms-scripts-member'?JSON.stringify(records):null};
@@ -164,6 +164,11 @@ test('the signed-in native Pine library plots separate values on both requested 
  // The test chart's rendering hook reads P.calc for each cell.
  Object.assign(g.P,w.CPS);
  for(const q of records)assert.equal(w.CPS.error(g.CELLS[0].bars,q.id,undefined,3600,{market:'xau'}),'');
+ return w.CPS;
+}
+test('the signed-in native Pine library plots separate values on both requested markets',async()=>{
+ const g=await grid(),w=g.ctx.window;
+ nativePine(g);
  const plan=tasks.chartPanelsIntent('open Gold 1h and Bitcoin 4h side by side, add saved indicator London Lines and saved indicator Pulse and EMA 20 on both then draw Fibonacci on Gold');
  assert.deepEqual(plan.panelSteps[1],{index:0,drawing:'draw fibonacci'});
  const result=g.view.studies(plan.panelSteps[0].indicators);
@@ -316,5 +321,102 @@ test('a detached chat cannot apply Python after navigation',async()=>{
  for(const call of g.calls)call.resolve({osc:false});
  assert.equal((await result).ok,false);
  assert.deepEqual(g.settings(),[]);
+ assert.deepEqual(g.renders,[]);
+});
+
+const configured=(...inputs)=>({...saved,inputs:inputs.map(([field,value])=>({field,value}))});
+const lengthField={k:'period',label:'Length',kind:'int',def:8,min:2,max:30,step:2};
+const fields=[lengthField,{k:'Scale',label:'Multiplier',kind:'float',def:1,min:0.5,max:5,step:0.25},
+ {k:'Visible',label:'Show line',kind:'bool',def:true}];
+test('saved indicator inputs resolve labels and keys on each panel, retaining unrelated inputs and style',async()=>{
+ const hidden={...prior,in:{period:8,notes:'unchanged',Visible:true}};
+ const g=await grid([hidden]),seen=new Set(),checked=[];
+ g.P.inputs=(bars,id,sec,context,over)=>{
+  seen.add([bars[0].close,id,sec,context.market].join('/'));
+  return fields;
+ };
+ g.P.error=(B,id,over)=>{checked.push({...over});return null;};
+ const edited={period:12,notes:'unchanged',Visible:false,Scale:2.5};
+ const result=await g.view.studies([configured(['length',12],['scale',2.5],['show line',false]),ema]);
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(seen,new Set(['3000/test123/3600/xau','3100/test123/14400/btc']));
+ assert.deepEqual(checked,[edited,edited]);
+ const {off,...visible}=hidden;
+ assert.deepEqual(g.settings(),[{...visible,in:edited},{t:'ema',p:{n:20}}]);
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),[hidden]);
+});
+test('grouped edits refuse unknown, duplicate, out-of-range, off-step and mistyped fields without an EMA',async()=>{
+ const g=await grid([prior]);
+ g.P.inputs=()=>fields;
+ for(const request of [
+  configured(),configured(['unknown',3]),configured(['length',0]),configured(['period',32]),
+  configured(['length',3]),configured(['scale',1.1]),configured(['visible',1]),configured(['length',false]),
+  configured(['scale',Infinity]),configured(['period','12']),configured(['length',12],['period',14]),
+  configured(['period',12],['period',12]),{...saved,inputs:[{field:'length',value:12,code:'ignored'}]}
+ ]){
+  const result=await g.view.studies([ema,request]);
+  assert.equal(result.ok,false,JSON.stringify(request));
+  assert.deepEqual(g.settings(),[prior]);
+ }
+ assert.deepEqual(g.renders,[]);
+});
+test('saved input definitions must resolve to the same editable control in every panel',async()=>{
+ for(const other of [[],[lengthField,{...lengthField,k:'also'}],
+  [{...lengthField,k:'period2'}],[{...lengthField,k:'__proto__'}],[{...lengthField,active:false}],
+  [{...lengthField,max:10}],[{...lengthField,kind:'bool'}]]){
+  const g=await grid();
+  g.P.inputs=B=>B===g.CELLS[1].bars?other:fields;
+  const result=await g.view.studies([ema,configured(['length',12])]);
+  assert.equal(result.ok,false,JSON.stringify(other));
+  assert.deepEqual(g.settings(),[]);
+  assert.deepEqual(g.renders,[]);
+ }
+});
+test('Python receives the new input overrides before either chart is changed',async()=>{
+ const g=await pythonGrid([prior]);
+ g.P.inputs=()=>[{k:'length',kind:'int',def:12},{k:'Enabled',kind:'bool',def:true}];
+ const pending=g.view.studies([configured(['length',18],['enabled',false]),ema]);
+ await turn();
+ assert.equal(g.calls.length,2);
+ for(const call of g.calls){
+  assert.deepEqual({...call.over},{length:18,Enabled:false});
+  call.resolve({osc:false});
+ }
+ assert.deepEqual(g.settings(),[prior]);
+ const result=await pending;
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(g.settings()[0].in,{length:18,Enabled:false});
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),[prior]);
+});
+test('Pine evaluates the requested numeric and boolean settings on each market and leaves the library unchanged',async()=>{
+ const g=await grid();
+ g.list[0].code='indicator("London Lines", overlay=true)\nn = input.int(3, "Length", minval=1, maxval=20)\nactive = input.bool(false, "Enabled")\nplot(active ? close * n : close)';
+ const P=nativePine(g),original=P.get('test123').code;
+ const result=await g.view.studies([configured(['length',12],['enabled',true]),ema]);
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(g.settings()[0].in,{Length:12,Enabled:true});
+ for(const c of g.CELLS)assert.deepEqual(Array.from(c.rows[0].vals[0].v),c.bars.map(b=>b.close*12));
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),[]);
+ assert.equal(P.get('test123').code,original);
+});
+
+test('failed input messages name the requested field and give the applicable constraint',async()=>{
+ const g=await grid();
+ g.P.inputs=()=>fields;
+ for(const [field,value,hint] of [['length',0,/whole number from 2 to .*steps of/],['horizon',3,/find/],['visible',1,/on or off/]]){
+  const result=g.view.studies([configured([field,value])]);
+  assert.equal(result.ok,false);
+  assert.match(result.text,hint);
+  assert.ok(result.text.includes(field));
+ }
+ assert.deepEqual(g.renders,[]);
+});
+test('matching values cannot disguise different native input keys on two panels',async()=>{
+ const g=await grid([{...prior,in:{period:12,period2:12}}]);
+ g.P.inputs=B=>B===g.CELLS[1].bars?[{...lengthField,k:'period2'}]:fields;
+ assert.equal(g.view.studies([configured(['length',12])]).ok,false);
  assert.deepEqual(g.renders,[]);
 });
