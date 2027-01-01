@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
+const code=src.slice(src.indexOf(' function showDrawingUndo('),src.indexOf(' async function doSteps('));
+function setup(){
+ const removed=[],row={isConnected:true,append(){}},state={activeChart:2},localOnly={checked:false};
+ const api={canUndoDrawingOnly:r=>!r.invalid,drawingUndo:r=>()=>{
+  if(r.fail)return {ok:false,text:'Study changed.'};
+  removed.push(r.id);return {ok:true,text:'Removed.'};
+ }};
+ const ctx={window:{AureumPetTasks:api},petWorld:{chartState:()=>state},nearLatest:()=>false,
+  element:()=>({append(){}}),disposed:false,identityReady:true,busy:false,panel:{hidden:false},
+  document:{hidden:false,querySelector:()=>null},localOnly,status:{}};
+ const show=vm.runInNewContext(code+';showDrawingUndo',ctx);
+ const receipts=[{id:1},{id:2},{id:3}];
+ const focus=i=>{state.activeChart=i+1;return true;};
+ for(const r of receipts)show(row,r,'Undo',()=>focus(r.id%2),focus);
+ return {batch:show.actions.get(row),removed,receipts,ctx,state,row};
+}
+test('a stale drawing blocks the entire group before detachment and restores focus',()=>{
+ const p=setup();p.receipts[0].invalid=true;
+ assert.match(p.batch.run(),/Removed 0 of 3/);
+ assert.deepEqual(p.removed,[]);assert.equal(p.state.activeChart,2);
+});
+test('partial undo stops at first failure and retries only pending receipts',()=>{
+ const p=setup();p.receipts[1].fail=true;
+ assert.match(p.batch.run(),/Removed 1 of 3.*Study changed/);
+ assert.deepEqual(p.removed,[3]);assert.equal(p.state.activeChart,2);
+ p.receipts[1].fail=false;
+ assert.match(p.batch.run(),/Removed 2 of 2/);
+ assert.deepEqual(p.removed,[3,2,1]);assert.equal(p.batch.all.disabled,true);
+ p.batch.run();assert.deepEqual(p.removed,[3,2,1]);
+});
+test('disconnect, privacy mode, hidden page and busy state block grouped undo',()=>{
+ for(const change of [p=>p.row.isConnected=false,p=>p.ctx.localOnly.checked=true,
+  p=>p.ctx.document.hidden=true,p=>p.ctx.busy=true,p=>p.ctx.identityReady=false]){
+  const p=setup();change(p);p.batch.run();assert.deepEqual(p.removed,[]);
+ }
+});

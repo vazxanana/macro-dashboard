@@ -9496,20 +9496,62 @@ async function start(){
   (showDrawingRestore.actions??=new WeakMap()).set(row,restore);
   group.append(button);row.append(group);
  }
- function showDrawingUndo(row,receipt,label='Undo drawing',focus=null){
-  const undo=window.AureumPetTasks?.drawingUndo?.(receipt,petWorld);
+ function showDrawingUndo(row,receipt,label='Undo drawing',focus=null,restore=null){
+  const api=window.AureumPetTasks,undo=api?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
   const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','',label);
+  const ready=()=>!disposed&&identityReady&&!busy&&!panel.hidden&&row.isConnected&&!document.hidden&&!document.querySelector('dialog[open]');
+  const actions=showDrawingUndo.actions??=new WeakMap();
+  let batch=actions.get(row);
+  if(!batch){
+   const items=[];
+   const all=element('button','','Undo all drawings');
+   all.type='button';all.title='Remove only the drawings from this reply';
+   const run=()=>{
+    if(!ready()||localOnly.checked)return 'Return to the original charts and turn off “On this page only” to undo.';
+    const pending=items.filter(item=>!item.done).reverse();
+    if(!pending.length)return 'These drawings have already been removed.';
+    let original,removed=0,problem='',restored=true;
+    try{
+     if(restore)original=petWorld.chartState()?.activeChart;
+     if(restore&&!Number.isInteger(original))return 'Open the original layout first.';
+     if(!pending.every(item=>item.current()))problem='Check the original panels and show all drawings before retrying.';
+     else for(const item of pending){
+      if(!ready()||!item.current()){problem='The chart changed. I stopped.';break;}
+      const result=item.remove();
+      if(!result.ok){problem=result.text;break;}
+      removed++;
+     }
+    }catch{problem='I couldn’t verify the remaining drawings.';}
+    finally{
+     if(restore&&Number.isInteger(original)){
+      try{restored=restore(original-1);}catch{restored=false;}
+     }
+    }
+    return ['Removed '+removed+' of '+pending.length+' remaining drawings from that reply.',problem,
+     restored?'':'Check the active panel. I couldn’t restore focus.'].filter(Boolean).join(' ');
+   };
+   batch={items,all,run};actions.set(row,batch);
+   all.onclick=()=>{status.textContent=run();};
+  }
+  const item={done:false,current:()=> (!focus||focus())&&api.canUndoDrawingOnly(receipt,petWorld),remove:()=>{
+   const result=undo();
+   if(result.ok){
+    item.done=true;button.disabled=true;button.textContent='Drawing removed';button.title=result.text;
+    if(batch.items.every(entry=>entry.done)){batch.all.disabled=true;batch.all.textContent='Drawings removed';}
+   }
+   return result;
+  }};
+  batch.items.push(item);
   button.type='button';button.title='Remove only the drawing from this reply';
   button.onclick=()=>{
-   if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
+   if(!ready()||item.done)return;
    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
    if(focus&&!focus()){status.textContent='Open the original chart panel to undo this drawing.';return;}
-   const result=undo();
-   status.textContent=result.text;
-   if(result.ok){button.disabled=true;button.textContent='Drawing removed';button.title=result.text;}
+   status.textContent=item.remove().text;
   };
   group.append(button);row.append(group);
+  if(batch.items.length===2)group.append(batch.all);
   if(follow)log.scrollTop=log.scrollHeight;
  }
  async function doSteps(steps,before='',voiceCheck=null,routineSource=null){
@@ -10124,7 +10166,7 @@ async function start(){
     say([routine?routine.name+' · '+targetCount+(targetCount===1?' chart':' charts'):'',total?receipts.length+' of '+total+' drawings complete.':'',
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
-    for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
+    for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus,i=>view.refocus?view.refocus(i):view.select(i));
     if(!problem&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
     showStudyUndo(row,driver);
     context();return;
@@ -12511,6 +12553,12 @@ async function start(){
      try{await doSteps(steps);}finally{if(!disposed&&busy)working(false);}
      return;
     }
+   }
+   if(api?.lastDrawingUndoIntent?.(q)){
+    const batch=showDrawingUndo.actions?.get(log.lastElementChild);
+    const text=batch?batch.run():'I can only undo drawings from the immediately preceding reply. Use the Undo buttons on the original reply.';
+    clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+    status.textContent='Ready';return;
    }
    if(typeof chartRoutineTurn==='function'){
     const routine=chartRoutineTurn(q,api);
