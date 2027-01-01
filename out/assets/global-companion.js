@@ -8255,7 +8255,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
+ function resetConversation(){if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
  stop.onclick=stopActive;
  // Short, complete social turns in a live call don't need a planner, a
  // market snapshot or a saved conversation. Never match an extra request.
@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,100 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ // Script names and input values stay inside this chart conversation.
+ async function chartScriptsTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  const previous=log.querySelector('[data-script-buttons]');
+  const reviewed=previous?.scriptDriver===driver&&previous?.scriptRevision&&previous.parentElement===log.lastElementChild;
+  if(!command.revision&&reviewed&&(command.index||command.action==='delete')){
+   command={...command,revision:previous.scriptRevision};
+  }
+  // A direct delete request first presents the matching script. The Delete
+  // button carries the reviewed version into the native confirmation.
+  const review=command.action==='delete'&&!command.revision;
+  if(review)command={...command,action:'inspect'};
+  previous?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',command.action==='input'?'Change a chart script input':q,false,false,true,true);
+  const request=log.lastElementChild,controller=new AbortController();
+  const action=command.action;
+  let result,timer;
+  if(action==='invalid'){
+   result={ok:false,text:'Ask for one saved script at a time. “Remove script 1 from chart” keeps the saved copy. “Delete saved script 1” asks before deleting it.'};
+  }else{
+   working(true);chartScriptsTurn.pending=controller;
+   try{
+    const timeout=new Promise(resolve=>{
+     timer=setTimeout(()=>{
+      controller.abort();
+      resolve({ok:false,text:'I couldn’t verify that change. Check the script library before trying again.'});
+     },action==='delete'?90000:12000);
+    });
+    result=await Promise.race([driver?.chartScripts?.(command,controller.signal),timeout]);
+   }catch{}finally{
+    clearTimeout(timer);controller.abort();
+    if(chartScriptsTurn.pending===controller)chartScriptsTurn.pending=null;
+    if(!disposed&&identityReady)working(false);
+   }
+  }
+  if(disposed||!identityReady||!request?.isConnected||log.lastElementChild!==request||driver!==window.AureumPageCompanion?.pet)return;
+  const hint=review&&result?.ok?' Check the script, then choose Delete saved script to continue.':'';
+  const answer=(result?.text||'I couldn’t verify the script library. Check X Charts.')+hint;
+  const spoken=result?.ok&&action==='list'?'Your chart scripts are on screen.':'Check the script details on screen.';
+  message('assistant',answer,false,false,true,false,null,spoken,{private:true});
+  status.textContent='Ready';
+  if(result?.ok&&['edit','new','settings'].includes(action)){
+   if(window.matchMedia?.('(max-width: 600px)').matches)toggle(false);
+   return;
+  }
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||!driver?.chartScripts)return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.scriptButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Saved chart scripts');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const add=(label,next,full=false)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.scriptAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 8px;min-height:34px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(full)b.style.gridColumn='1 / -1';
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||driver!==window.AureumPageCompanion?.pet)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    chartScriptsTurn(next.index?'Script '+next.index+' · '+label:label,next);
+   };
+   controls.append(b);
+  };
+  const items=result?.items||[];
+  if(result?.ok&&result.revision&&items.length){
+   controls.scriptRevision=result.revision;
+   controls.scriptDriver=driver;
+   const item=items.find(x=>x.index===result.selected);
+   if(!item||action==='list'){
+    for(const x of items){
+     const state=x.hidden?'hidden':x.active?'on chart':x.lang;
+     add(x.index+'. '+x.name+' · '+state,{action:'inspect',index:x.index,revision:result.revision},true);
+    }
+   }else{
+    const pick=(label,action,full)=>add(label,{action,index:item.index,revision:result.revision},full);
+    if(!item.active||item.hidden)pick(item.hidden?'Show on chart':'Add to chart','apply',true);
+    if(item.active)pick('Indicator settings','settings',true);
+    pick('Check script','check');
+    pick('Edit source','edit');
+    if(item.active)pick('Remove from chart','remove',true);
+    pick('Delete saved script','delete',true);
+   }
+  }
+  add('My chart scripts',{action:'list'});
+  add('New script',{action:'new'});
+  row.append(controls);
+  if(row.offsetHeight>log.clientHeight){
+   endDue=false;
+   log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
+   refreshJump();
+  }else scrollLatest();
+ }
  // An alert number belongs to one displayed list. Never apply that number
  // to a list fetched later, even when the new list has the same length.
  async function chartRulesTurn(q,command){
@@ -10838,6 +10932,10 @@ async function start(){
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
   }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartScriptsTurn==='function'){
+    const script=window.AureumPetTasks?.chartScriptsIntent?.(q);
+    if(script)return chartScriptsTurn(q,script);
+   }
    if(typeof chartRulesTurn==='function'){
     const rules=window.AureumPetTasks?.chartRulesIntent?.(q);
     if(rules)return chartRulesTurn(q,rules);
@@ -12155,9 +12253,9 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
-  if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
+  if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
   clearTrendHelp();leaveStrategy(true);
   live?.stopDictation?.();pendingDeparture?.();handoffGeneration++;reader?.reset();stopActive();clearBacktest();
   if(e.persisted){clearPageRun();identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);}

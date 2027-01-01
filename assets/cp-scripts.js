@@ -608,7 +608,14 @@
     if (options.stopped) stopped(options.stopped);
     void dlg._history(false); void dlg._offer(ED.id, !id && options.retain && !q);
   }
-  function del(id) { const q = get(id); if (q && K()) void K().keep(who, 'deleted', { ...q, s: id, at: Date.now() }).then(() => K().draft(who, 'charts|' + id, null)); save(list().filter((x) => x.id !== id)); }
+  function del(id, requireDisk = false) {
+    const q = get(id), owner = who, keep = K();
+    const persisted = save(list().filter(x => x.id !== id), requireDisk);
+    if (requireDisk && !persisted) return false;
+    if (q && keep) void keep.keep(owner, 'deleted', { ...q, s: id, at: Date.now() })
+      .then(() => keep.draft(owner, 'charts|' + id, null)).catch(() => {});
+    return true;
+  }
   let viewer=null, openedHash='';
   async function viewPublication(){
     const match=/^#pine-published=([omf]\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{22})$/.exec(location.hash);

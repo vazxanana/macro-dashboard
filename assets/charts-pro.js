@@ -3599,6 +3599,162 @@
       if(typeof pop!=='undefined'&&pop&&!pop.hidden&&pop.classList?.contains('indp'))closePop();
       return done(text,action==='up'?i-1:action==='down'?i+1:i);
     }
+    // A script selector names a local library entry. A delayed action may not
+    // move to another chart, edited script, saved input set or signed-in member.
+    let scriptView,scriptVersion=0,deletingScript=false;
+    async function chartScripts(command,signal){
+      const bad=text=>({ok:false,text}),stale=()=>bad('The chart or scripts changed. List your scripts again.');
+      const invalid=()=>bad('Choose a saved script by its exact name or number.');
+      const P=window.CPS,c=act(),cell=S.cells[S.act],user=ACCT_U;
+      const hint=()=>{try{return JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u||null;}catch{return null;}};
+      const initial=hint();
+      const current=()=>!signal?.aborted&&!!user&&ACCT_U===user&&(!initial||initial===user)&&hint()===initial&&
+        !GUEST&&!VT&&!POP&&!VIEW&&P&&window.CPS===P&&cell&&c&&c.i===S.act&&S.act<S.n&&act()===c&&S.cells[S.act]===cell;
+      if(!current())return bad('Open your own signed-in X Charts workspace to use saved scripts.');
+      if(deletingScript)return bad('Finish the current script confirmation first.');
+      const action=command?.action,bare=action==='list'||action==='new';
+      if(!['list','inspect','new','edit','settings','apply','input','check','remove','delete'].includes(action))return invalid();
+      const has=k=>Object.hasOwn(command,k);
+      if((bare?(has('name')||has('index')):has('name')===has('index'))||
+        Object.keys(command).some(k=>!['action','revision','name','index'].includes(k)&&!(action==='input'&&['field','value'].includes(k))))return invalid();
+      const clean=v=>String(v??'').normalize('NFC').replace(/\s+/g,' ').trim();
+      const key=v=>clean(v).toLowerCase();
+      const stamp=()=>{
+        const list=P.list();
+        const data=JSON.stringify([S.act,S.n,cell.k,cell.tf,c.token,c.replay?.at,c.past?.tf,S.ind,S.sal,
+          list.map(q=>[q.id,q.at,q.name,q.lang,q.osc])]);
+        if(!scriptView||scriptView.user!==user||scriptView.hint!==initial||scriptView.P!==P||scriptView.c!==c||
+          scriptView.cell!==cell||scriptView.state!==S||scriptView.data!==data||
+          list.some((q,j)=>q.code!==scriptView.saved[j]?.code||q.ran!==scriptView.saved[j]?.ran)){
+          scriptView={user,hint:initial,P,c,cell,state:S,data,saved:list.map(({code,ran})=>({code,ran}))};
+          scriptVersion++;
+        }
+        return String(scriptVersion);
+      };
+      const revision=stamp();
+      if((has('revision')||action==='delete')&&command.revision!==revision)return stale();
+      const done=(text,id)=>{
+        const items=P.list().map((q,j)=>{
+          const copies=S.ind.filter(x=>x.sid===q.id);
+          return {index:j+1,name:clean(q.name)||'Untitled script',lang:q.lang,active:!!copies.length,hidden:!!copies.length&&copies.every(x=>x.off)};
+        });
+        const selected=id?P.list().findIndex(q=>q.id===id)+1:0;
+        return {ok:true,text,items,revision:stamp(),...(selected?{selected}:{})};
+      };
+      const list=P.list();
+      if(action==='list')return done(list.length?'Choose a saved script.':'No saved scripts yet.');
+      if(P.isOpen?.())return bad('Finish or close the current script editor first.');
+      let q;
+      if(!bare){
+        if(has('index')){
+          if(!Number.isSafeInteger(command.index)||command.index<1)return invalid();
+          q=list[command.index-1];
+        }else{
+          if(typeof command.name!=='string'||!key(command.name))return invalid();
+          const found=list.filter(v=>key(v.name)===key(command.name));
+          if(found.length>1)return bad('Several scripts have that name. Choose one by number.');
+          q=found[0];
+        }
+        if(!q||!/^[a-z0-9]{4,40}$/i.test(q.id)||list.filter(v=>v.id===q.id).length!==1)return invalid();
+      }
+      const id=q?.id,name=clean(q?.name)||'Untitled script';
+      if(action==='edit'||action==='new'){
+        openInd($('#cp-b-ind'),null,id?{sid:id}:true);
+        return P.isOpen?.()?done(id?'Opened '+name+' in the script editor.':'Opened the script editor.',id):bad('The script editor did not open.');
+      }
+      const copies=S.ind.filter(x=>x.sid===id),x=copies[0];
+      if(copies.length>1&&!['delete','inspect'].includes(action))return bad('More than one copy is on the chart. Select the copy under My indicators.');
+      if(action==='settings'){
+        if(!x)return bad('Add this script to the chart first.');
+        openInd($('#cp-b-ind'),S.ind.indexOf(x));
+        return !pop.hidden?done('Opened settings for '+name+'.',id):bad('The settings did not open.');
+      }
+      const redraw=()=>{CELLS.forEach(v=>{v.indSig=null;});redo();};
+      if(action==='delete'){
+        if(!window.msConfirm)return bad('Delete confirmation is unavailable.');
+        let abort,approved;
+        deletingScript=true;
+        try{
+          const cancel=new Promise(resolve=>{
+            abort=()=>resolve(false);signal?.addEventListener('abort',abort,{once:true});
+          });
+          approved=await Promise.race([window.msConfirm('Delete “'+name+'” from this device and remove all chart copies and its script alerts?',
+            {title:'Delete saved script',ok:'Delete',danger:true}),cancel]);
+        }finally{signal?.removeEventListener('abort',abort);deletingScript=false;}
+        if(!current()||stamp()!==revision||P.isOpen?.())return stale();
+        if(approved!==true)return done('No changes made.',id);
+        if(P.del(id,true)===false||P.get(id))return bad('The script was not deleted.');
+        S.ind=S.ind.filter(y=>y.sid!==id);
+        if(S.sal)S.sal=S.sal.filter(y=>y.s!==id);
+        redraw();
+        void farGone(id);
+        return done('Deleted '+name+' from your script library.');
+      }
+      const prior=S.ind;
+      const update=next=>{
+        S.ind=next;
+        try{redraw();}catch(e){S.ind=prior;try{redraw();}catch{}throw e;}
+      };
+      if(action==='remove'){
+        if(!x)return done(name+' is already off the chart.',id);
+        update(S.ind.filter(y=>y.sid!==id));
+        return done('Removed '+name+' from the chart. It is still in your library.',id);
+      }
+      const fallback=q.ran?' Using the last working version. The saved edit has not passed.':'';
+      const B=shown(c)||[],ready=c.key===cell.k+'|'+cell.tf&&c.studyKey===c.key&&B.length>0;
+      const sec=tfOf(c).sec,ctx=chartPineContext(c);
+      const fields=()=>P.inputs(B,id,sec,ctx,x?.in)||[];
+      const val=f=>x?.in&&Object.hasOwn(x.in,f.k)?x.in[f.k]:f.def;
+      if(action==='inspect'){
+        const info=ready&&copies.length<=1?fields().map(f=>clean(f.label||f.k)+' = '+clean(val(f))+(f.active===false?' (inactive)':'')).join(' · '):'';
+        return done(name+' · '+q.lang+' · '+(copies.length>1?copies.length+' copies':x?x.off?'hidden':'on chart':'in library')+'.'+fallback+(info?'\n'+info:''),id);
+      }
+      if(!ready)return bad('Wait for the active chart candles to load.');
+      if(q.lang==='python'&&action==='check')return bad('Run this Python script in the editor to check it.');
+      if(q.lang==='python'?!window.CPPY:!window.MS_SCRIPT)return bad('The chart script engine is not ready.');
+      const error=inputs=>P.error(B,id,inputs,sec,ctx);
+      if(action==='input'){
+        if(!x)return bad('Apply the saved script before changing its inputs.');
+        if(typeof command.field!=='string'||!key(command.field))return bad('Name one script input.');
+        const L=fields().filter(f=>key(f.k)===key(command.field)||key(f.label)===key(command.field));
+        if(L.length!==1)return bad('Choose one input from this script’s settings.');
+        const f=L[0],k=f.k;
+        if(f.active===false||typeof k!=='string'||['__proto__','constructor','prototype'].includes(k))return bad('That input is not editable.');
+        let v=command.value;
+        const type=C.fieldOf(f,val(f)),wrong=()=>bad('Choose a valid value for '+clean(f.label||k)+' in the script settings.');
+        if(type==='list'){
+          const match=f.options.filter(o=>o===v||typeof o==='string'&&typeof v==='string'&&key(o)===key(v));
+          if(match.length!==1)return wrong();
+          v=match[0];
+        }else if(type==='number'){
+          if(!Number.isFinite(v)||f.kind==='int'&&!Number.isSafeInteger(v)||f.min!=null&&v<f.min||f.max!=null&&v>f.max)return wrong();
+          if(f.step>0){
+            const n=(v-(f.min??f.def??0))/f.step;
+            if(Math.abs(n-Math.round(n))>1e-7)return wrong();
+          }
+        }else if(type==='tick'){if(typeof v!=='boolean')return wrong();}
+        else if(type==='date'){if(!Number.isSafeInteger(v)||!Number.isFinite(new Date(v).getTime()))return wrong();}
+        else{
+          if(typeof v!=='string'||v.length>256||/[\x00-\x1f]/.test(v))return wrong();
+          if(type==='colour'&&!C.colParts(v)||type==='times'&&!C.sesParts(v)||type==='zone'&&!C.zoneOk(v)||
+            type==='frame'&&!['','1','5','15','30','60','240','D','W','M'].includes(v))return wrong();
+        }
+        const inputs={...x.in,[k]:v};
+        const next=C.cleanInd(S.ind.map(y=>y===x?{...x,in:inputs}:y));
+        if(next.find(y=>y.sid===id)?.in?.[k]!==v||error(inputs))return wrong();
+        update(next);
+        return done('Updated '+clean(f.label||k)+' for '+name+'.'+fallback,id);
+      }
+      if(error(x?.in))return bad('The script did not run. Open its editor to review the error.');
+      if(action==='check')return done('Checked '+name+' against the chart candles.'+fallback,id);
+      if(!x&&S.ind.length>=8)return bad('Eight indicators at most. Remove one first.');
+      const osc=P.paneOf(B,id,sec,ctx);
+      if(osc&&S.ind.filter(y=>y.sid!==id&&C.IND[y.t]?.on==='osc').length>=4)return bad('Four separate indicator panes at most. Remove one first.');
+      const item={...(x||{sid:id,p:{}}),t:osc?'customosc':'custom'};
+      delete item.off;
+      update(x?S.ind.map(y=>y===x?item:y):S.ind.concat(item));
+      return done('Applied '+name+' to the chart.'+fallback+(q.lang==='python'?' Python results load in the background.':''),id);
+    }
     // Keep the reviewed rule and the exact numbered list in this driver, never in a chat transcript.
     let ruleVersion=0,ruleView,ruleBusy=false;
     async function chartRules(command,signal){
@@ -3947,7 +4103,7 @@
       }
     }
     return Object.freeze({
-      chartLists,chartData,chartRules,
+      chartLists,chartData,chartRules,chartScripts,
       chartStudy,
       chartSetup,
       chartLook,
