@@ -11685,8 +11685,8 @@
       return chartLayer(cx,{kind:g.wickFib?'wickFib':g.points?'anchorTrend':'box'},g,()=>valid()&&cx.visible?.()!==false&&
         spreadPlotCurrent(g.sample,cx.bars()));
     }
-    if(request.kind==='presetBundle'||request.kind==='historicalRetest'&&g.parts){
-      const renderers=g.parts.map(item=>chartLayer(cx,item.request,item.geometry,valid).paneViews()[0].renderer());
+    if(request.kind==='presetBundle'||request.kind==='tradeSketch'||request.kind==='historicalRetest'&&g.parts){
+      const renderers=g.parts.map(item=>chartLayer(cx,item.request,item.geometry,()=>!item.removed&&valid()).paneViews()[0].renderer());
       if(g.traces)renderers.push(chartLayer(cx,request,{traces:g.traces},valid).paneViews()[0].renderer());
       const renderer={draw(target){for(const child of renderers)child.draw(target);}};
       const views=[{renderer:()=>renderer}];
@@ -32830,6 +32830,90 @@
   }
   // Receipt tokens carry no chart objects. Only the originating layer can match.
   const drawingReceipts=new WeakMap(),layerReceipts=new WeakMap();
+  const removalSnapshots=new WeakMap();
+  function removeNamed(step,env,cx,key,stack,local,reply){
+    const snapshot=removalSnapshots.get(step);
+    removalSnapshots.delete(step);
+    if(!snapshot||snapshot.env!==env||snapshot.cx!==cx||snapshot.key!==key||snapshot.command!==JSON.stringify(step)||
+       snapshot.entries.length!==local.length||snapshot.entries.some(([e,stamp],i)=>e!==local[i]||stamp!==e.stamp)||
+       cx.visible?.()===false||local.some(e=>e.visibility.hidden))
+      return reply(false,'The chart or visible drawings changed. Ask again on the original chart.');
+    const kinds={box:'box',highTrend:'trend',lowTrend:'trend',anchorTrend:'trend',supply:'supply',demand:'demand',
+      zones:'zones',fib:'fib',fibExtension:'fib',freePath:'path',keyMap:'levels',liquidityMap:'liquidity',
+      sr:'sr',markGaps:'gaps',range:'range'};
+    const rows=[];
+    for(const entry of local){
+      if(!layerReceipts.has(entry.layer))continue;
+      for(const part of entry.groupParts||[null]){
+        const kind=part?.request.kind||entry.kind;
+        const type=kind==='pinCandle'?entry.pinShape:kinds[kind];
+        if(type)rows.push({entry,part,type,g:part?.geometry||entry.zoneData});
+      }
+    }
+    const matches=(r,target)=>r.type===target||target==='zones'&&['supply','demand'].includes(r.type)||
+      r.type==='zones'&&['supply','demand'].includes(target)&&!!r.g?.[target];
+    const candidates=rows.filter(r=>matches(r,step.target));
+    if(!candidates.length)return reply(false,'I found no matching removable Saturn mark on this panel.');
+    if(step.protect&&!rows.some(r=>matches(r,step.protect)))
+      return reply(false,'I couldn’t find the mark you wanted to keep. Nothing changed.');
+    if(step.mode==='one'&&candidates.length>1)
+      return reply(false,'I found '+candidates.length+' matching Saturn drawings. Which one? Ask to remove the last one by name or say “list drawings” to choose by number.');
+    const chosen=step.mode==='last'?candidates.slice(-1):candidates;
+    const edits=new Map();
+    for(const row of rows){
+      const {entry,part,type,g}=row,selected=chosen.includes(row);
+      const sides=type==='zones'?['supply','demand'].filter(side=>g[side]):[type];
+      const remove=sides.filter(side=>{
+        const target=selected&&(type!=='zones'||step.target==='zones'||side===step.target);
+        const keep=step.protect&&(side===step.protect||step.protect==='zones'&&['supply','demand'].includes(side));
+        return !keep&&(step.mode==='keep'?!target:target);
+      });
+      if(!remove.length)continue;
+      if(!edits.has(entry))edits.set(entry,[]);
+      edits.get(entry).push({part,g,split:remove.length<sides.length?remove[0]:null});
+    }
+    if(!edits.size)return reply(true,'Those marks are already in place. Nothing changed.');
+    for(const entry of edits.keys()){
+      const linked=drawingDependents(local,local.indexOf(entry)+1);
+      const watched=entry.zoneId&&[PROXIMITY.get(env),ZONE_WATCH.get(env)].some(m=>m&&[...m.values()].some(w=>w.id===entry.zoneId));
+      if(!linked||linked.length||watched||entry.combined||entry.previous)
+        return reply(false,'A matching drawing has a linked study, watch or edit. Resolve that link first. Nothing changed.');
+    }
+    let changed=0;
+    for(const [entry,actions] of edits){
+      if(!entry.valid()||env.drawingChart(env.chartState())!==cx||!stack.includes(entry))
+        return reply(false,'The chart changed. Check the remaining drawings.');
+      const drop=actions.filter(a=>!a.split);
+      if(drop.length===(entry.groupParts?.length||1)){
+        try{cx.series.detachPrimitive(entry.layer);}catch{return reply(false,'I couldn’t finish removing the marks. Check the chart.');}
+        entry.invalidate();layerReceipts.delete(entry.layer);
+        const index=stack.indexOf(entry);stack.splice(index,1);
+        for(const e of stack)if(e.previous&&e.position>index)e.position--;
+      }else{
+        for(const {part,g,split} of actions){
+          if(!split){part.removed=true;continue;}
+          g[split]=false;
+          const kind=split==='supply'?'demand':'supply',stamp=JSON.stringify(g);
+          if(part){
+            part.request={...part.request,kind};
+            part.id=part.check=JSON.stringify([kind,part.request.count,stamp]);
+          }else Object.assign(entry,{kind,stamp,bounds:drawingBounds(g,cx.bars(),entry.count)});
+        }
+        if(entry.groupParts){
+          entry.groupParts=entry.groupParts.filter(p=>!p.removed);
+          entry.bundle=entry.groupParts.map(p=>presetLabel(p.request)).join(' + ');
+          entry.componentIds=entry.groupParts.map(p=>p.id);
+          entry.stamp=JSON.stringify(entry.groupParts.map(p=>p.check).sort());
+          const bounds=entry.groupParts.map(p=>drawingBounds(p.geometry,cx.bars(),p.request.count));
+          entry.bounds={from:Math.min(...bounds.map(b=>b.from)),to:Math.max(...bounds.map(b=>b.to))};
+        }
+        entry.visibility.update?.();
+      }
+      changed+=actions.length;
+      if(REMOVED_DRAWING.get(env)?.cx===cx)REMOVED_DRAWING.delete(env);
+    }
+    return reply(true,'Removed '+changed+' matching Saturn '+(changed===1?'mark':'marks')+'.');
+  }
   function drawingUndo(receipt,env){
     const token=drawingReceipts.get(receipt);
     if(!token)return;
@@ -33160,6 +33244,7 @@
         return suggestComparison(env,review,steps[0],historicalSetupReply(review,source,steps[0]));
       }
       const local=stack.filter(s=>s.cx===cx&&s.valid());
+      if(steps[0].kind==='removeNamed'&&!part)return removeNamed(steps[0],env,cx,key,stack,local,reply);
       if(steps[0].kind==='clearSaturn'&&!part){
         return clearSaturnMarks(env,state,cx,market,stack,local,reply);
       }
@@ -33975,6 +34060,11 @@
         if(!geom)return reply(false,'The mark is no longer available.');
         g={...geom,style};
         crossSummary=draft.summary;
+      }else if(kind==='tradeSketch'){
+        if(!approve)request.fib=steps[0].fib===true;
+        g=tradeSketch(cx,request.fib);
+        if(g.error)return reply(false,g.error);
+        crossSummary=g.summary;
       }else if(kind==='freePath'||kind==='pinCandle'){
         if(!approve)request.sketch=JSON.parse(JSON.stringify(steps[0]));
         const closed=bars.slice(-count-1,-1);
@@ -34637,7 +34727,7 @@
         try{
           if(visibility.hidden||!valid())return null;
           const end=cx.chart.timeScale().getVisibleRange()?.to;
-          const prices=extensions.flatMap(e=>e.from<=end?e.levels:[]);
+          const prices=extensions.flatMap(e=>e.from<=end&&!g.parts?.some(p=>p.removed&&p.geometry===e)?e.levels:[]);
           if(prices.length)return {priceRange:{minValue:Math.min(...prices),maxValue:Math.max(...prices)}};
         }catch{/* Scale may be rebuilding. */}
         return null;
@@ -34648,7 +34738,10 @@
         unobserve?.();
         const map=kind==='keyMap'||kind==='liquidityMap';
         const unsubscribe=map&&globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
-        const cancel=globalThis.AureumSaturnMap?.animate?.(g,requestUpdate,kind);
+        const motion=globalThis.AureumSaturnMap;
+        const children=kind==='tradeSketch'||kind==='presetBundle'?g.parts.filter(p=>!p.removed):null;
+        const animations=children?.map(p=>motion?.animate?.(p.geometry,requestUpdate,p.request.kind));
+        const cancel=animations?()=>animations.forEach(stop=>stop?.()):motion?.animate?.(g,requestUpdate,kind);
         const release=map&&globalThis.AureumSaturnMap?.bindMap?.(cx,g,
           ()=>!visibility.hidden&&valid()&&stack.some(e=>e.layer===layer),
           ()=>{
@@ -34817,6 +34910,18 @@
           try{cx.series.detachPrimitive(layer);}catch{}
           return reply(false,'The chart changed while adding the mark. Request another preview.');
         }
+      }else if(kind==='tradeSketch'){
+        try{
+          cx.series.attachPrimitive(layer);
+          const live=env.chartState();
+          if(!valid()||live?.ready===false||env.drawingChart(live)!==cx||cx.visible?.()===false||
+             JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key||
+             JSON.stringify(tradeSketch(cx,request.fib))!==stamp)throw Error();
+        }catch{
+          active=false;
+          try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'The chart changed before I could verify the drawing. Please ask again.');
+        }
       }else cx.series.attachPrimitive(layer);
       const entry={cx,layer,visibility,valid,kind,count,stamp,bounds:drawingBounds(g,bars,count),markers:g.crossings,indicatorSource:request.indicatorSource,fit:request.fit,multiplier:request.multiplier,zoneSource:request.zoneSource,formula:g.formula,fast:request.fast,slow:request.slow,touches:request.touches,parts:request.parts,invalidate(){active=false;}};
       if(kind==='swingLevels'){
@@ -34858,7 +34963,9 @@
       }
       if(kind==='supertrend')Object.assign(entry,{smoothing:request.smoothing,flipMarks:request.flipMarks});
       if(kind==='sourceMA')Object.assign(entry,{average:request.average,priceSource:request.priceSource,volumeMode:request.volumeMode,vwField:request.vwField});
-      if(kind==='presetBundle'){
+      if(kind==='pinCandle')entry.pinShape=g.shape;
+      if(kind==='presetBundle'||kind==='tradeSketch'){
+        entry.groupParts=g.parts;
         entry.bundle=g.parts.map(item=>presetLabel(item.request)).join(' + ');
         entry.componentIds=g.parts.map(item=>item.id);
       }
@@ -35014,6 +35121,10 @@
         '. Say “undo Saturn drawing” to '+(studyEdit.copy?'remove the copy.':'restore '+presetLabel(studyEdit.recipe)+'.'));
       if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
       const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
+      if(kind==='tradeSketch'){
+        const mark=g.side?'I marked a possible '+g.side+' retest.':'No confirmed retest. Check the marked levels.';
+        return zoneSpeechResult(receipt,mark+(g.parts.some(p=>p.request.kind==='fib')?' Fibonacci is on the chart.':request.fib?' I couldn’t verify Fibonacci anchors.':''));
+      }
       if(kind==='pinCandle'){
         const target=g.title.replace(/^Candle 1 bar ago$/,'the last closed candle');
         return zoneSpeechResult(receipt,(g.shape==='circle'?'I circled ':'I marked ')+target+'.');
@@ -42908,6 +43019,50 @@
     else if(subject.startsWith('order'))result.feature='order block';
     return result;
   }
+  function namedRemovalIntent(q){
+    if(typeof q!=='string'||q.length>200||/[?？\r\n]/.test(q))return;
+    const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]+$/,'')
+      .replace(/^(?:hey )?saturn[, ]+/,'').replace(/^please /,'').replace(/,? please$/,'')
+      .replace(/ (?:from|on|off) (?:this|the) chart$/,'');
+    const action=/^(remove|clear|erase|delete|take off|keep only|only keep|leave only) (.+)$/.exec(text);
+    if(!action)return;
+    const keep=/keep|leave/.test(action[1]);
+    const parts=action[2].split(/(?:, ?|,? (?:and|but) )keep /);
+    if(parts.length>2||keep&&parts.length!==1)return;
+    // Require an explicit "all" before clearing multiple independent drawings.
+    // A plural name can also describe a single overlay, e.g. "key levels".
+    const parse=phrase=>{
+      const match=/^(all (?:of )?)?(?:(?:the|that) )?(?:(?:your|saturn(?:['’]s)?) )?(?:(last|latest|most recent) )?(.+)$/.exec(phrase);
+      if(!match||match[1]&&match[2])return;
+      const name=match[3].replace(/[- ]+/g,' ').replace(/ & /g,' and ');
+      const target=[
+        ['box',/^(?:range )?(?:box(?:es)?|rectangles?)$/],
+        ['trend',/^(?:swing )?trend ?lines?$/],
+        ['zones',/^(?:zones?|(?:supply|supply zones?) and demand(?: zones?)?|(?:demand|demand zones?) and supply(?: zones?)?)$/],
+        ['supply',/^supply(?: zones?)?$/],
+        ['demand',/^demand(?: zones?)?$/],
+        ['fib',/^(?:fib|fibonacci)(?: retracements?| extensions?| levels?)?$/],
+        ['circle',/^(?:candle )?circles?$/],
+        ['arrow',/^(?:candle )?arrows?$/],
+        ['path',/^(?:paths?|traces?|curves?|polylines?)$/],
+        ['levels',/^key levels?$/],
+        ['liquidity',/^liquidity(?: marks?| levels?| map)?$/],
+        ['sr',/^(?:support and resistance|resistance and support|s\/r)(?: levels?)?$/],
+        ['gaps',/^(?:fair value gaps?|f ?v ?gs?)$/],
+        ['range',/^(?:range|highs? and lows?)$/]
+      ].find(([,pattern])=>pattern.test(name))?.[0];
+      if(target)return {target,mode:match[1]?'all':match[2]?'last':'one'};
+    };
+    const selected=parse(parts[0]);
+    if(!selected||keep&&selected.mode!=='one')return;
+    const step={do:'chartDrawing',kind:'removeNamed',target:selected.target,mode:keep?'keep':selected.mode};
+    if(parts.length===2){
+      const other=parse(parts[1]);
+      if(!other||other.mode!=='one'||other.target===step.target)return;
+      step.protect=other.target;
+    }
+    return step;
+  }
   function clearSaturnIntent(q){
     return /^(?:(?:can|could|would) you )?(?:please )?(?:remove|erase|delete|clear|clear away|take off) (?:all (?:of )?)?(?:the )?(?:saturn(?:['’]s)?|your) (?:chart )?(?:drawings|draws|marks|markings|annotations|overlays)(?: and (?:drawings|draws|marks|markings))?(?: (?:from|on|off) (?:this|the) chart)?$/.test(q);
   }
@@ -44786,6 +44941,7 @@
     if(kind==='swingLevels')return 'Swing levels • '+entry.swingSelection;
     if(kind==='anchorTrend')return 'Custom trend line';
     if(kind==='reportZones')return 'Historical setup zones';
+    if(kind==='tradeSketch')return 'Chart study • '+entry.bundle;
     if(kind==='presetBundle')return 'Grouped presets';
     if(typeof kind!=='string'||!Object.hasOwn(labels,kind))return 'Overlay';
     let label=labels[kind];
@@ -53073,6 +53229,40 @@
   }
   // Only a user's direct chart command can enter here. Reuse the normal
   // preview geometry and check its chart and candle snapshot before attaching.
+  function tradeSketchIntent(q){
+    const match=/^(?:draw|plot|mark|map|sketch) (?:me )?(?:(?:a|the|an) )?(?:trade idea|trading idea|trade setup)(?:,? (?:and then|then|and|with|plus) (?:(?:plot|draw|add|mark|overlay) )?(?:a |the )?(fib(?:onacci)?)(?: retracement)?(?: levels?)?)?(?: on (?:my|this|the) chart)?$/.exec(q);
+    return match?{do:'chartDrawing',kind:'tradeSketch',count:50,fib:!!match[1]}:null;
+  }
+  function tradeSketch(cx,withFib){
+    const {bars,closed,result,error}=readSetupCandles(cx,true);
+    if(error)return {error};
+    const live=bars.at(-1),{last,zones,verdict}=result;
+    if(!validDrawingCandle(live,last.time))return {error:'Wait for a valid current candle, then try the drawing again.'};
+    const intact=side=>zones[side]&&(side==='demand'?live.close>=zones.demand.low:live.close<=zones.supply.high);
+    const side=result.side&&intact(result.side)?result.side:null;
+    const parts=[],labels=[];
+    const add=(kind,geometry,extra={})=>{
+      const id=JSON.stringify([kind,50,JSON.stringify(geometry)]);
+      parts.push({request:{kind,count:50,...extra},geometry,id,check:id});
+    };
+    const candidates=side?[side]:result.conflict?[]:['supply','demand'].filter(intact);
+    for(const name of candidates){
+      const z=zones[name];
+      const detail=side?{retestPoint:{time:last.time,wick:name==='supply'?last.high:last.low,close:last.close}}:{};
+      add(name,{[name]:z},detail);
+      labels.push((side?'':'Watch only • ')+name+' '+z.low+' to '+z.high+(side?' • retest close '+last.close:''));
+    }
+    const fib=withFib&&retracementLevels(closed,50);
+    if(fib){
+      add('fib',fib);
+      labels.push('Fibonacci retracement • '+fib.levels[0]+' to '+fib.levels.at(-1)+' • 50% at '+Number(fib.levels[3].toPrecision(10)));
+    }
+    const reason=result.side&&!side?'The current price has moved past the retest zone.':verdict;
+    if(withFib&&!fib)labels.push('Fibonacci unavailable because the range needs distinct high and low candles.');
+    if(!parts.length)return {error:reason+' '+labels.join(' ')+' Nothing drawn.'};
+    return {parts,from:closed[0].time,to:last.time,side,summary:[reason,...labels].join(' • '),
+      snapshot:JSON.stringify([live.time,...closed.map(b=>[b.time,b.open,b.high,b.low,b.close])])};
+  }
   function directDrawing(text,env){
     if(typeof text!=='string'||text.length>200)return;
     let q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]+$/,'')
@@ -53080,20 +53270,34 @@
     if(/^(?:can|could|would) you (?:please )?(?:draw|mark|plot|highlight|map|add|put|trace|connect|sketch|circle|point|pin|outline) /.test(q))
       q=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(/[?？]/.test(q))return;
+    const idea=tradeSketchIntent(q);
+    const removal=namedRemovalIntent(text);
+    if(removal){
+      const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
+      if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return;
+      const entries=(DRAW_STACK.get(env)||[]).filter(e=>e.cx===cx&&e.valid());
+      removalSnapshots.set(removal,{env,cx,key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]),
+        command:JSON.stringify(removal),entries:entries.map(e=>[e,e.stamp])});
+      return [removal];
+    }
     if(clearSaturnIntent(q))return [chartDrawingIntent(q)];
     if(/^(?:undo saturn drawing|undo (?:the )?last (?:saturn )?drawing)$/.test(q))return [chartDrawingIntent(q)];
     if(!/^(?:do|run|mark|draw|map|plot|highlight|analyse|analyze|show|add|create|find|put|trace|connect|sketch|circle|point|pin|outline) /.test(q))return;
+    q=q.replace(/^(draw (?:a |the )?(?:box|rectangle) around (?:the last )?)([a-z -]{1,40})( (?:bars|candles))$/, (raw,prefix,n,suffix)=>{
+      const count=setupAlertNumber(n);
+      return Number.isInteger(count)&&count>=5&&count<=300?'draw a box around the last '+count+suffix:raw;
+    });
     q=directDrawingPhrases(q,env);
     if(!q)return;
     q=q.replace(/^(draw|mark) (?:a |the )?rectangle\b/,'draw a box')
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci) extensions?(?: over (?:the last )?(\d+) (?:bars|candles))?$/,(_,n)=>'draw fibonacci extensions'+(n?' over '+n+' candles':''))
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)? (?:over|for) (?:the last )?(\d+) (?:bars|candles)$/,'draw fibonacci retracement over the last $1 candles');
     const reference=/^(?:draw|mark|highlight|show) (?:it|that|that one|that setup|the setup|that zone|the (?:confirmation|retest|setup) candle|that (?:confirmation|retest|setup) candle)(?: on (?:the|this) chart)?$/.test(q);
-    const group=!reference&&/\bthen\b/.test(q)&&chartDrawingGroup(q);
+    const group=!idea&&!reference&&/\bthen\b/.test(q)&&chartDrawingGroup(q);
     if(group&&group.recipes.some(r=>!['range','sr','zones','supply','demand','fib','fibExtension','box','highTrend','lowTrend'].includes(r.kind)))return;
     const edge=/^(?:mark|draw|plot|show|highlight) (?:the )?(high|low)s?(?: (?:of|over|for) (?:the )?(?:last )?(\d+) (?:bars|candles))?$/.exec(q);
     if(edge&&edge[2]&&(+edge[2]<5||+edge[2]>300))return;
-    let step=edge?{do:'chartDrawing',kind:'range',edge:edge[1],count:Number(edge[2]||50)}:reference?{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:/\bcandle\b/.test(q)}:group||chartMapIntent(q);
+    let step=idea||(edge?{do:'chartDrawing',kind:'range',edge:edge[1],count:Number(edge[2]||50)}:reference?{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:/\bcandle\b/.test(q)}:group||chartMapIntent(q));
     if(!step){
       q=q.replace(/^(?:draw|plot|highlight|mark|show) (?:the )?(?=supply\b|demand\b|fair value gaps?\b)/,'mark ')
          .replace(/^(?:draw|plot|mark|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)?(?= over |$)/,'draw fibonacci retracement')
@@ -53105,10 +53309,10 @@
       step=swingLevelIntent(q)||chartDrawingIntent(q);
     }
     if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
-      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle'].includes(step.kind)||
+      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle','tradeSketch'].includes(step.kind)||
        step.viewport||(!reference&&!group&&!Number.isSafeInteger(step.count)))return;
     const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
-    if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return;
+    if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return idea?[idea]:undefined;
     const prefs=globalThis.AureumSaturnMap?.preferences?.(cx);
     if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});

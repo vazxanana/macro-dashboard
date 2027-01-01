@@ -8970,7 +8970,7 @@ async function start(){
     (done?.text===reply&&typeof done.ok==='boolean'&&['jointStudy','atrTurn','spreadTurn','timedWickTurn','opportunitySwitch','setup','setupAnswer','setupDiagnostics','approve'].includes(steps[0].kind))||
     window.AureumPetTasks.drawingFailure?.(done)||window.AureumPetTasks.drawingPreviewMatches?.(done)||window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:null):
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
-  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve','pinCandle','freePath'].includes(steps[0].kind)&&routeStatus?.ok===true?
+  const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve','pinCandle','freePath','tradeSketch'].includes(steps[0].kind)&&routeStatus?.ok===true?
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
   message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
@@ -10254,6 +10254,7 @@ async function start(){
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof localOnly!=='undefined'&&!localOnly.checked){
    const drawing=window.AureumPetTasks?.directDrawing?.(q,petWorld);
    if(drawing){
+    if(drawing[0]?.kind==='tradeSketch'&&typeof clearPageRun==='function')clearPageRun();
     window.AureumSaturnPlanner?.release?.(petWorld);
     clearRecovery();message('user',q,false);input.value='';working(true);
     try{await doSteps(drawing);}finally{if(!disposed&&busy)working(false);}
@@ -10668,13 +10669,9 @@ async function start(){
     else{message('assistant','Prepare the chart in separate steps, then request a backtest review. No workspace action was taken.',false);status.textContent='No backtest started';}
     return;
    }
-   // Actual action outcomes, not the model's claimed results, are authoritative.
-   // General plans do not retrieve private Library evidence. Ignore citation metadata from older responses.
-   if(p.reply){
-    // When a plan proposes actions, distinguish its text from the verified
-    // action result even if the model phrases it as already completed.
-    message('assistant',p.actions.length?'Planner note (not a completed action): '+p.reply:p.reply);
-   }
+   // Action plans speak through their execution results. A planner's draft
+   // can claim success even if the chart changed or a tool is unavailable.
+   if(!p.actions.length&&p.reply)message('assistant',p.reply);
    if(p.actions.length&&(plannedUrl!==location.href||plannedTarget!==pageTarget())){
     pageNotice('Page selection changed during planning. No steps applied.');return;
    }
