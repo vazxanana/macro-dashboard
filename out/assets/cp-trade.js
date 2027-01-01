@@ -315,7 +315,7 @@
     const f = (k, t) => `<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-e="${k}" value="${E[k] == null ? '' : esc(fp(E[k], E.k))}"${k === 'target' ? ' placeholder="None"' : ''}></label>`;
     return `<div class="ct-ed"><div class="ct-f">${E.rest ? f('entry', 'Entry') : ''}${f('stop', 'Stop')}${f('target', 'Target')}</div><p class="ct-hint ct-eh" role="status"></p><div class="ct-act"><button type="button" data-a="undo">Cancel</button><button type="button" class="ct-save" data-a="save">${busy === 'act' ? 'Saving…' : 'Save'}</button></div></div>`;
   }
-  // The assistant can request a preview. Only the panel's own button may consume it.
+  // The panel and private review card share a single, consumable group.
   let group = null, groupNotice = '';
   const groupNames = {cancel:'Cancel pending orders', positions:'Close open positions', flatten:'Close positions and cancel pending orders'};
   function groupRows(book, q) {
@@ -338,7 +338,7 @@
         if (copies.some(c=>c.state !== copies[0].state)) throw Error('One ticket has both waiting and filled copies. Review it separately under Open.');
         if (copies[0].state !== (q.mode === 'cancel' ? 'resting' : 'open')) continue;
       }
-      rows.push({ticket:t.ticket,market:t.market,side:t.side,kind:t.kind,copies});
+      rows.push({ticket:t.ticket,market:t.market,side:t.side,kind:t.kind,at:t.at,copies});
     }
     return rows.sort((a,b)=>a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0);
   }
@@ -369,22 +369,78 @@
       if (!current()) throw Error(expired);
       BK = fresh;
       if (JSON.stringify(groupRows(fresh,g)) !== JSON.stringify(g.rows)) throw Error('The order list changed. Nothing sent. Review it again.');
-      const act = {positions:'close-open',cancel:'cancel',flatten:'close'}[g.mode];
-      let done = 0, stopped = false;
-      for (const t of g.rows) {
-        if (!current()) { stopped = true; break; }
-        const expectedKeys = t.copies.map(c=>c.key);
-        try {
-          const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys});
-          if (results.length !== expectedKeys.length || !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
-            r.state===(c.state==='open'?'closed':'cancelled')))) { stopped = true; break; }
-          done++;
-        } catch { stopped = true; break; }
-      }
+      groupNotice = await submitGroup(g,current);
       await readBook(true);
-      groupNotice = stopped ? 'Stopped. Confirmed '+done+' of '+g.rows.length+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
-        : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupNames[g.mode]+' completed.';
     });
+  }
+  async function submitGroup(g,current) {
+    const act = {positions:'close-open',cancel:'cancel',flatten:'close'}[g.mode];
+    let done = 0, stopped = false;
+    for (const t of g.rows) {
+      if (!current()) { stopped = true; break; }
+      const expectedKeys = t.copies.map(c=>c.key);
+      try {
+        const {results} = await ask('chart-manage',{trade:t.ticket,act,expectedKeys});
+        if (results.length !== expectedKeys.length || !t.copies.every(c=>results.some(r=>r.key===c.key && !r.why &&
+          r.state===(c.state==='open'?'closed':'cancelled')))) { stopped = true; break; }
+        done++;
+      } catch { stopped = true; break; }
+    }
+    return stopped ? 'Stopped. Confirmed '+done+' of '+g.rows.length+' tickets. Other copies may have changed. Check Open and cTrader before retrying.'
+      : 'Confirmed '+done+' demo ticket'+(done===1?'':'s')+'. '+groupNames[g.mode]+' completed.';
+  }
+  function reviewDemoGroup(outcome,g,data) {
+    const keys=[...new Set(g.rows.flatMap(t=>t.copies.map(c=>c.key)))];
+    function accounts(book){
+      if(!Array.isArray(book?.accounts))return null;
+      const map=new Map();
+      for(const key of keys){
+        const matches=book.accounts.filter(a=>a?.key===key);
+        if(matches.length!==1||matches[0].kind!=='demo')return null;
+        map.set(key,String(matches[0].tail||key.slice(-6)));
+      }
+      return map;
+    }
+    const original=accounts(data);
+    if(!original)return outcome;
+    const sameAccounts=book=>{
+      const latest=accounts(book);
+      return !!latest&&keys.every(k=>latest.get(k)===original.get(k));
+    };
+    const current=()=>g.current()&&!el.hidden&&!small&&tab==='open'&&!offline&&!document.hidden&&
+      !drag&&!P&&!E&&!accountReview&&!el.querySelector('input:focus')&&H.allowed?.()!==false&&
+      !H.act().replay&&!H.act().past&&!H.act().stale&&(!ACC||sameAccounts(ACC));
+    const valid=()=>group===g&&!busy&&current()&&sameGroup(g);
+    if(!valid())return outcome;
+    const lines=[g.summary];
+    for(const t of g.rows){
+      lines.push(H.C.labelOf(t.market)+' · '+t.side+' · '+t.kind+' · '+t.ticket);
+      for(const c of t.copies)lines.push((c.state==='open'?'Close at market':'Cancel pending')+
+        ' · Demo …'+original.get(c.key)+' · '+c.lots+' lots'+(c.price?' at '+fp(c.price,t.market):''));
+    }
+    const stale='The demo review expired or the tickets or accounts changed. Nothing sent. Refresh Open and review again.';
+    const execute=async connected=>{
+      if(!valid()||!connected())return stale;
+      // Claim before the first await, including against the button in Trade.
+      group=null;
+      let result=stale;
+      await run('group',async()=>{
+        const version=++seq,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+        let book,latest;
+        try{
+          [book,latest]=await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,controller.signal)));
+        }catch{return;}
+        finally{clearTimeout(timer);}
+        if(controller.signal.aborted||version!==seq||!current()||!connected()||!sameAccounts(latest))return;
+        BK=book;
+        if(!sameGroup(g))return;
+        result=await submitGroup(g,()=>current()&&connected()&&seq===version);
+        groupNotice=result;
+        if(g.current())void readBook(true);
+      });
+      return result;
+    };
+    return attachDemoReview(outcome,{title:'Review demo changes',button:'Confirm demo · '+groupNames[g.mode],lines,valid,execute});
   }
   function openTab() {
     if (busy === 'group') return '<p role="status" class="ct-n">Reviewing demo changes…</p>';
@@ -1228,7 +1284,7 @@
         if (!only('mode','market','scope') || !Object.hasOwn(groupNames,q.mode) || !['chart','all'].includes(q.scope) ||
             typeof q.mode !== 'string' || typeof guard.reviewCurrent !== 'function') return fail('Choose which demo tickets to review.');
         const version = ++seq, panel = tab, hidden = el.hidden;
-        const book = await ask('chart-book', undefined, guard.signal);
+        const [book,accounts] = await Promise.all(['chart-book','chart-accounts'].map(a=>ask(a,undefined,guard.signal)));
         if (!fresh() || version !== seq || tab !== panel || hidden !== el.hidden || mk() !== market ||
             H.act() !== cell || cell.token !== token || P || E || el.querySelector('input:focus')) return stale();
         BK = book;
@@ -1243,7 +1299,7 @@
           rows.length+' ticket'+(rows.length===1?'':'s')+' · '+count+' account '+(count===1?'copy':'copies')+'.';
         group = {...q,rows,current,summary};
         reveal('open',true);
-        return group ? success(summary+' Check the list and confirm in Trade within one minute. Nothing sent.') : stale();
+        return group ? reviewDemoGroup(success(summary+' Check the list and confirm in Trade within one minute. Nothing sent.'),group,accounts) : stale();
       }
       if (action==='pick') {
         if (!only('market','filter','side') || !['all','resting','open'].includes(q.filter) ||

@@ -35,7 +35,7 @@ export function panel(){
         state.writes.push(body);
         if(state.lost)throw Error('network offline');
         if(state.httpError)return {ok:false,status:state.httpError,json:async()=>({error:'409 untrusted test detail'})};
-        const results=state.results??body.expectedKeys.map(key=>({key,state:body.act==='cancel'?'cancelled':'closed'}));
+        const results=typeof state.results==='function'?await state.results(body):state.results??body.expectedKeys.map(key=>({key,state:body.act==='cancel'?'cancelled':'closed'}));
         return {ok:true,json:async()=>({results})};
       }
       if(body.action!=='chart-book')return {ok:true,json:async()=>({accounts:[]})};

@@ -11355,7 +11355,7 @@ async function start(){
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Check each account and click the demo confirmation here or in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, choose a ticket below or say “list my chart tickets”. Review the selected action in Trade. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Check each account and click the demo confirmation here or in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, choose a ticket below or say “list my chart tickets”. Review the selected action in Trade. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Check the affected accounts and confirm using the demo review button here or in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
@@ -11368,7 +11368,8 @@ async function start(){
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
      if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
-        ['draft','preview','cancel','close','half','breakeven','modify'].includes(command.action))demoCard=result.value;
+        (['draft','preview','cancel','close','half','breakeven','modify'].includes(command.action)||
+         command.action==='bulk'&&['cancel','positions','flatten'].includes(command.mode)&&['chart','all'].includes(command.scope)))demoCard=result.value;
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
@@ -11378,7 +11379,12 @@ async function start(){
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
      })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';
-     if(demoCard){
+     if(demoCard&&command.action==='bulk'){
+      const action={cancel:'Cancel pending orders',positions:'Close open positions',flatten:'Close positions and cancel pending orders'}[command.mode];
+      const scope=command.scope==='all'?'across all markets':'on this chart';
+      answer=action+' '+scope+'? Review every demo ticket below or in Trade before confirming. Nothing sent yet.';
+      spoken='Review the group of demo tickets '+scope+' on screen before confirming.';
+     }else if(demoCard){
       answer=['draft','preview'].includes(command.action)?
        'Estimated sizes are ready. Review the demo order below or in Trade.':
        'Review the selected demo ticket below or in Trade.';

@@ -40,3 +40,80 @@ test('missing response stays unverified without retries',async()=>{
   const s=setup();s.error=true;await s.click();await s.click();
   assert.equal(s.calls,1);assert.match(s.status.textContent,/unverified/);
 });
+
+
+const chat=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
+function bulkConversation(command,options={}){
+  const log=node(),messages=[],state={tickets:[],messages,log};
+  const attach=runInNewContext(src.slice(start,src.indexOf('  async function saturn(',start))+';attachDemoReview',{
+    document:{createElement:node,hidden:false},setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){}
+  });
+  const driver={saturnTrade:async()=>{
+    const outcome={ok:true,text:'Review these demo tickets in Trade.'};
+    if(options.tradeOnly)return outcome;
+    return attach(outcome,{
+      title:'Demo group',lines:['Sensitive ticket 123','Sensitive ticket 456'],button:'Confirm group',valid:()=>true,
+      execute:async live=>{
+        for(const ticket of ['123','456']){
+          await Promise.resolve();
+          if(!live())return 'Stopped';
+          state.tickets.push(ticket);
+        }
+        return 'Confirmed two demo tickets.';
+      }
+    });
+  }};
+  const env={window:{AureumPageCompanion:{pet:driver}},input:{value:''},panel:{hidden:false},log,
+    clearRecovery(){},clearPageRun(){},localOnly:{checked:false},scrollLatest(){},status:{},stop:{},
+    busy:false,disposed:false,identityReady:true,planning:null,AbortController,setTimeout,clearTimeout,
+    working:b=>env.busy=b,
+    message(...args){
+      messages.push(args);
+      const row=node();row.dataset.role=args[0];log.append(row);
+    }};
+  const section=(a,b)=>chat.slice(chat.indexOf(a),chat.indexOf(b,chat.indexOf(a)));
+  runInNewContext(section(' let activeStop=null;',' function runChartTask(')+section(' async function tradeTurn(',' async function ask('),env);
+  state.open=()=>env.tradeTurn(command,()=>false,false);
+  state.env=env;
+  return state;
+}
+test('group review names its scope, keeps the receipt private and stays current for all tickets',async()=>{
+  for(const [mode,wording] of [['cancel','Cancel pending orders'],['positions','Close open positions'],['flatten','Close positions and cancel pending orders']]){
+    for(const scope of ['chart','all']){
+      const c=bulkConversation({action:'bulk',mode,scope});
+      await c.open();
+      const reply=c.messages.at(-1);
+      assert.equal(reply[8].private,true);
+      assert.ok(reply[1].startsWith(wording));
+      for(const text of [reply[1],reply[7]])assert.ok(text.includes(scope==='all'?'across all markets':'on this chart'));
+      const card=c.log.lastElementChild.lastElementChild;
+      assert.equal(card.dataset.demoReview,'true');
+      const confirm=card.lastElementChild.children[0];
+      assert.deepEqual(c.tickets,[]);
+      await confirm.click({currentTarget:confirm,isTrusted:true});
+      assert.deepEqual(c.tickets,['123','456']);
+      assert.equal(card.dataset.demoReceipt,'true');
+      assert.equal(card.children.at(-2).textContent,'Confirmed two demo tickets.');
+      assert.doesNotMatch(JSON.stringify(c.messages),/123|456|Confirmed two/);
+    }
+  }
+});
+test('busy chat, a new message or local mode invalidates a mounted group before confirmation',async()=>{
+  for(const change of [c=>c.env.busy=true,c=>c.log.append(node()),c=>c.env.localOnly.checked=true]){
+    const c=bulkConversation({action:'bulk',mode:'flatten',scope:'all'});
+    await c.open();
+    const card=c.log.lastElementChild.lastElementChild,confirm=card.lastElementChild.children[0];
+    change(c);
+    await confirm.click({currentTarget:confirm,isTrusted:true});
+    assert.deepEqual(c.tickets,[]);
+  }
+});
+test('panel-only reviews and unknown group scopes cannot mount chat actions',async()=>{
+  for(const [mode,scope,tradeOnly] of [['cancel','chart',true],['unsupported','all',false],['positions','unknown',false]]){
+    const c=bulkConversation({action:'bulk',mode,scope},{tradeOnly});
+    await c.open();
+    assert.equal(c.log.lastElementChild.children.length,0);
+    assert.equal(c.messages.at(-1)[1],'Review these demo tickets in Trade.');
+    assert.deepEqual(c.tickets,[]);
+  }
+});
