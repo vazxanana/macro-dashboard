@@ -74,7 +74,12 @@
       // "200 ema", "ema 200", "ema 50 and 200"
       left = left.replace(indicatorPatterns[index], function (all, a, b, offset, input) {
         if (!a && offset && /[a-z%]/.test(input[offset-1])) return all;
-        var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []); (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
+        var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []);
+        // This legacy route can only carry a single length. Leave unsupported
+        // settings unparsed instead of dropping them or creating extra studies.
+        if(n.length&&(['obv','ichi'].includes(d[1])||
+            ['st','kc','stoch'].includes(d[1])&&(n.length>1||+n[0]<2||+n[0]>500)))return all;
+        (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
       });
     });
     left = left.replace(/\b(?:the|a|an|and|with|to|on|onto|from|my|this|it|chart|charts|indicators?|period|length|also|please)\b|[,&]/g, ' ').trim();
@@ -53649,7 +53654,32 @@
       .replace(/^hull moving average\b/,'hma').replace(/^commodity channel index\b/,'cci')
       .replace(/^money flow index\b/,'mfi').replace(/^average directional index\b/,'adx')
       .replace(/^williams (?:%r|percent r)\b/,'willr').replace(/^donchian(?: channel)?\b/,'donch')
+      .replace(/^super[ -]?trend\b/,'st').replace(/^keltner(?: channels?)?\b/,'kc')
+      .replace(/^ichimoku(?: cloud)?\b/,'ichi').replace(/^stochastics?(?: oscillator)?\b/,'stoch')
+      .replace(/^volume[ -]weighted (?:moving )?average\b|^v wma\b/,'vwma')
+      .replace(/^rate of change\b|^r o c\b/,'roc').replace(/^momentum\b/,'mom')
+      .replace(/^on[ -]balance volume\b|^o b v\b/,'obv')
       .replace(/^m a c d\b/,'macd').replace(/\bv w a p\b/,'vwap');
+    if(q==='obv')return [{t:'obv'}];
+    const channel=/^(st|kc)(?: ([1-9]\d{0,2})(?:(?: |\/|, *| x | with )(?:multiplier |width )?((?:[1-9]|10)(?:\.\d)?))?)?$/.exec(q);
+    if(channel){
+      const t=channel[1],n=Number(channel[2]||(t==='st'?10:20)),k=Number(channel[3]||(t==='st'?3:2));
+      if(n>=2&&n<=500&&k>=1&&k<=10)return [{t,n,k}];
+      return;
+    }
+    const cloud=/^ichi(?: ([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2}))?$/.exec(q);
+    if(cloud){
+      const [a,b,c]=cloud[1]?cloud.slice(1).map(Number):[9,26,52];
+      if(a>=2&&a<b&&b<c&&c<=500)return [{t:'ichi',a,b,c}];
+      return;
+    }
+    const stochastic=/^stoch(?: ([1-9]\d{0,2})(?:(?: |\/|, *)(?:smooth )?([1-9]\d{0,2}))?)?$/.exec(q);
+    if(stochastic){
+      const n=Number(stochastic[1]||14),d=Number(stochastic[2]||3);
+      if(n>=2&&n<=500&&d>=2&&d<=500)return [{t:'stoch',n,d}];
+      return;
+    }
+    if(q==='vwma'||q==='roc'||q==='mom')return [{t:q,n:{vwma:20,roc:9,mom:10}[q]}];
     const anchor=/^(?:(daily|weekly|monthly) vwap|vwap(?: (daily|weekly|monthly))?)$/.exec(q);
     if(anchor)return [{t:'vwap',a:['daily','weekly','monthly'].indexOf(anchor[1]||anchor[2]||'daily')}];
     const macd=/^macd(?: ([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2}))?$/.exec(q);
@@ -53664,7 +53694,7 @@
       if(n>=2&&n<=500)return [{t:'bb',n,k}];
       return;
     }
-    const period=/^(wma|hma|smma|dema|tema|atr|adx|cci|willr|mfi|donch) (?:period |length )?([a-z -]+|[1-9]\d{0,2})$/.exec(q);
+    const period=/^(wma|hma|smma|dema|tema|atr|adx|cci|willr|mfi|donch|vwma|roc|mom) (?:period |length )?([a-z -]+|[1-9]\d{0,2})$/.exec(q);
     if(period){
       const n=setupAlertNumber(period[2]);
       if(Number.isInteger(n)&&n>=2&&n<=500)return [{t:period[1],n}];

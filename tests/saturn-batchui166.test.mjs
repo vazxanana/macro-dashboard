@@ -90,3 +90,24 @@ test('indicator undo remains available after a refused attempt and never reruns 
  btn.onclick();assert.equal(count,2);
  assert.deepEqual(p.undo,['Undo key levels','Undo fibonacci']);
 });
+
+test('advanced indicator progress and stop messages retain every parameter before the drawing',async()=>{
+ for(const [studies,label] of [
+  ['Supertrend 10 3 and Keltner channel 20 2','SuperTrend 10/3 + Keltner channel 20/2'],
+  ['Ichimoku cloud 9 26 52 and stochastic 14 3','Ichimoku 9/26/52 + Stochastic 14/3'],
+  ['VWMA 20 and ROC 9 and momentum 10 and OBV','VWMA 20 + ROC 9 + Momentum 10 + OBV']
+ ]){
+  const p=fixture(),text='add '+studies+' then draw Fibonacci';
+  p.env.chartPage=true;
+  let status;
+  p.driver.chartBatchStudies=()=>{status=p.env.status.textContent;return {ok:false,text:'Missing candles.'};};
+  const intent=tasks.chartBatchIntent(text);
+  assert.ok(intent,text);
+  await p.env.chartMarkupTurn(text,intent);
+  assert.equal(status,'Step 1 of 2 \u00b7 '+label);
+  const reply=p.messages.at(-1)[1];
+  assert.ok(reply.includes(label),reply);
+  assert.match(reply,/0 of 2.*Missing candles/s);
+  assert.deepEqual(p.drawn,[]);
+ }
+});

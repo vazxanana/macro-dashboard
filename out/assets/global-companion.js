@@ -9056,6 +9056,20 @@ async function start(){
   let stopped=false,finished=false;
   const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
    (finished||!arrival||arrival.current());
+  const caption=task=>task.drawing||task.indicators.map(x=>{
+   switch(x.t){
+    case 'macd':return 'MACD '+[x.f,x.s,x.g].join('/');
+    case 'ichi':return 'Ichimoku '+[x.a,x.b,x.c].join('/');
+    case 'stoch':return 'Stochastic '+x.n+'/'+x.d;
+    case 'st':return 'SuperTrend '+x.n+'/'+x.k;
+    case 'kc':return 'Keltner channel '+x.n+'/'+x.k;
+    case 'bb':return 'Bollinger Bands '+x.n+'/'+x.k;
+    case 'vwap':return 'VWAP '+['day','week','month'][x.a];
+    case 'obv':return 'OBV';
+    case 'mom':return 'Momentum '+x.n;
+    default:return (x.t==='donch'?'Donchian':x.t.toUpperCase())+' '+x.n;
+   }
+  }).join(' + ');
   const studyChanges=[];
   const showStudyUndo=(row,driver)=>{
    if(!row||!studyChanges.length)return;
@@ -9127,11 +9141,11 @@ async function start(){
     const applied=[],byPanel=panels.map(()=>[]);
     outer:for(const step of work){
      if(step.indicators){
-      status.textContent='Checking indicators on all '+panels.length+' panels…';
+      status.textContent='Checking '+caption(step)+' on all '+panels.length+' panels…';
       try{
        if(!alive()||driver!==onDesk()){problem='The chart grid changed.';break;}
        const result=view.studies?.(step.indicators);
-       if(!result?.ok){problem=result?.text||'Couldn’t verify the indicators on every panel.';break;}
+       if(!result?.ok){problem='Stopped at “'+caption(step)+'”. '+(result?.text||'Couldn’t verify the indicators on every panel.');break;}
        if(typeof result.undo==='function')studyChanges.push(result);
        applied.push(result.text);
       }catch{problem='Couldn’t verify the shared indicators.';break;}
@@ -9201,9 +9215,6 @@ async function start(){
       active.state.activeChart===verified.state.activeChart&&active.cx.market()===market&&!active.cx.replay()&&
       (!active.cx.interval||active.cx.interval()===verified.state.frame);
     };
-    const caption=task=>task.drawing||task.indicators.map(x=>
-      x.t==='macd'?'MACD '+[x.f,x.s,x.g].join('/'):x.t==='bb'?'Bollinger Bands '+x.n+'/'+x.k:
-      x.t==='vwap'?'VWAP '+['day','week','month'][x.a]:(x.t==='donch'?'Donchian':x.t.toUpperCase())+' '+x.n).join(' + ');
     let reason='';
     window.AureumSaturnPlanner?.release?.(petWorld);
     for(const task of batch){

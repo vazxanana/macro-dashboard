@@ -4396,8 +4396,20 @@
         if(['rsi','ema','sma'].includes(t)&&exact('n')&&(item.n===1||period(item.n))){
           specs.push({t,p:{n:item.n},lines:1,label:t.toUpperCase()+' '+item.n});
         }else if(!extended)return null;
-        else if(['wma','hma','smma','dema','tema','atr','adx','cci','willr','mfi','donch'].includes(t)&&exact('n')&&period(item.n)){
+        else if(['wma','hma','smma','dema','tema','atr','adx','cci','willr','mfi','donch','vwma','roc','mom'].includes(t)&&exact('n')&&period(item.n)){
           specs.push({t,p:{n:item.n},lines:t==='adx'?3:t==='donch'?2:1,label:(t==='donch'?'Donchian':t.toUpperCase())+' '+item.n});
+        }else if((t==='st'||t==='kc')&&exact('n','k')&&period(item.n)&&Number.isFinite(item.k)&&
+            item.k>=1&&item.k<=10&&Number.isInteger(item.k*10)){
+          const {n,k}=item;
+          specs.push({t,p:{n,k},lines:t==='st'?1:3,label:(t==='st'?'SuperTrend ':'Keltner Channel ')+n+'/'+k});
+        }else if(t==='ichi'&&exact('a','b','c')&&[item.a,item.b,item.c].every(period)&&item.a<item.b&&item.b<item.c){
+          const {a,b,c}=item;
+          specs.push({t,p:{a,b,c},lines:4,label:'Ichimoku '+[a,b,c].join('/')});
+        }else if(t==='stoch'&&exact('n','d')&&period(item.n)&&period(item.d)){
+          const {n,d}=item;
+          specs.push({t,p:{n,d},lines:2,label:'Stochastic '+n+'/'+d});
+        }else if(t==='obv'&&exact()){
+          specs.push({t,p:{},lines:1,label:'OBV'});
         }else if(t==='macd'&&exact('f','s','g')&&[item.f,item.s,item.g].every(period)&&item.f<item.s){
           const {f,s,g}=item;
           specs.push({t,p:{f,s,g},lines:3,label:'MACD '+[f,s,g].join('/')});

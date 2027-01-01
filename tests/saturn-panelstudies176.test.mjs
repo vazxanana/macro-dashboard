@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import tasks from '../assets/pet-tasks.js';
 import C from '../assets/cp-core.js';
 
 const source=readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'utf8');
@@ -188,4 +189,21 @@ test('drawing refocus follows manual panel changes only on the original fresh la
  ctx.CELLS[1].token++;
  assert.equal(view.refocus(1),false);
  assert.equal(S.act,0);
+});
+
+test('all eight advanced studies fit the grid together and undo as one group',async()=>{
+ const command='open Gold 1h and Bitcoin 4h side by side, add Supertrend and Keltner and Ichimoku and stochastic and VWMA and ROC and momentum and OBV on both';
+ const intent=tasks.chartPanelsIntent(command);
+ const {view,CELLS,settings}=await grid(2);
+ const result=view.studies(intent.panelSteps[0].indicators);
+ assert.ok(result.ok,result.text);
+ assert.equal(settings().length,8);
+ for(const cell of CELLS){
+  const lines=cell.rows.flatMap(row=>row.vals.filter(x=>!x.hid));
+  assert.equal(lines.length,14);
+  assert.ok(lines.every(line=>Number.isFinite(line.v.at(-1))));
+ }
+ assert.equal(result.undo(),true);
+ assert.deepEqual(settings(),[]);
+ assert.ok(CELLS.every(cell=>cell.rows.length===0));
 });
