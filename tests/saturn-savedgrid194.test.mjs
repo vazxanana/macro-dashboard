@@ -522,3 +522,113 @@ test('Python adjustments honour stop and late changes, then preserve independent
  assert.equal(updated.undo(),true);
  assert.deepEqual(g.settings(),before);
 });
+
+const toggleLabels=(value,field='labels')=>[{field,value}];
+test('label follow-ups match one saved boolean by native key or caption and undo without disturbing EMA',async()=>{
+ for(const k of ['Labels','Show labels','Display labels','showLabels','DisplayLabels','SHOW_LABELS','display_labels']){
+  const g=await grid();
+  g.P.inputs=()=>[{k,kind:'bool',def:true}];
+  const initial=g.view.studies([saved,ema]),before=g.settings();
+  const result=initial.adjustSaved(toggleLabels(false));
+  assert.ok(result.ok,k+' '+result.text);
+  assert.deepEqual(g.settings(),[{...before[0],in:{[k]:false}},before[1]]);
+  const restored=result.adjustSaved(toggleLabels(true));
+  assert.deepEqual(g.settings()[0].in,{[k]:true});
+  assert.equal(result.undo(),false);
+  assert.ok(restored.undo());
+  assert.ok(result.undo());
+  assert.deepEqual(g.settings(),before);
+  g.list[0].at=987;
+  assert.equal(initial.adjustSaved(toggleLabels(false)).ok,false);
+  assert.deepEqual(g.settings(),before);
+ }
+});
+test('ambiguous, uneditable or inconsistent script label switches never change chart settings',async()=>{
+ const label={k:'showLabels',kind:'bool',def:true};
+ for(const list of [[],[{...label,kind:'int',def:1}],[{...label,active:false}],[{...label,k:'showTradeLabels'}],
+   [label,{...label,k:'labels'}],[label,{...label,k:'display_labels'}]]){
+  const g=await grid();
+  g.P.inputs=()=>list;
+  const initial=g.view.studies([saved]),before=JSON.stringify(g.S);
+  g.renders.length=0;
+  assert.equal(initial.adjustSaved(toggleLabels(false)).ok,false);
+  assert.equal(JSON.stringify(g.S),before);
+  assert.deepEqual(g.renders,[]);
+ }
+ const g=await grid();
+ g.P.inputs=B=>B===g.CELLS[0].bars?[label]:[{...label,k:'display_labels'}];
+ const first=g.view.studies([saved]),before=g.settings();
+ assert.equal(first.adjustSaved(toggleLabels(false)).ok,false);
+ assert.deepEqual(g.settings(),before);
+});
+test('explicit show labels disambiguates distinct saved toggles and rejects repeated aliases',async()=>{
+ const g=await grid();
+ g.P.inputs=()=>[{k:'show_labels',kind:'bool',def:true},{k:'displayLabels',kind:'bool',def:true}];
+ const first=g.view.studies([saved]);
+ assert.equal(first.adjustSaved(toggleLabels(false)).ok,false);
+ const changed=first.adjustSaved(toggleLabels(false,'show labels'));
+ assert.ok(changed.ok,changed.text);
+ assert.deepEqual(g.settings()[0].in,{show_labels:false});
+ g.P.inputs=()=>[{k:'show_labels',kind:'bool',def:true}];
+ assert.equal(changed.adjustSaved([...toggleLabels(true),...toggleLabels(false,'show labels')]).ok,false);
+ assert.deepEqual(g.settings()[0].in,{show_labels:false});
+});
+test('native Pine label follow-up recalculates both panels using the exact saved field title',async()=>{
+ const g=await grid();
+ g.list[0].code='indicator("London Lines", overlay=true)\nflag = input.bool(true, "Show labels")\nplot(flag ? close : open)';
+ const P=nativePine(g),original=P.get('test123').code;
+ const first=g.view.studies([saved,ema]);
+ assert.ok(first.ok,first.text);
+ const result=first.adjustSaved(toggleLabels(false));
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(g.settings()[0].in,{'Show labels':false});
+ for(const c of g.CELLS)assert.deepEqual(Array.from(c.rows[0].vals[0].v),c.bars.map(b=>b.open));
+ assert.ok(result.undo());
+ for(const c of g.CELLS)assert.deepEqual(Array.from(c.rows[0].vals[0].v),c.bars.map(b=>b.close));
+ assert.equal(P.get('test123').code,original);
+});
+test('Python label override stays pending until both prepared results are ready',async()=>{
+ const g=await pythonGrid();
+ g.P.inputs=()=>[{k:'enabled',label:'Display labels',kind:'bool',def:true}];
+ const first=g.view.studies([saved,ema]);
+ for(const call of g.calls.splice(0))call.resolve({osc:false});
+ const initial=await first,before=g.settings();
+ const pending=initial.adjustSaved(toggleLabels(false));
+ assert.equal(g.calls.length,2);
+ for(const call of g.calls)assert.deepEqual({...call.over},{enabled:false});
+ g.calls[0].resolve({osc:false});
+ await turn();
+ assert.deepEqual(g.settings(),before);
+ g.calls[1].resolve({osc:false});
+ const result=await pending;
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(g.settings()[0].in,{enabled:false});
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),before);
+});
+
+test('a real Pine label disappears and returns on both markets without erasing the line',async()=>{
+ const g=await grid();
+ g.list[0].code='indicator("London Lines", overlay=true)\nflag = input.bool(true, "Show labels")\nplot(close)\nif flag and barstate.islast\n    label.new(bar_index,close,"Test marker")';
+ const P=nativePine(g);
+ const check=expected=>{
+  for(const c of g.CELLS){
+   const x=g.S.ind[0];
+   const series=P.calc(c.bars,x.sid,x.in,g.ctx.tfOf(c).sec,g.ctx.chartPineContext(c));
+   assert.deepEqual(Array.from(series[0].v),c.bars.map(b=>b.close));
+   const marks=(series.drawings||[]).filter(d=>d.drawing==='label'&&!d.deleted);
+   assert.equal(marks.length,expected);
+   if(expected){
+    assert.equal(marks[0].text,'Test marker');
+    assert.equal(marks[0].y,c.bars.at(-1).close);
+   }
+  }
+ };
+ const first=g.view.studies([saved,ema]);
+ check(1);
+ const changed=first.adjustSaved(tasks.chartSavedFollowup('turn its labels off'));
+ assert.ok(changed.ok,changed.text);
+ check(0);
+ assert.ok(changed.undo());
+ check(1);
+});

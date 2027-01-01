@@ -9037,12 +9037,15 @@ async function start(){
   const previous=chartMarkupTurn.saved;
   chartMarkupTurn.saved=null;
   if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
-  const inputs=api?.chartSavedFollowup?.(q);
-  if(!inputs)return null;
+  let inputs=api?.chartSavedFollowup?.(q);
+  const correction=!inputs&&api?.chartSavedCorrection?.(q);
+  const restore=!inputs&&!correction&&/^(?:please )?(?:undo|revert) (?:that|the last|my last) (?:setting|input)(?: change)?[.!]?$/i.test(q.trim());
+  if(!inputs&&!correction&&!restore)return null;
   if(previous.driver!==onDesk()||Date.now()>previous.expires)
    return {panelError:'That indicator request expired or the chart changed. Name the saved indicator again.'};
   if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
-  return {adjustment:{previous,inputs}};
+  if(correction&&previous.field)inputs=[{field:previous.field,value:correction.value}];
+  return {adjustment:{previous,inputs,restore}};
  }
  async function chartMarkupTurn(q,intent,arrival=null){
   chartMarkupTurn.saved=null;
@@ -9094,11 +9097,12 @@ async function start(){
    return read.reason?{ok:false,text:read.reason==='stop'?'Stopped the indicator request.':'Indicator calculation timed out.'}:read.value;
   };
   const studyChanges=[];
-  const savedCount=(intent.panelSteps||batch||[]).reduce((n,step)=>n+(step.indicators?.filter(x=>x.t==='saved').length||0),0);
+  const savedStudies=(intent.panelSteps||batch||[]).flatMap(step=>step.indicators?.filter(x=>x.t==='saved')||[]);
+  const savedCount=savedStudies.length;
   let latestStudy;
-  const rememberStudy=(driver,receipt,expires=Date.now()+300000)=>{
-   const row=log.lastElementChild;
-   if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires};
+  const rememberStudy=(driver,receipt,inputs=savedStudies[0]?.inputs,expires=Date.now()+300000)=>{
+   const row=log.lastElementChild,field=inputs?.length===1?inputs[0].field:null;
+   if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires,field};
   };
   const showStudyUndo=(row,driver)=>{
    if(!row||!studyChanges.length)return;
@@ -9109,9 +9113,9 @@ async function start(){
     button.textContent='Undo indicators'+(studyChanges.length>1?' ('+studyChanges.length+' steps left)':'');
    };
    describe();
-   button.onclick=()=>{
-    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected||button.disabled)return;
-    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
+   const restore=()=>{
+    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected||button.disabled)return false;
+    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return false;}
     let restored=false;
     try{restored=alive()&&driver===onDesk()&&studyChanges.at(-1).undo()===true;}catch{}
     if(!restored){status.textContent='Couldn’t restore indicators. Check the original chart and undo any newer indicator changes first.';return;}
@@ -9120,7 +9124,11 @@ async function start(){
     status.textContent='Previous indicators restored. Drawings kept.';
     if(studyChanges.length)describe();
     else{button.disabled=true;button.textContent='Indicators restored';button.title=status.textContent;}
+    return true;
    };
+   button.onclick=restore;
+   // A correction can undo its own setting, never the original multi-study group.
+   if(intent.adjustment&&chartMarkupTurn.saved?.row===row)chartMarkupTurn.saved.restore=restore;
    group.append(button);row.append(group);
    if(follow)log.scrollTop=log.scrollHeight;
   };
@@ -9131,8 +9139,19 @@ async function start(){
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
   if(intent.adjustment){
-   const {previous,inputs}=intent.adjustment,{driver,receipt,row}=previous;
+   const {previous,inputs,restore}=intent.adjustment,{driver,receipt,row}=previous;
    const active=()=>alive()&&row.isConnected&&driver===onDesk();
+   if(restore){
+    if(!previous.restore)return say('There isn’t a separate setting change to undo in that reply.');
+    if(!active()||!previous.restore())return say('I couldn’t restore that setting. Check the chart for newer edits.');
+    say('Restored the previous indicator settings. Drawings kept.');
+    context();return;
+   }
+   if(!inputs){
+    say('Which input should I change? Try “change the length to 20”.');
+    if(active())rememberStudy(driver,receipt,[],previous.expires);
+    return;
+   }
    working(true);status.textContent='Checking the indicator settings…';
    try{
     if(!active())return say('The original chart changed. Name the saved indicator again.');
@@ -9141,10 +9160,10 @@ async function start(){
     finished=true;
     say(result?.text||'I couldn’t verify the indicator settings.');
     if(!result?.ok){
-     if(active())rememberStudy(driver,receipt,previous.expires);
+     if(active())rememberStudy(driver,receipt,inputs,previous.expires);
      return;
     }
-    if(typeof result.adjustSaved==='function')rememberStudy(driver,result);
+    if(typeof result.adjustSaved==='function')rememberStudy(driver,result,inputs);
     if(typeof result.undo==='function')studyChanges.push(result);
     showStudyUndo(log.lastElementChild,driver);
     context();

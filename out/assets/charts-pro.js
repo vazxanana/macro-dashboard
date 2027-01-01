@@ -4489,7 +4489,18 @@
     function studyOverrides(fields,requested){
       const values={};
       for(const {field,value} of requested){
-        const matches=fields.filter(f=>savedStudyKey(f.k)===field||savedStudyKey(f.label)===field);
+        // A label switch belongs to the saved script only. Keep explicit
+        // "show labels" distinct from "display labels" when both exist.
+        const toggle=typeof value==='boolean'&&['labels','show labels','display labels'].includes(field);
+        const matches=fields.filter(f=>{
+          const key=savedStudyKey(f.k),label=savedStudyKey(f.label);
+          if(!toggle)return key===field||label===field;
+          if(f.kind!=='bool')return false;
+          return [key,label].some(name=>{
+            const normalized=name.replace(/^(show|display)[_ ]?labels$/,'$1 labels');
+            return normalized===field||field==='labels'&&(normalized==='show labels'||normalized==='display labels');
+          });
+        });
         if(matches.length!==1)return {error:matches.length?'More than one input matches “'+field+'”. Use its exact key.':
           'I couldn’t find “'+field+'”. Check the saved indicator’s input names.'};
         const f=matches[0],k=f.k;

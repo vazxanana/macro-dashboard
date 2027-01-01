@@ -127,7 +127,7 @@ test('the chart driver names exact grouped settings in progress and failure repl
  assert.deepEqual(p.drawn,[]);
 });
 
-async function savedChat(two=false){
+async function savedChat(two=false,settings=""){
  const p=fixture(),e=p.env,calls=[],buttons=[];
  Object.assign(e,{chartPage:true,AbortController,nearLatest:()=>false,panel:{hidden:false},element:(tag,cls,textContent)=>{
   const el={textContent,append(){}};
@@ -144,7 +144,7 @@ async function savedChat(two=false){
   return inputs[0].value>50?{ok:false,text:'Maximum 50.'}:response();
  }});
  p.driver.chartBatchStudies=response;
- const text='add saved indicator London Lines and '+(two?'saved indicator Pulse':'EMA 20')+' then draw Fibonacci';
+ const text='add saved indicator London Lines'+settings+' and '+(two?'saved indicator Pulse':'EMA 20')+' then draw Fibonacci';
  await e.chartMarkupTurn(text,tasks.chartBatchIntent(text));
  const edit=async text=>{
   const next=e.savedStudyFollowup(text,p.api);
@@ -177,4 +177,40 @@ test('a stale, detached or ambiguous conversation cannot silently change an indi
   if(mode==='multiple'||mode==='expired'||mode==='driver')assert.ok(reply.panelError);
   assert.deepEqual(p.edits,[],mode);
  }
+});
+
+test('short corrections keep only the last requested input even after a rejected value',async()=>{
+ const p=await savedChat(false,' with length 12');
+ for(const [q,field,value] of [
+  ['make that twenty','length',20],['turn its labels off','labels',false],
+  ['actually on','labels',true],['change the length to 65','length',65],['actually 16','length',16]
+ ]){
+  const next=await p.edit(q);
+  assert.equal(next.adjustment.inputs[0].field,field);
+  assert.equal(next.adjustment.inputs[0].value,value);
+ }
+ assert.deepEqual(p.edits,[20,false,true,65,16]);
+ assert.equal(p.calls.length,1);
+ assert.deepEqual(p.drawn,['fib']);
+});
+test('ambiguous correction asks for an input and preserves the named follow-up',async()=>{
+ const p=await savedChat(false,' with length 12 and multiplier 2');
+ await p.edit('make it 20');
+ assert.match(p.messages.at(-1)[1],/Which input/);
+ assert.deepEqual(p.edits,[]);
+ await p.edit('change length to 16');
+ assert.deepEqual(p.edits,[16]);
+});
+test('conversational undo affects a single correction once and never the original group',async()=>{
+ const p=await savedChat(false,' with length 12');
+ await p.edit('make that 20');
+ await p.edit('undo that setting');
+ assert.equal(p.buttons[1].disabled,true);
+ assert.ok(!p.buttons[0].disabled);
+ assert.match(p.messages.at(-1)[1],/Restored/);
+ assert.equal(await p.edit('undo that setting'),null);
+ const original=await savedChat(false,' with length 12');
+ await original.edit('undo that setting');
+ assert.ok(!original.buttons[0].disabled);
+ assert.match(original.messages.at(-1)[1],/separate setting/);
 });
