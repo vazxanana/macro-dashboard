@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Saved drawings','manage Saturn drawings'],['Desktop controls','show chart panel sizes']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Demo tickets','list my chart tickets'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Saved drawings','manage Saturn drawings'],['Desktop controls','show chart panel sizes']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -11087,7 +11087,9 @@ async function start(){
      /\b(?:order|ticket|trade|position|cancel|breakeven|close half)\b/i.test(q))
    return {action:'clarify',text:'Ask for one demo ticket at a time. Try “show open orders” or “cancel order” followed by its ID.'};
  }
- async function tradeTurn(command,stale,guarded,draftCurrent=null){
+ async function tradeTurn(command,stale,guarded,draftCurrent=null,pickCurrent=null){
+  if(typeof log!=='undefined')log.querySelector?.('[data-pick-buttons]')?.remove();
+  let picker;
   if(typeof log!=='undefined')log.querySelector?.('[data-draft-buttons]')?.remove();
   let draft;
   const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
@@ -11095,20 +11097,20 @@ async function start(){
     driver===window.AureumPageCompanion?.pet&&!localOnly.checked;
   clearRecovery();clearPageRun();input.value='';
   // Never send a ticket ID, size or price to the planner or saved chat.
-  message('user',command.action==='show'?'Show demo trading':command.action==='inspect'?'Show my demo draft':'Review demo trade request',false,false,true,true);
+  message('user',command.action==='pick'?'List my chart tickets':command.action==='show'?'Show demo trading':command.action==='inspect'?'Show my demo draft':'Review demo trade request',false,false,true,true);
   working(true);status.textContent='Opening demo trading…';
   let answer,spoken='Check my reply on screen. No order was sent.';
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, choose a ticket below or say “list my chart tickets”. Review the selected action in Trade. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
    else if(localOnly.checked)answer='Trade needs the account connection. Turn off “On this page only” to open it.';
    else if(!driver?.saturnTrade)answer='Demo trading controls are unavailable on this chart.';
    else {
-    const pending=driver.saturnTrade(command,{current,signal:controller.signal,draftCurrent});
+    const pending=driver.saturnTrade(command,{current,signal:controller.signal,draftCurrent,pickCurrent});
     const result=await interruptibleRead(pending,8500,()=>controller.abort());
     if(result.reason)answer=result.reason==='stop'?'Stopped the review. No order was sent.':'The trading panel took too long. No order was sent.';
     else {
@@ -11122,6 +11124,11 @@ async function start(){
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
      })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';
+     if((command.action==='pick'||command.unique===true)&&Array.isArray(result.value?.choices)&&
+        result.value.choices.length&&typeof result.value.current==='function'){
+      picker=result.value;
+      spoken='Choose a demo ticket on screen. You confirm the action in Trade.';
+     }else if(command.action==='pick'&&result.value?.ok)spoken='No matching demo tickets on this chart.';
     }
    }
   }catch{answer='I couldn’t open the demo review. No order was sent.';}
@@ -11132,6 +11139,59 @@ async function start(){
     if(!stale()){
      status.textContent='Ready';
      message('assistant',answer,false,false,true,false,null,spoken,{private:true});
+     if(picker&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
+      const row=log.lastElementChild,controls=element('div','ac-shortcuts');
+      controls.dataset.pickButtons='true';
+      controls.setAttribute('role','group');controls.setAttribute('aria-label','Review one demo ticket');
+      controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px;overflow:visible';
+      const labels={cancel:'Review cancel',modify:'Edit levels',half:'Review half close',close:'Review full close',breakeven:'Breakeven'};
+      const render=page=>{
+       controls.replaceChildren();
+       const add=(label,action,choice,full=false)=>{
+        const b=element('button','',label);
+        b.type='button';b.dataset.pickAction=action;
+        b.style.cssText='min-width:0;justify-content:center;padding:5px;min-height:31px;font-size:12px;white-space:normal';
+        if(full)b.style.gridColumn='1 / -1';
+        if(choice)b.setAttribute('aria-label',label+' · '+choice.label);
+        b.onclick=()=>{
+         if(busy||disposed||!identityReady||stale()||!b.isConnected||!row.isConnected)return;
+         if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+         if(row!==log.lastElementChild||driver!==window.AureumPageCompanion?.pet||localOnly.checked){
+          controls.remove();status.textContent='Ask for the current chart tickets again.';return;
+         }
+         if(action==='next'||action==='prev')return render(page+(action==='next'?1:-1));
+         let next,verify;
+         if(action==='refresh')next=command.action==='pick'?command:{action:'pick',filter:'all'};
+         else{
+          try{
+           if(picker.current()&&typeof choice.matches==='function')next=choice.select(action);
+          }catch{}
+          if(!next||next.action!==action||next.picked!==true){
+           status.textContent='Ticket changed. Refresh the list first.';return;
+          }
+          verify=t=>picker.current()&&choice.matches(t);
+         }
+         live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+         return tradeTurn(next,stale,false,null,verify);
+        };
+        controls.append(b);
+       };
+       const visible=picker.choices.slice(page*3,page*3+3);
+       (tradeTurn.replies??=new WeakMap()).set(row,{visible,controls,page,picker,driver});
+       for(const [i,choice] of visible.entries()){
+        const title=element('div','',(i+1)+'. '+choice.label);
+        title.style.cssText='grid-column:1 / -1;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin-top:4px';
+        controls.append(title);
+        const actions=choice.actions.filter(a=>Object.hasOwn(labels,a));
+        for(const action of actions)add(labels[action],action,choice,actions.length===1);
+       }
+       if(page>0)add('Previous','prev');
+       if(page*3+3<picker.choices.length)add('Next','next');
+       add('Refresh tickets','refresh',null,true);
+       scrollLatest();
+      };
+      row.append(controls);render(0);
+     }
      if(draft&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
       const row=log.lastElementChild,controls=element('div','ac-shortcuts');
       controls.dataset.draftButtons='true';
@@ -11161,6 +11221,27 @@ async function start(){
     }
    }
   }
+ }
+ // A spoken row number belongs to the last visible page only. It never substitutes
+ // for a broker ID, and a general selection cannot infer an action.
+ function ticketReply(q,stale,guarded){
+  const view=tradeTurn.replies?.get(log.lastElementChild);
+  if(!view||!view.controls.isConnected)return;
+  const text=q.trim().toLowerCase().replace(/^(?:saturn[, ]+)?(?:please )?/,'').replace(/[.!]$/,'');
+  const pick=/^(?:choose|select|review) (?:the )?(?:chart ticket |ticket |number )?(1|2|3|one|two|three|first|second|third)(?: one)?(?: for (cancellation|cancel|half close|full close|breakeven|editing))?$/.exec(text);
+  if(!pick)return;
+  const i=({1:0,2:1,3:2,one:0,two:1,three:2,first:0,second:1,third:2})[pick[1]];
+  const choice=view.visible[i],actions=choice?.actions||[];
+  const action=pick[2]?({cancellation:'cancel',cancel:'cancel','half close':'half','full close':'close',breakeven:'breakeven',editing:'modify'})[pick[2]]:
+   actions.length===1?actions[0]:null;
+  const explain=text=>tradeTurn({action:'clarify',text},stale,guarded);
+  if(guarded||localOnly.checked||view.driver!==window.AureumPageCompanion?.pet)
+   return explain('Refresh the chart tickets before choosing one.');
+  if(!action||!actions.includes(action))return explain('Say “list my chart tickets” again and choose a specific action on a visible row. Nothing sent.');
+  let next;
+  try{if(view.picker.current())next=choice.select(action);}catch{}
+  if(next?.picked!==true||next.action!==action)return explain('The ticket changed. Ask for the current chart tickets again.');
+  return tradeTurn(next,stale,false,null,t=>view.picker.current()&&choice.matches(t));
  }
  async function ask(q,voiceCheck=null,trendToken=null){
   // stale(): a person at risk was answered after this request began, so it stops where it is
@@ -11219,6 +11300,10 @@ async function start(){
    if(look||box)return chartAppearanceTurn(q,look||box,!!box);
   }
   if(typeof chartPage!=='undefined'&&chartPage&&typeof tradeTurn==='function'&&typeof demoTradeRequest==='function'){
+   if(typeof ticketReply==='function'){
+    const selected=ticketReply(q,stale,!!(voiceCheck||trendToken));
+    if(selected)return selected;
+   }
    const command=demoTradeRequest(q);
    if(command)return tradeTurn(command,stale,!!(voiceCheck||trendToken));
   }

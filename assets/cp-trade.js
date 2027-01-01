@@ -733,6 +733,51 @@
       ', '+size+'. '+review+' Nothing sent.';
     return {ok:true,kind,text,current};
   }
+  // A picker is a local view of chart-book. Account keys stay in the closure.
+  // Ignore changing P&L and copy order, but bind every editable level and size.
+  function pickStamp(t) {
+    return JSON.stringify([t.ticket,t.market,t.side,t.kind,t.at,t.copies.map(c=>
+      [c.key,c.state,c.lots,c.price,c.stop,c.target,c.typed]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)]);
+  }
+  function pickRows(book,market) {
+    const rows=groupRows(book,{scope:'chart',market,mode:'flatten'});
+    if (book.trades.reduce((n,t)=>n+t.copies.length,0)>200 ||
+        new Set(book.trades.map(t=>t.ticket)).size!==book.trades.length ||
+        rows.some(t=>!['now','limit','stop'].includes(t.kind) ||
+          t.copies.some(c=>c.state!==t.copies[0].state || (c.state==='resting'&&t.kind==='now') ||
+            !Number.isFinite(c.price) || c.price<=0 ||
+            [c.stop,c.target].some(v=>v!=null && (!Number.isFinite(v)||v<=0)))))
+      throw Error('Check the ticket details under Open before trying again.');
+    return book.trades.filter(t=>t.market===market);
+  }
+  function ticketChoices(book,market,guard,filter,request) {
+    const cell=H.act(), token=cell.token, epoch=ticketEpoch, network=networkEpoch, until=Date.now()+60000;
+    const current=()=>epoch===ticketEpoch && network===networkEpoch && until>Date.now() &&
+      !offline && !document.hidden && !el.hidden && tab==='open' && !small && !busy && !drag &&
+      !P && !E && !group && !accountReview && !el.querySelector('input:focus') && mk()===market &&
+      H.act()===cell && cell.token===token && !cell.replay && !cell.past && !cell.stale &&
+      H.allowed?.()!==false && guard.reviewCurrent();
+    const choices=pickRows(book,market).filter(filter).map(t=>{
+      const stamp=pickStamp(t), ticket=t.ticket, copies=t.copies, waiting=copies[0].state==='resting';
+      const actions=Object.freeze(request?[request.action]:waiting?['cancel','modify']:['close','half','breakeven','modify']);
+      const prices=copies.map(c=>c.price), lo=Math.min(...prices), hi=Math.max(...prices);
+      const size=Number(copies.reduce((sum,c)=>sum+c.lots,0).toFixed(4));
+      // Disambiguate identical levels or colliding ticket suffixes on screen.
+      const suffix=ticket.slice(-6), id=book.trades.some(o=>o!==t&&o.ticket.endsWith(suffix))?ticket:'…'+suffix;
+      const label=t.side+' '+(waiting?t.kind+' pending':'open')+' · '+fp(lo,market)+(hi!==lo?'–'+fp(hi,market):'')+
+        ' · '+size+' lots'+(copies.length>1?' across '+copies.length+' copies':'')+' · '+id;
+      const matches=candidate=>!!candidate&&pickStamp(candidate)===stamp;
+      const select=action=>{
+        if (!actions.includes(action)||!current()) return null;
+        const command={action,market,ticket,picked:true};
+        if (request&&action==='modify') for (const level of ['entry','stop','target'])
+          if (Object.hasOwn(request,level)) command[level]=request[level];
+        return Object.freeze(command);
+      };
+      return {label,actions,select,matches};
+    });
+    return {choices,current};
+  }
   async function saturn(command, guard = {}) {
     const fail = text => ({ok:false, text}), success = text => ({ok:true, text});
     // Reading the draft must not cancel another panel's pending review.
@@ -748,7 +793,7 @@
         return draftStatus(guard,false);
       } catch { return fail('I couldn’t read this draft. Check the Trade panel.'); }
     }
-    if (command?.action==='findLabel' && (accountReview || group)) return fail('Finish the current review before looking up an account.');
+    if ((['findLabel','pick'].includes(command?.action)||command?.picked) && (accountReview || group)) return fail('Finish the current review before looking up an account.');
     if (busy === 'group' || busy === 'account-review') return fail('Finish the current demo review first.');
     accountNotice = '';
     if (accountReview) { accountReview = null; draw(); }
@@ -943,10 +988,28 @@
         reveal('open',true);
         return group ? success(summary+' Check the list and confirm in Trade within one minute. Nothing sent.') : stale();
       }
+      if (action==='pick') {
+        if (!only('market','filter','side') || !['all','resting','open'].includes(q.filter) ||
+            (Object.hasOwn(q,'side')&&!['buy','sell'].includes(q.side)) || typeof guard.reviewCurrent!=='function')
+          return fail('Choose open positions, pending orders or both on the current chart.');
+        const version=++seq, panel=tab, hidden=el.hidden;
+        const book=await ask('chart-book',undefined,guard.signal);
+        if (!fresh() || version!==seq || tab!==panel || hidden!==el.hidden || mk()!==market || !guard.reviewCurrent() ||
+            H.act()!==cell || cell.token!==token || P || E || el.querySelector('input:focus')) return stale();
+        const picker=ticketChoices(book,market,guard,t=>(!q.side||q.side===t.side) &&
+          (q.filter==='all'||q.filter===t.copies[0].state));
+        BK=book; reveal('open',true);
+        if (!picker.current()) return stale();
+        const n=picker.choices.length;
+        return {...success(n?H.C.labelOf(market)+' · '+n+' demo ticket'+(n===1?'':'s')+'. Choose a ticket to review in Trade. Nothing sent.':
+          'No matching demo tickets on this chart.'),...picker};
+      }
       const labels = {cancel:'Cancel all',close:'Close all',half:'Close half',breakeven:'Breakeven',modify:'Save'};
       const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{16}$/.test(value);
       const unique = q.unique === true;
-      const selector = unique ? ['unique','side','kind'] : ['ticket'];
+      const picked=q.picked===true;
+      const selector = unique ? ['unique','side','kind'] : picked?['ticket','picked']:['ticket'];
+      if (picked&&typeof guard.pickCurrent!=='function') return stale();
       if (!Object.hasOwn(labels,action) || !only(...selector,'market',...(action==='modify'?levels:[])) ||
           (!unique && !validId(q.ticket)) || (Object.hasOwn(q,'side') && !['buy','sell'].includes(q.side)) ||
           (Object.hasOwn(q,'kind') && !['limit','stop'].includes(q.kind)))
@@ -972,6 +1035,10 @@
         if (uncertain || candidates.length !== 1 || book.trades.filter(t => t.ticket === candidates[0].ticket).length !== 1) {
           BK = book;
           reveal('open', true);
+          if (!uncertain && candidates.length>1 && typeof guard.reviewCurrent==='function') {
+            const picker=ticketChoices(book,market,guard,t=>candidates.includes(t),q);
+            if (picker.current()) return {...fail('I couldn’t identify one ticket. Choose one to review under Open. Nothing sent.'),...picker};
+          }
           return fail(!uncertain && !candidates.length ? 'No matching ticket on this chart. Check Open. Nothing sent.' :
             'I couldn’t identify one ticket. Give the exact ticket ID shown under Open. Nothing sent.');
         }
@@ -980,6 +1047,8 @@
       const matches = book.trades.filter(t => t.ticket === q.ticket && t.market === market);
       const t = matches.length === 1 && matches[0];
       if (!t || !t.copies.length) return fail('No matching chart ticket was found for this market.');
+      if (picked && (!pickRows(book,market).includes(t) || !guard.pickCurrent(t)))
+        return fail('The selected ticket changed. Refresh the list and choose again. Nothing sent.');
       const waiting = t.copies.every(c => c.state === 'resting'), opened = t.copies.every(c => c.state === 'open');
       if ((!waiting && !opened) || (action !== 'modify' && (action === 'cancel' ? !waiting : !opened)))
         return fail('The trade copies do not all match that action. Review their status under Open.');
@@ -989,7 +1058,7 @@
         const editDraft = edit(t.ticket);
         if (!editDraft) return stale();
         for (const k of levels) if (Object.hasOwn(q,k)) editDraft[k] = q[k];
-        const issue = editWrong(editDraft,last());
+        const issue = picked && !levels.some(k=>Object.hasOwn(q,k)) ? '' : editWrong(editDraft,last());
         if (issue) { E = null; return fail(issue); }
       }
       reveal('open', true);
@@ -999,6 +1068,8 @@
       control.scrollIntoView?.({block:'nearest'});
       control.style.outline = '2px solid currentColor';
       control.style.outlineOffset = '2px';
+      if (picked && action==='modify' && !levels.some(k=>Object.hasOwn(q,k)))
+        return success('Opened the selected demo ticket for editing under Open. Nothing changed.');
       return success('Review the selected demo ticket under Open. '+(action === 'modify' ? 'Check the levels, then choose ' : 'Choose ')+labels[action]+' there to apply it to all copies. Nothing sent.');
     } catch { return fail('I couldn’t verify the demo ticket. Check the Trade panel. Nothing sent.'); }
   }

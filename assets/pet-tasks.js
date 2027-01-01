@@ -54004,11 +54004,34 @@
   }
   // X Charts demo control parses complete commands only. The chart host binds
   // an omitted market and the native ticket still owns review and execution.
+  // A picker request can only read this chart. An action question narrows the
+  // list without turning a question about closing or cancelling into a command.
+  function chartTicketPicker(lower){
+    const line=lower.replace(/[?\uFF1F]$/,'');
+    if(/^(?:show|open|view|bring up) (?:me )?(?:the |my )?(?:demo )?(?:chart )?(?:ticket|order|trade) picker$/.test(line))
+      return {action:'pick',filter:'all'};
+    const scope=/ (?:on|for) (?:this|(?:the )?(?:current|active)) (?:chart|market)$/;
+    const scoped=scope.test(line),request=line.replace(scope,'');
+    const question=/^(?:which|what) (.+) can i (cancel|close)$/.exec(request);
+    const list=/^(?:list|show(?: me)?|view|display|bring up) (.+)$/.exec(request);
+    if(!question&&!list)return;
+    const terms=/^(?:all )?(?:(?:my|the) )?(?:demo )?((?:current |active )?chart )?(?:(pending|waiting|working|open|active) )?(?:(long|short|buy|sell) )?(orders|positions|trades|tickets)$/.exec((question||list)[1]);
+    if(!terms||(!scoped&&!terms[1]))return;
+    const [,,state,direction,noun]=terms;
+    const waiting=['pending','waiting','working'].includes(state);
+    const open=state==='open'||state==='active'||noun==='positions';
+    if(waiting&&open||question?.[2]==='cancel'&&open||question?.[2]==='close'&&waiting)return;
+    const filter=waiting||question?.[2]==='cancel'?'resting':open||question?.[2]==='close'?'open':'all';
+    const side=direction&&(/^(?:long|buy)$/.test(direction)?'buy':'sell');
+    return {action:'pick',filter,...(side?{side}:{})};
+  }
   function tradeControlIntent(text){
     if(typeof text!=='string'||text.length>260||/[\r\n]/.test(text))return;
     const raw=text.trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/i,'')
       .replace(/^please /i,'').replace(/[.!]$/,'').replace(/,? please$/i,'');
     const lower=raw.toLowerCase();
+    const picker=chartTicketPicker(lower);
+    if(picker)return picker;
     // A question can read the draft, never adjust it or start a sizing preview.
     if(/^(?:show(?: me)?|read(?: back)?|inspect|describe|summari[sz]e|what(?: is|['’]s) (?:in|on)) (?:(?:my|the|this|current) )?(?:demo )?(?:draft(?: order| ticket| trade)?|unsent (?:order|ticket|trade)|(?:trade|order|ticket) draft)(?: details)?[?\uFF1F]?$/.test(lower))
       return {action:'inspect'};
