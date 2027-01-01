@@ -3025,6 +3025,9 @@
     if (window.msPaperHost) return;
     const tz = (B) => B.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }));
     window.msPaperHost = {
+      account: ACCT_U,
+      canManage: user => !!user && user===ACCT_U && !GUEST && !VT && !POP && !VIEW &&
+        !!CELLS[S.act] && !act().replay && !act().past,
       get key() { return S.cells[S.act] ? S.cells[S.act].k : 'xau'; }, insts: Object.fromEntries(C.MARKETS.map((m) => [m.k, (window.MS_INST || {})[m.k] || C.instOf(m.k)])), get TZ() { return TZ; },
       m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
       // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null

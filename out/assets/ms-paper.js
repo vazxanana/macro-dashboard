@@ -113,7 +113,17 @@
   const rTxt = (v) => (v == null || !Number.isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
   let S = null, KEY = null, D = null, LINES = [], LAST = {}, busy = false, tmr = null;
 
-  const who = () => { try { const a = JSON.parse(localStorage.getItem('ms-acct') || 'null'); return a && a.u ? String(a.u) : null; } catch (e) { return null; } };
+  const accountHint = () => { try { const a = JSON.parse(localStorage.getItem('ms-acct') || 'null'); return a && a.u ? String(a.u) : null; } catch (e) { return null; } };
+  // A signed-in chart opened directly may not have the Desk's storage hint.
+  // The page account owns this ledger. A conflicting hint, or a later logout,
+  // must never let a stale companion button act across sessions.
+  let seenUser = null, sessionChanged = false;
+  function who() {
+    const hint = accountHint(), owner = H()?.account;
+    if (seenUser && hint !== seenUser || owner && hint && hint !== owner) sessionChanged = true;
+    if (hint) seenUser = hint;
+    return owner || hint;
+  }
   function load() { KEY = 'ms-paper-' + (who() || 'me'); try { S = norm(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { S = null; } if (!S) S = fresh(); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { setTimeout(() => msg('This browser could not save the paper account (its storage is full or off): the last change is lost when the page closes.', true), 0); } }
   const dec = (mk) => { const I = H().insts[mk]; return I ? I.dec ?? 2 : 2; };
@@ -333,6 +343,9 @@
     if (t.id === 'pp-csv') return csv();
     if (t.id === 'pp-reset') { (root.msConfirm ? root.msConfirm('Start the paper account again at $10,000? Every trade and statistic of it is deleted.', { title: 'Reset the paper account', ok: 'Reset', danger: true }) : Promise.resolve(confirm('Reset?'))).then((ok) => { if (!ok) return; S = fresh(); D = null; save(); sig = ''; draw(); msg('The paper account starts again at $10,000.'); }); return; }
     const id = +t.dataset.id, a = t.dataset.a; if (!a) return;
+    manage(id, a);
+  }
+  function manage(id, a) {
     if (a === 'cancel') { const o = S.acct.orders.find((x) => x.id === id); if (!o || late(o)) return; BT().cancel(S.acct, id); save(); draw(); return; }
     const p = S.acct.positions.find((x) => x.id === id); if (!p || late(p)) return; const cur = pxOf(p.mk); if (!(cur > 0)) { msg('No price for that market yet.', true); return; }
     if ((a === 'close' || a === 'half') && shut(p.mk)) return;
@@ -359,6 +372,129 @@
     const rows = [['opened', 'closed', 'market', 'side', 'entry', 'stop', 'target', 'exit', 'reason', 'R', 'net']].concat(T.map((t) => [new Date(t.openedAt * 1000).toISOString(), new Date(t.closedAt * 1000).toISOString(), label(t.mk), t.side, t.entry, t.r0 != null ? (t.side === 'buy' ? t.entry - t.r0 : t.entry + t.r0) : '', t.target ?? '', t.exit, t.reason, t.R, t.net]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'paper-trades.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  // X Charts local practice only. Keep account details and the capability to change
+  // the ledger inside this module. A delayed button must still refer to the same book.
+  let paperView, paperVersion = 0, ticket;
+  function paperCommand(cmd) {
+    const no = text => ({ ok: false, text }), changed = () => no('The paper account or chart changed. Check the paper account again.');
+    const { action, id, value } = cmd || {};
+    const fields = { open: [], hide: [], status: [], settings: [], configure: ['field', 'value'], history: [], csv: [], draft: ['side', 'at', 'stop', 'target'], place: [], discard: [],
+      close: ['id'], half: ['id'], cancel: ['id'], be: ['id'], stop: ['id', 'value'], target: ['id', 'value'] };
+    if (typeof action !== 'string' || !Object.hasOwn(fields, action) ||
+        Object.keys(cmd).some(k => !['action', 'revision', ...fields[action]].includes(k))) return no('Choose one paper trading action.');
+    const user = who(), chart = root.cpState?.(), cell = chart?.cells?.[chart.act], mk = H()?.key;
+    if (!S || !user || sessionChanged || KEY !== 'ms-paper-' + user || document.documentElement.dataset.role === 'public' ||
+        !H()?.canManage?.(user) || !cell || cell.k !== mk || cell.replay || chart.pop || !root.msPaperOn) return no('Open your signed-in chart outside replay to use paper trading.');
+    const A = S.acct, has = k => Object.hasOwn(cmd, k), positive = v => Number.isFinite(v) && v > 0;
+    const signature = () => JSON.stringify([KEY, chart.act, mk, cell.tf, on(), S.risk, S.stopAtr, S.tgtR, A.balance, A.nextId, A.closed.length,
+      ...[A.orders, A.positions].map(rows => rows.map(p => [p.id, p.mk, p.side, p.entry, p.price, p.stop, p.target, p.units])),
+      D && [D.mk, D.side, D.at, D.stop, D.target]]);
+    const stamp = () => {
+      const key = signature();
+      if (!paperView || paperView.key !== key || paperView.state !== S || paperView.draft !== D) {
+        paperView = { key, state: S, draft: D }; paperVersion++;
+      }
+      return String(paperVersion);
+    };
+    if (has('revision') && cmd.revision !== stamp()) return changed();
+    const result = text => ({ ok: true, text, revision: stamp(), draft: D && { ...D },
+      positions: A.positions.map(({ id, mk, side, entry, stop, target }) => ({ id, mk, side, entry, stop, target })),
+      orders: A.orders.map(({ id, mk, side, price, type }) => ({ id, mk, side, price, type })) });
+    if (action === 'open' || action === 'hide') {
+      const want = action === 'open';
+      if (on() !== want) root.msPaperOn(want);
+      if (on() !== want) return no('Paper trading did not switch.');
+      if (want) open(false);
+      return result(want ? 'Paper trading is open.' : 'Paper trading is hidden.');
+    }
+    if (!on()) return { ok: false, off: true, text: 'Open paper trading first.' };
+    if (action === 'status') return result('Paper account · balance ' + money(A.balance) + ' · ' + A.positions.length + ' open · ' + A.orders.length + ' pending' + (D ? ' · one draft' : '') + '.');
+    if (action === 'settings' || action === 'configure') {
+      const options = { risk: RISKS.slice(), stopAtr: [0.5, 1, 1.5, 2], tgtR: [0, 1, 1.5, 2, 3] };
+      if (action === 'configure') {
+        if (D) return no('Place or discard the paper draft before changing the defaults.');
+        const field = cmd.field;
+        if (typeof field !== 'string' || !Object.hasOwn(options, field) || !options[field].includes(value))
+          return no('Choose a value from the paper trading settings.');
+        if (S[field] !== value) {
+          S[field] = value;
+          save(); draw(true);
+        }
+      }
+      return { ...result('Paper defaults · Risk ' + S.risk + '% · Stop ' + S.stopAtr + ' ATR · Target ' +
+        (S.tgtR ? S.tgtR + 'R' : 'none') + '. Existing positions and orders stay unchanged.'),
+        settings: { risk: S.risk, stopAtr: S.stopAtr, tgtR: S.tgtR }, options };
+    }
+    if (action === 'history' || action === 'csv') {
+      const trades = BT().trades(A.closed);
+      if (action === 'history') return result('Paper history · ' + trades.length + ' closed' + trades.slice(-5).reverse().map(t =>
+        '\n' + label(t.mk) + ' ' + t.side + ' · ' + money(t.net, true) + ' · ' + rTxt(t.R)).join(''));
+      if (!trades.length) return no('There are no closed paper trades to download.');
+      csv(); return result('Requested the paper trades CSV download.');
+    }
+    if (action === 'discard') {
+      if (!D) return no('There is no paper draft to discard.');
+      D = null; ticket = null; draw(true); return result('Discarded the paper draft.');
+    }
+    const recent = k => Number.isFinite(pxAt(k)) && pxAt(k) <= now() + 60 && !oldPrice(pxAt(k), now()) && positive(pxOf(k));
+    const wait = () => no('Wait for current one-minute prices before changing the paper account.');
+    if (action === 'draft' || action === 'place') {
+      if (action === 'place' && D && D.at == null && shut(mk)) return no(LIVE.t);
+      const px = livePx();
+      if (!positive(px) || !recent(mk)) return wait();
+      const kind = d => d.at == null ? 'market' : (d.at - px) * (d.side === 'buy' ? 1 : -1) < 0 ? 'limit' : 'stop';
+      if (action === 'draft') {
+        if (D) return no('A paper draft already exists. Place or discard it first.');
+        if (!['buy', 'sell'].includes(cmd.side) || ['at', 'stop', 'target'].some(k => has(k) && !(k === 'target' && cmd.target === null) && !positive(cmd[k])))
+          return no('Use a paper buy or sell and positive prices.');
+        D = { side: cmd.side, mk, at: cmd.at ?? null, follow: false, touched: true };
+        try {
+          setDraftDefaults(true);
+          const dir = D.side === 'buy' ? 1 : -1, entry = D.at ?? px;
+          if (has('stop')) {
+            D.stop = cmd.stop;
+            D.target = S.tgtR ? +(entry + dir * Math.abs(entry - D.stop) * S.tgtR).toFixed(dec(mk)) : null;
+          }
+          if (has('target')) D.target = cmd.target;
+          if (!positive(D.stop) || (D.target !== null && !positive(D.target))) throw Error('Use positive paper stop and target prices.');
+          // Validate with the same engine against an isolated, empty ledger.
+          order({ ...S, acct: { ...A, orders: [], positions: [], closed: [] } }, mk, D, now());
+        } catch (e) { D = null; return no(e.message); }
+        ticket = { draft: D, state: S, key: signature(), type: kind(D) };
+        open(false); draw(true);
+        return result('Paper ' + D.side + ' draft for ' + label(mk) + ' · ' + kind(D) + ' ' + fp(D.at ?? px, mk) +
+          ' · stop ' + fp(D.stop, mk) + ' · target ' + (D.target == null ? 'none' : fp(D.target, mk)) + ' · risk ' + S.risk + '%. Nothing placed.');
+      }
+      if (!D) return no('Prepare a paper draft first.');
+      if (D.mk !== mk || ticket?.draft !== D || ticket.state !== S || ticket.key !== signature() || ticket.type !== kind(D))
+        return no('This paper draft changed. Review it in the paper panel or discard it and prepare a new one.');
+      let trade;
+      try { trade = order(S, mk, { ...D, price: px }, now()); } catch (e) { return no(e.message); }
+      D = null; ticket = null; save(); draw(true);
+      return result((trade.entry != null ? 'Opened paper ' + trade.side : 'Placed paper ' + trade.type + ' ' + trade.side) +
+        ' #' + trade.id + ' for ' + label(mk) + ' at ' + fp(trade.entry ?? trade.price, mk) + '.');
+    }
+    if (!Number.isSafeInteger(id) || id < 1) return no('Use a paper order or position number.');
+    const rows = action === 'cancel' ? A.orders : A.positions, p = rows.find(x => x.id === id);
+    if (!p) return no('I could not find that paper ' + (action === 'cancel' ? 'order.' : 'position.'));
+    if (late(p) || (action !== 'cancel' && !recent(p.mk))) return wait();
+    if (action === 'stop' || action === 'target') {
+      if (!positive(value) && !(action === 'target' && value === null)) return no('Use a positive price.');
+      const dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
+      if (action === 'stop') {
+        const why = stopEdit(p, value, cur); if (why) return no(why);
+        if ((value - p.entry) * dir >= 0) p.beMoved = true;
+      } else if (value != null && (value - cur) * dir <= 0) return no('The target must be on the profitable side of the current price.');
+      p[action] = value; save(); draw(true);
+      return result('Updated paper ' + action + ' for #' + id + ' to ' + (value == null ? 'none' : fp(value, p.mk)) + '.');
+    }
+    const units = p.units, stop = p.stop, previous = LIVE;
+    manage(id, action);
+    const ok = action === 'cancel' ? !A.orders.includes(p) : action === 'close' ? !A.positions.includes(p) :
+      action === 'half' ? p.units < units : p.stop !== stop && p.stop === p.entry;
+    if (!ok) return no(previous !== LIVE ? LIVE.t : 'The paper trade did not change.');
+    return result(({ cancel: 'Cancelled paper order', close: 'Closed paper position', half: 'Closed half of paper position', be: 'Moved paper stop to entry for' })[action] + ' #' + id + '.');
+  }
   function start() {
     if (!H() || !$('ms-pp') || document.documentElement.dataset.role === 'public') return; load();
     const el = $('ms-pp'); try { el.dataset.open = localStorage.getItem('ms-pp-open') || ''; } catch (e) {} el.hidden = false;
@@ -373,11 +509,15 @@
     let raf = 0; const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { try { marks(); } catch (e) {} }); };
     const hook = (c) => { try { c.chart.timeScale().subscribeVisibleLogicalRangeChange(again); } catch (e) {} }; (root.msCharts ? root.msCharts.list : []).forEach(hook); document.addEventListener('ms:chart', (e) => hook(e.detail)); root.addEventListener('resize', again);
     draw(); catchUp(); tmr = setInterval(tick, 2000); setInterval(catchUp, 60e3);
-    root.addEventListener('storage', (e) => { if (e.key === KEY) { load(); sig = ''; draw(); } });
+    root.addEventListener('storage', (e) => { if (e.key === 'ms-acct' || e.key === null) who(); if (e.key === KEY) { load(); sig = ''; draw(); } });
     // a paper order from the chart's right-click menu (19 Nov 2026): the draft opens with its entry at the price clicked; the
     // engine decides limit or stop from the side of the price, and the stop and target are set as for any draft (a stop always)
     root.msPaperDraftAt = (side, price) => { if (document.documentElement.dataset.role === 'public' || !on() || !H() || !(price > 0) || !['buy', 'sell'].includes(side)) return false;
       draft(side); if (!D) return false; D.at = +(+price).toFixed(dec(H().key)); D.follow = true; setDraftDefaults(true); draw(true); return true; };
+    root.msPaperCommand = cmd => {
+      try { return paperCommand(cmd); }
+      catch { return { ok: false, text: 'Check the paper account before trying again. I could not verify the result.' }; }
+    };
     root.msPaperMarket = () => (H() && on() && document.documentElement.dataset.role !== 'public' ? H().key : null);
     document.addEventListener('ms:paper', () => { try { marks(); home(); } catch (e) {} });
     root.msPaper = () => ({ balance: S.acct.balance, positions: S.acct.positions.map((p) => ({ id: p.id, mk: p.mk, side: p.side, entry: p.entry, stop: p.stop, target: p.target })), orders: S.acct.orders.length, closed: S.acct.closed.length, lines: LINES.length, draft: D && { ...D }, marks: (root.msCharts ? root.msCharts.list : []).filter((c) => c.ppc && c.visible()).length });

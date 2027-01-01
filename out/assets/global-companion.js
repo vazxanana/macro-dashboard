@@ -8362,7 +8362,7 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -10295,6 +10295,102 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ // The local paper account never shares a command or ticket with the broker panel.
+ function chartPaperTurn(q,command){
+  const run=window.msPaperCommand;
+  log.querySelector('[data-paper-buttons]')?.remove();
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  let result;
+  if(command.action==='invalid'){
+   result={ok:false,text:'Use one paper action at a time on the active market. Try “paper buy” to draft, or “show paper account” to see the order IDs.'};
+  }else{
+   try{result=run?.(command);}catch{}
+  }
+  const answer=result?.text||'I couldn’t verify the paper account. Check the paper panel before retrying.';
+  const spoken=result?.ok?({
+   draft:'Review the simulated trade on screen.',place:'Check the paper account for your simulated order.',
+   discard:'Paper draft discarded.',cancel:'Paper order cancelled.',open:'Paper trading is open.',
+   hide:'Paper trading is hidden.',half:'Half the simulated position was closed.',close:'Simulated position closed.',
+   be:'Paper stop moved to break even.',stop:'Paper stop updated.',target:'Paper target updated.',
+   csv:'Paper history download requested.'
+  })[command.action]:null;
+  message('assistant',answer,false,false,true,false,null,spoken||'Check the paper account details on screen.',{private:true});
+  status.textContent='Ready';
+  const row=log.lastElementChild;
+  if(!row||row.dataset.role!=='assistant'||typeof run!=='function')return;
+  const controls=element('div','ac-shortcuts');
+  controls.dataset.paperButtons='true';
+  controls.setAttribute('role','group');controls.setAttribute('aria-label','Paper trading simulator');
+  controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+  const line=text=>{
+   const el=element('div','',text);
+   el.style.cssText='grid-column:1 / -1;margin-top:5px;font-size:12px;overflow-wrap:anywhere';
+   controls.append(el);
+  };
+  const add=(label,next,full=false)=>{
+   const b=element('button','',label);
+   b.type='button';b.dataset.paperAction=next.action;
+   b.style.cssText='min-width:0;justify-content:center;padding:6px 8px;min-height:34px;font-size:12px;white-space:normal;overflow-wrap:anywhere';
+   if(full)b.style.gridColumn='1 / -1';
+   b.onclick=()=>{
+    if(busy||disposed||!identityReady||!row.isConnected||!b.isConnected||run!==window.msPaperCommand)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+    live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+    const fresh=['status','open','history'].includes(next.action);
+    chartPaperTurn(b.getAttribute('aria-label')||label,fresh?next:{...next,revision:result.revision});
+   };
+   controls.append(b);
+  };
+  if(result?.off||command.action==='hide'&&result?.ok)add('Open paper trading',{action:'open'},true);
+  else if(result?.ok&&result.revision&&['status','draft','place','discard','cancel','close','half','be','stop','target','open'].includes(command.action)){
+   line('Paper simulator · No broker orders');
+   const d=result.draft;
+   const market=x=>String(x.mk||'').toUpperCase();
+   if(d){
+    line(market(d)+' · '+d.side+' at '+(d.at??'market')+' · Stop '+d.stop+' · Target '+(d.target??'none'));
+    add('Place paper order',{action:'place'});
+    add('Discard draft',{action:'discard'});
+   }else{
+    add('Draft paper buy',{action:'draft',side:'buy'});
+    add('Draft paper sell',{action:'draft',side:'sell'});
+   }
+   for(const o of result.orders||[]){
+    line('#'+o.id+' · '+market(o)+' · '+o.side+' at '+o.price);
+    add('Cancel paper order #'+o.id,{action:'cancel',id:o.id},true);
+   }
+   for(const x of result.positions||[]){
+    line('#'+x.id+' · '+market(x)+' · '+x.side+' at '+x.entry+' · Stop '+x.stop+' · Target '+(x.target??'none'));
+    add('Close half #'+x.id,{action:'half',id:x.id});
+    add('Close position #'+x.id,{action:'close',id:x.id});
+    add('Break even #'+x.id,{action:'be',id:x.id},true);
+   }
+   add('Refresh account',{action:'status'});
+   add('Paper history',{action:'history'});
+   add('Paper settings',{action:'settings'},true);
+  }else{
+   if(result?.ok&&result.settings&&result.options&&result.revision){
+    for(const [field,title,unit] of [['risk','Risk','%'],['stopAtr','Stop',' ATR'],['tgtR','Target','R']]){
+     line(title);
+     for(const value of result.options[field]){
+      const label=value?value+unit:'None';
+      add(label,{action:'configure',field,value});
+      controls.lastElementChild.setAttribute('aria-label','Paper '+title.toLowerCase()+' '+label);
+      controls.lastElementChild.setAttribute('aria-pressed',String(value===result.settings[field]));
+      if(value===result.settings[field])controls.lastElementChild.style.fontWeight='800';
+     }
+    }
+   }
+   if(command.action==='history'&&result?.ok&&result.revision)add('Export paper trades as CSV',{action:'csv'},true);
+   add('Show paper account',{action:'status'},true);
+  }
+  row.append(controls);
+  if(row.offsetHeight>log.clientHeight){
+   endDue=false;
+   log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
+   refreshJump();
+  }else scrollLatest();
+ }
  async function chartDataTurn(q,command){
   const driver=window.AureumPageCompanion?.pet;
   clearRecovery();clearPageRun();input.value='';
@@ -10633,6 +10729,10 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(typeof chartPage!=='undefined'&&chartPage&&typeof chartPaperTurn==='function'){
+   const paper=window.AureumPetTasks?.chartPaperIntent?.(q);
+   if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
+  }
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
    if(typeof chartDataTurn==='function'){
     const data=window.AureumPetTasks?.chartDataIntent?.(q);
