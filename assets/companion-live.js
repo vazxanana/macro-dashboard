@@ -24868,9 +24868,9 @@ function mount(H){
   if(request.scan&&comparison){
    const close=/Last close ([\d.]+)\. Demand /.exec(body)?.[1];
    const broken=/Invalidated by a close at [\d.]+ (?:below|above) [\d.]+\./.exec(body)?.[0];
-   walkVoice.offer=/Say “mark that setup” for a preview\.$/i.test(text);
+   walkVoice.offer=/Say “mark that setup” (for a preview|to draw the zone)\.$/i.exec(text)?.[1];
    return first+'. '+(close?'Last close '+close+'. ':'')+(broken?broken+' ':'')+comparison+(gaps?' '+gaps+'.':'')+
-    (walkVoice.offer?' Say mark that setup for a preview.':'');
+    (walkVoice.offer?' Say mark that setup '+walkVoice.offer+'.':'');
   }
   if(body.includes('Choose supply or demand.'))return body;
   if(request.query==='compare the two distances'&&comparison){
@@ -25143,7 +25143,7 @@ function mount(H){
   ].find(([pattern])=>pattern.test(q))?.[1];
   // Let the existing chart preview handler consume the exact invitation only.
   if(prior?.offer&&!brief&&!over&&!paused&&!H.busy()&&prior.turn===turn&&currentFollowup(prior)&&
-     /^mark that setup[.!]?$/i.test(text)&&/say mark that setup for a preview\.$/i.test(said)){
+     /^mark that setup[.!]?$/i.test(text)&&/say mark that setup (?:for a preview|to draw the zone)\.$/i.test(said)){
    walkVoice=null;return false;
   }
   if(!topic&&!query&&!unsafe&&!unclear&&!brief){walkVoice=null;return false;}
@@ -27055,7 +27055,7 @@ function mount(H){
      /say “?use that window(?: and trace both)?”? for a preview\./i.test(said)&&
      /and trace both/i.test(normalized)===/use that window and trace both/i.test(said)||
    /^run my saved comparison[.!?]?$/i.test(normalized)&&/say “?run my saved comparison”? on another chart\.$/i.test(said)||
-   /^mark that setup[.!?]?$/i.test(normalized)&&/say “?mark that setup”? for a preview\.$/i.test(said)||
+   /^mark that setup[.!?]?$/i.test(normalized)&&/say “?mark that setup”? (?:for a preview|to draw the zone)\.$/i.test(said)||
    /^check for a trade setup[.!?]?$/i.test(normalized)&&/say “?check for a trade setup”? for a fresh review\.$/i.test(said));
   // A named answer repeats the offered terms by design. Only the local
   // definition handler may consume this before the normal echo filter.

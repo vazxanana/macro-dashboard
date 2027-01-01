@@ -55,12 +55,24 @@
   let VIEW = null; const isMk = (k) => k.indexOf('ms-dr-') === 0 && !['ms-dr-mag', 'ms-dr-sty', 'ms-dr-fav'].includes(k);
   const ls = { get(k) { if (VIEW && isMk(k)) return VIEW[k] || null; try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { if (VIEW) { VIEW[k] = v; return; } try { localStorage.setItem(k, v); } catch (e) {} if (window.CPSYNC) window.CPSYNC.touch(); } };
-  const load = (mk) => { if (!ST[mk]) { let a = []; try { a = JSON.parse(ls.get(KEY(mk)) || '[]'); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : []; } return ST[mk]; };
+  // The ownership flag lives only in storage. The editor, clipboard and planner see
+  // ordinary shapes, so duplicating a Saturn line creates a member's own line.
+  const saturnShapes = new WeakMap();
+  const rememberSaturn = d => saturnShapes.set(d, JSON.stringify(d));
+  const unchangedSaturn = d => saturnShapes.has(d) && saturnShapes.get(d) === JSON.stringify(d);
+  const storedShapes = list => JSON.stringify(list.map(d => unchangedSaturn(d) ? {...d, saturnOwned:true} : d));
+  function restoredShapes(raw) {
+    const list = BT().drawNorm(raw);
+    if (Array.isArray(raw) && list.length === raw.length)
+      list.forEach((d,i) => { if (raw[i]?.saturnOwned === true) rememberSaturn(d); });
+    return list;
+  }
+  const load = (mk) => { if (!ST[mk]) { let a = []; try { a = JSON.parse(ls.get(KEY(mk)) || '[]'); } catch (e) {} ST[mk] = BT() ? restoredShapes(a) : []; } return ST[mk]; };
   // undo / redo (27 Nov 2026): every save keeps the market's previous saved drawings; memory only, 100 steps, cleared on a reload
   const SAVED = {}, UNDO = [], REDO = [];
   let MULTI = null;   // several drawings of one market in hand (25 Dec 2026): { mk, cx, s: Set of the drawings }
   const savedOf = (mk) => (mk in SAVED ? SAVED[mk] : (SAVED[mk] = ls.get(KEY(mk)) || '[]'));
-  const save = (mk) => { const now = JSON.stringify(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); udState(); try { document.dispatchEvent(new CustomEvent('ms:lines')); } catch (e) {} if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
+  const save = (mk) => { const now = storedShapes(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); udState(); try { document.dispatchEvent(new CustomEvent('ms:lines')); } catch (e) {} if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
   // the account's copy moved (assets/cp-sync.js): the markets named are read again; the undo steps of an older copy go
   api.reload = (mks) => { for (const mk of mks) { delete ST[mk]; delete SAVED[mk]; } UNDO.length = REDO.length = 0; SEL = HOV = GES = MULTI = null;
     try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) {} readTpl(); if (document.getElementById('ms-dr-bar')) { favMark(); favs(); } bar(); paintAll(); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
@@ -68,11 +80,30 @@
   // Saturn's plans (batch 124): several drawings put on and taken off in one undo step. A drawing is taken off only while it is still
   // exactly as it was put on and not locked; one the member changed stays and is counted. Returns what was stored, as text.
   api.apply = (mk, add, drop) => { if (VIEW || !BT()) return null; const L = load(mk), text = (d) => JSON.stringify(d), added = []; let kept = 0;
-    for (const s of drop || []) { const at = L.findIndex((d) => !d.lock && text(d) === s); if (at >= 0) { L.splice(at, 1); continue; }
+    for (const s of drop || []) { const at = L.findIndex((d) => !d.lock && unchangedSaturn(d) && text(d) === s); if (at >= 0) { L.splice(at, 1); continue; }
       let was = null; try { was = JSON.parse(s); } catch (e) {} if (was && L.some((d) => d.type === was.type && (text({ ...d, lock: undefined }) === s || (was.type === 'h' || was.type === 'b' ? d.price === was.price : was.type === 'x' ? d.text === was.text && d.t1 === was.t1 : d.t1 === was.t1 || d.p1 === was.p1)))) kept++; }
-    for (const d of BT().drawNorm((add || []).map((d) => ({ ...d })))) { L.push(d); added.push(text(d)); }
-    SEL = HOV = MULTI = null; save(mk); bar(); paintAll(); let saved = []; try { saved = JSON.parse(ls.get(KEY(mk)) || '[]').map(text); } catch (e) {}
+    for (const d of BT().drawNorm((add || []).map((d) => ({ ...d })))) { rememberSaturn(d); L.push(d); added.push(text(d)); }
+    SEL = HOV = MULTI = null; save(mk); bar(); paintAll(); let saved = []; try { saved = JSON.parse(ls.get(KEY(mk)) || '[]').map(({saturnOwned,...d}) => text(d)); } catch (e) {}
     return { added: added.filter((s) => saved.includes(s)), kept }; };
+  api.isSaturn = unchangedSaturn;
+  api.clearSaturn = mk => {
+    if (VIEW || !BT() || GES || DRAFT) return null;
+    const list = load(mk);
+    let kept = 0;
+    const rest = list.filter(d => {
+      if (!saturnShapes.has(d)) return true;
+      if (d.lock || d.alert || d.fired || !unchangedSaturn(d)) { kept++; return true; }
+      return false;
+    });
+    const removed = list.length - rest.length;
+    if (removed) {
+      ST[mk] = rest;
+      SEL = HOV = MULTI = null;
+      save(mk); bar(); paintAll();
+      if (ls.get(KEY(mk)) !== SAVED[mk]) return null;
+    }
+    return {removed, kept};
+  };
   api.hide = (on) => setHide(on);
   api.unselect = () => { SEL = HOV = MULTI = null; bar(); paintAll(); };
   api.view = (draws) => { VIEW = {}; for (const mk of Object.keys(draws || {})) VIEW[KEY(mk)] = JSON.stringify(Array.isArray(draws[mk]) ? draws[mk] : []); };
@@ -82,7 +113,7 @@
   function back(from, to) { const it = from.pop(); if (!it) { note(from === UNDO ? 'Nothing to undo.' : 'Nothing to redo.'); return false; } const [mk, s] = it; STEPK = ''; MULTI = null;
     if (api.own[mk]) { const h = api.own[mk]; to.push([mk, h.get()]); h.set(s); bar(); paintAll(); udState(); return true; }
     to.push([mk, savedOf(mk)]);
-    let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); udState(); return true; }
+    let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? restoredShapes(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); udState(); return true; }
   const udState = () => { const u = document.querySelector('#ms-dr-bar [data-ud]'), r = document.querySelector('#ms-dr-bar [data-rd]'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; };   // undo / redo as buttons (15 Dec 2026): a phone has no Ctrl+Z
   let HIDE = false;   // "Hide drawings" (27 Nov 2026): memory only, a new tool or a new drawing shows them again
   function setHide(on) { HIDE = !!on; if (HIDE) { SEL = null; HOV = null; } document.documentElement.toggleAttribute('data-dr-hidden', HIDE); const hb = document.querySelector('#ms-dr-bar [data-dh]'); if (hb) { hb.setAttribute('aria-pressed', String(HIDE)); hb.title = HIDE ? 'Show drawings (Alt+Shift+H)' : 'Hide all drawings (Alt+Shift+H)'; } bar(); paintAll(); note(HIDE ? 'Drawings hidden (Alt+Shift+H shows them).' : 'Drawings shown.'); }
@@ -719,7 +750,7 @@
   function placePicture(cx, mk, a) { if (!PIC) { pickPicture(); return; } if (load(mk).filter((d) => d.type === 'img').length >= 3) { note('Three pictures at most on one market. Delete one first.'); setTool(null); return; }
     const { W, H } = size(cx), k = Math.min(1, W * 0.4 / PIC.w, H * 0.4 / PIC.h), x2 = a.x + PIC.w * k, y2 = a.y + PIC.h * k, t1 = T(cx, a.x), p1 = P(cx, a.y), t2 = T(cx, x2), p2 = P(cx, y2); if (![t1, p1, t2, p2].every(fin)) return;
     const src = PIC.src; STAY = false; commit(mk, { type: 'img', t1: t1 - cx.TZ, p1, t2: t2 - cx.TZ, p2, src }); PIC = null; }
-  function commit(mk, d) { if (d.type === 'call' && !d.text) { commitCall(mk, d); return; } if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
+  function commit(mk, d, saturn = false) { if (d.type === 'call' && !d.text) { commitCall(mk, d); return; } if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
     if(LASTCX&&d.type==='fbt'){const g=geo(LASTCX,d);if(!g||g.fibTimeInvalid){note('Choose different candle times for the start and end of the move.');return;}}
     if(LASTCX&&d.type==='fibchannel'&&!geo(LASTCX,d)?.fibChannel){note('Choose two different candle times and a third point off the base line.');return;}
     if (LASTCX && (d.type==='ft'||d.type==='cyc'||d.type==='reg')) {
@@ -734,7 +765,7 @@
       if(bad){note('Choose distinct, valid drawing anchors.');return;}
     }
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
-    const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
+    const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); if (saturn) rememberSaturn(d); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
   let LASTCX = null, CLIP = null, CLIP_MK = null;
   function finishVertices(closed=false){
@@ -2041,7 +2072,9 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) { LIST.hidden = true; LPICK = false; bar(); } }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; LPICK = false; listDraw(); }
   // a level from the price scale's menu (X Charts): a horizontal line, with an alert when asked
-  window.msDrawLevel = (cx, price, alert) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d);
+  window.msDrawLevel = (cx, price, alert) => drawLevel(cx, price, alert, false);
+  api.saturnLevel = (cx, price) => drawLevel(cx, price, false, true);
+  const drawLevel = (cx, price, alert, saturn) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d, saturn);
     if (alert) { note('Alert on: you are told when price crosses this line while this page is open. A level line also reaches your phone when notifications are on (Profile).'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
   // the alerts of every market, for the page's alerts list (15 Dec 2026): a line, ray or trend line marked "Alert" (on) or one that has fired
   window.msAlerts = () => { const out = []; try { for (let q = 0; q < localStorage.length; q++) { const key = localStorage.key(q); if (!key || key.indexOf('ms-dr-') !== 0) continue; const mk = key.slice(6); if (/^(mag|fav|sty)$/.test(mk)) continue;

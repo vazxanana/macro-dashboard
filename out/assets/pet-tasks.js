@@ -748,7 +748,7 @@
         if(residue)return {do:'chartIssue',reason:'market'};
       }
     }
-    if (market && (new RegExp('^(?:open|pull up|bring up|load|switch to|go to|show me|chart) (?:up )?(?:the )?(?:' + D.markets[market][1].split('|').filter(Boolean).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }).join('|') + ')$')).test(q)) return { do: 'chart', market: market, frame: null };
+    if (market && typeof D.markets?.[market]?.[1]==='string' && (new RegExp('^(?:open|pull up|bring up|load|switch to|go to|show me|chart) (?:up )?(?:the )?(?:' + D.markets[market][1].split('|').filter(Boolean).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }).join('|') + ')$')).test(q)) return { do: 'chart', market: market, frame: null };
     if (/^(?:open|show|pull up|bring up|load|switch|change|go to|chart)\b/.test(q) && (market || frame) && (frame || /\bchart\b/.test(q)) && !/backtest|layout|indicator/.test(q))
       return { do: 'chart', market: market, frame: frame };
 
@@ -11905,7 +11905,7 @@
                 c.fillStyle='rgba(33,187,170,.12)';c.fillRect(a-pad,top,b-a+2*pad,bottom-top);
                 c.rect(a-pad,top,b-a+2*pad,bottom-top);
               }else if(kind==='range'||kind==='sr'){
-                for(const price of [top,bottom]){c.moveTo(a,price);c.lineTo(mediaSize.width,price);}
+                for(const price of g.edge==='high'?[top]:g.edge==='low'?[bottom]:[top,bottom]){c.moveTo(a,price);c.lineTo(mediaSize.width,price);}
               }else{c.moveTo(a,top);c.lineTo(b,bottom);}
             }
             c.stroke();
@@ -27745,9 +27745,10 @@
       const summary=market+' '+frame+' · Panel '+result.panel+' · '+setupStamp(last.time)+' UTC. '+verdict;
       return zoneSpeechResult({ok:true,go:null,text:summary+'\n'+answer.text+'\nForming candle excluded. No order placed.'},verdict+' '+answer.lead);
     }
+    const prompt=side?(!globalThis.AureumSaturnMap?.preferences||globalThis.AureumSaturnMap.preferences(cx)?.instant===false?' Say “mark that setup” for a preview.':' Say “mark that setup” to draw the zone.'):'';
     const band=(z,which)=>z?z.low+' to '+z.high:walk&&zones[which]?'none found intact after the closing break':'none found';
-    return zoneSpeechResult({ok:true,go:null,text:market+' '+frame+' • '+verdict+' Last close '+last.close+'. Demand '+band(demand,'demand')+'. Supply '+band(supply,'supply')+'. Based on 50 candles before the current bar. No order placed.'+(walk?'\n'+opportunityEvidence(closed,result,'summary').text:'')+(side?' Say “mark that setup” for a preview.':'')},
-      verdict+(side?' Say “mark that setup” for a preview.':''));
+    return zoneSpeechResult({ok:true,go:null,text:market+' '+frame+' • '+verdict+' Last close '+last.close+'. Demand '+band(demand,'demand')+'. Supply '+band(supply,'supply')+'. Based on 50 candles before the current bar. No order placed.'+(walk?'\n'+opportunityEvidence(closed,result,'summary').text:'')+prompt},
+      verdict+prompt);
   }
   const SETUP_WATCH=new WeakMap();
   const SETUP_ALERTS=new WeakMap();
@@ -32715,6 +32716,41 @@
       levelFuture:op==='redo'?future.slice(0,-1):op==='undo'?[...future,previous]:[]});
     return ok('Preview only • '+swingLevelSummary(g,request.count,panel)+' '+Math.ceil((30000-age)/1000)+' seconds left.');
   }
+  async function clearSaturnMarks(env,state,cx,market,stack,local,reply){
+    let removed=0,failed=0,kept=0;
+    // Only detach primitives registered by Saturn for the active chart.
+    for(const entry of local.reverse()){
+      const index=stack.indexOf(entry);
+      if(index<0)continue;
+      try{cx.series.detachPrimitive(entry.layer);}
+      catch{failed++;continue;}
+      stack.splice(index,1);
+      removed++;
+      for(const other of stack)if(other.previous&&other.position>index)other.position--;
+      entry.invalidate?.();
+      if(entry.zoneId){
+        const memory=ZONE_ROUTINES.get(env);
+        if(memory)memory.rows=memory.rows.filter(r=>r.id!==entry.zoneId);
+        for(const watches of [PROXIMITY.get(env),ZONE_WATCH.get(env)])
+          for(const [side,watch] of watches||[])if(watch.id===entry.zoneId)watches.delete(side);
+      }
+    }
+    if(removed&&REMOVED_DRAWING.get(env)?.cx===cx)REMOVED_DRAWING.delete(env);
+    try{
+      if(env.deskCan?.('clearSaturnLines')){
+        const saved=await env.desk({do:'clearSaturnLines',k:market,panel:state.activeChart});
+        if(!Number.isSafeInteger(saved?.removed)||saved.removed<0)failed++;
+        else{
+          removed+=saved.removed;
+          kept=saved.kept||0;
+        }
+      }
+    }catch{failed++;}
+    const summary=removed?'Removed '+removed+' Saturn '+(removed===1?'drawing':'drawings')+'.':'';
+    if(failed)return reply(false,(summary?summary+' ':'')+'I couldn’t clear every Saturn mark. Try again on this chart.');
+    const protectedText=kept?'Kept '+kept+' protected Saturn '+(kept===1?'drawing.':'drawings.'):'';
+    return reply(true,[summary,protectedText].filter(Boolean).join(' ')||'No Saturn drawings on this chart.');
+  }
   function drawOnChart(steps,env,part=null){
     if(steps.length===1&&steps[0].kind==='setupDiagnostics'&&!part){
       try{return setupDiagnosticReply(steps[0],env);}
@@ -33009,6 +33045,9 @@
         return suggestComparison(env,review,steps[0],historicalSetupReply(review,source,steps[0]));
       }
       const local=stack.filter(s=>s.cx===cx&&s.valid());
+      if(steps[0].kind==='clearSaturn'&&!part){
+        return clearSaturnMarks(env,state,cx,market,stack,local,reply);
+      }
       if(steps[0].kind==='zoneComparison')return compareZoneHistory(env,steps[0],local,cx,key,now,reply);
       if(steps[0].kind==='markedReview')return markedZoneReview(env,steps[0],local,cx,key,now,reply);
       let pairEdit=approve?pending?.request?.pairEdit:null;
@@ -34384,6 +34423,13 @@
         g=selectedZoneGeometry(kind,bars,count,pending);
         if(!g||cx.visible?.()===false)return reply(false,'The selected pivot history or chart changed. Preview the drawing again.');
       }else if(!g)g=studyGeometry(kind,bars,count);
+      if(g&&kind==='range'){
+        if(!approve&&['high','low'].includes(steps[0].edge))request.edge=steps[0].edge;
+        if(request.edge){
+          g.edge=request.edge;
+          crossSummary=count+' candles • '+g.edge+' at '+Number(g[g.edge].toPrecision(10));
+        }
+      }
       if(request.watchPlan&&(!g||kind==='zones'&&(!g.supply||!g.demand))&&Array.isArray(bars)&&
         Number.isSafeInteger(bars.at(-1)?.time)&&Number.isInteger(count)&&count>=10&&count<=300){
         if(approve)return offerZoneRange(env,pending,bars,'A requested zone is no longer confirmed.');
@@ -42728,6 +42774,9 @@
     else if(subject.startsWith('order'))result.feature='order block';
     return result;
   }
+  function clearSaturnIntent(q){
+    return /^(?:(?:can|could|would) you )?(?:please )?(?:remove|erase|delete|clear|clear away|take off) (?:all (?:of )?)?(?:the )?(?:saturn(?:['’]s)?|your) (?:chart )?(?:drawings|draws|marks|markings|annotations|overlays)(?: and (?:drawings|draws|marks|markings))?(?: (?:from|on|off) (?:this|the) chart)?$/.test(q);
+  }
   function chartDrawingIntent(text){
     if(typeof text!=='string')return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
@@ -42973,6 +43022,7 @@
       const kind=study[1]==='support and resistance'?'sr':study[1]==='donchian channel'?'channel':'fib';
       return count>=10&&count<=300?{do:'chartDrawing',kind,count}:null;
     }
+    if(clearSaturnIntent(q))return {do:'chartDrawing',kind:'clearSaturn'};
     if(/^(?:undo saturn drawing|undo (?:the )?last (?:saturn )?drawing)$/.test(q))return {do:'chartDrawing',kind:'undo'};
     const mid=/^(?:create|add) (?:a )?([1-9]\d{0,2})[- ]candle range midpoint indicator$/.exec(q);
     if(mid&&+mid[1]>=5&&+mid[1]<=300)return {do:'chartDrawing',kind:'mid',count:+mid[1]};
@@ -52703,6 +52753,30 @@
   // chart and the original preference. Plans, copied steps and questions
   // continue to use the normal two-turn drawing flow.
   const quickMaps=new WeakMap();
+  // Normalize only a complete drawing request. Keep all geometry, count limits
+  // and candle checks in the same path used by the chart's preview tools.
+  function directToolPhrase(q){
+    const match=/^(?:draw|mark|plot|highlight|add|create) (?:me )?(?:a |the )?(.+?)(?: (?:over|for|from|using|across|of) (?:the )?(?:last |past )?([1-9]\d{0,2}) (?:bars|candles))?(?: on (?:my|this|the) chart)?$/.exec(q);
+    if(!match)return q;
+    const tool=match[1],n=match[2]||'50',over=' over the last '+n+' candles';
+    if(/^(?:fvgs?|fair value gaps?)$/.test(tool))return 'mark fair value gaps'+over;
+    if(/^liquidity sweeps?$/.test(tool))return 'mark liquidity sweeps'+over;
+    if(/^(?:linear )?regression channel$/.test(tool))return 'draw regression channel'+over;
+    if(tool==='donchian channel')return 'draw donchian channel'+over;
+    if(/^(?:range midpoint|midpoint of the range|range midline)$/.test(tool))return 'create '+n+' candle range midpoint indicator';
+    if(/^(?:supply|demand)(?: zones?)?(?: (?:and|&) (?:demand|supply)(?: zones?)?)?$/.test(tool)){
+      const sides=tool.replace(/ zones?/g,'').replace(' & ',' and ');
+      return 'mark '+sides+over;
+    }
+    if(/^(?:s\/r|support (?:and|&) resistance|resistance (?:and|&) support)(?: levels?)?$/.test(tool))
+      return 'mark support and resistance'+over;
+    if(/^(?:box|rectangle|range box)$/.test(tool))return 'draw a box around the last '+n+' candles';
+    const trend=/^(?:trend ?line (?:through|along|across|on|from|connecting) (?:the )?(?:last two )?(?:swing )?(highs|lows)|(?:swing )?(high|low)s? trend ?line)$/.exec(tool);
+    if(trend)return 'draw a trend line through the last two swing '+(trend[1]||trend[2]+'s')+' over '+n+' candles';
+    const channel=/^(?:parallel |swing )?channel (?:through|along|from|on) (?:the )?(?:swing )?(highs|lows)$/.exec(tool);
+    if(channel)return 'draw a parallel channel from swing '+channel[1]+' over '+n+' candles';
+    return q;
+  }
   // Only a user's direct chart command can enter here. Reuse the normal
   // preview geometry and check its chart and candle snapshot before attaching.
   function directDrawing(text,env){
@@ -52712,9 +52786,18 @@
     if(/^(?:can|could|would) you (?:please )?(?:draw|mark|plot|highlight|map|add) /.test(q))
       q=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(/[?？]/.test(q))return;
+    if(clearSaturnIntent(q))return [chartDrawingIntent(q)];
     if(/^(?:undo saturn drawing|undo (?:the )?last (?:saturn )?drawing)$/.test(q))return [chartDrawingIntent(q)];
     if(!/^(?:do|run|mark|draw|map|plot|highlight|analyse|analyze|show|add|create|find) /.test(q))return;
-    let step=chartMapIntent(q);
+    q=directToolPhrase(q).replace(/^(draw|mark) (?:a |the )?rectangle\b/,'draw a box')
+       .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci) extensions?(?: over (?:the last )?(\d+) (?:bars|candles))?$/,(_,n)=>'draw fibonacci extensions'+(n?' over '+n+' candles':''))
+       .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)? (?:over|for) (?:the last )?(\d+) (?:bars|candles)$/,'draw fibonacci retracement over the last $1 candles');
+    const reference=/^(?:draw|mark|highlight|show) (?:it|that|that one|that setup|the setup|that zone|the (?:confirmation|retest|setup) candle|that (?:confirmation|retest|setup) candle)(?: on (?:the|this) chart)?$/.test(q);
+    const group=!reference&&/\bthen\b/.test(q)&&chartDrawingGroup(q);
+    if(group&&group.recipes.some(r=>!['range','sr','zones','supply','demand','fib','fibExtension','box','highTrend','lowTrend'].includes(r.kind)))return;
+    const edge=/^(?:mark|draw|plot|show|highlight) (?:the )?(high|low)s?(?: (?:of|over|for) (?:the )?(?:last )?(\d+) (?:bars|candles))?$/.exec(q);
+    if(edge&&edge[2]&&(+edge[2]<5||+edge[2]>300))return;
+    let step=edge?{do:'chartDrawing',kind:'range',edge:edge[1],count:Number(edge[2]||50)}:reference?{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:/\bcandle\b/.test(q)}:group||chartMapIntent(q);
     if(!step){
       q=q.replace(/^(?:draw|plot|highlight|mark|show) (?:the )?(?=supply\b|demand\b|fair value gaps?\b)/,'mark ')
          .replace(/^(?:draw|plot|mark|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)?(?= over |$)/,'draw fibonacci retracement')
@@ -52725,12 +52808,13 @@
       q=q.replace(/^(?:draw|mark|plot|show) (?:the )?(?:nearest )?(support|resistance)(?: levels?)?$/, 'mark one $1');
       step=swingLevelIntent(q)||chartDrawingIntent(q);
     }
-    if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels'].includes(step.kind)||
-       step.viewport||!Number.isSafeInteger(step.count))return;
+    if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
+      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation'].includes(step.kind)||
+       step.viewport||(!reference&&!group&&!Number.isSafeInteger(step.count)))return;
     const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
     if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return;
     const prefs=globalThis.AureumSaturnMap?.preferences?.(cx);
-    if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,at:env.now(),signature:JSON.stringify(step),
+    if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});
     return [step];
   }
@@ -52761,6 +52845,8 @@
     const step=steps[0];
     if(ticket){
       if(!currentQuickMap(ticket,step,env))return {ok:false,text:'The chart or drawing settings changed. Ask again on the current chart.',go:null};
+      if(step.kind==='markSetup'&&(ticket.review!==prior||!prior?.review||!['supply','demand'].includes(prior.request?.kind)))
+        return {ok:false,text:'There’s no current confirmed setup to draw. Ask me to check for a trade opportunity on this chart.',go:null};
       if(!ticket.direct&&prior&&env.now()-prior.at<30000)return {ok:false,text:'A drawing preview is still open. Approve or cancel it before drawing a new map.',go:null};
     }
     let result=drawOnChart(steps,env);
@@ -52771,11 +52857,12 @@
           return drawOnChart([{do:'chartDrawing',kind:'approve',sourceDraft:pending}],env);
         return result;
       }
-      if(!drawingPreviewMatches(result,[step]))return result;
+      const expected=step.kind==='markSetup'?[prior.request]:step.kind==='drawingGroup'?step.recipes:[step];
+      if(!drawingPreviewMatches(result,expected))return result;
       const record=drawingPreviewReceipts.get(result);
       if(record.env!==env||record.pending.cx!==ticket.cx||record.pending.key!==ticket.key||
          !currentQuickMap(ticket,step,env)||DRAW_PENDING.get(env)!==record.pending)return result;
-      result=drawOnChart([{do:'chartDrawing',kind:'approve',sourceDraft:record.pending}],env);
+      result=drawOnChart([{do:'chartDrawing',kind:'approve',sourceDraft:record.pending,trendToken:record.pending.trendToken}],env);
     }
     if(ticket?.direct&&result.ok&&step.kind!=='keyMap'&&step.kind!=='liquidityMap')
       result.text=result.text.replace(/\b\d+\.\d{9,}\b/g,raw=>String(Number(Number(raw).toPrecision(10))));
@@ -52784,7 +52871,13 @@
     const layer=DRAW_STACK.get(env)?.at(-1);
     if(layer?.cx!==cx||!['keyMap','liquidityMap'].includes(layer.kind))return result;
     try{
-      const history=await map.turn('show liquidation history',env);
+      // The drawing is already on the chart. Let a slow optional feed
+      // finish painting its markers without holding the chat controls.
+      let timer,history;
+      try{
+        history=await Promise.race([map.turn('show liquidation history',env),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve('Liquidation history is still loading. Ask “show liquidation history” for the report.'),1600);})]);
+      }finally{clearTimeout(timer);}
       if(DRAW_STACK.get(env)?.includes(layer)&&layer.valid()&&env.drawingChart(env.chartState())===cx&&history){
           const lead=ZONE_SPEECH.get(result)?.lead;
           result.text+='\n\n'+history;

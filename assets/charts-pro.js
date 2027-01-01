@@ -3111,13 +3111,13 @@
     let drawn=[];
     async function draw1(list){
       const c=act(),k=S.cells[c.i].k,cx=(window.msCharts?.list||[]).find((x)=>x.id==='cp'+c.i),last=c.bars[c.bars.length-1].close,out=[];
-      if(!cx||!window.msDrawLevel)fail('The drawing tools are not ready yet. Try again in a moment.');
+      if(!cx||!window.MSDraw?.saturnLevel)fail('The drawing tools are not ready yet. Try again in a moment.');
       for(const l of list){
         const p=+Number(l.price).toFixed((C.BY[k]||{}).dec??5);
         if(!(p>last/3&&p<last*3)){out.push(l.name+' '+px(k,p)+' is far from the price ('+px(k,last)+'), so I did not draw it');continue;}
         const has=()=>window.MSDraw.saved(k).some((d)=>d.type==='h'&&Math.abs(d.price-p)<1e-9);
         if(has()){out.push(l.name+' '+px(k,p)+' was already there');continue;}
-        window.msDrawLevel(cx,p);if(!has())fail('The line at '+px(k,p)+' was not kept.');
+        window.MSDraw.saturnLevel(cx,p);if(!has())fail('The line at '+px(k,p)+' was not kept.');
         drawn.push([k,p]);out.push(l.name+' '+px(k,p));
       }
       window.MSDraw.unselect();   // no edit bar over the page for a line the member did not click
@@ -3191,6 +3191,13 @@
         if(!n)fail('I have drawn no lines on this chart on this visit, so nothing was recoloured. Say which drawing you mean.');
         return 'Made the '+(n===1?'line':n+' lines')+' I drew '+a.said+'. Say “undo” to put the colour back.';
       },
+      async clearSaturnLines(a){
+        if(a.k!==S.cells[S.act].k || (a.panel!=null && a.panel!==S.act+1))fail('The active chart changed. Ask me again on the chart you want.');
+        const result=window.MSDraw?.clearSaturn?.(a.k);
+        if(!result)fail('I could not verify clearing the saved drawings. Check the chart before trying again.');
+        drawn=drawn.filter(([k])=>k!==a.k);
+        return result;
+      },
       async unmark(){const n=drawn.length;clearLines([]);return n?'Removed the '+n+(n===1?' line':' lines')+' I drew. Your own drawings are untouched.':'I have drawn no lines on this visit. Your own drawings are untouched.';},
       async replay(a){
         const c=act();if(a.off){if(!c.replay)return 'No replay is running.';rp(c,'exit');return 'Replay closed. You are back on live candles.';}
@@ -3225,12 +3232,12 @@
     const switches=()=>{let x={};try{x=JSON.parse(ls.get('cp-ideas')||'{}')||{};}catch{}return ['traps','odds','ghost','mood'].filter((k)=>x[k]).join(',');};
     // one of the lines drawn here, given a colour (or its own back)
     function paint(k,p,colour){
-      const d=window.MSDraw.saved(k).find((d)=>d.type==='h'&&!d.lock&&!d.alert&&Math.abs(d.price-p)<1e-9);if(!d)return false;
+      const d=window.MSDraw.saved(k).find((d)=>d.type==='h'&&!d.lock&&!d.alert&&window.MSDraw.isSaturn?.(d)&&Math.abs(d.price-p)<1e-9);if(!d)return false;
       if(d.cc===colour)return true;const o={...d};if(colour)o.cc=colour;else delete o.cc;
       return !!window.MSDraw.apply?.(k,[o],[JSON.stringify(d)]);
     }
     function clearLines(keepList){
-      for(const [k,p] of drawn.slice(keepList.length)){const i=window.MSDraw.saved(k).findIndex((d)=>d.type==='h'&&!d.lock&&!d.alert&&Math.abs(d.price-p)<1e-9);if(i>=0)window.msAlertRemove(k,i);}
+      for(const [k,p] of drawn.slice(keepList.length)){const i=window.MSDraw.saved(k).findIndex((d)=>d.type==='h'&&!d.lock&&!d.alert&&window.MSDraw.isSaturn?.(d)&&Math.abs(d.price-p)<1e-9);if(i>=0)window.msAlertRemove(k,i);}
       drawn=keepList.slice();
     }
     return Object.freeze({

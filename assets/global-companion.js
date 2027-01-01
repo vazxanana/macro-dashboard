@@ -8362,14 +8362,24 @@ async function start(){
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage&&window.AureumSaturnMap){
+  const clearMarks=element('button','','Clear Saturn marks');
+  clearMarks.type='button';clearMarks.title='Remove Saturn drawings for the active market and keep your own drawings';
+  clearMarks.onclick=()=>{
+   if(busy||disposed||!identityReady)return;
+   options.open=false;
+   if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+   if(localOnly.checked){status.textContent='Turn off “On this page only” to use Saturn drawing controls.';return;}
+   ask('clear Saturn drawings');
+  };
+  conversationTools.append(clearMarks);
   const tools=element('button','','Mark chart');tools.type='button';tools.setAttribute('aria-expanded','false');shortcuts.prepend(tools);
   let base;
   tools.onclick=()=>{
    if(base){shortcuts.replaceChildren(...base);base=null;tools.classList.remove('ac-map-open');tools.textContent='Mark chart';tools.setAttribute('aria-expanded','false');tools.focus();return;}
    base=[...shortcuts.children];shortcuts.replaceChildren(tools);tools.classList.add('ac-map-open');tools.textContent='Back';tools.setAttribute('aria-expanded','true');
-   for(const [label,cmd] of [['Key levels','mark the key levels'],['Structure','mark market structure'],['Liquidity','mark the liquidity'],['Support & resistance','mark support and resistance'],['Fair value gaps','mark fair value gaps'],['Supply & demand','mark supply and demand'],['High trend line','draw a trend line through the last two swing highs over 50 candles'],['Low trend line','draw a trend line through the last two swing lows over 50 candles'],['Live depth','show live liquidity'],['Liquidation history','show liquidation history'],['Drawing settings','open drawing settings'],['Undo drawing','undo Saturn drawing']]){
+   for(const [label,cmd] of [['Undo drawing','undo Saturn drawing'],['Clear Saturn marks','clear Saturn drawings'],['Key levels','mark the key levels'],['Structure','mark market structure'],['Liquidity','mark the liquidity'],['Support & resistance','mark support and resistance'],['Fair value gaps','mark fair value gaps'],['Supply & demand','mark supply and demand'],['High trend line','draw a trend line through the last two swing highs over 50 candles'],['Low trend line','draw a trend line through the last two swing lows over 50 candles'],['Highs','mark highs'],['Lows','mark lows'],['Rectangle','draw a rectangle'],['Fibonacci','draw fibonacci over 50 candles'],['Live depth','show live liquidity'],['Liquidation history','show liquidation history'],['Drawing settings','open drawing settings']]){
     const b=element('button','',label);b.type='button';b.title=cmd;
-    b.onclick=()=>{if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}tools.click();ask(cmd);};
+    b.onclick=()=>{if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}tools.click();if(cmd==='clear Saturn drawings')clearMarks.click();else ask(cmd);};
     shortcuts.append(b);
    }
   };
@@ -9868,6 +9878,21 @@ async function start(){
   if(planning){planning.abort();return true;}
   return false;
  }
+ // Read-only requests can release chat immediately. A late resolution
+ // never re-enters the caller and cannot overwrite a newer reply.
+ async function interruptibleRead(task,ms,cancel){
+  let finish,timer;
+  const pending=new Promise(resolve=>{finish=resolve;});
+  const end=reason=>{
+   finish({reason});
+   try{cancel?.();}catch{}
+   return true;
+  };
+  try{
+   timer=setTimeout(()=>end('timeout'),ms);
+   return await stoppable(()=>Promise.race([Promise.resolve(task).then(value=>({value})),pending]),()=>end('stop'),'Stop reading');
+  }finally{clearTimeout(timer);}
+ }
  async function stoppable(run,interrupt,label='Stop'){
   const handle={interrupt,requested:false};
   activeStop=handle;
@@ -10200,8 +10225,13 @@ async function start(){
    if(exchange){
     clearRecovery();message('user',q,false,false,true,true);input.value='';working(true);
     let report;
-    try{report=await exchange;}catch{report='The live exchange connection was interrupted. No current data is available.';}
-    if(!disposed&&identityReady){working(false);if(!stale())message('assistant',report,false,false,true,true);}
+    try{
+     if(typeof exchange.then==='function'){
+      const read=await interruptibleRead(exchange,15000,()=>window.AureumSaturnMap?.cancelRead?.(exchange));
+      report=read.reason==='stop'?'Stopped the market lookup.':read.reason?'The exchange took too long. No new figures confirmed.':read.value;
+     }else report=exchange;
+    }catch{report='The live exchange connection was interrupted. No current data is available.';}
+    if(!disposed&&identityReady){working(false);if(!stale()){status.textContent='Ready';message('assistant',report,false,false,true,true);}}
     return;
    }
   }
@@ -10534,7 +10564,19 @@ async function start(){
   if(deskAsk&&!small){
    talk?.did(q,'read',deskAsk);clearRecovery();heard();input.value='';working(true);status.textContent='Reading the desk…';
    let text=null;
-   try{text=await (deskReview&&['price','levels'].includes(deskAsk.intent)?deskReview:skills).answer(deskAsk);}catch{}
+   try{
+    const task=(deskReview&&['price','levels'].includes(deskAsk.intent)?deskReview:skills).answer(deskAsk);
+    const read=await interruptibleRead(task,12000);
+    if(read.reason){
+     working(false);
+     if(!disposed&&identityReady&&!stale()){
+      status.textContent='Ready';
+      message('assistant',read.reason==='stop'?'Stopped the lookup.':'The market data took too long. I couldn’t verify a current reading.',false);
+     }
+     return;
+    }
+    text=read.value;
+   }catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
    talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?(text.trim().match(/^[\s\S]*?\.(?=\s|$)/)||[text.trim()])[0]:'the desk figures could not be read just then');
@@ -11310,7 +11352,9 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();return ask(q,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+ live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
+   const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
+   return ask(spoken,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){

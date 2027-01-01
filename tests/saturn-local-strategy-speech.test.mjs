@@ -12,7 +12,10 @@ const host=source('global-companion'),live=source('companion-live');
 const fix=live.split('\n').find(line=>line.includes('read.text=root.AureumSaturnVoice.fix'));
 const start=host.indexOf('async function ask(q,voiceCheck=');
 const end=host.indexOf('window.AureumSaturnStrategy?.release?.(petWorld);',start);
-const handoff=host.match(/ask:(\(q,check\)=>\{[^\n]*?vault\?\.showChat\(\);return ask\(q,check\);\})/)[1];
+const from=host.indexOf('ask:(q,check)=>{',host.indexOf('live=window.AureumCompanionLive?.mount'));
+const until=host.indexOf(',stop:stopActive',from);
+assert.ok(from>=0&&until>from);
+const handoff=host.slice(from+4,until);
 const check=live.slice(live.indexOf('const check=guard||submitting?'),live.indexOf('  measuring=timing?',live.indexOf('const check=guard||submitting?')));
 assert.ok(fix&&start>=0&&end>start&&check.trimEnd().endsWith(';'));
 
@@ -68,4 +71,16 @@ test('page-only mode prevents voice followups from using private strategy data',
    assert.equal(await p.ask(q),undefined);
  }
  assert.equal(p.reads(),1);
+});
+
+test('microphone punctuation normalizes direct drawings without modifying guarded speech or questions',()=>{
+ const calls=[],context={disposed:false,identityReady:true,busy:false,vault:{showChat(){}},ask:(...args)=>calls.push(args)};
+ const send=runInNewContext('('+handoff+')',context);
+ const checked={intent:'review'};
+ send('Mark liquidity?');
+ send('Draw supply and demand？');
+ send('What is demand?');
+ send('Mark liquidity?',checked);
+ send('Do not mark supply?');
+ assert.deepEqual(calls,[['Mark liquidity',undefined],['Draw supply and demand',undefined],['What is demand?',undefined],['Mark liquidity?',checked],['Do not mark supply?',undefined]]);
 });

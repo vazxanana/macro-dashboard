@@ -165,7 +165,8 @@
       line(x(g.from),y(g.start),x(g.to),y(g.end));
     }else{
       const edge=kind==='box'?x(g.to):w;
-      line(x(g.from),y(g.high),edge);line(x(g.from),y(g.low),edge);
+      if(g.edge!=='low')line(x(g.from),y(g.high),edge);
+      if(g.edge!=='high')line(x(g.from),y(g.low),edge);
     }
     if(!strokes.length)return render();
     const start=Math.max(0,Math.min(...strokes.map(s=>s.a)));
@@ -658,11 +659,19 @@
     const item=historyItem={cx,symbol,market,env,controller,frame:cx.interval?.()};
     item.pending=(async()=>{
       const timer=setTimeout(()=>controller.abort(),14500);
+      // Import and some fetch implementations can outlive an abort signal.
+      // Race each wait so late work cannot publish data after a stop.
+      let interrupt;
+      const cancelled=new Promise((_,reject)=>{
+        interrupt=()=>reject(Error('History request interrupted'));
+        controller.signal.addEventListener('abort',interrupt,{once:true});
+      });
+      const bounded=task=>Promise.race([task,cancelled]);
       try{
-        const response=await root.fetch('/api/saturn-liquidations?market='+market,
-          {signal:controller.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+        const response=await bounded(root.fetch('/api/saturn-liquidations?market='+market,
+          {signal:controller.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'}));
         if(!response.ok)throw Error();
-        const data=await response.json();
+        const data=await bounded(response.json());
         if(!historyMatches(item))return changed;
         if(data?.market!==market||!Number.isSafeInteger(data.at)||data.at>Date.now()+30000||Date.now()-data.at>=300000||
           !Array.isArray(data.venues)||!data.venues.length||data.venues.length>2||
@@ -670,16 +679,19 @@
         if(!data.venues.some(v=>v.venue==='Deribit')&&root.document){
           // Only request a missing sample. No authentication, page URL, chart
           // contents or account data are passed to the public trade endpoint.
+          const optional=setTimeout(()=>controller.abort(),4500);
           try{
-            const {deribitHistory}=await import('./saturn-deribit.mjs?v=d043b2ad14');
-            if(!historyMatches(item)||controller.signal.aborted)return changed;
+            const {deribitHistory}=await bounded(import('./saturn-deribit.mjs?v=d043b2ad14'));
+            if(!historyMatches(item))return changed;
+            if(controller.signal.aborted)throw Error();
             const cutoff=Date.now();
-            const sample=await deribitHistory(market,cutoff,(url,opts)=>root.fetch(url,{
+            const sample=await bounded(deribitHistory(market,cutoff,(url,opts)=>root.fetch(url,{
               ...opts,credentials:'omit',referrerPolicy:'no-referrer',
               signal:AbortSignal.any([controller.signal,opts.signal])
-            }));
+            })));
             if(validVenue(sample,cutoff))data.venues.push(sample);
           }catch{/* The Gate report remains available independently. */}
+          finally{clearTimeout(optional);}
           if(!historyMatches(item))return changed;
         }
         item.data=data;
@@ -687,7 +699,7 @@
         repaint(cx);
         return historyText(item);
       }catch{return historyItem===item?historyError:'History request cancelled.';}
-      finally{clearTimeout(timer);item.pending=null;if(!item.data&&historyItem===item)historyItem=null;}
+      finally{controller.signal.removeEventListener('abort',interrupt);clearTimeout(timer);item.pending=null;if(!item.data&&historyItem===item)historyItem=null;}
     })();
     return item.pending;
   }
@@ -739,6 +751,10 @@
     }catch{stop(unavailable);return unavailable;}
   }
   root.addEventListener?.('pagehide',stop);
-  const api={preferences:cx=>styles.get(cx),nativeShapes,bindMap,styled,animate,trace,reveal,enrich,utcReferenceLevels,paint,turn,stop,createFeed,observe};
+  function cancelRead(pending){
+    if(historyItem?.pending===pending)clearHistory();
+    else if(session?.pending===pending)stop('Stopped the live feed request.');
+  }
+  const api={cancelRead,preferences:cx=>styles.get(cx),nativeShapes,bindMap,styled,animate,trace,reveal,enrich,utcReferenceLevels,paint,turn,stop,clearHistory,createFeed,observe};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnMap=api;
 })(globalThis);
