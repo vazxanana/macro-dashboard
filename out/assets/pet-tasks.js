@@ -66,6 +66,7 @@
     return types.flatMap(t=>periods.map(n=>({t,n})));
   }
   function indsIn(q) {
+    if(/\bvolume profile\b.*\bvolume profile\b/.test(q))return null;
     if(/ (?:each|respectively)$| every /.test(q))return studySeries(q);
     q=q.replace(/\b(\d{1,3}(?:\s*\/\s*\d{1,3})+)\s+(emas?|smas?|wma|hma|rsi|atr)\b/g,'$2 $1')
       .replace(/(\d)\s*\/\s*(?=\d)/g,'$1, ');
@@ -77,7 +78,7 @@
         var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []);
         // This legacy route can only carry a single length. Leave unsupported
         // settings unparsed instead of dropping them or creating extra studies.
-        if(n.length&&(['obv','ichi'].includes(d[1])||
+        if(n.length&&(['obv','ichi','vprof'].includes(d[1])||
             ['st','kc','stoch'].includes(d[1])&&(n.length>1||+n[0]<2||+n[0]>500)))return all;
         (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
       });
@@ -53706,6 +53707,23 @@
   // "support and resistance" and "EMA 20 and RSI 14" stay intact.
   // Batch studies carry only the parameters the user named. Never forward
   // free-form indicator text or script source to a chart on another page.
+  // Only one visible-range profile is drawn per chart, whichever settings
+  // were requested. Reject a second one even across separate steps.
+  const batchStudyKey=study=>study.t==='vprof'?'vprof':JSON.stringify(study);
+  function batchProfile(q){
+    const profile=/^(?:visible[ -]range volume profile|volume profile(?: visible[ -]range)?|vprof|vrvp)(?: (?:with )?(.+))?$/.exec(q);
+    if(!profile)return;
+    const args=profile[1]||'';
+    let rows=60,va=70;
+    if(args){
+      const area=/^(?:value area (?:of )?|va )?([1-9]\d)(?:%| percent)(?: value area)?$/.exec(args);
+      const pair=/^(?:rows )?([1-9]\d{1,2})(?: rows)?(?:(?: *\/ *|, *| (?:and |with )?)(?:value area (?:of )?|va )?([1-9]\d)(?:%| percent)?(?: value area)?)?$/.exec(args);
+      if(area)va=+area[1];
+      else if(pair){rows=+pair[1];if(pair[2])va=+pair[2];}
+      else return;
+    }
+    if(rows<=200)return [{t:'vprof',rows,va}];
+  }
   function batchStudy(words){
     const q=chartStudyPhrase(words).replace(/^(?:an? |the )/,'')
       .replace(/^average true range\b/,'atr').replace(/^weighted moving average\b/,'wma')
@@ -53718,7 +53736,7 @@
       .replace(/^rate of change\b|^r o c\b/,'roc').replace(/^momentum\b/,'mom')
       .replace(/^on[ -]balance volume\b|^o b v\b/,'obv')
       .replace(/^m a c d\b/,'macd').replace(/\bv w a p\b/,'vwap');
-    const line=batchLineStudy(q);
+    const line=batchProfile(q)||batchLineStudy(q);
     if(line)return line;
     if(q==='obv')return [{t:'obv'}];
     const channel=/^(st|kc)(?: ([1-9]\d{0,2})(?:(?: |\/|, *| x | with )(?:multiplier |width )?((?:[1-9]|10)(?:\.\d)?))?)?$/.exec(q);
@@ -53796,7 +53814,7 @@
           }else{
             if(!group){group=[];steps.push({indicators:group});}
             for(const study of item){
-              const key=JSON.stringify(study);
+              const key=batchStudyKey(study);
               if(studies.size>=8||studies.has(key))return null;
               studies.add(key);group.push(study);
             }
@@ -53938,7 +53956,7 @@
         if(Array.isArray(item)){
           if(!panelSteps.at(-1)?.indicators)panelSteps.push({indicators:[]});
           for(const study of item){
-            const id=JSON.stringify(study);
+            const id=batchStudyKey(study);
             if(seen.has(id)||indicators.length>=8)return null;
             seen.add(id);indicators.push(study);
             panelSteps.at(-1).indicators.push(study);

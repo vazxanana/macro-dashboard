@@ -4420,6 +4420,10 @@
         }else if(t==='stoch'&&exact('n','d')&&period(item.n)&&period(item.d)){
           const {n,d}=item;
           specs.push({t,p:{n,d},lines:2,label:'Stochastic '+n+'/'+d});
+        }else if(t==='vprof'&&exact('rows','va')&&Number.isInteger(item.rows)&&item.rows>=10&&item.rows<=200&&
+            Number.isInteger(item.va)&&item.va>=10&&item.va<=99&&!specs.some(x=>x.t===t)){
+          const {rows,va}=item;
+          specs.push({t,p:{rows,va},lines:0,label:'Volume profile '+rows+' rows, '+va+'% value area'});
         }else if(t==='obv'&&exact()){
           specs.push({t,p:{},lines:1,label:'OBV'});
         }else if(typeof t==='string'&&Object.hasOwn(batchStudies,t)){
@@ -4468,6 +4472,17 @@
         for(const {t,p,lines} of specs){
           const same=x=>x?.t===t&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
           let index=next.findIndex(x=>same(x)&&!x.off);
+          // msInd displays only the first enabled profile. Reconfigure that
+          // slot in place so its colours survive and undo can restore it.
+          if(t==='vprof'){
+            const active=next.findIndex(x=>x.t===t&&!x.off);
+            if(active>=0)index=active;
+            else if(index<0){
+              index=next.findIndex(same);
+              if(index<0)index=next.findIndex(x=>x.t===t);
+            }
+            if(index>=0)next[index].p={...p};
+          }
           if(index<0)index=next.findIndex(same);
           if(index<0){
             if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
@@ -4495,7 +4510,12 @@
         }
         const visible=target=>wanted.every(({index,same,lines})=>{
           const x=S.ind[index],row=target.rows?.find(r=>r.x===x);
-          if(!same(x)||x.off||!row||row.bad||!row.vals)return false;
+          if(!same(x)||x.off)return false;
+          if(x.t==='vprof'){
+            const cx=window.msCharts?.list?.find(v=>v.id==='cp'+target.i&&v.chart===target.chart);
+            return !!cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
+          }
+          if(!row||row.bad||!row.vals)return false;
           for(let k=0;k<lines;k++){
             const line=row.vals[k];
             if(!line||line.hid||!C.lineOn(x,k,line)||!line.v?.some(Number.isFinite))return false;
@@ -4834,6 +4854,7 @@
         };
         const result=applyStudyGroup(specs,state,current,null,undoReady);
         if(!result.ok)return reject(result.text.includes('indicator slots')?result.text:
+          specs.some(x=>x.t==='vprof')?'I couldn’t verify the group. Check visible candles, volume and indicator visibility.':
           'I could not verify every indicator. Check the available candles, chart and line visibility.');
         const labels=[...new Set(specs.map(spec=>spec.label))];
         return {...result,text:'Showing '+labels.join(', ')+'.'};

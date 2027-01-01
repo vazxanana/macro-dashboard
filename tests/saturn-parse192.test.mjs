@@ -65,7 +65,7 @@ test('bad settings or mixed trade instructions reject the entire batch',()=>{
 
 test('single and paired charts preserve native parameters before a targeted drawing',()=>{
  for(const [t,def] of Object.entries(C.IND)){
-  if(['custom','customosc','vprof'].includes(t))continue;
+  if(['custom','customosc'].includes(t))continue;
   const phrase=t==='vwap'?'daily VWAP':[t,...def.p.map(p=>p[2])].join(' ');
   const study=t==='vwap'?{t,a:0}:{t,...Object.fromEntries(def.p.map(p=>[p[0],p[2]]))};
   const one=parse('open Gold 1h and add '+phrase+' then draw Fibonacci');

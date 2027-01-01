@@ -242,3 +242,58 @@ for(const [phrase,types] of [
  assert.equal(result.undo(),true);
  assert.deepEqual(settings(),[]);
 });
+
+const profile={t:'vprof',rows:48,va:68};
+function profileCharts({ctx,CELLS}){
+ const calls=[];
+ ctx.window.msCharts={list:CELLS.map(c=>({id:'cp'+c.i,chart:c.chart={}}))};
+ ctx.window.msVprofVerify=(cx,rows,va)=>{
+  calls.push([cx.id,rows,va]);
+  return true;
+ };
+ return calls;
+}
+test('profile updates the visible slot on both charts without losing colours or hidden profiles',async()=>{
+ const g=await grid(2,[{t:'vprof',off:true,p:{rows:48,va:68}},{t:'vprof',p:{rows:76,va:80},c:['#ffaa00']}]);
+ const calls=profileCharts(g),before=g.settings();
+ const result=g.view.studies([profile,ema]);
+ assert.ok(result.ok,result.text);
+ assert.match(result.text,/Volume profile 48 rows, 68% value area/);
+ assert.deepEqual(calls,[['cp0',48,68],['cp1',48,68]]);
+ assert.deepEqual(g.settings(),[before[0],{...before[1],p:{rows:48,va:68}},{t:'ema',p:{n:20}}]);
+ assert.equal(result.undo(),true);
+ assert.deepEqual(g.settings(),before);
+});
+test('a missing, stale or failed profile on a second chart rolls back the whole group',async()=>{
+ for(const failure of ['missing','stale','partial','throws']){
+  const g=await grid(2,[hidden]),before=g.settings();
+  profileCharts(g);
+  const w=g.ctx.window;
+  if(failure==='missing')delete w.msVprofVerify;
+  if(failure==='stale')w.msCharts.list[1].chart={};
+  if(failure==='partial')w.msVprofVerify=cx=>cx.id==='cp0';
+  if(failure==='throws')w.msVprofVerify=()=>{throw Error('no canvas');};
+  assert.equal(g.view.studies([ema,profile]).ok,false,failure);
+  assert.deepEqual(g.settings(),before);
+  assert.ok(g.CELLS.every(c=>c.rows.length===0));
+ }
+});
+test('exact validation rejects two profiles or unsafe settings before painting',async()=>{
+ const g=await grid(),calls=profileCharts(g);
+ for(const list of [[profile,{...profile,rows:22}],...[{rows:9},{rows:201},{rows:20.1},{va:9},{va:100},{va:'68'},{va:10.1},{foo:1}].map(x=>[{...profile,...x}])]){
+  assert.equal(g.view.studies(list).ok,false);
+  assert.deepEqual(g.settings(),[]);
+ }
+ assert.deepEqual(calls,[]);
+});
+test('a full chart can restore a hidden profile and undo without deleting a newer edit',async()=>{
+ const g=await grid(2,[{t:'vprof',off:true},...Array.from({length:7},(_,i)=>({t:'ema',p:{n:20+i}}))]);
+ profileCharts(g);
+ const result=g.view.studies([profile]);
+ assert.ok(result.ok,result.text);
+ assert.equal(g.settings().length,8);
+ assert.deepEqual(g.settings()[0],{t:'vprof',p:{rows:48,va:68}});
+ g.S.ind[0].p.va=82;
+ assert.equal(result.undo(),false);
+ assert.equal(g.settings()[0].p.va,82);
+});
