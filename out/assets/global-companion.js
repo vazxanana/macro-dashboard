@@ -558,6 +558,7 @@ async function start(){
  lessons.type='checkbox';lessons.checked=true;
  function clearLessons(){
   lessonEpoch++;
+  if(typeof dropRoutineChoice==='function')dropRoutineChoice();
   log.querySelectorAll('.ac-lesson,.ac-doc-routine').forEach(row=>row.remove());
  }
  if(lengths&&readerAvailable()){
@@ -671,6 +672,73 @@ async function start(){
   const target=spoken(key);
   return target?files.filter(f=>spoken(f.name)===target||spoken(stem(f.name))===target):[];
  }
+ function routineSelection(matches,selected){
+  return matches.filter(f=>f.id===selected.id&&f.name===selected.name);
+ }
+ function routineFileType(name){
+  const ext=/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
+  return ({txt:'text',pdf:'PDF',md:'Markdown',csv:'CSV',docx:'Word'})[ext]||'';
+ }
+ function routineFileAnswer(q,files){
+  const text=q.toLowerCase().trim().replace(/[.?!]+$/,'').replace(/,? please$/,'')
+   .replace(/^(?:please )?(?:(?:open|preview|use|pick|choose|i meant|i mean) )?(?:the )?/,'');
+  if(/^(?:cancel|forget|skip|dismiss) (?:the )?(?:file choice|file selection|routine preview)$/.test(text))return -1;
+  const ordinal=/^(first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th) file$/.exec(text);
+  if(ordinal)return /^\d/.test(ordinal[1])?Number(ordinal[1][0])-1:
+   ['first','second','third','fourth','fifth','sixth'].indexOf(ordinal[1]);
+  const type=text.replace(/ (?:file|one|document|version)$/,'').replace(/ /g,'');
+  const kind=({pdf:'PDF',text:'text',txt:'text',markdown:'Markdown',md:'Markdown',csv:'CSV',word:'Word',docx:'Word'})[type];
+  if(typeof kind!=='string')return null;
+  const indices=files.flatMap((file,i)=>routineFileType(file.name)===kind?[i]:[]);
+  return indices.length===1?indices[0]:-2;
+ }
+ let routineChoice=null;
+ function dropRoutineChoice(){
+  if(!routineChoice)return;
+  clearTimeout(routineChoice.timer);routineChoice.card.remove();routineChoice=null;
+ }
+ function chooseRoutineFile(q,clicked=null){
+  const choice=routineChoice;
+  if(!choice)return null;
+  const index=clicked??routineFileAnswer(q,choice.files);
+  if(index===null||!choice.valid()||choice.card!==log.lastElementChild||!choice.card.isConnected||
+    Date.now()<choice.at||Date.now()-choice.at>=30000){
+   dropRoutineChoice();return null;
+  }
+  if(input.value.trim()===q)input.value='';
+  if(index===-1){
+   dropRoutineChoice();status.textContent='File selection cancelled.';
+   return {routineNotice:status.textContent};
+  }
+  const selected=choice.files[index];
+  if(!selected){
+   status.textContent='Pick one of the listed files by number, like “the first file”.';
+   return {routineNotice:status.textContent};
+  }
+  dropRoutineChoice();
+  return buildDocumentRoutine({query:choice.query,selected});
+ }
+ function offerRoutineFiles(query,matches,valid){
+  const files=matches.map(({id,name})=>({id,name}));
+  const types=files.map(f=>routineFileType(f.name));
+  const distinct=types.every(Boolean)&&new Set(types).size===files.length;
+  const prompt=distinct?'Which file do you mean, '+types.slice(0,-1).join(', ')+' or '+types.at(-1)+'?':
+   'Which file? Say “the first file” or choose one below.';
+  const card=element('section','ac-message ac-doc-routine ac-file-choice');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const choice={files,card,valid,query,at:Date.now()};
+  const add=(label,index)=>{
+   const button=element('button','',label);button.type='button';
+   button.onclick=()=>{if(!busy&&routineChoice===choice)chooseRoutineFile('',index);};
+   controls.append(button);
+  };
+  files.forEach((f,i)=>add((i+1)+'. '+f.name,i));add('Cancel',-1);
+  card.append(element('strong','',prompt),controls);log.append(card);scrollLatest();
+  routineChoice=choice;
+  choice.timer=setTimeout(()=>{if(routineChoice===choice)dropRoutineChoice();},30000);
+  return {routineNotice:prompt};
+ }
  async function buildDocumentRoutine(file){
   const report=text=>{status.textContent=text;return {routineNotice:text};};
   if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
@@ -698,7 +766,11 @@ async function start(){
     try{listing=await api({action:'companionList',expectedUser:who.u},controller.signal);}catch{}finally{clearTimeout(timeout);}
     if(!valid())return;
     if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
-    const matches=routineFiles(listing.files,file.query);
+    let matches=routineFiles(listing.files,file.query);
+    if(file.selected){
+     matches=routineSelection(matches,file.selected);
+     if(matches.length!==1)return report('That file changed. Ask me to open the routine again.');
+    }else if(matches.length>1&&matches.length<=6)return offerRoutineFiles(file.query,matches,valid);
     if(matches.length!==1){return report(matches.length?'Several files match. Pick one in Library.':'No matching file. Check its name in Library.');}
     file=matches[0];
     if(!file.indexed){return report('Add searchable text or notes to this file in Library first.');}
@@ -14125,6 +14197,10 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof chooseRoutineFile==='function'&&routineChoice){
+   const selected=chooseRoutineFile(q);
+   if(selected)return selected;
+  }
   if(!voiceCheck&&!trendToken&&typeof lengths!=='undefined'&&lengths){
    const updated=lengths.handle(q);
    if(updated){
