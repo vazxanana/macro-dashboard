@@ -4606,7 +4606,30 @@
       }catch{return {ok:false,text:'Couldn’t verify the Python plots on every chart. Check the script and its inputs.'};}
       finally{clearTimeout(timer);if(stop)signal?.removeEventListener('abort',stop);}
     }
-    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal){
+    // Keep conversational input edits attached to the rendered script and
+    // the original panels. Refocusing a panel is fine. Never reopen a
+    // market, replay the original command, or carry script IDs into chat.
+    function savedAdjustment(name,after,library,targets,permitted,undone){
+      const plans=targets.map(c=>S.cells[c.i]);
+      const {sameGrid,loaded}=bindPanelGrid(plans,()=>!window.document?.hidden&&library.current()&&(!permitted||permitted()));
+      const ready=()=>sameGrid()&&loaded();
+      return (inputs,signal,active)=>{
+        const stale={ok:false,text:'The chart or saved indicator changed. Name the indicator again to edit it.'};
+        try{
+          const current=()=>!undone()&&!signal?.aborted&&(!active||active())&&ready();
+          if(!current()||JSON.stringify(S.ind)!==after)return stale;
+          const next=studyGroup([{t:'saved',name,inputs}],true);
+          if(!next)return {ok:false,text:'Choose one to six distinct numeric or on/off inputs.'};
+          const {k:market,tf:frame}=plans[S.act],layout=targets.length;
+          const state={market,frame,layout,activeChart:S.act+1};
+          const pending=applyStudyGroup(next,state,current,targets,ready,signal,permitted);
+          const describe=result=>result.ok?{...result,text:'Showing '+next[0].label+
+            (layout>1?' on all '+layout+' panels.':'.')}:result;
+          return pending?.then?pending.then(describe):describe(pending);
+        }catch{return stale;}
+      };
+    }
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,permitted=verifyCells&&undoReady){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4690,11 +4713,13 @@
           // A standalone study receipt owns only the change it made. Require
           // the exact post-edit list, including styles, before restoring it.
           if(undoReady){
-            if(before===after)return {ok:true};
-            return {ok:true,undo(){
+            const receipt={ok:true},scripts=specs.filter(x=>x.sid);
+            if(scripts.length===1)receipt.adjustSaved=savedAdjustment(scripts[0].name,after,library,targets,permitted,()=>done);
+            if(before!==after)receipt.undo=()=>{
               if(done)return false;
               try{done=swap(after,before,()=>true,undoReady);return done;}catch{return false;}
-            }};
+            };
+            return receipt;
           }
           return {ok:true,undo(detach){
             if(done||typeof detach!=='function')return false;

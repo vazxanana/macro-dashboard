@@ -420,3 +420,105 @@ test('matching values cannot disguise different native input keys on two panels'
  assert.equal(g.view.studies([configured(['length',12])]).ok,false);
  assert.deepEqual(g.renders,[]);
 });
+
+const adjustLength=value=>[{field:'length',value}];
+test('a named group permits chained settings edits after panel refocus without rerunning the group',async()=>{
+ const g=await grid();
+ g.P.inputs=()=>fields;
+ const first=g.view.studies([ema,configured(['length',12],['show line',false])]);
+ assert.equal(typeof first.adjustSaved,'function');
+ assert.ok(g.view.refocus(1));
+ const before=g.settings();
+ const second=first.adjustSaved(adjustLength(20));
+ assert.ok(second.ok,second.text);
+ assert.match(second.text,/London Lines.*length 20.*2 panels/);
+ assert.deepEqual(g.settings(),[before[0],{...before[1],in:{period:20,Visible:false}}]);
+ assert.equal(g.S.act,1);
+ assert.equal(first.adjustSaved(adjustLength(18)).ok,false);
+ assert.equal(first.undo(),false);
+ const third=second.adjustSaved([{field:'show line',value:true}]);
+ assert.ok(third.ok,third.text);
+ assert.deepEqual(g.settings()[1].in,{period:20,Visible:true});
+ assert.ok(g.view.refocus(0));
+ assert.equal(third.undo(),true);
+ assert.equal(second.undo(),true);
+ assert.deepEqual(g.settings(),before);
+ assert.equal(first.undo(),true);
+ assert.deepEqual(g.settings(),[]);
+ assert.equal(first.adjustSaved(adjustLength(14)).ok,false);
+ assert.ok(g.view.studies([ema,configured(['length',12],['show line',false])]).ok);
+ assert.equal(first.adjustSaved(adjustLength(14)).ok,false);
+});
+test('a no-op receipt keeps edit context but ambiguous groups cannot infer the target',async()=>{
+ const g=await grid();
+ g.P.inputs=()=>fields;
+ const apply=()=>g.driver.chartBatchStudies([saved],{activeChart:1,layout:2,market:'xau',frame:'1h'});
+ const first=apply(),same=apply();
+ assert.ok(first.ok&&same.ok);
+ assert.equal(same.undo,undefined);
+ const changed=same.adjustSaved(adjustLength(16));
+ assert.ok(changed.ok,changed.text);
+ assert.deepEqual(g.settings()[0].in,{period:16});
+ assert.equal(g.view.studies([saved,osc]).adjustSaved,undefined);
+ assert.equal(g.view.studies([ema]).adjustSaved,undefined);
+});
+test('follow-up refuses stale or detached context and invalid inputs without changing the current grid',async()=>{
+ for(const change of [
+  g=>g.P.get('test123').at=999,g=>g.list.push({...g.list[0],id:'duplicate'}),
+  g=>g.ctx.ACCT_U='other',g=>g.ctx.window.localStorage.getItem=()=>'{"u":"other"}',
+  g=>g.ctx.allowed=false,g=>g.CELLS[1].token++,g=>g.CELLS[0].replay=true,g=>g.CELLS[1].stale=true,
+  g=>g.ctx.lookLayoutRevision++,g=>g.S.cells[1].tf='1h',g=>g.S.ind[0].w=3,g=>g.S.ind.pop()
+ ]){
+  const g=await grid();
+  g.P.inputs=()=>fields;
+  const r=g.view.studies([saved,ema]);
+  change(g);
+  const before=g.settings();
+  g.renders.length=0;
+  assert.equal(r.adjustSaved(adjustLength(14)).ok,false,String(change));
+  assert.deepEqual(g.settings(),before);
+  assert.deepEqual(g.renders,[]);
+ }
+ const g=await grid();
+ g.P.inputs=()=>fields;
+ const r=g.view.studies([saved]);
+ g.renders.length=0;
+ assert.equal(r.adjustSaved(adjustLength(14),null,()=>false).ok,false);
+ assert.equal(r.adjustSaved(adjustLength(14),AbortSignal.abort()).ok,false);
+ assert.equal(r.adjustSaved([]).ok,false);
+ assert.match(r.adjustSaved(adjustLength(55)).text,/2 to 30/);
+ assert.deepEqual(g.renders,[]);
+ assert.equal(r.adjustSaved(adjustLength(14)).ok,true);
+});
+test('Python adjustments honour stop and late changes, then preserve independent undo',async()=>{
+ const g=await pythonGrid();
+ g.P.inputs=()=>fields;
+ const resolve=()=>{for(const c of g.calls.splice(0))c.resolve({osc:false});};
+ const pending=g.view.studies([ema,saved]);
+ resolve();
+ const first=await pending,before=g.settings();
+ const controller=new AbortController();
+ const aborted=first.adjustSaved(adjustLength(12),controller.signal);
+ assert.equal(g.calls.length,2);
+ controller.abort();
+ assert.equal((await aborted).ok,false);
+ resolve();
+ await turn();
+ assert.deepEqual(g.settings(),before);
+ let active=true;
+ const detached=first.adjustSaved(adjustLength(16),null,()=>active);
+ active=false;
+ resolve();
+ assert.equal((await detached).ok,false);
+ assert.deepEqual(g.settings(),before);
+ const edit=first.adjustSaved(adjustLength(20));
+ assert.deepEqual(g.settings(),before);
+ assert.equal(g.calls.length,2);
+ assert.ok(g.calls.every(call=>call.over.period===20));
+ resolve();
+ const updated=await edit;
+ assert.ok(updated.ok,updated.text);
+ assert.equal(g.settings()[1].in.period,20);
+ assert.equal(updated.undo(),true);
+ assert.deepEqual(g.settings(),before);
+});

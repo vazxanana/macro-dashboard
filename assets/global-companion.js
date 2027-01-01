@@ -9031,7 +9031,21 @@ async function start(){
    return {panelError:snapshot?'Check the panel number or market. Indicators apply to all panels. For example, “add RSI 14 to both” or “draw Fibonacci on chart 2”.':'Open two to four charts with fresh candles and exit replay before targeting panels.'};
   return null;
  }
+ // A short correction belongs only to the last visible reply in this chat.
+ // Never serialize the chart receipt or infer a target from saved history.
+ function savedStudyFollowup(q,api){
+  const previous=chartMarkupTurn.saved;
+  chartMarkupTurn.saved=null;
+  if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
+  const inputs=api?.chartSavedFollowup?.(q);
+  if(!inputs)return null;
+  if(previous.driver!==onDesk()||Date.now()>previous.expires)
+   return {panelError:'That indicator request expired or the chart changed. Name the saved indicator again.'};
+  if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
+  return {adjustment:{previous,inputs}};
+ }
  async function chartMarkupTurn(q,intent,arrival=null){
+  chartMarkupTurn.saved=null;
   const api=window.AureumPetTasks;
   const say=text=>{if(!disposed&&identityReady){status.textContent='Ready';message('assistant',text,false);}};
   if(!arrival){
@@ -9080,6 +9094,12 @@ async function start(){
    return read.reason?{ok:false,text:read.reason==='stop'?'Stopped the indicator request.':'Indicator calculation timed out.'}:read.value;
   };
   const studyChanges=[];
+  const savedCount=(intent.panelSteps||batch||[]).reduce((n,step)=>n+(step.indicators?.filter(x=>x.t==='saved').length||0),0);
+  let latestStudy;
+  const rememberStudy=(driver,receipt,expires=Date.now()+300000)=>{
+   const row=log.lastElementChild;
+   if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires};
+  };
   const showStudyUndo=(row,driver)=>{
    if(!row||!studyChanges.length)return;
    const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','','Undo indicators');
@@ -9095,7 +9115,8 @@ async function start(){
     let restored=false;
     try{restored=alive()&&driver===onDesk()&&studyChanges.at(-1).undo()===true;}catch{}
     if(!restored){status.textContent='Couldn’t restore indicators. Check the original chart and undo any newer indicator changes first.';return;}
-    studyChanges.pop();
+    const removed=studyChanges.pop();
+    if(chartMarkupTurn.saved?.receipt===removed)chartMarkupTurn.saved=null;
     status.textContent='Previous indicators restored. Drawings kept.';
     if(studyChanges.length)describe();
     else{button.disabled=true;button.textContent='Indicators restored';button.title=status.textContent;}
@@ -9109,6 +9130,28 @@ async function start(){
    const cx=petWorld.drawingChart(state);
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
+  if(intent.adjustment){
+   const {previous,inputs}=intent.adjustment,{driver,receipt,row}=previous;
+   const active=()=>alive()&&row.isConnected&&driver===onDesk();
+   working(true);status.textContent='Checking the indicator settings…';
+   try{
+    if(!active())return say('The original chart changed. Name the saved indicator again.');
+    const result=await applyStudies([{t:'saved'}],signal=>receipt.adjustSaved(inputs,signal,active));
+    if(!row.isConnected||disposed||!identityReady)return;
+    finished=true;
+    say(result?.text||'I couldn’t verify the indicator settings.');
+    if(!result?.ok){
+     if(active())rememberStudy(driver,receipt,previous.expires);
+     return;
+    }
+    if(typeof result.adjustSaved==='function')rememberStudy(driver,result);
+    if(typeof result.undo==='function')studyChanges.push(result);
+    showStudyUndo(log.lastElementChild,driver);
+    context();
+   }catch{if(row.isConnected)say('I couldn’t verify the settings. Check the saved indicator on the chart.');}
+   finally{if(!disposed&&identityReady&&busy)working(false);}
+   return;
+  }
   working(true);status.textContent='Loading chart candles…';
   try{
    const load=async()=>{
@@ -9155,6 +9198,7 @@ async function start(){
        if(!alive()||driver!==onDesk()){problem='The chart grid changed.';break;}
        const result=await applyStudies(step.indicators,signal=>view.studies?.(step.indicators,signal));
        if(!result?.ok){problem='Stopped at “'+caption(step)+'”. '+(result?.text||'Couldn’t verify the indicators on every panel.');break;}
+       latestStudy=result;
        if(typeof result.undo==='function')studyChanges.push(result);
        applied.push(result.text);
       }catch{problem='Couldn’t verify the shared indicators.';break;}
@@ -9208,6 +9252,7 @@ async function start(){
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
+    if(savedCount&&!problem)rememberStudy(driver,savedCount===1&&latestStudy?.adjustSaved?latestStudy:null);
     showStudyUndo(row,driver);
     context();return;
    }
@@ -9234,6 +9279,7 @@ async function start(){
       if(task.indicators){
        const result=await applyStudies(task.indicators,signal=>driver.chartBatchStudies?.(task.indicators,verified.state,signal,same));
        if(!result?.ok){reason=result?.text||'Couldn’t verify the indicators.';break;}
+       latestStudy=result;
        if(typeof result.undo==='function')studyChanges.push(result);
        completed.push((result.text||name).replace(/[.]$/,''));
       }else{
@@ -9255,6 +9301,7 @@ async function start(){
     say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
     const row=log.lastElementChild;
     for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
+    if(savedCount&&!reason)rememberStudy(driver,savedCount===1&&latestStudy?.adjustSaved?latestStudy:null);
     showStudyUndo(row,driver);
     context();return;
    }
@@ -11549,6 +11596,8 @@ async function start(){
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
+   const edit=typeof savedStudyFollowup==='function'&&savedStudyFollowup(q,api);
+   if(edit)return chartMarkupTurn(q,edit);
    const follow=visiblePanelRequest(q,api);
    if(follow)return chartMarkupTurn(q,follow);
    const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q);
@@ -12644,7 +12693,7 @@ async function start(){
   if(view!=='chat')reader?.reset();
   const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
- },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){message.replayAllowed=false;latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){if(typeof chartMarkupTurn==='function')chartMarkupTurn.saved=null;moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){message.replayAllowed=false;latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));
  // the world the tasks act in: this device's storage and the page's own controls
  const memoryKey='aureum.pet.tasks.v1:'+who.u;

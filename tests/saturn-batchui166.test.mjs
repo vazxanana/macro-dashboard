@@ -126,3 +126,55 @@ test('the chart driver names exact grouped settings in progress and failure repl
  assert.ok(p.messages.at(-1)[1].includes(label));
  assert.deepEqual(p.drawn,[]);
 });
+
+async function savedChat(two=false){
+ const p=fixture(),e=p.env,calls=[],buttons=[];
+ Object.assign(e,{chartPage:true,AbortController,nearLatest:()=>false,panel:{hidden:false},element:(tag,cls,textContent)=>{
+  const el={textContent,append(){}};
+  if(tag==='button')buttons.push(el);
+  return el;
+ }});
+ e.message=(role,text)=>{
+  p.messages.push([role,text]);
+  e.log.lastElementChild={isConnected:true,append(){}};
+ };
+ const response=()=>({ok:true,text:'London Lines',undo:()=>true,adjustSaved(inputs,signal,active){
+  assert.ok(active()&&!signal.aborted);
+  calls.push(inputs[0].value);
+  return inputs[0].value>50?{ok:false,text:'Maximum 50.'}:response();
+ }});
+ p.driver.chartBatchStudies=response;
+ const text='add saved indicator London Lines and '+(two?'saved indicator Pulse':'EMA 20')+' then draw Fibonacci';
+ await e.chartMarkupTurn(text,tasks.chartBatchIntent(text));
+ const edit=async text=>{
+  const next=e.savedStudyFollowup(text,p.api);
+  if(next)await e.chartMarkupTurn(text,next);
+  return next;
+ };
+ return {...p,edits:calls,buttons,edit};
+}
+test('input corrections reuse only the last saved study without replaying navigation or a drawing',async()=>{
+ const p=await savedChat();
+ await p.edit('change the length to 20');
+ await p.edit('change the length to 65');
+ assert.equal(p.messages.at(-1)[1],'Maximum 50.');
+ await p.edit('change the length to 16');
+ assert.deepEqual(p.edits,[20,65,16]);
+ assert.deepEqual(p.drawn,['fib']);
+ assert.equal(p.calls.length,1);
+ p.buttons.at(-1).onclick();
+ assert.equal(await p.edit('change the length to 8'),null);
+});
+test('a stale, detached or ambiguous conversation cannot silently change an indicator',async()=>{
+ for(const mode of ['multiple','expired','detached','other','driver','local']){
+  const p=await savedChat(mode==='multiple'),e=p.env;
+  if(mode==='expired')e.chartMarkupTurn.saved.expires=0;
+  if(mode==='detached')e.log.lastElementChild.isConnected=false;
+  if(mode==='other')await p.edit('what is the time?');
+  if(mode==='driver')e.onDesk=()=>({});
+  if(mode==='local')e.localOnly.checked=true;
+  const reply=await p.edit('change the length to 20');
+  if(mode==='multiple'||mode==='expired'||mode==='driver')assert.ok(reply.panelError);
+  assert.deepEqual(p.edits,[],mode);
+ }
+});
