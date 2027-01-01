@@ -325,6 +325,7 @@ const S = require('./_session.js');
 // 9 Dec 2026 (security pass): a stream holds up to six broker connections for 270 s, and nothing limited how many one member could open.
 // At most LIVE_MAX at once a member (per server instance; a few tabs are normal, a script opening hundreds is not).
 const LIVE_OPEN = new Map(), LIVE_MAX = 3;
+const reviewedPositions = new Set();
 // every linked account of the owner, or of an account with full access, once, for the timer (api/_bot-guard.js): the reading of the Live page's "All accounts",
 // closed as soon as each open trade has its figures. Read messages only. null = no usable connection
 async function readGuard({ env = process.env, u = 'owner', WS = globalThis.WebSocket, life = 12e3, deps = {} } = {}) {
@@ -1188,7 +1189,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
       const tk = b.action === 'chart-send' ? typeof b.ticket === 'string' && b.ticket.length <= 4000 && verify(env, b.ticket) : null;
       if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== who.u || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
-      if (b.action === 'chart-manage' && !CT.expectedKeysOk(b.expectedKeys, b.act, b.account))
+      if (b.action === 'chart-manage' && !CT.expectedKeysOk(b.expectedKeys, b.act, b.account, b.expectedLots))
         return res.status(400).json({ error: 'Choose the reviewed copies of one ticket.' });
       if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'close-open', 'cancel', 'half', 'breakeven', 'stop', 'edit'].includes(b.act) || (b.act === 'edit' && !CT.editOk(b)) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
         return res.status(400).json({ error: 'Choose a trade' });
@@ -1280,7 +1281,18 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           const bound = { ...x, checkSizing: accounts => checkSizing(accounts, tk.keys, tk.config) };
           return res.status(200).json({ state: 'ok', results: await CT.submit(bound, tk.o, tk.id, tk.keys) });
         }
-        if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, expectedKeys: b.expectedKeys, entry: b.entry, stop: b.stop, target: b.target }) });
+        if (b.action === 'chart-manage') {
+          // Avoid simultaneous confirmations in this worker. Independent workers
+          // still rely on the broker volume checks in CT.manage.
+          const review = b.expectedLots && who.u + ':' + b.trade;
+          if (review && reviewedPositions.has(review)) return res.status(409).json({ error: 'This ticket is already being updated. Check Open.' });
+          if (review) reviewedPositions.add(review);
+          try {
+            const results = await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, expectedKeys: b.expectedKeys,
+              expectedLots: b.expectedLots, entry: b.entry, stop: b.stop, target: b.target });
+            return res.status(200).json({ state: 'ok', results });
+          } finally { if (review) reviewedPositions.delete(review); }
+        }
         return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(mine, Date.now()), ...await CM.skipped(mine, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
       } catch (e) { return res.status(e.chartConflict ? 409 : 502).json({ error: e.say || 'cTrader could not be read' }); }
       finally { release(); }

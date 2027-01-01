@@ -344,30 +344,55 @@ async function book(x) {
   return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad, incomplete, checkedGroups: true };
 }
 // close | cancel | half | breakeven | stop | edit, on every copy of one ticket (or on one account's)
-function expectedKeysOk(keys, act, key) {
-  return keys === undefined || (key === undefined && ['cancel', 'close', 'close-open'].includes(act) &&
-    Array.isArray(keys) && keys.length > 0 && keys.length <= LIM.accounts &&
-    new Set(keys).size === keys.length && [...keys].every(keyOk));
+function expectedKeysOk(keys, act, key, lots) {
+  if (keys === undefined) return lots === undefined;
+  if (key !== undefined || !Array.isArray(keys) || !keys.length || keys.length > LIM.accounts ||
+      new Set(keys).size !== keys.length || ![...keys].every(keyOk)) return false;
+  if (act === 'half' || act === 'breakeven') {
+    return !!lots && typeof lots === 'object' && !Array.isArray(lots) && Object.keys(lots).length === keys.length &&
+      keys.every(k => Object.hasOwn(lots, k) && pos(lots[k]));
+  }
+  return lots === undefined && ['cancel', 'close', 'close-open'].includes(act);
 }
-async function manage(x, { ticket, act, price, key, entry, stop, target, expectedKeys }) {
-  if (!expectedKeysOk(expectedKeys, act, key)) throw why('Choose the reviewed copies of one ticket.');
+function reviewedVolume(p, spec, lots) {
+  const volume = +p?.tradeData?.volume, lot = +spec?.lotSize;
+  return Number.isSafeInteger(volume) && volume > 0 && Number.isSafeInteger(lot) && lot > 0 && volume / lot === lots;
+}
+async function manage(x, { ticket, act, price, key, entry, stop, target, expectedKeys, expectedLots }) {
+  if (!expectedKeysOk(expectedKeys, act, key, expectedLots)) throw why('Choose the reviewed copies of one ticket.');
   await ensure(x.db);
   const mine = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND ticket=?`, ticket)).filter((r) => !key || r.account_key === key);
   if (expectedKeys) {
     const keys = new Set(mine.map(r => r.account_key));
-    const states = act === 'cancel' ? ['resting'] : act === 'close-open' ? ['open'] : ['open', 'resting'];
+    const states = act === 'cancel' ? ['resting'] : (act === 'close-open' || expectedLots) ? ['open'] : ['open', 'resting'];
     if (mine.length !== expectedKeys.length || expectedKeys.some(k => !keys.has(k)) || mine.some(r => !states.includes(r.status)))
       throw Object.assign(why('The copies or their status changed. Refresh Open and review this ticket again.'), { chartConflict: true });
   }
   if (!mine.length) return [];
   return withBroker(x, async (c, granted) => {
-    const go = (l) => each(l, async (a) => actOn(x, c, await join(c, granted, a.accountId, x.token), mine.find((y) => y.account_key === a.key), { act, price, entry, stop, target })), accs = accountsOf(mine);
+    const accs = accountsOf(mine), joined = new Map();
+    // Check the entire reviewed set before writing to any copy. Recheck each
+    // one during execution too, including the master after its followers.
+    if (expectedLots) {
+      const checks = await each(accs, async a => {
+        const r = mine.find(y => y.account_key === a.key);
+        const ctid = await join(c, granted, a.accountId, x.token);
+        const [book, detail] = await Promise.all([bookOf(c, ctid), c.send(T.detail, { ctidTraderAccountId: ctid, symbolId: [+r.symbol_id] })]);
+        const p = book.positions.find(z => String(z.positionId) === r.position_id);
+        const spec = flat(detail.symbol).find(z => +z.symbolId === +r.symbol_id);
+        joined.set(a.key, ctid);
+        return { valid: reviewedVolume(p, spec, expectedLots[a.key]) };
+      });
+      if (checks.some(v => !v.valid)) throw Object.assign(why('A demo position or its size could not be verified. Refresh Open and review again.'), { chartConflict: true });
+    }
+    const go = l => each(l, async a => actOn(x, c, joined.get(a.key) ?? await join(c, granted, a.accountId, x.token),
+      mine.find(y => y.account_key === a.key), { act, price, entry, stop, target, expectedLot: expectedLots?.[a.key] }));
     if (act !== 'half' || !x.master) return go(accs);
     return [...await go(accs.filter((a) => a.key !== x.master)), ...await go(accs.filter((a) => a.key === x.master))];   // the master last: the copier then finds the slaves already done, and halves nothing twice
   });
 }
 // one copy. The copier (api/_copy-master.js) also uses: target (price or null), part (close down to `leave`, a share of what was opened)
-async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target }) {
+async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target, expectedLot }) {
   const f = { ctidTraderAccountId: ctid }, ticket = r.ticket, y = (await refresh(x, c, ctid, [r])).out[0];
   if (!y) return { state: 'gone' };
   if (y.state === 'unconfirmed') return { why: 'This copy is not confirmed yet: look in cTrader' };
@@ -385,6 +410,8 @@ async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target }) 
   if (act === 'edit' && entry != null) return { why: 'Already filled: only its stop and target can change' };
   const spec = flat((await c.send(T.detail, { ...f, symbolId: [+r.symbol_id] })).symbol)[0] || {}, dg = +spec.digits;
   if (!Number.isInteger(dg)) return { why: 'cTrader could not be read' };
+  if (expectedLot !== undefined && (+spec.symbolId !== +r.symbol_id || !reviewedVolume(y.p, spec, expectedLot)))
+    return { why: 'The position size changed. Review the ticket again.' };
   const rest = y.p.trailingStopLoss === true ? { trailingStopLoss: true } : {};
   if (act === 'part') {
     const now = +y.p.tradeData.volume, step = +spec.stepVolume, min = +spec.minVolume, off = Math.floor((now - (+r.volume) * leave) / step + 1e-9) * step;
@@ -393,9 +420,19 @@ async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target }) 
   }
   if (act === 'half') {
     const now = +y.p.tradeData.volume, step = +spec.stepVolume, min = +spec.minVolume, off = Math.floor(now / 2 / step + 1e-9) * step;
-    if (!(step > 0) || !(off >= min) || now - off < min) return { why: 'Too small to close half' };
+    if (!(step > 0) || !(off >= min) || now - off < min || (expectedLot !== undefined && !(min > 0 && Number.isSafeInteger(off)))) return { why: 'Too small to close half' };
     await c.send(T.close, { ...f, positionId: +r.position_id, volume: off });
-    for (let i = 0; i < 5; i++) { if (i) await wait(300); const z = (await bookOf(c, ctid)).positions.find((p) => String(p.positionId) === r.position_id); if (!z || +z.tradeData.volume <= now - off) return { state: 'part' }; }
+    for (let i = 0; i < 5; i++) {
+      if (i) await wait(300);
+      const z = (await bookOf(c, ctid)).positions.find(p => String(p.positionId) === r.position_id);
+      if (expectedLot === undefined) {
+        if (!z || +z.tradeData.volume <= now - off) return { state: 'part' };
+      } else {
+        const remaining = +z?.tradeData?.volume;
+        if (remaining === now - off) return { state: 'part' };
+        if (remaining !== now) return { why: 'The remaining position could not be verified. Check cTrader.' };
+      }
+    }
     return { why: 'The close was sent but the size has not changed: look again' };
   }
   if (act === 'edit') {
@@ -416,9 +453,13 @@ async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target }) 
     await c.send(T.amend, { ...f, positionId: +r.position_id, stopLoss: y.stop, ...(to ? { takeProfit: to } : {}), ...rest }); return { state: 'moved', target: to };
   }
   const q = await c.quote(ctid, +r.symbol_id), next = +(+(act === 'breakeven' ? y.p.price : price)).toFixed(dg);
+  if (expectedLot !== undefined && !pos(next)) return { why: 'Cannot verify the entry price.' };
   if (!closer(r.side, y.stop, next, q)) return { stop: y.stop, why: act === 'breakeven' ? 'Not in profit yet, or the stop is already there' : 'A stop can only be moved closer to the price' };
   await c.send(T.amend, { ...f, positionId: +r.position_id, stopLoss: next, ...(y.target ? { takeProfit: y.target } : {}), ...rest });
-  const p = (await bookOf(c, ctid)).positions.find((z) => String(z.positionId) === r.position_id); if (p && Math.abs(+p.stopLoss - next) > 1e-9) return { why: 'The broker has not moved the stop' };
+  const p = (await bookOf(c, ctid)).positions.find((z) => String(z.positionId) === r.position_id);
+  if (expectedLot !== undefined && (!reviewedVolume(p, spec, expectedLot) || !pos(+p?.stopLoss) || +p.stopLoss !== next))
+    return { why: 'The new stop could not be verified. Check cTrader.' };
+  if (p && Math.abs(+p.stopLoss - next) > 1e-9) return { why: 'The broker has not moved the stop' };
   await patch(x.db, ticket, r.account_key, { stop: next }); return { state: 'moved', stop: next };
 }
 // a waiting order moved: sized again, so that it risks this account's own share at its new entry and stop (a size typed by hand is kept)

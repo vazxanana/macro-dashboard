@@ -808,10 +808,15 @@
   // A picker is a local view of chart-book. Account keys stay in the closure.
   // Ignore changing P&L and copy order, but bind every editable level and size.
   function reviewSingleDemo(outcome,t,action,guard) {
-    if (!['cancel','close'].includes(action) || typeof guard.reviewCurrent!=='function') return outcome;
+    if (!['cancel','close','half','breakeven'].includes(action) || typeof guard.reviewCurrent!=='function') return outcome;
     const cancel=action==='cancel', market=t.market, trade=t.ticket, stamp=pickStamp(t);
     const cell=H.act(), token=cell.token, net=networkEpoch, version=saturnEpoch, ticketVersion=ticketEpoch;
     const expectedKeys=t.copies.map(c=>c.key).sort(), until=Date.now()+60000;
+    const half=action==='half', move=action==='breakeven', partial=half||move;
+    if (partial && t.copies.some(c=>c.state!=='open'||!Number.isFinite(c.lots)||c.lots<=0)) return outcome;
+    const expectedLots=Object.fromEntries(t.copies.map(c=>[c.key,c.lots]));
+    const entries=new Map(t.copies.map(c=>[c.key,c.price]));
+    const act=action==='close'?'close-open':action;
     const demo=(data,key)=>{
       const rows=data?.accounts?.filter(a=>a.key===key);
       return rows?.length===1 && rows[0].kind==='demo' ? rows[0] : null;
@@ -854,27 +859,39 @@
         // or a full position close that would instead cancel a waiting order.
         result=unknown;
         try {
-          const {results}=await ask('chart-manage',{trade,act:cancel?'cancel':'close-open',expectedKeys});
+          const {results}=await ask('chart-manage',{trade,act,expectedKeys,...(partial?{expectedLots}:{})});
           if (Array.isArray(results) && results.length===expectedKeys.length &&
               expectedKeys.every(k=>results.filter(r=>r?.key===k).length===1)) {
-            const n=results.filter(r=>!r.why&&r.state===(cancel?'cancelled':'closed')).length;
+            const state=cancel?'cancelled':half?'part':move?'moved':'closed';
+            const n=results.filter(r=>!r.why&&r.state===state&&(!move||
+              (Number.isFinite(r.stop)&&r.stop>0&&Math.abs(r.stop-entries.get(r.key))<=1e-9))).length;
             const count=n+' of '+expectedKeys.length+' demo '+(n===1&&expectedKeys.length===1?'copy':'copies');
-            result=n===expectedKeys.length?(cancel?'Cancelled ':'Closed ')+count+'.':
+            const verb=cancel?'Cancelled ':half?'Reduced ':move?'Moved the stop to entry on ':'Closed ';
+            result=n===expectedKeys.length?verb+count+'.':
               'Confirmed '+count+'. Check Open and cTrader before retrying.';
+            if (half&&results.some(r=>r.why==='Too small to close half'))
+              result+=' A copy was too small to split at the permitted lot step.';
+            if (move&&results.some(r=>r.why==='Not in profit yet, or the stop is already there'))
+              result+=' A copy was not in profit or its stop was already at entry or better.';
           }
         } catch { /* A lost response cannot establish whether the write completed. */ }
         if (net===networkEpoch && guard.reviewCurrent()) void readBook(true);
       });
       return result;
     };
-    const lines=[H.C.labelOf(market)+' · '+t.side+' · '+(cancel?t.kind+' order':'full position at market')+' · '+trade];
+    const detail=cancel?t.kind+' order':half?'close half at market':move?'stop to entry':'full position at market';
+    const lines=[H.C.labelOf(market)+' · '+t.side+' · '+detail+' · '+trade];
+    if (half) lines.push('Each copy closes half its current size, rounded down to the allowed lot step. Small copies may stay unchanged.');
+    if (move) lines.push('Each eligible stop moves to its own entry price. Fees and slippage can still affect the result.');
     for (const c of t.copies) {
       const a=demo(ACC,c.key);
       lines.push('Demo …'+(a?.tail||c.key.slice(-6))+' · '+c.lots+' lots at '+fp(c.price,market)+
         ' · stop '+(c.stop?fp(c.stop,market):'none')+' · target '+(c.target?fp(c.target,market):'none'));
     }
-    return attachDemoReview(outcome,{title:cancel?'Cancel pending demo order':'Close entire demo position',
-      lines,button:cancel?'Cancel demo order':'Close demo position',valid,execute});
+    const title=cancel?'Cancel pending demo order':half?'Close half of demo position':
+      move?'Move demo stop to breakeven':'Close entire demo position';
+    const button=cancel?'Cancel demo order':half?'Close half':move?'Move stop to entry':'Close demo position';
+    return attachDemoReview(outcome,{title,lines,button,valid,execute});
   }
   function pickStamp(t) {
     return JSON.stringify([t.ticket,t.market,t.side,t.kind,t.at,t.copies.map(c=>

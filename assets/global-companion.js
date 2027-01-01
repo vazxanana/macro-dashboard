@@ -11299,7 +11299,7 @@ async function start(){
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
      if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
-        ['draft','preview','cancel','close'].includes(command.action))demoCard=result.value;
+        ['draft','preview','cancel','close','half','breakeven'].includes(command.action))demoCard=result.value;
      if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
         (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
