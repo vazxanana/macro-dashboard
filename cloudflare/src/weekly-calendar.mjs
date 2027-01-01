@@ -1,5 +1,6 @@
 // The public calendar blocks cross-origin browser reads and rate limits repeated
 // downloads. Fixed provider and a public high-impact event cache, with no user credentials, query or headers.
+// Keep redirect responses visible to the Worker. Both readers reject non-2xx status codes.
 const SOURCE = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
 const REFRESH = 15 * 60_000, RETRY = 5 * 60_000, MAX_AGE = 6 * 3600_000;
 
@@ -7,7 +8,7 @@ export async function readPublicWeek(fetcher, now) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetcher(SOURCE, { redirect: 'error', signal: controller.signal });
+    const res = await fetcher(SOURCE, { redirect: 'manual', signal: controller.signal });
     if (!res.ok) return null;
     const feed = await res.json();
     if (!Array.isArray(feed) || !feed.length || feed.length > 2000) return null;
@@ -34,7 +35,7 @@ async function backup(fetcher, now) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2800);
   try {
-    const r = await fetcher(MIRROR, { redirect: 'error', signal: controller.signal });
+    const r = await fetcher(MIRROR, { redirect: 'manual', signal: controller.signal });
     if (!r.ok) return;
     const {at,events} = await r.json();
     if (!Number.isSafeInteger(at) || at > now || now-at >= MAX_AGE || !Array.isArray(events) || events.length > 500) return;
@@ -53,7 +54,7 @@ async function backup(fetcher, now) {
 export async function weeklyCalendar(request, { cache = globalThis.caches?.default, fetcher = fetch, mirror = fetcher, now = Date.now() } = {}) {
   if (!['GET', 'HEAD'].includes(request.method))
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
-  const key = new Request(new URL('/api/weekly-calendar?format=2', request.url));
+  const key = new Request(new URL('/api/weekly-calendar?format=3', request.url));
   let state;
   try { state = await (await cache?.match(key))?.json(); } catch { /* try the provider */ }
   if (!state || !(state.retryAt > now)) {
