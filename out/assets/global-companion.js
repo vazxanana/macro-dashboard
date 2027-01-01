@@ -11239,6 +11239,7 @@ async function start(){
    const after=context(false);
    return after?.layout===layout&&after.activeChart===number;
   },
+  allowMarketHistory:()=>!disposed&&identityReady&&!localOnly.checked,
   drawingChart:state=>!disposed&&identityReady&&onDesk()&&state?.activeChart&&window.msCharts?.list?.find(cx=>cx.id==='cp'+(state.activeChart-1)),
   briefingSnapshot:()=>!disposed&&identityReady&&onDesk()?.snap(),
   initialBriefingProgress(done,total,cancel,current){

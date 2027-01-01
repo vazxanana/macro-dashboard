@@ -11517,7 +11517,7 @@
     }
   }
   // One reversible layer. Candle highs and lows are proxies, never an order book.
-  function saturnLevelMap(bars,kind,market){
+  function saturnLevelMap(bars,kind,market,tz=0){
     if(!Array.isArray(bars)||bars.length<11)return null;
     const closed=bars.slice(-101,-1),n=closed.length,last=closed.at(-1);
     if(!drawingGeometry('range',closed,n)||!(bars.at(-1)?.time>last.time))return null;
@@ -11559,10 +11559,10 @@
       }
       if(rails.length===2&&rails[0].end>rails[1].end)notes.push('Converging rails. A close above '+rails[0].end+' or below '+rails[1].end+' would leave this snapshot range');
     }
-    const extra=globalThis.AureumSaturnMap?.enrich?.({closed,lines,rails,bands,notes,kind,market});
+    const extra=globalThis.AureumSaturnMap?.enrich?.({closed,lines,rails,bands,notes,kind,market,referenceBars:bars,tz});
     if(!lines.length&&!rails.length&&!bands.length&&!extra?.boxes?.length&&!extra?.paths?.length)return null;
     return {from:closed[0].time,to:last.time,lines,rails,bands,extra,history:setupHistory(closed),
-      summary:n+' closed candles • '+notes.join(' • ')+'. BSL and SSL are potential buy-side and sell-side liquidity inferred from swings. '+(extra&&/^(btc|eth)$/.test(market)?'Exchange depth and observed liquidations are separate from the candle analysis':'No order book or liquidation data')};
+      summary:n+' closed candles • '+notes.join(' • ').replace(/\d+\.\d{6,}/g,v=>String(Number(Number(v).toPrecision(9))))+'. BSL and SSL are potential buy-side and sell-side liquidity inferred from swings. '+(extra&&/^(btc|eth)$/.test(market)?'Exchange depth and observed liquidations are separate from the candle analysis':'No order book or liquidation data')};
   }
   function paintSaturnMap(c,g,x,y,size,cx){
     g=globalThis.AureumSaturnMap?.styled?.(g,cx)||g;
@@ -11601,7 +11601,7 @@
       if(top>h-2)continue;
       labels.push(top);c.fillStyle=l.color;const shape=g.style?.labels==='shape';
       c.textAlign=shape?'left':'right';
-      c.fillText(l.label+' '+l.price,shape?Math.max(5,Math.min(a+5,w-172)):w-7,top);
+      c.fillText(l.label+' '+Number(l.price.toPrecision(9)),shape?Math.max(5,Math.min(a+5,w-172)):w-7,top);
     }
   }
   function chartLayer(cx,request,g,valid){
@@ -34087,7 +34087,7 @@
         g={...result,from:source.repeated.to};
       }else if(kind==='keyMap'||kind==='liquidityMap'){
         if(!approve&&steps[0].feature)request.feature=steps[0].feature;
-        g=saturnLevelMap(bars,kind,market);
+        g=saturnLevelMap(bars,kind,market,tz);
         if(!g)return reply(false,'No confirmed levels found. Show at least 10 completed candles with distinct swings.');
         if(request.feature&&!mapHasFeature(g,request.feature,bars.at(-2).close))
           return reply(false,'No matching '+request.feature+' in the last '+Math.min(100,bars.length-1)+' closed candles. No drawing queued.');
@@ -34837,6 +34837,19 @@
         '. Say “undo Saturn drawing” to '+(studyEdit.copy?'remove the copy.':'restore '+presetLabel(studyEdit.recipe)+'.'));
       if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
       const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
+      if(kind==='keyMap'||kind==='liquidityMap'){
+        const close=bars.at(-2).close,fmt=v=>Number(v.toPrecision(9));
+        const levels=g.lines.map(l=>l.price).filter(Number.isFinite);
+        const higher=Math.min(...levels.filter(v=>v>close)),lower=Math.max(...levels.filter(v=>v<close));
+        const sides=[];
+        if(Number.isFinite(lower))sides.push('below at '+fmt(lower));
+        if(Number.isFinite(higher))sides.push('above at '+fmt(higher));
+        const name=kind==='keyMap'?'key levels':'liquidity levels';
+        const lead='I marked the '+name+' on '+market.toUpperCase()+' '+frame+'. The last candle closed at '+fmt(close)+'.'+
+          (sides.length?(sides.length===1?' The nearest horizontal level is ':' The nearest horizontal levels are ')+sides.join(' and ')+'.':'');
+        receipt.text=lead+'\n'+receipt.text;
+        return zoneSpeechResult(receipt,lead+' You can undo the map.');
+      }
       if(kind==='sessionLevels'){
         // Attachment and the second candle/identity verification above must both have succeeded.
         const journal=sessionJournal(env);
@@ -52680,7 +52693,64 @@
     return {command:(spare?'reserving '+spare+' slots ':'')+'keeping '+matches[0]};
   }
   const recoveryEditTickets=new WeakMap();
+  // A single-use ticket binds the user's explicit map request to the original
+  // chart and the original preference. Plans, copied steps and questions
+  // continue to use the normal two-turn drawing flow.
+  const quickMaps=new WeakMap();
+  function quickMapPlan(text,env){
+    if(typeof text!=='string'||text.length>160||/[?？]/.test(text)||!globalThis.AureumSaturnMap?.preferences)return;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'');
+    if(!/^(?:(?:hey )?saturn,? )?(?:please )?(?:do|run|mark|draw|map|plot|highlight|analyse|analyze) /.test(q))return;
+    const step=chartMapIntent(q);
+    if(!step||!['keyMap','liquidityMap'].includes(step.kind))return;
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state),prefs=globalThis.AureumSaturnMap.preferences(cx);
+      if(!prefs?.instant||!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return;
+      quickMaps.set(step,{env,cx,prefs,at:env.now(),signature:JSON.stringify(step),
+        key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});
+      return [step];
+    }catch{return;}
+  }
+  function currentQuickMap(ticket,step,env){
+    try{
+      const age=env.now()-ticket.at,state=env.chartState(),cx=env.drawingChart(state);
+      return ticket.env===env&&age>=0&&age<30000&&state.ready!==false&&ticket.cx===cx&&
+        !cx.replay()&&cx.visible?.()!==false&&JSON.stringify(step)===ticket.signature&&
+        ticket.prefs===globalThis.AureumSaturnMap.preferences(cx)&&
+        ticket.key===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+    }catch{return false;}
+  }
+  async function executeMap(steps,env,prior,ticket){
+    const step=steps[0];
+    if(ticket){
+      if(!currentQuickMap(ticket,step,env))return {ok:false,text:'The chart or drawing settings changed. Ask again on the current chart.',go:null};
+      if(prior&&env.now()-prior.at<30000)return {ok:false,text:'A drawing preview is still open. Approve or cancel it before drawing a new map.',go:null};
+    }
+    let result=drawOnChart(steps,env);
+    if(ticket){
+      if(!drawingPreviewMatches(result,[step]))return result;
+      const record=drawingPreviewReceipts.get(result);
+      if(record.env!==env||record.pending.cx!==ticket.cx||record.pending.key!==ticket.key||
+         !currentQuickMap(ticket,step,env)||DRAW_PENDING.get(env)!==record.pending)return result;
+      result=drawOnChart([{do:'chartDrawing',kind:'approve',sourceDraft:record.pending}],env);
+    }
+    const map=globalThis.AureumSaturnMap,cx=ticket?.cx||prior?.cx;
+    if(!result.ok||!cx||env.allowMarketHistory?.()===false||!map?.preferences?.(cx)?.history||!['btc','eth'].includes(cx.market()))return result;
+    const layer=DRAW_STACK.get(env)?.at(-1);
+    if(layer?.cx!==cx||!['keyMap','liquidityMap'].includes(layer.kind))return result;
+    try{
+      const history=await map.turn('show liquidation history',env);
+      if(DRAW_STACK.get(env)?.includes(layer)&&layer.valid()&&env.drawingChart(env.chartState())===cx&&history){
+          const lead=ZONE_SPEECH.get(result)?.lead;
+          result.text+='\n\n'+history;
+          if(lead)zoneSpeechResult(result,lead);
+      }else return {ok:false,text:'The chart or drawing changed before the history arrived. Check the current chart.',go:null};
+    }catch{result.text+=' Historical reports are unavailable.';}
+    return result;
+  }
   function planContext(text,env,request=null){
+    const quick=quickMapPlan(text,env);
+    if(quick)return quick;
     if(typeof text==='string'&&env&&text.length<=650&&/\bchart recovery\b/i.test(text)){
       const repair=recoveryRepairIntent(text.trim().replace(/[.!?？]+$/,'').replace(/\s+/g,' '),/[?？]/.test(text));
       if(repair){
@@ -55738,6 +55808,13 @@
     if(steps.length===1&&steps[0].do==='fitMemory')return fitMemoryAction(env,steps[0]);
     const setupQuestion=SETUP_QUESTIONS.get(env);
     SETUP_QUESTIONS.delete(env);
+    if(steps.length===1&&steps[0]?.do==='chartDrawing'){
+      const ticket=quickMaps.get(steps[0]);
+      quickMaps.delete(steps[0]);
+      if(ticket&&!staged&&!alertSource&&!historySource||
+         steps[0].kind==='approve'&&['keyMap','liquidityMap'].includes(comparisonPending?.request?.kind))
+        return executeMap(steps,env,comparisonPending,ticket);
+    }
     if(steps.some(s=>s?.do==='chartDrawing'))return drawOnChart(steps,env);
     DRAW_PENDING.delete(env);
     if(steps[0]?.do!=='goalMatch')GOAL_MENUS.delete(env);

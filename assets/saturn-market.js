@@ -3,7 +3,49 @@
   'use strict';
   const price=n=>Number(n.toPrecision(9)), short=n=>Math.round(n).toLocaleString('en-US');
   const red='#dc5565',green='#069887',blue='#4789d5';
-  function enrich({closed:b,lines,rails,bands,notes,kind,market}){
+  // Only the boundaries use UTC. Keep the original chart times as drawing anchors.
+  function utcReferenceLevels({closed,referenceBars,tz=0}){
+    if(!Array.isArray(closed)||closed.length<2||!Number.isSafeInteger(tz))return [];
+    const rows=referenceBars??closed,last=closed.at(-1)?.time;
+    if(!Array.isArray(rows)||!Number.isSafeInteger(last))return [];
+    const tail=rows.length-(referenceBars==null?1:2);
+    if(rows[tail]?.time!==last)return [];
+    // Infer the usual interval from recent closes, ignoring session gaps.
+    const counts=new Map();
+    let spacing=0,best=0;
+    for(let i=closed.length-1;i>0&&i>=closed.length-100;i--){
+      const delta=closed[i]?.time-closed[i-1]?.time;
+      if(!Number.isSafeInteger(delta)||delta<=0)continue;
+      const count=(counts.get(delta)||0)+1;
+      counts.set(delta,count);
+      if(count>best){best=count;spacing=delta;}
+    }
+    // The forming candle supplies the clock only, never its high or low.
+    const now=referenceBars==null?last+spacing:rows[tail+1]?.time;
+    if(!spacing||!Number.isSafeInteger(now)||now<=last)return [];
+    const levels=[];
+    for(const [span,shift,name] of [[86400,0,'PD'],[604800,259200,'PW']]){
+      if(spacing>=span||span%spacing)continue;
+      const end=Math.floor((now-tz+shift)/span)*span-shift+tz;
+      let i=tail;
+      while(i>=0&&rows[i]?.time>=end)i--;
+      if(i+1<span/spacing)continue;
+      let high,low,complete=true;
+      for(let t=end-spacing;t>=end-span;t-=spacing,i--){
+        const bar=rows[i];
+        if(bar?.time!==t||!Number.isFinite(bar.high)||!Number.isFinite(bar.low)||bar.low<=0||bar.high<bar.low){
+          complete=false;break;
+        }
+        if(!high||bar.high>=high.high)high=bar;
+        if(!low||bar.low<=low.low)low=bar;
+      }
+      if(!complete||(i>=0&&!(rows[i]?.time<end-span)))continue;
+      levels.push({time:high.time,price:high.high,label:name+'H',color:red},
+        {time:low.time,price:low.low,label:name+'L',color:green});
+    }
+    return levels;
+  }
+  function enrich({closed:b,lines,rails,bands,notes,kind,market,referenceBars,tz}){
     const extra={paths:[],boxes:[],market},last=b.at(-1);
     if(/^(btc|eth)$/i.test(market))notes.push('Ask “show live liquidity” for Bybit depth or “show liquidation history” for past reports');
     const turns=[],levels={};let bos;
@@ -69,19 +111,11 @@
           {points:[[l.time,l.price],[last.time,neckline]],label:'Neckline '+neckline,color:blue});
       }
     }
-    // UTC reference periods require a complete, contiguous session in this sample.
-    const spacing=b[1].time-b[0].time;
-    for(const [span,shift,name] of [[86400,0,'PD'],[604800,259200,'PW']]){
-      const end=Math.floor((last.time+spacing+shift)/span)*span-shift;
-      const rows=b.filter(v=>v.time>=end-span&&v.time<end);
-      if(!rows.length||spacing<=0||spacing>=span||rows.length*spacing!==span||rows.some((v,i)=>v.time!==end-span+i*spacing))continue;
-      for(const high of [true,false]){
-        const prop=high?'high':'low',p=rows.reduce((a,c)=>(high?a.high>=c.high:a.low<=c.low)?a:c);
-        const label=name+(high?'H':'L'),same=lines.find(l=>l.price===p[prop]);
-        if(same)same.label+=' · '+label;
-        else lines.push({time:p.time,price:p[prop],label,color:high?red:green});
-        notes.push(label+' '+p[prop]+' (UTC)');
-      }
+    for(const level of utcReferenceLevels({closed:b,referenceBars,tz})){
+      const same=lines.find(l=>l.price===level.price);
+      if(same)same.label+=' · '+level.label;
+      else lines.push(level);
+      notes.push(level.label+' '+level.price+' (UTC)');
     }
     extra.scenarios=[];
     for(const up of [true,false]){
@@ -450,7 +484,7 @@
     },3000);
     return item.pending;
   }
-  const defaults={labels:'shape',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
+  const defaults={instant:false,history:false,labels:'column',width:2,bull:'#0cb398',bear:'#e65d70',liquidity:'#e4a12b',level:'#4789d5',dim:false};
   const styles=new WeakMap(),maps=new WeakMap(),hover=new WeakMap();
   function bindMap(cx,g,valid,remove,update){
     const set=maps.get(cx)||new Set(),item={g,valid,remove};
@@ -466,8 +500,8 @@
     return ()=>{set.delete(item);cx.chart?.unsubscribeCrosshairMove?.(move);};
   }
   function styled(g,cx){
-    const s=styles.get(cx);
-    if(!s)return g;
+    const s=styles.get(cx)||defaults;
+    if(!g.extra)return g;
     const color=v=>v===red||v==='#e65d70'?s.bear:v===green||v==='#0cb398'?s.bull:s.level;
     const tint=r=>({...r,color:color(r.color)});
     return {...g,style:s,hover:s.dim?hover.get(cx):undefined,lines:g.lines.map(l=>({...l,color:/BSL|SSL/.test(l.label)?s.liquidity:s.level})),
@@ -475,8 +509,8 @@
       extra:{...g.extra,boxes:g.extra.boxes.map(tint),paths:g.extra.paths.map(tint),scenarios:g.extra.scenarios?.map(tint)}};
   }
   function nativeShapes(g,tz){
-    const shapes=[],w=g.style?.width||2,at=Date.now();
-    const put=(d,cc)=>shapes.push({...d,cc,w,at:at+shapes.length});
+    const shapes=[],w=g.style?.width||2,at=Math.floor(Date.now()/1000);
+    const put=(d,cc)=>shapes.push({...d,cc,w,at});
     const label=(text,t1,p1,cc)=>{if(text&&g.style?.labels!=='none')put({type:'x',text,t1,p1},cc);};
     for(const l of g.lines){
       put({type:'hr',t1:l.time-tz,p1:l.price,ls:'dash'},l.color);
@@ -511,16 +545,17 @@
     add('p','Key levels and liquidity maps on this chart').style.color='#adbfba';
     const inputs={};
     for(const [key,name,values] of [['labels','Labels',[['shape','On shape'],['column','Column'],['none','None']]],
-      ['dim','Dim other marks on hover'],['bull','Bullish'],['bear','Bearish'],['liquidity','Liquidity'],['level','Levels'],['width','Line width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]]]){
+      ['instant','Draw maps immediately'],['history','Include liquidation history'],['dim','Dim other marks on hover'],['bull','Bullish'],['bear','Bearish'],['liquidity','Liquidity'],['level','Levels'],['width','Line width',[[1,'Thin'],[2,'Medium'],[3,'Thick']]]]){
       const row=add('label',name);row.style.cssText='display:flex;align-items:center;justify-content:space-between;min-height:39px';
       const input=inputs[key]=add(values?'select':'input','',row);
       if(values)for(const [v,t] of values)add('option',t,input).value=v;
-      else input.type=key==='dim'?'checkbox':'color';
+      else input.type=typeof defaults[key]==='boolean'?'checkbox':'color';
       input.style.cssText='border:0;border-radius:6px;background:#24342e;accent-color:#39cda4;cursor:pointer;padding:2px';
     }
-    function fill(s){for(const [k,el] of Object.entries(inputs))el[k==='dim'?'checked':'value']=s[k];}
+    function fill(s){for(const [k,el] of Object.entries(inputs))el[el.type==='checkbox'?'checked':'value']=s[k];}
     fill(styles.get(cx)||defaults);
-    const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,el])=>[k,k==='dim'?el.checked:k==='width'?+el.value:el.value]));
+    const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,el])=>[k,el.type==='checkbox'?el.checked:k==='width'?+el.value:el.value]));
+    add('p','Instant maps are temporary. Exchange history requests public BTC or ETH data from this site and, if needed, Deribit.').style.cssText='font-size:12px;color:#adbfba';
     const note=add('p','Conversion saves the latest map as editable chart drawings. Live depth and projections stay out of the saved copy. Use chart Undo to remove it.');
     note.style.cssText='font-size:12px;color:#adbfba';note.setAttribute('role','status');
     const button=(parent,name,run)=>{
@@ -704,6 +739,6 @@
     }catch{stop(unavailable);return unavailable;}
   }
   root.addEventListener?.('pagehide',stop);
-  const api={nativeShapes,bindMap,styled,animate,trace,reveal,enrich,paint,turn,stop,createFeed,observe};
+  const api={preferences:cx=>styles.get(cx),nativeShapes,bindMap,styled,animate,trace,reveal,enrich,utcReferenceLevels,paint,turn,stop,createFeed,observe};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnMap=api;
 })(globalThis);
