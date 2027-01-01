@@ -657,7 +657,7 @@ async function start(){
   return {market:first.market,frame:first.frame,branches};
  }
  function documentRoutineRequest(q){
-  const m=/^(?:please )?(?:(?:build|make|create|preview|prepare|compile) (?:a |an |the |my )?(?:chart )?routine (?:from|using|for) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
+  const m=/^(?:please )?(?:(?:build|make|create|preview|prepare|compile|open|reopen|load) (?:a |an |the |my )?(?:saved )?(?:chart )?routine (?:from|using|for) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
   return m?(m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim():null;
  }
  async function buildDocumentRoutine(file){
@@ -714,6 +714,8 @@ async function start(){
   let compiled=null,plan=null,edited=false;
   const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
   let saved=supportsMemory?snapshot.definitions:[],pending=saved;
+  let savedDraft=supportsMemory&&typeof snapshot.draft==='string'?snapshot.draft:null;
+  const initialText=()=>savedDraft??withDefinitions(saved);
   // Stored strings are never chart commands. Re-validate the names and predicates
   // against the current compiler before adding them to the preview.
   function withDefinitions(items){
@@ -722,6 +724,39 @@ async function start(){
       !window.AureumCompanionLibrary.definitionRules(item.condition)))return null;
    const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+original;
    return text.length<=32000?text:null;
+  }
+  async function storeDraft(text){
+   if(!current()||busy||!supportsMemory)return;
+   const removing=text===null;
+   if(!removing&&(!plan||!edited||!text.trim()||text.length>32000))return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+   const payload={action:'companionRoutineDraft',expectedUser:account,id:file.id,revision:snapshot.revision,
+    operation:removing?'forget':'save',...(removing?{}:{text})};
+   let result;
+   working(true);
+   notice.textContent=removing?'Removing saved routine…':'Saving routine…';
+   try{result=await api(payload,controller.signal);}
+   catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+   if(!current())return;
+   if(result?.id!==file.id||result.revision!==snapshot.revision+1||result.draft!==text){
+    // Keep unsaved work available for copying, but never retry against a
+    // new file revision or leave a stale Run button enabled.
+    controls.replaceChildren();summary.replaceChildren();
+    if(!removing){draft.value=text;draft.hidden=false;draft.readOnly=true;}
+    notice.textContent='Couldn’t verify the change. '+(removing?'':'Copy your edits, then ')+'reopen this file in Library.';
+    button('Dismiss',()=>{if(!busy)card.remove();});return;
+   }
+   snapshot.revision=result.revision;savedDraft=text;pending=saved;edited=false;
+   restore();
+  }
+  function restore(){
+   const restored=initialText();
+   if(restored){render(restored);return;}
+   controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
+   notice.textContent='Saved settings are invalid. Forget them to start over.';
+   if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
+   else button('Forget definitions',()=>remember([]));
+   button('Dismiss',()=>{if(!busy)card.remove();});
   }
   async function remember(items){
    if(!current()||busy||!supportsMemory)return;
@@ -781,11 +816,25 @@ async function start(){
    if(runnable)button('Run on chart',execute);
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',checkHistory);
-   if(supportsMemory&&saved.length&&text===withDefinitions(saved))
+   if(edited||savedDraft!==null){
+    const source=element('details','ac-doc-original');
+    const contents=element('pre','');
+    source.append(element('summary','','Original file text'),contents);
+    source.ontoggle=()=>{contents.textContent=source.open&&current()?original:'';};
+    summary.append(source);
+   }
+   if(savedDraft!==null&&text===savedDraft){
+    summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
+    button('Forget routine',()=>storeDraft(null));
+   }
+   const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
+   if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
+    button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
+   if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
     summary.prepend(element('strong','','Using saved definitions for this file.'));
-   if(supportsMemory&&pending.length&&pending!==saved&&text===withDefinitions(pending)&&plan)
+   if(supportsMemory&&pending.length&&defining&&plan)
     button('Remember definitions',()=>remember(pending));
-   if(saved.length&&!edited)button('Forget definitions',()=>remember([]));
+   if(savedDraft===null&&saved.length&&!edited)button('Forget definitions',()=>remember([]));
    const term=result.missingTerms?.[0];
    if(!runnable&&term&&result.unresolved.length){
     const field=element('input','ac-doc-definition');
@@ -817,8 +866,8 @@ async function start(){
     draft.value=text;
     summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
     notice.textContent='One chart instruction per line. This edits the draft only.';
-    button('Check draft',()=>{if(current()&&!busy){edited=true;render(draft.value);}});
-    button('Reset',()=>{if(current()&&!busy){pending=saved;edited=false;render(withDefinitions(saved)||original);}});
+    button('Check draft',()=>{if(current()&&!busy){edited=draft.value!==initialText();render(draft.value);}});
+    button('Reset',()=>{if(current()&&!busy){pending=saved;edited=false;restore();}});
     scrollLatest();draft.focus();
    });
    button('Dismiss',()=>{if(!busy)card.remove();});
@@ -878,7 +927,7 @@ async function start(){
     const active=()=>current()&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if(source?.text!==original||source.revision!==snapshot.revision){
+    if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
@@ -925,7 +974,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if(source?.text!==original||source.revision!==snapshot.revision){
+   if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }
@@ -938,13 +987,7 @@ async function start(){
    card.remove();
    await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
-  const restored=withDefinitions(saved);
-  if(restored)render(restored);
-  else{
-   notice.textContent='Saved definitions are invalid. Forget them to start over.';
-   button('Forget definitions',()=>remember([]));
-   button('Dismiss',()=>{if(!busy)card.remove();});
-  }
+  restore();
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);

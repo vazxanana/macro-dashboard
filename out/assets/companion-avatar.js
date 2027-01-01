@@ -71,8 +71,8 @@ function shadowSaturn(){
   '<path d="M6 20Q22 24 17 9Q37 35 6 20M51 29C42 4 81 24 70 1Q91 22 51 29M5 74C30 51 32 88 58 70Q36 97 20 73ZM56 93Q58 68 96 59Q74 72 72 90Z"/>'+
   '<path fill="#03050b" d="M10 36Q35 32 47 43Q58 33 91 36L73 61Q43 73 22 58Z"/></g>'+
   '<g class="ac-eyes" fill="#fcfdff">'+
-  '<g class="ac-eye-left"><path class="ac-eye-light" d="M30 42L48 51Q41 56 30 42Z"/></g>'+
-  '<g class="ac-eye-right"><path class="ac-eye-light" d="M70 42L52 51Q59 56 70 42Z"/></g>'+
+  '<g class="ac-eye-left"><path class="ac-eye-light" d="M32 43Q43 44 47 51Q36 53 32 43Z"/></g>'+
+  '<g class="ac-eye-right"><path class="ac-eye-light" d="M68 43Q57 44 53 51Q64 53 68 43Z"/></g>'+
   '</g></g></svg>';
 }
 function make(saturn){
@@ -988,7 +988,7 @@ function mountCoach(root,pet,panel,badge,voice){
 // where WebGL is missing. The choice is kept in this browser only.
 let bubbles;
 function loadBubbles(){
- return bubbles||=new Promise(done=>{if(window.AureumMolecule)return done(true);const s=document.createElement('script');s.src='/assets/glass-molecule.js?v=0752625f59';s.onload=()=>done(true);s.onerror=()=>{bubbles=null;done(false);};document.head.append(s);});
+ return bubbles||=new Promise(done=>{if(window.AureumMolecule)return done(true);const s=document.createElement('script');s.src='/assets/glass-molecule.js?v=17da9ee912';s.onload=()=>done(true);s.onerror=()=>{bubbles=null;done(false);};document.head.append(s);});
 }
 function mountSkin(root,pet,badge){
  const key='aureum.pet.skin.v2',SKINS=['ink','bubbles','original'],tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
@@ -1008,7 +1008,7 @@ function mountSkin(root,pet,badge){
   // he stands twice: on the page, and in the greeting of his window
   for(const host of [pet,root.querySelector('.ac-self')]){
    if(!host)continue;const size=host===pet?Math.max(96,Math.min(150,Math.round(pet.getBoundingClientRect().width||96))):150;
-   let b=null;try{b=window.AureumMolecule(host,{size,tint,read,shadow:saturn,ink:skin==='ink',lost(){if(mine===turn)drop();}});}catch{}
+   let b=null;try{b=window.AureumMolecule(host,{size,tint,read,zoom:saturn&&host===pet?1.24*1.28:1.24,shadow:saturn,ink:skin==='ink',lost(){if(mine===turn)drop();}});}catch{}
    if(b)bodies.push(b);else return drop();
   }
   root.dataset.petSkin=skin==='ink'?'ink':'glass';

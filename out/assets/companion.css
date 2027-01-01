@@ -1097,7 +1097,7 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
 /* The small portraits use the same split shadows without a backing disc. */
 #aureumCompanion[data-companion=saturn] #ac-console :is(.ac-head>div,.ac-message[data-role=assistant])::before{
  border-radius:0;box-shadow:none;border:none;
- background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23536177' opacity='.52' d='M2 15Q8 16 5 5L13 10L11 1Q24 12 29 2L26 11L39 7L36 19L40 24L32 26L29 37Q17 30 10 38L11 30L1 31L5 22Z'/%3E%3Cpath fill='%23090c14' d='M2 11Q8 16 15 12L12 6Q20 9 21 15Q30 8 37 12L33 16Q40 23 30 27L32 31L24 28L19 34L15 28L7 31L9 26Q1 24 6 19Z'/%3E%3Cpath fill='white' d='M7 15L19 20Q14 24 7 15ZM33 15L21 20Q26 24 33 15Z'/%3E%3C/svg%3E")
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23536177' opacity='.52' d='M2 15Q8 16 5 5L13 10L11 1Q24 12 29 2L26 11L39 7L36 19L40 24L32 26L29 37Q17 30 10 38L11 30L1 31L5 22Z'/%3E%3Cpath fill='%23090c14' d='M2 11Q8 16 15 12L12 6Q20 9 21 15Q30 8 37 12L33 16Q40 23 30 27L32 31L24 28L19 34L15 28L7 31L9 26Q1 24 6 19Z'/%3E%3Cpath fill='white' d='M7.5 16.5Q15 16.5 18 23.5Q9.5 25 7.5 16.5ZM32.5 16.5Q25 16.5 22 23.5Q30.5 25 32.5 16.5Z'/%3E%3C/svg%3E")
 }
 @media(min-width:641px) and (hover:hover){
  #aureumCompanion[data-companion=saturn]:not([data-working=true]):not(:hover):not(:focus-within):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{scale:.62;translate:-10px 0}
@@ -1127,6 +1127,10 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
 #aureumCompanion #ac-console .ac-doc-routine{display:block;padding:12px;margin:6px 0;background:#778abb12;border:1px solid #8190ac44;border-radius:14px;color:var(--w-ink,inherit);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .ac-doc-routine :is(ol,ul){padding-left:20px;margin:6px 0}
 .ac-doc-routine .ac-doc-notice{margin:6px 0;color:var(--w-ink2,inherit);font-size:12px}
+.ac-doc-original{margin:8px 0;font-size:12px}
+.ac-doc-original summary{cursor:pointer}
+.ac-doc-original pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font:inherit;margin:5px 0;padding:7px;border-left:2px solid #899cb8}
+.ac-doc-saved{display:block;font-size:12px;margin:4px 0 8px}
 .ac-doc-routine .ac-doc-draft{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;color:inherit;background:transparent;resize:vertical;border:1px solid #899cb8;border-radius:8px;font:inherit}
 .ac-doc-routine .ac-shortcuts{flex-wrap:wrap}
 .ac-doc-history{margin-top:9px;padding-top:8px;border-top:1px solid #8899ae55;font-size:12px;line-height:1.5}

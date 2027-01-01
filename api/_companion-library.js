@@ -8,11 +8,12 @@ const bad=(msg,status=400)=>Object.assign(new Error(msg),{status});
 const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const idOk=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const meta=f=>({id:f.id,name:f.name,type:f.type,size:f.size,at:f.at,indexed:!!f.text,characters:f.text?.length||0});
-// Definitions live with one indexed file. Never expose them in listings or evidence.
+// Definitions and drafts share one revision per indexed file. Neither belongs in search or listings.
 const vocabulary=f=>({id:f.id,revision:f.definitionRevision||0,definitions:f.definitions||[]});
 function replaceIndex(f,text){
  if(f.text!==text){
   delete f.definitions;
+  delete f.routineDraft;
   f.definitionRevision=(f.definitionRevision||0)+1;
   f.text=text;
  }
@@ -191,17 +192,32 @@ async function service(account,b,env,d={}){
  if(b.action==='companionText'){
   if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);if(b.routine===true&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
-  return {id:f.id,text:f.text||'',...(b.routine===true?vocabulary(f):{})};}
+  return {id:f.id,text:f.text||'',...(b.routine===true?vocabulary(f):{}),
+   ...(b.routine===true&&typeof f.routineDraft==='string'?{draft:f.routineDraft}:{})};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
  return serial(path,async()=>{
   const {prior,data}=await read();
-  if(b.action==='companionDefinitions'){
+  if(b.action==='companionDefinitions'||b.action==='companionRoutineDraft'){
    if(b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
    if(!idOk(b.id))throw bad('Invalid file');
    const f=data.files.find(x=>x.id===b.id);
    if(!f?.text)throw bad('File not found',404);
    if(b.revision!==(f.definitionRevision||0))throw bad('This routine changed. Rebuild from Library.',409);
+   if(b.action==='companionRoutineDraft'){
+    if(b.operation==='save'){
+     // Keep line endings and tabs for tables, reject hidden controls rather than
+     // silently altering what the user reviewed or truncating a final condition.
+     if(typeof b.text!=='string'||b.text.length>32000||!b.text.trim()||
+        /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/.test(b.text))
+      throw bad('Invalid routine draft');
+     f.routineDraft=b.text;
+    }else if(b.operation==='forget'&&!Object.hasOwn(b,'text'))delete f.routineDraft;
+    else throw bad('Invalid routine draft operation');
+    f.definitionRevision=(f.definitionRevision||0)+1;
+    await store.put(path,data,prior);
+    return {id:f.id,revision:f.definitionRevision,draft:f.routineDraft??null};
+   }
    const items=b.definitions,names=new Set();
    if(!Array.isArray(items)||items.length>16)throw bad('Invalid definitions');
    const definitions=items.map(item=>{

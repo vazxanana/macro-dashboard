@@ -81,7 +81,9 @@ test('Saturn uses the transparent smoke shader without changing the other ink po
   win.AureumMolecule({}, {ink:true,shadow});
   return src[1];
  };
- assert.match(shader(true),/float blade=/);
+ const eyes=s=>s.match(/vec2 e=u-vec2.*?M\*\.75\);/)?.[0];
+ assert.ok(eyes(shader(false)));
+ assert.equal(eyes(shader(true)),eyes(shader(false)));
  assert.doesNotMatch(shader(true),/float core=|float d=length/);
  assert.match(shader(false),/float core=/);
 });
