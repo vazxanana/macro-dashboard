@@ -39,7 +39,22 @@ const origin='https://chronos.fixture.invalid';
  }
  await q('#ct-nav').click();assert(await q('#sess').isVisible());await q('#ct-nav').click();await p.waitForTimeout(500); await q('#ct-panels').click();
  await q('#ct-focus').click();await q('#ct-test').click();await q('#ct-cost').selectOption('5');
- assert.match(await q('#ct-output').innerText(),/0 completed/);await q('#ct-check button').click();
+ assert.match(await q('#ct-output').innerText(),/0 completed/);for (const tab of ['Decisions','Other exits','My edge','Strategies','Challenges','Progress','News']){
+   await p.getByRole('button',{name:tab,exact:true}).click();
+   assert((await q('#cr-body').innerText()).trim().length>8,tab);
+   if(tab==='News'){
+     await q('#cr-archive').click();
+     await q('#cr-news').setInputFiles({name:'news.csv',mimeType:'text/csv',buffer:Buffer.from('time,title,actual,forecast\n4102444800,Future,1,0')});
+     await p.waitForTimeout(150);
+     assert.doesNotMatch(await q('#cr-events').innerText(),/Future/);
+   }
+   if(tab==='Strategies'){
+     await q('#cr-model').selectOption('1');
+     assert.equal(await q('#cr-run table').first().locator('tbody tr').count(),3);
+     if(process.env.CT_PREVIEW)await p.screenshot({path:process.env.CT_PREVIEW+'/ct-strategies.png'});
+   }
+ }
+ await q('#ct-check .cr-title button').click();
  await q('#laydd summary').click();await q('[data-l="touches"]').click();
  await p.keyboard.press('Escape');await q('#step').click();
  await q('#dstrip [data-dt="h"]').click();await p.mouse.click(500,550);
@@ -50,9 +65,36 @@ const origin='https://chronos.fixture.invalid';
  await q('[data-split="'+n+'"]').click();await p.waitForTimeout(380);
  await p.keyboard.press('Escape');
  const dims=await q('.chartc').boundingBox(); console.log(n,dims);assert(dims.y+dims.height<=962);
+ if(n===2){
+   const market=q('.xp-market').first();
+   await market.selectOption('nas100');await p.waitForFunction(()=>document.querySelector('.xp-t').textContent.includes('Closed bars'));
+   await q('#step').click();
+   await market.selectOption('dxy');assert.match(await q('.xp-t').first().textContent(),/CSV/);
+   const chooser=p.waitForEvent('filechooser');
+   await p.getByRole('button',{name:'CSV',exact:true}).click();
+   await (await chooser).setFiles({name:'dxy.csv',mimeType:'text/csv',buffer:Buffer.from('time,open,high,low,close\n1600000000,100,101,99,100')});
+   await p.waitForFunction(()=>document.querySelector('.xp-t').textContent.includes('feed gap'));
+   await market.selectOption('nas100');await p.waitForTimeout(350);
+ }
  if(n===2 && process.env.CT_PREVIEW)await p.screenshot({path:process.env.CT_PREVIEW+'/ct-split.png'});
  assert.equal(await q('#panes').getAttribute('data-n'),String(n));
  }
+ await q('#qt-buy').click();await q('#step').click();
+ await p.evaluate(()=>document.querySelector('#open [data-act=close]')?.click());
+ await q('#step').click();await q('#ct-test').click();
+ await p.getByRole('button',{name:'Other exits',exact:true}).click();
+ assert.equal(await q('#cr-out tbody tr').count(),16,await q('#cr-body').innerText());
+ await p.getByRole('button',{name:'Stress test',exact:true}).click();
+ await q('#ct-blind').click();
+ await p.waitForFunction(()=>document.querySelector('#now').textContent==='Blind practice'&&!document.querySelector('#load').disabled);
+ await q('#step').click();await q('#undo').click();await p.waitForTimeout(400);
+ if(process.env.CT_PREVIEW)await p.screenshot({path:process.env.CT_PREVIEW+'/ct-blind.png'});
+ await q('#ct-reveal').click();await q('#ct-test').click();
+ await p.getByRole('button',{name:'Execution',exact:true}).click();
+ await q('#cr-variable').selectOption('2');await q('#cr-delay').selectOption('1');await q('#cr-apply').click();
+ assert.match(await q('#cr-saved').textContent(),/Saved/);
+ await q('#ct-check .cr-title button').click();
+ await p.keyboard.press('b');await q('#step').click();
  console.log(errors);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

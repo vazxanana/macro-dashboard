@@ -110,3 +110,27 @@
   grid-template-rows:repeat(2,calc((var(--ph) - 8px)/2))
  }
 }
+#ct-check{width:min(860px,94vw);max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+#ct-check .cr-title,#ct-check .cr-controls,#cr-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ct-check .cr-title{justify-content:space-between}
+#ct-check .cr-title :is(h2,form){margin:0}
+#cr-nav{margin:18px 0;padding-bottom:14px;border-bottom:1px solid var(--line);gap:4px}
+#cr-nav button{background:none;color:var(--ink);font:600 12px var(--sans);cursor:pointer;border:0;border-radius:10px;padding:10px 11px}
+#cr-nav button:hover,#cr-nav button[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+#cr-nav button[aria-pressed=true]{box-shadow:inset 0 -2px var(--buy)}
+#ct-check .cr-controls label{display:grid;gap:6px;font-size:12px;flex:auto}
+#ct-check .cr-controls select{margin:0;max-width:100%}
+#ct-check .cr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+#ct-check .cr-stats>div,#ct-check .cr-prompt{background:color-mix(in srgb,var(--ink) 4%,transparent);padding:14px;border-radius:14px}
+#ct-check .cr-stats span{font-size:12px;text-transform:capitalize;color:var(--ink-dim)}
+#ct-check .cr-stats strong{display:block;font-size:20px;margin-top:6px}
+#ct-check .cr-prompt{font-size:13px;line-height:1.5;border-left:3px solid var(--accent)}
+#ct-check .cr-scroll{max-height:320px;overflow:auto;margin-top:14px}
+#ct-check .cr-scroll table{width:100%;font-size:13px}
+#ct-check .cr-scroll :is(th,td){text-align:right;padding:10px;overflow-wrap:anywhere}
+#ct-check .cr-scroll :is(th,td):first-child{text-align:left}
+#ct-check .cr-scroll th{position:sticky;top:0;background:var(--au-solid,var(--panel))}
+.xph .xp-market{max-width:100px;font:600 11px var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:3px}.xph button[hidden]{display:none!important}
+body.ct-blind :is(header.top,#sess,.side,.tabs,.tabp,#toasts,#ct-nav,#ct-rail,#tb-sess,#tfdd,#tb-more,#tb-ovf,#tb-grip,#bt-pill,#legend,footer,#app>.hint){display:none!important}
+body.ct-blind #ct-reveal{position:fixed;right:14px;top:10px;z-index:10001;display:flex!important}
+body.ct-blind #app{overflow:hidden;height:100dvh}
