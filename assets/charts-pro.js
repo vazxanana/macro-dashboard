@@ -3243,6 +3243,59 @@
     return Object.freeze({
       can:(what)=>Object.hasOwn(D,what),
       async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
+      // Local-only transaction. Provider actions cannot supply the two callbacks.
+      // Indicator changes affect every panel, so restore only a matching snapshot.
+      withStudies(list,state,attach){
+        const reject=text=>({ok:false,text});
+        try{
+          if(!Array.isArray(list)||!list.length||list.length>8||typeof attach!=='function'||
+             !Array.from(list).every(w=>w&&['rsi','ema','sma'].includes(w.t)&&Number.isInteger(w.n)&&w.n>=1&&w.n<=500))
+            return reject('Choose RSI, EMA or SMA with a period from 1 to 500.');
+          const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
+          const current=()=>cell&&S.act===i&&CELLS[i]===cell&&cell.token===token&&!cell.replay&&
+            i+1===activeChart&&S.n===layout&&S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
+            cell.key===market+'|'+frame&&cell.studyKey===cell.key&&cell.bars.length>=5;
+          if(state?.ready===false||!current())return reject('Open the original ready chart and exit replay first.');
+          const before=JSON.stringify(S.ind),next=JSON.parse(before),wanted=[];
+          for(const {t,n} of list){
+            const same=x=>x.t===t&&x.p?.n===n;
+            let index=next.findIndex(x=>same(x)&&!x.off);
+            if(index<0)index=next.findIndex(same);
+            if(index<0){
+              if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
+              index=next.push({t,p:{n}})-1;
+            }else delete next[index].off;
+            wanted.push({index,t,n});
+          }
+          const after=JSON.stringify(C.cleanInd(next));
+          if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
+          function swap(expected,replacement,complete){
+            if(!current()||JSON.stringify(S.ind)!==expected)return false;
+            let committed=false;
+            try{
+              if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
+              if(current()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
+              return committed;
+            }finally{
+              if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
+                S.ind=JSON.parse(expected);redo();
+              }
+            }
+          }
+          const visible=()=>wanted.every(({index,t,n})=>{
+            const x=S.ind[index];
+            return x?.t===t&&x.p.n===n&&!x.off&&C.lineOn(x,0)&&cell.rows?.some(row=>row.x===x&&!row.bad&&
+              row.vals?.some(line=>!line.hid&&line.v?.some(Number.isFinite)));
+          });
+          if(!swap(before,after,()=>visible()&&attach()))
+            return reject('I could not verify both the indicators and drawing. Check the chart.');
+          let done=false;
+          return {ok:true,undo(detach){
+            if(done||typeof detach!=='function')return false;
+            try{done=swap(after,before,detach);return done;}catch{return false;}
+          }};
+        }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
+      },
       snap:()=>({s:JSON.stringify(S),lines:drawn.map((x)=>x.slice()),x:switches()}),
       async put(b){clearLines(b.lines.map((x)=>x.slice()));for(const [k,p,colour] of b.lines)paint(k,p,colour);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });

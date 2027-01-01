@@ -32930,7 +32930,10 @@
         if(stack.some(s=>s.cx===cx&&s.visibility.hidden))return failure('Show all Saturn drawings before undoing this one.');
         if(entry.previous||entry.combined)return failure('Use the chart drawing controls for this edit.');
         const index=stack.indexOf(entry);
-        cx.series.detachPrimitive(entry.layer);
+        if(entry.undoStudies){
+          if(!entry.undoStudies(()=>{cx.series.detachPrimitive(entry.layer);return true;}))
+            return failure('The indicators changed. I kept the drawing and your current studies.');
+        }else cx.series.detachPrimitive(entry.layer);
         if(entry.zoneId){
           const memory=ZONE_ROUTINES.get(env);
           if(memory)memory.rows=memory.rows.filter(r=>r.id!==entry.zoneId);
@@ -33574,7 +33577,11 @@
           if(last.studyChange)return reply(true,'Restored '+presetLabel(old)+' at its previous position.');
           return reply(true,'Restored the previous '+(last.kind==='markGaps'?'gap':'zone')+' snapshot.');
         }
-        cx.series.detachPrimitive(last.layer);stack.splice(stack.indexOf(last),1);
+        if(last.undoStudies){
+          if(!last.undoStudies(()=>{cx.series.detachPrimitive(last.layer);return true;}))
+            return reply(false,'The indicators changed. I kept the drawing and your current studies.');
+        }else cx.series.detachPrimitive(last.layer);
+        stack.splice(stack.indexOf(last),1);
         if(last.combined){
           const memory=ZONE_ROUTINES.get(env);
           if(memory)memory.rows=memory.rows.filter(r=>r.id!==last.zoneId);
@@ -34061,8 +34068,11 @@
         g={...geom,style};
         crossSummary=draft.summary;
       }else if(kind==='tradeSketch'){
-        if(!approve)request.fib=steps[0].fib===true;
-        g=tradeSketch(cx,request.fib);
+        if(!approve){
+          request.fib=steps[0].fib===true;
+          request.studies=steps[0].studies?.map(({kind,count})=>({kind,count}));
+        }
+        g=tradeSketch(cx,request.studies);
         if(g.error)return reply(false,g.error);
         crossSummary=g.summary;
       }else if(kind==='freePath'||kind==='pinCandle'){
@@ -34721,7 +34731,7 @@
       const visibility={hidden:false,update:null};
       const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid());
       // Include projections beyond candle extremes in the automatic price scale.
-      const extensions=kind==='fibExtension'?[g]:kind==='presetBundle'?
+      const extensions=kind==='fibExtension'?[g]:kind==='presetBundle'||kind==='tradeSketch'?
         g.parts.filter(p=>p.request.kind==='fibExtension').map(p=>p.geometry):[];
       if(extensions.length)layer.autoscaleInfo=()=>{
         try{
@@ -34916,7 +34926,7 @@
           const live=env.chartState();
           if(!valid()||live?.ready===false||env.drawingChart(live)!==cx||cx.visible?.()===false||
              JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key||
-             JSON.stringify(tradeSketch(cx,request.fib))!==stamp)throw Error();
+             JSON.stringify(tradeSketch(cx,request.studies))!==stamp)throw Error();
         }catch{
           active=false;
           try{cx.series.detachPrimitive(layer);}catch{}
@@ -53159,26 +53169,34 @@
     if(typeof text!=='string'||text.length>200||/[?？\r\n]/.test(text))return text;
     const words=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'')
       .replace(/^(?:hey )?saturn,? /,'').replace(/^please /,'').replace(/,? please$/,'');
-    const parts=words.split(/,? (?:and then |then |and )(?=(?:draw|mark|plot|highlight) )/);
+    // Keep the action and every candle window attached to its original noun.
+    // Unknown clauses, including negation and orders, leave the entire turn intact.
+    const repaired=words
+      .replace(/\b(?:fee bo (?:(?:na|nah) (?:chi|chee)|nachi|nacci)|fee bonacci|fib (?:oh|o) (?:nachi|nacci|nah chi)|fibo na chi|fib[o ]nachi|fibonaci|f i b)\b/g,'fibonacci')
+      .replace(/\bre trace ment\b/g,'retracement')
+      .replace(/\b(?:trade|trayd|traid|t r a d e|trading) (?:idea|i dea|i dear|eye dear)\b/g,'trade idea')
+      .replace(/\btrade idea,? (?:with|plus|and then|then|and) (?:the )?(?=fib(?:onacci)?\b)/g,'trade idea then plot ');
+    const parts=repaired.split(/(?:, *(?:(?:and then|then|and) )?| (?:and then|then|and) )(?=(?:please )?(?:draw|mark|plot|highlight|add) )/);
     if(parts.length>5)return text;
     const normalized=[];
     for(const part of parts){
-      const match=/^(?:draw|mark|plot|highlight) (?:me )?(?:a |the )?([a-z -]+?)(?: (?:over|for|using|across|of|around) (?:the )?(?:last |past )?([a-z0-9 -]{1,42}) (?:bars|candles|candle ?sticks))?(?: on (?:my|this|the) chart)?$/.exec(part);
+      const match=/^(?:please )?(?:draw|mark|plot|highlight|add) (?:me )?(?:a |the )?([a-z -]+?)(?: (?:over|for|using|across|of|around) (?:the )?(?:last |past )?([a-z0-9 -]{1,42}) (?:bars|candles|candle ?sticks))?(?: on (?:my|this|the) chart)?$/.exec(part);
       if(!match)return text;
       const [,tool,amount]=match;
       let cmd;
-      if(/^(?:trend[- ]?line|trend lyne|trent line|trend lion)$/.test(tool))cmd='draw a trend line';
+      if(tool==='trade idea'&&!amount&&!normalized.includes('draw trade idea'))cmd='draw trade idea';
+      else if(/^(?:trend[- ]?line|trend lyne|trent line|trend lion)$/.test(tool))cmd='draw a trend line';
       else if(/^support (?:and |an |n |in )?resistan(?:ce|ts|s)(?: levels?)?$/.test(tool))cmd='mark support and resistance';
       else if(/^supply(?: zones?)? (?:and |an |n |in )?demand(?: zones?)?$/.test(tool))cmd='mark supply and demand';
       else if(/^(?:liquidity|liquid ity|liquid city|liquiditie)(?: levels?)?$/.test(tool)&&!amount&&parts.length===1)cmd='mark liquidity';
       else if(/^(?:fair value gaps?|f v gs?|fvgs?)$/.test(tool)&&parts.length===1)cmd='mark fair value gaps';
       else if(/^(?:supply|demand)(?: zones?)?$/.test(tool))cmd='mark '+tool.split(' ')[0];
       else if(/^(?:rectangle|box|range box)$/.test(tool))cmd='draw a rectangle';
-      else if(/^(?:fibonacci|fib)(?: retracement)?$/.test(tool))cmd='draw fibonacci retracement';
+      else if(/^(?:fibonacci|fib)(?: retracement)?(?: levels?)?$/.test(tool))cmd='draw fibonacci retracement';
       else if(/^highs? (?:and |an |n )?lows?$/.test(tool))cmd='mark highs and lows';
       else return text;
       if(amount){
-        const count=setupAlertNumber(amount);
+        const count=setupAlertNumber(amount.replace(/^a hundred\b/,'one hundred'));
         if(!Number.isInteger(count)||count<(cmd==='draw a trend line'?10:5)||count>300)return text;
         cmd+=' over the last '+count+' candles';
       }
@@ -53190,6 +53208,11 @@
     const match=/^(?:draw|mark|plot|highlight|add|create) (?:me )?(?:a |the )?(.+?)(?: (?:over|for|from|using|across|of) (?:the )?(?:last |past )?([1-9]\d{0,2}) (?:bars|candles))?(?: on (?:my|this|the) chart)?$/.exec(q);
     if(!match)return q;
     const tool=match[1],n=match[2]||'50',over=' over the last '+n+' candles';
+    // chartDrawingGroup validates each clause before standalone aliases run.
+    // Canonicalize the whole tool, never a prefix of an unknown instruction.
+    if(/^(?:fib|fibonacci)(?: retracements?| levels?)?$/.test(tool))return 'draw fibonacci retracement'+over;
+    if(/^(?:fib|fibonacci) extensions?$/.test(tool))return 'draw fibonacci extensions over '+n+' candles';
+    if(/^(?:range|highs? (?:and |& )?lows?)$/.test(tool))return 'mark the highs and lows of the last '+n+' candles';
     if(/^(?:fvgs?|fair value gaps?)$/.test(tool))return 'mark fair value gaps'+over;
     if(/^liquidity sweeps?$/.test(tool))return 'mark liquidity sweeps'+over;
     if(/^(?:linear )?regression channel$/.test(tool))return 'draw regression channel'+over;
@@ -53211,9 +53234,16 @@
   // Split only where another drawing verb starts, keeping "supply and demand"
   // together. A plain trend line uses the latest confirmed pair of like swings.
   function directDrawingPhrases(q,env){
-    const parts=q.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then) )(?:please )?(?=(?:draw|mark|plot|highlight|add|create) )/);
+    const parts=q.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then) )(?:please )?(?=(?:draw|mark|plot|highlight|add|create|overlay|show) )/);
     if(parts.length>5)return;
     return parts.map(part=>{
+      if(parts.length>1)part=part.replace(/^(?:overlay|show) /,'draw ');
+      part=part.replace(/^(draw|mark|plot|highlight|add|create) (?:a |the )?(?:range box|box|rectangle) around /,'$1 box over ')
+        .replace(/ ((?:over|for|from|using|across|of) (?:the )?(?:last |past )?)([a-z -]{1,42}) (bars|candles)(?= on (?:my|this|the) chart$|$)/,
+          (raw,prefix,words,unit)=>{
+            const count=setupAlertNumber(words);
+            return count>=5&&count<=300?' '+prefix+count+' '+unit:raw;
+          });
       const trend=/^(?:draw|plot|mark|add|highlight) (?:me )?(?:a |the )?trend ?line(?: (?:over|for|using|across) (?:the )?(?:last |past )?([1-9]\d{1,2}) (?:bars|candles))?(?: on (?:my|this|the) chart)?$/.exec(part);
       if(!trend)return directToolPhrase(part);
       const n=Number(trend[1]||50),state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
@@ -53229,11 +53259,35 @@
   }
   // Only a user's direct chart command can enter here. Reuse the normal
   // preview geometry and check its chart and candle snapshot before attaching.
+  const sketchStudies={fib:'Fibonacci retracement',fibExtension:'Fibonacci extensions',box:'Range box',
+    range:'High and low',highTrend:'Swing high trend line',lowTrend:'Swing low trend line',
+    trend:'Trend line',sr:'Support and resistance',markGaps:'Fair value gaps'};
   function tradeSketchIntent(q){
-    const match=/^(?:draw|plot|mark|map|sketch) (?:me )?(?:(?:a|the|an) )?(?:trade idea|trading idea|trade setup)(?:,? (?:and then|then|and|with|plus) (?:(?:plot|draw|add|mark|overlay) )?(?:a |the )?(fib(?:onacci)?)(?: retracement)?(?: levels?)?)?(?: on (?:my|this|the) chart)?$/.exec(q);
-    return match?{do:'chartDrawing',kind:'tradeSketch',count:50,fib:!!match[1]}:null;
+    if(!/\b(?:trad(?:e|ing) idea|trade setup)\b/.test(q)||!/^(?:draw|plot|mark|map|sketch|overlay|add|highlight) /.test(q))return;
+    const commands=q.replace(/ on (?:my|this|the) chart$/,'')
+      .split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|then|and|with|plus) )(?=(?:please )?(?:(?:draw|plot|mark|map|sketch|overlay|add|highlight) |(?:the |a )?(?:fib(?:onacci)?|trend ?line|trade idea|trade setup|support and resistance|fair value gaps?)\b))/);
+    if(commands.length>5)return;
+    let idea=false;
+    const studies=[];
+    for(let command of commands){
+      command=command.replace(/^please /,'');
+      if(/^(?:(?:draw|plot|mark|map|sketch|add) )?(?:me )?(?:a |the |an )?(?:trade idea|trading idea|trade setup)$/.test(command)){
+        if(idea)return;
+        idea=true;continue;
+      }
+      const tool=command.replace(/^(?:draw|plot|mark|overlay|add|highlight) /,'').replace(/^(?:a |the )?/,'');
+      const named=/^(fib(?:onacci)?(?: retracement| extensions?)?(?: levels?)?|trend ?line)(?: (?:over|for|using|across) (?:the )?(?:last |past )?([a-z0-9 -]{1,36}) (?:bars|candles))?$/.exec(tool);
+      const step=named?{kind:named[1].startsWith('trend')?'trend':named[1].includes('extension')?'fibExtension':'fib',
+        count:named[2]?setupAlertNumber(named[2]):50}:chartDrawingIntent(directDrawingPhrases('draw '+tool,{}));
+      if(!step||step.viewport||!Object.hasOwn(sketchStudies,step.kind)||!Number.isInteger(step.count)||
+         step.count<(step.kind==='trend'?10:5)||step.count>300||studies.some(s=>s.kind===step.kind))return;
+      studies.push({kind:step.kind,count:step.count});
+    }
+    if(idea)return {do:'chartDrawing',kind:'tradeSketch',count:50,fib:studies.some(s=>s.kind==='fib'),studies};
   }
-  function tradeSketch(cx,withFib){
+  function tradeSketch(cx,studies){
+    if(!Array.isArray(studies)||studies.length>4||studies.some(s=>!s||!Object.hasOwn(sketchStudies,s.kind)||
+       !Number.isInteger(s.count)||s.count<5||s.count>300))return {error:'Please name the chart tools and candle counts again.'};
     const {bars,closed,result,error}=readSetupCandles(cx,true);
     if(error)return {error};
     const live=bars.at(-1),{last,zones,verdict}=result;
@@ -53241,9 +53295,9 @@
     const intact=side=>zones[side]&&(side==='demand'?live.close>=zones.demand.low:live.close<=zones.supply.high);
     const side=result.side&&intact(result.side)?result.side:null;
     const parts=[],labels=[];
-    const add=(kind,geometry,extra={})=>{
-      const id=JSON.stringify([kind,50,JSON.stringify(geometry)]);
-      parts.push({request:{kind,count:50,...extra},geometry,id,check:id});
+    const add=(kind,geometry,extra={},count=50)=>{
+      const id=JSON.stringify([kind,count,JSON.stringify(geometry)]);
+      parts.push({request:{kind,count,...extra},geometry,id,check:id});
     };
     const candidates=side?[side]:result.conflict?[]:['supply','demand'].filter(intact);
     for(const name of candidates){
@@ -53252,16 +53306,52 @@
       add(name,{[name]:z},detail);
       labels.push((side?'':'Watch only • ')+name+' '+z.low+' to '+z.high+(side?' • retest close '+last.close:''));
     }
-    const fib=withFib&&retracementLevels(closed,50);
-    if(fib){
-      add('fib',fib);
-      labels.push('Fibonacci retracement • '+fib.levels[0]+' to '+fib.levels.at(-1)+' • 50% at '+Number(fib.levels[3].toPrecision(10)));
+    const span=Math.max(50,...studies.map(s=>s.count));
+    const history=bars.slice(-span-1,-1);
+    if(history.length!==span||!Array.from(history).every((bar,i)=>validDrawingCandle(bar,i?history[i-1].time:0)))
+      return {error:'I need '+span+' valid completed candles for this combination. Nothing drawn.'};
+    for(const study of studies){
+      let {kind,count}=study;
+      let geometry;
+      if(kind==='trend'){
+        const high=drawingGeometry('highTrend',history,count),low=drawingGeometry('lowTrend',history,count);
+        kind=high&&(!low||high.to>=low.to)?'highTrend':'lowTrend';
+        geometry=kind==='highTrend'?high:low;
+      }else if(kind==='markGaps'){
+        const gaps=openGaps(bars,count)?.slice(-8);
+        if(gaps?.length)geometry={from:gaps[0].from,to:gaps.at(-1).to,gaps};
+      }else geometry=studyGeometry(kind,history,count);
+      const name=sketchStudies[study.kind];
+      if(!geometry){
+        labels.push(name+' unavailable over '+count+' completed candles');
+        continue;
+      }
+      if(parts.some(p=>p.request.kind===kind))return {error:'Two requests resolved to the same drawing. Nothing drawn.'};
+      add(kind,geometry,{},count);
+      const detail=kind==='fib'?' • '+geometry.levels[0]+' to '+geometry.levels.at(-1)+' • 50% at '+Number(geometry.levels[3].toPrecision(10)):
+        kind==='markGaps'?' • '+geometry.gaps.length+' open':geometry.high!=null?' • '+geometry.low+' to '+geometry.high:'';
+      labels.push(sketchStudies[kind]+detail+' ('+count+' candles)');
     }
     const reason=result.side&&!side?'The current price has moved past the retest zone.':verdict;
-    if(withFib&&!fib)labels.push('Fibonacci unavailable because the range needs distinct high and low candles.');
-    if(!parts.length)return {error:reason+' '+labels.join(' ')+' Nothing drawn.'};
-    return {parts,from:closed[0].time,to:last.time,side,summary:[reason,...labels].join(' • '),
-      snapshot:JSON.stringify([live.time,...closed.map(b=>[b.time,b.open,b.high,b.low,b.close])])};
+    if(!parts.length)return {error:[reason,...labels.map(x=>x+'.'),'Nothing drawn.'].join(' ')};
+    return {parts,from:history[0].time,to:last.time,side,summary:[reason,...labels].join(' • '),
+      snapshot:JSON.stringify([live.time,...history.map(b=>[b.time,b.open,b.high,b.low,b.close])])};
+  }
+  function splitStudyDrawing(q){
+    if(!/\b(?:rsi|ema|sma|moving average|relative strength index|[res] ?[sm] ?[ia])\b/i.test(q))return;
+    const parts=q.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus) )(?=(?:draw|mark|plot|highlight|add|apply|put|trace|circle) )/);
+    if(parts.length<2||parts.length>5)return;
+    const indicators=[],drawings=[];
+    for(const part of parts){
+      const add=chartStudyAddition(part);
+      if(!add){drawings.push(part);continue;}
+      for(const {t,n} of add[0].list){
+        if(!['ema','sma','rsi'].includes(t)||!Number.isInteger(n)||n<2||n>500||indicators.some(x=>x.t===t&&x.n===n))return;
+        indicators.push({t,n});
+      }
+    }
+    if(indicators.length&&drawings.length&&indicators.length<=4)
+      return {drawing:drawings.join(' then '),indicators};
   }
   function directDrawing(text,env){
     if(typeof text!=='string'||text.length>200)return;
@@ -53270,6 +53360,11 @@
     if(/^(?:can|could|would) you (?:please )?(?:draw|mark|plot|highlight|map|add|put|trace|connect|sketch|circle|point|pin|outline) /.test(q))
       q=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(/[?？]/.test(q))return;
+    const mixed=splitStudyDrawing(q);
+    if(mixed){
+      q=mixed.drawing;
+      if(!/^(?:draw|mark|plot|highlight|circle|trace|sketch) /.test(q))return;
+    }
     const idea=tradeSketchIntent(q);
     const removal=namedRemovalIntent(text);
     if(removal){
@@ -53311,9 +53406,14 @@
     if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
       'channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle','tradeSketch'].includes(step.kind)||
        step.viewport||(!reference&&!group&&!Number.isSafeInteger(step.count)))return;
+    if(mixed&&!['fib','fibExtension','tradeSketch','drawingGroup','sr','box','range','zones','demand','supply','highTrend','lowTrend','markGaps','pinCandle','freePath'].includes(step.kind))return;
     const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
-    if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return idea?[idea]:undefined;
+    if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return !mixed&&idea?[idea]:undefined;
     const prefs=globalThis.AureumSaturnMap?.preferences?.(cx);
+    if(mixed){
+      if(prefs?.instant===false)return;
+      step.indicators=mixed.indicators;
+    }
     if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});
     return [step];
@@ -53341,6 +53441,37 @@
         ticket.key===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
     }catch{return false;}
   }
+  function attachStudyDrawing(step,env,ticket,record,attach){
+    let receipt,entry,transaction;
+    const failure=text=>({ok:false,text,go:null});
+    const unchanged=()=>currentQuickMap(ticket,step,env)&&drawingSnapshotKey(ticket.cx.bars())===record.snapshot;
+    try{
+      if(unchanged())transaction=env.withStudies?.(step.indicators,env.chartState(),()=>{
+        if(receipt||!unchanged()||DRAW_PENDING.get(env)!==record.pending)return false;
+        receipt=attach();
+        if(!receipt?.ok)return false;
+        const token=drawingReceipts.get(receipt);
+        entry=token&&DRAW_STACK.get(env)?.find(e=>layerReceipts.get(e.layer)===token);
+        return !!entry&&entry.cx===ticket.cx&&entry.valid()&&unchanged();
+      });
+    }catch{}finally{
+      if(DRAW_PENDING.get(env)===record.pending)DRAW_PENDING.delete(env);
+    }
+    if(!transaction?.ok||typeof transaction.undo!=='function'||!entry){
+      if(entry){
+        const stack=DRAW_STACK.get(env);
+        try{entry.cx.series.detachPrimitive(entry.layer);}catch{return failure('The drawing changed during setup. Check the chart before retrying.');}
+        entry.invalidate();layerReceipts.delete(entry.layer);
+        if(stack.includes(entry))stack.splice(stack.indexOf(entry),1);
+      }
+      return failure(transaction?.text||(!receipt?.ok&&receipt?.text)||'I couldn’t verify both the indicators and the drawing. Check the active chart.');
+    }
+    entry.undoStudies=transaction.undo;
+    const names=step.indicators.map(i=>i.t.toUpperCase()+' '+i.n).join(', ');
+    const lead=ZONE_SPEECH.get(receipt)?.lead;
+    receipt.text='On the chart • '+names+'. '+receipt.text;
+    return zoneSpeechResult(receipt,names+' on the chart. '+(lead||'Drawing added.'));
+  }
   async function executeMap(steps,env,prior,ticket){
     const step=steps[0];
     if(ticket){
@@ -53362,7 +53493,9 @@
       const record=drawingPreviewReceipts.get(result);
       if(record.env!==env||record.pending.cx!==ticket.cx||record.pending.key!==ticket.key||
          !currentQuickMap(ticket,step,env)||DRAW_PENDING.get(env)!==record.pending)return result;
-      result=drawOnChart([{do:'chartDrawing',kind:'approve',sourceDraft:record.pending,trendToken:record.pending.trendToken}],env);
+      const attach=()=>drawOnChart([{do:'chartDrawing',kind:'approve',sourceDraft:record.pending,trendToken:record.pending.trendToken}],env);
+      if(step.indicators)return attachStudyDrawing(step,env,ticket,record,attach);
+      result=attach();
     }
     if(ticket?.direct&&result.ok&&step.kind!=='keyMap'&&step.kind!=='liquidityMap')
       {

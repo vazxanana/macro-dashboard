@@ -10254,7 +10254,7 @@ async function start(){
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof localOnly!=='undefined'&&!localOnly.checked){
    const drawing=window.AureumPetTasks?.directDrawing?.(q,petWorld);
    if(drawing){
-    if(drawing[0]?.kind==='tradeSketch'&&typeof clearPageRun==='function')clearPageRun();
+    if((drawing[0]?.kind==='tradeSketch'||drawing[0]?.indicators)&&typeof clearPageRun==='function')clearPageRun();
     window.AureumSaturnPlanner?.release?.(petWorld);
     clearRecovery();message('user',q,false);input.value='';working(true);
     try{await doSteps(drawing);}finally{if(!disposed&&busy)working(false);}
@@ -11332,6 +11332,7 @@ async function start(){
   onDesk:()=>!!onDesk(),shown:()=>window.AureumPageCompanion?.context?.().market||null,
   hide(){toggle(false);},
   deskCan:what=>!!onDesk()?.can?.(what),
+  withStudies:(list,state,attach)=>onDesk()?.withStudies?.(list,state,attach),
   desk:a=>{const d=onDesk();if(!d)throw Error('no charts');return d.do(a);},snap:()=>onDesk().snap(),undesk:b=>onDesk().put(b),
   chartState:()=>!disposed&&identityReady&&onDesk()?context(false):null,
   focusDayPanel:(number,expected,from,layout)=>{
