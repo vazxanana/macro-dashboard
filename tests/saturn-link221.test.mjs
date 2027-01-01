@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import api from '../assets/pet-tasks.js';
 const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
 const code=src.slice(src.indexOf(' function chartRoutineStore('),src.indexOf(' // Only explicit defaults'));
-function setup(){
+function setup(grid=null){
  const data=new Map(),cx={series:{},replay:()=>false},state={market:'nq',frame:'15m',activeChart:1,layout:1};
  let clock=1000;
  const calls=[],answers=[];
@@ -13,7 +13,7 @@ function setup(){
  const log={lastElementChild:row()};
  const world={Date:{now:()=>clock},who:{u:'test'},document:{hidden:false,querySelector:()=>null},
   localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},
-  window:{AureumPetTasks:api},chartPage:true,identityReady:true,disposed:false,localOnly:{checked:false},panel:{hidden:false},
+  onDesk:()=>({chartVisiblePanels:()=>grid}),window:{AureumPetTasks:api},chartPage:true,identityReady:true,disposed:false,localOnly:{checked:false},panel:{hidden:false},
   petWorld:{chartState:()=>state,drawingChart:()=>cx},log,clearRecovery(){},input:{value:''},status:{},scrollLatest(){},
   message(role,text){log.lastElementChild=row();if(role==='assistant')answers.push(text);},
   element:()=>({append(){},dataset:{}}),chartMarkupTurn(q,intent){calls.push(intent);return true;}};
@@ -56,4 +56,35 @@ test('review and run cannot be redirected to an updated routine',()=>{
  p.ask('run it');
  assert.equal(p.calls.length,0);
  assert.match(p.answers.at(-1),/changed/);
+});
+
+const grid=Object.freeze({activeChart:1,panels:[{market:'xau',frame:'1h'},{market:'nq',frame:'15m'}]});
+test('run it across the reviewed layout keeps the original driver snapshot',()=>{
+ const p=setup(grid);
+ p.ask('save chart routine London: draw a blue box');
+ p.ask('show chart routine London');
+ p.ask('run it on all open charts');
+ assert.equal(p.calls[0].snapshot,grid);
+ assert.equal(p.calls[0].panelSteps.length,2);
+});
+test('a replaced routine cannot be dispatched across a reviewed layout',()=>{
+ const p=setup(grid);
+ p.ask('save chart routine London: draw a blue box');
+ p.ask('show chart routine London');
+ const [key]=p.data.keys(),command='add SMA 20';
+ p.data.set(key,JSON.stringify([{name:'London',command,plan:JSON.stringify(api.chartRoutineIntent(command))}]));
+ p.ask('run it on both');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/changed/);
+});
+test('other panel accepts local drawings and refuses shared studies',()=>{
+ const p=setup(grid);
+ p.ask('save chart routine London: add EMA 20 then draw a box');
+ p.ask('run London on the other chart');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/Indicators apply/);
+ p.ask('save chart routine Levels: draw a blue box');
+ p.ask('run Levels on the other chart');
+ assert.equal(p.calls[0].snapshot,grid);
+ assert.equal(p.calls[0].panelSteps.length,1);
 });

@@ -9077,16 +9077,46 @@ async function start(){
   if(expected!==null&&expected!==signature)return {text:'The chart request or routine changed. Review it again before running it.'};
   return {intent,signature,current:stored.current,name:stored.name};
  }
+ function openRoutineGrid(){
+  if(!chartPage||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return null;
+  try{return onDesk()?.chartVisiblePanels?.()||null;}catch{return null;}
+ }
+ function visibleChartRoutine(q,api,review=null){
+  const request=api?.visibleRoutineRequest?.(q);
+  if(!request)return null;
+  const {name,scope}=request;
+  const snapshot=review?review.grid:openRoutineGrid();
+  if(!snapshot)return {text:'Open two to four charts with fresh candles and exit replay first.'};
+  if((scope==='both'||scope==='other')&&snapshot.panels.length!==2)
+   return {text:'“Both” and “the other chart” need exactly two charts. Choose a panel number or say “all open charts”.'};
+  const stored=chartRoutines.handle('run chart routine '+name,api.chartRoutineIntent);
+  if(!stored?.intent)return {text:stored?.text||'I couldn’t verify that routine.'};
+  if(review&&(stored.command!==review.review||JSON.stringify(stored.intent)!==review.plan))
+   return {text:'The saved steps changed. Review the routine again.'};
+  const shared=scope==='all'||scope==='both';
+  const steps=stored.intent.steps;
+  if(!shared&&steps.some(step=>step.indicators))
+   return {text:'Indicators apply to all panels. Run '+name+' on all open charts or choose a drawing-only routine for one panel.'};
+  if(shared&&steps.filter(step=>step.drawing).length*snapshot.panels.length>8)
+   return {text:'That would draw more than eight marks. Choose fewer panels or a shorter routine.'};
+  const plan=api.visibleRoutineIntent(q,stored.command,snapshot);
+  if(!plan?.panelSteps?.length||!stored.current())return {text:'Check the panel number and saved steps. No changes made.'};
+  // Only the chart driver can verify this in-memory snapshot. Never send
+  // it to a different workspace or rebuild it from the visible panel labels.
+  return {intent:{...plan,snapshot},name:stored.name,current:stored.current};
+ }
  function chartRoutineTurn(q,api){
   const previous=log.lastElementChild,link=chartRoutineTurn.links?.get(previous);
   const save=/^(?:please )?(?:save|remember) (?:that|this|it|this setup|that setup) as (?:a chart routine called |chart routine )?([a-z0-9][a-z0-9 -]{0,31})[.!]?$/i.exec(q);
-  const replay=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
+  const relative=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine) ((?:on|to|across) .+)$/i.exec(q);
+  const replay=relative||link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
   let result;
   if(save&&link?.command||replay){
    result={text:'That chart or routine changed, or the shortcut expired. Review it again on the active chart.'};
    try{
     if(previous.isConnected&&routineLinkCurrent(link,routineContext(),Date.now())){
      if(save)result=chartRoutines.handle(q,api.chartRoutineIntent,{name:save[1],command:link.command});
+     else if(relative)result=visibleChartRoutine('run chart routine '+link.name+' '+relative[1],api,link)||{text:'Choose a visible panel or say “run it on all open charts” after reviewing the routine.'};
      else{
       const stored=chartRoutines.handle('run chart routine '+link.name,api.chartRoutineIntent);
       if(stored?.command===link.review&&JSON.stringify(stored.intent)===link.plan)result=stored;
@@ -9094,9 +9124,9 @@ async function start(){
     }
    }catch{/* Reject a stale shortcut. */}
    chartRoutineTurn.links.delete(previous);
-   previous.querySelector('[data-run-routine]')?.remove();
+   previous.querySelector('[data-run-routine]')?.parentElement?.remove();
   }else{
-   const route=routedChartRoutine(q,api);
+   const route=visibleChartRoutine(q,api)||routedChartRoutine(q,api);
    if(route?.intent){
     if(!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&route.current())
      return chartMarkupTurn(q,route.intent,null,route);
@@ -9109,10 +9139,11 @@ async function start(){
   }
   if(!result)return null;
   if(result.intent&&chartPage&&!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&!petWorld.chartState?.()?.replay)
-   return chartMarkupTurn(q,result.intent);
+   return chartMarkupTurn(q,result.intent,null,result.current?result:null);
   clearRecovery();input.value='';message('user',q,false);
   message('assistant',result.text||'Open the target chart, exit replay and close any dialogs before running '+result.name+'.',false);
   const row=log.lastElementChild;
+  if(result.review)result.grid=openRoutineGrid();
   if(result.review&&rememberChartRoutine(row,result)){
    const group=element('div','ac-shortcuts'),button=element('button','','Run routine');
    button.type='button';button.dataset.runRoutine='true';
@@ -9122,7 +9153,18 @@ async function start(){
     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
     ask('Run it');
    };
-   group.append(button);row.append(group);scrollLatest();
+   group.append(button);
+   if(result.grid){
+    const all=element('button','','Run on all charts');
+    all.type='button';
+    all.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask('Run it on all open charts');
+    };
+    group.append(all);
+   }
+   row.append(group);scrollLatest();
   }
   if(result.names?.length){
    const group=element('div','ac-shortcuts');
@@ -10078,7 +10120,8 @@ async function start(){
     if(!total&&!problem)for(const [i,panel] of panels.entries()){
      lines[i]=(i+1)+'. '+(window.CPC?.labelOf?.(panel.market)||panel.market.toUpperCase())+(panel.frame?' '+panel.frame:'');
     }
-    say([routine?routine.name+' · '+panels.length+' charts':'',total?receipts.length+' of '+total+' drawings complete.':'',
+    const targetCount=total&&!intent.indicators?.length?panels.filter(p=>p.drawings.length).length:panels.length;
+    say([routine?routine.name+' · '+targetCount+(targetCount===1?' chart':' charts'):'',total?receipts.length+' of '+total+' drawings complete.':'',
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
