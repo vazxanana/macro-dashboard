@@ -35132,7 +35132,7 @@
       const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
       if(!approve&&!mark&&request.kind==='markGaps'&&steps[0].triggerSnapshot){
         request.triggerSnapshot=steps[0].triggerSnapshot;
-        request.count=3;
+        request.count=request.triggerSnapshot.length;
       }
       if(!approve&&!mark&&steps[0].swingFilter&&['avLevels','aLevels','vLevels'].includes(request.kind))
         request.swingFilter=steps[0].swingFilter;
@@ -35531,7 +35531,7 @@
         if(!gapLayer?.gaps||gapLayer.visibility.hidden||approve&&request.gapSource!==gapLayer)
           return reply(false,'Show the original fair value gap drawing first.');
         const snapshot=gapLayer.gaps,from=snapshot[0].to,index=bars.findIndex(b=>b.time===from);
-        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count,gapLayer.count===3);
+        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count,gapLayer.triggerMode);
         if(!original||JSON.stringify(original.slice(-8))!==JSON.stringify(snapshot))
           return reply(false,'The original gaps changed or their history is missing. Preview a new gap drawing.');
         const result=gapLifecycle(bars,snapshot);
@@ -35545,9 +35545,9 @@
         g={from,to:result.to,crossings:events,summary:crossSummary};
       }else if(kind==='reviewGaps'||kind==='markGaps'){
         if(replace&&stack.some(s=>s.gapSource===replace))return reply(false,'Remove linked gap markers before replacing the gap drawing.');
-        if(request.triggerSnapshot&&JSON.stringify(request.triggerSnapshot)!==JSON.stringify(bars.slice(-4,-1).map(b=>[b.time,b.high,b.low])))
+        if(request.triggerSnapshot&&JSON.stringify(request.triggerSnapshot)!==JSON.stringify(bars.slice(-count-1,-1).map(b=>[b.time,b.high,b.low])))
           return reply(false,'The triggering candles changed. Run the routine again.');
-        const gaps=openGaps(bars,count,!!request.triggerSnapshot);
+        const gaps=openGaps(bars,count,request.triggerSnapshot?(count===3?true:'retest'):false);
         if(!gaps)return reply(false,'Load '+count+' valid completed candles before checking gaps.');
         const latest=gaps.at(-1),up=gaps.filter(item=>item.side==='up').length;
         crossSummary=count+' completed candles • open three-candle gaps • upward '+up+', downward '+(gaps.length-up)+
@@ -36435,7 +36435,10 @@
       else if(g.supply||g.demand){entry.zoneData=g;entry.retest=!!geometry;entry.pair=request.pair;entry.panels=request.panels;}
       if(kind==='zoneMap'){entry.zoneData=g.zones;entry.includeSR=request.includeSR;entry.searchLimit=request.searchLimit;entry.fib=g.fib;}
       if(kind==='swingChannel'){entry.side=request.side;entry.channel=g;}
-      if(kind==='markGaps')entry.gaps=g.gaps;
+      if(kind==='markGaps'){
+        entry.gaps=g.gaps;
+        if(request.triggerSnapshot)entry.triggerMode=count===3?true:'retest';
+      }
       if(request.gapSource)entry.gapSource=request.gapSource;
       if(request.channelSource)entry.channelSource=request.channelSource;
       if(kind==='gapConsensus')entry.panels=request.panels;
@@ -46336,7 +46339,7 @@
     return events;
   }
   function openGaps(bars,count,triggerOnly=false){
-    if(!Array.isArray(bars)||!Number.isInteger(count)||(triggerOnly?count!==3:count<5)||count>300||bars.length<=count)return null;
+    if(!Array.isArray(bars)||!Number.isInteger(count)||(triggerOnly==='retest'?count<4||count>53:triggerOnly?count!==3:count<5)||count>300||bars.length<=count)return null;
     const data=bars.slice(-count-1,-1),gaps=[];
     let previous=0;
     for(let i=0;i<count;i++){
@@ -46356,7 +46359,7 @@
         if(gap.low>=gap.high)gaps.splice(j,1);
         else gap.partial=true;
       }
-      if(i<2)continue;
+      if(i<2||triggerOnly&&i!==2)continue;
       const first=data[i-2],to=data[count-1]?.time;
       if(low>first.high)gaps.push({from:time,to,side:'up',low:first.high,high:low,partial:false});
       else if(high<first.low)gaps.push({from:time,to,side:'down',low:high,high:first.low,partial:false});
@@ -57235,9 +57238,9 @@
       step.initialColour=initialColour;
     }
     if(triggerSnapshot!==null){
-      if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length!==3)return;
+      if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length<3||triggerSnapshot.length>53)return;
       step.triggerSnapshot=triggerSnapshot;
-      step.count=3;
+      step.count=triggerSnapshot.length;
     }
     if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});

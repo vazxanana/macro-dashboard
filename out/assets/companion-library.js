@@ -64,6 +64,12 @@ function strategyPattern(text){
  return {kind:'sweep',side,period,label:label+' · close inside prior '+period+' bar'+(period===1?'':'s')};
 }
 function patternRule(text){
+ const retest=/^(?:(?:price )?(?:first )?(?:retests|returns to|revisits)|(?:the )?first retest of) (?:a |an |the )?(?:(bullish|bearish) )?(?:fair[- ]value gap|fvg) within (?:the )?(?:next )?([1-9]\d?|one|two|three|four|five|six|seven|eight|nine|ten) (?:candles?|bars?)(?: of (?:its )?formation)?$/i.exec(text);
+ if(retest){
+  const side=retest[1]?.toLowerCase()||'either',within=Number(retest[2])||'zero one two three four five six seven eight nine ten'.split(' ').indexOf(retest[2].toLowerCase());
+  if(within>50)return null;
+  return {pattern:{kind:'gap',side,retest:true},within,label:'First '+(side==='either'?'':side+' ')+'FVG retest within '+within+' bars · wick enters, gap stays partly open'};
+ }
  const pair=/^(.+?) (?:followed by|then) (.+?) within (?:the )?(?:next )?([1-9]\d?|one|two|three|four|five|six|seven|eight|nine|ten) (?:candles?|bars?)$/i.exec(text);
  if(!pair){
   const pattern=strategyPattern(text);
@@ -101,7 +107,34 @@ function atPattern(pattern,bars,index){
   default:return null;
  }
 }
+// Require a single first penetration on the latest closed candle. A touch
+// of the outer edge alone is not a fill. Never revive an earlier retest.
+function firstGapReturn(rule,closed){
+ const end=closed.length-1,last=closed[end],start=end-rule.within;
+ if(start<2||!closed.slice(start-2).every(c=>[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(v)&&v>0)&&
+    c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ let match=0;
+ for(let i=start;i<end;i++){
+  if(!atPattern(rule.pattern,closed,i))continue;
+  const first=closed[i-2],third=closed[i],up=third.low>first.high;
+  if(up?!(last.low<third.low&&last.low>first.high):!(last.high>third.high&&last.high<first.low))continue;
+  if(closed.slice(i+1,end).some(c=>up?c.low<third.low:c.high>third.high))continue;
+  if(match)return -1;
+  match=end-i+3;
+ }
+ return match;
+}
+function strategyGapSnapshot(conditions,bars){
+ const rules=conditions?.filter(c=>c.pattern?.kind==='gap'&&!c.frame);
+ if(rules?.length!==1||!Array.isArray(bars))return null;
+ const count=rules[0].pattern.retest?firstGapReturn(rules[0],bars.slice(0,-1)):3;
+ return count>0?bars.slice(-count-1,-1).map(b=>[b.time,b.high,b.low]):null;
+}
 function patternResult(rule,closed){
+ if(rule.pattern.retest){
+  const count=firstGapReturn(rule,closed);
+  return count===null?null:count<0?'ambiguous':count>0;
+ }
  const latest=closed.length-1;
  const formed=atPattern(rule.pattern,closed,latest);
  if(!rule.prior||formed===null)return formed;
@@ -142,7 +175,7 @@ function checkStrategyConditions(rules,candles,core,frames){
   for(const {frame,...rule} of rules){
    const bars=frame?frames?.get(frame):candles;
    const result=checkStrategyConditions([rule],bars,core);
-   if(!result)return null;
+   if(!result||result.reason)return result;
    results.push(result.results[0]);
   }
   return {pass:results.every(r=>r.pass),results};
@@ -166,6 +199,7 @@ function checkStrategyConditions(rules,candles,core,frames){
   const {left,op,right,label}=rule;
   if(rule.pattern){
    const pass=patternResult(rule,closed);
+   if(pass==='ambiguous')return {pass:false,reason:'Two or more gaps had their first retest. Narrow the direction or time window.'};
    if(pass===null)return null;
    results.push({label,pass});continue;
   }
@@ -223,6 +257,8 @@ function compileStrategyDocument(text,tools){
 function matchStrategyBranches(branches,candles,core,frames){
  const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames));
  if(checks.some(check=>!check))return {reason:'Not enough verified closed candles to evaluate every setup.'};
+ const ambiguous=checks.find(check=>check.reason);
+ if(ambiguous)return {reason:ambiguous.reason};
  const matches=checks.flatMap((result,i)=>result.pass?[i]:[]);
  if(!matches.length)return {reason:'No setup matched the last closed candle.'};
  if(matches.length!==1)return {reason:'More than one setup matched. Refine the conditions to select one.'};
@@ -282,6 +318,8 @@ function compileSingleStrategy(text,tools){
   if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
   raw=raw.replace(/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|filter|confirmation|trigger|condition)\s*:\s*/i,'Condition: $1 ')
    .replace(/^(?:entry|execution|drawing|target) (?:time ?frame|tf)\s*:\s*/i,'Timeframe: ');
+  const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
+  if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
   if(described){
    if(conditions.length>=8){unresolved.push(raw);continue;}
@@ -343,6 +381,7 @@ function compileSingleStrategy(text,tools){
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
  if(triggerGap){
+  if(conditions.filter(c=>c.pattern?.kind==='gap'&&!c.frame).length!==1)return stop('Choose one gap condition for this drawing.');
   if(lines.filter(l=>/\b(?:fvgs?|fair value gaps?)\b/i.test(l)).length!==1)return stop('Choose a single gap drawing for this rule.');
   return {command,lines:lines.map(l=>l==='mark fair value gaps'?'Mark only the triggering gap':l),unresolved,conditions,triggerGap};
  }
@@ -2238,5 +2277,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
 })();

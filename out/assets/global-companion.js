@@ -11495,7 +11495,6 @@ async function start(){
       verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
    const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
    const chartBars=checks.length?verified.cx.bars():null;
-   const triggerSnapshot=chartBars?.slice(-4,-1).map(b=>[b.time,b.high,b.low]);
    let frames;
    if(checks.some(rule=>rule.frame)){
     const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
@@ -11528,9 +11527,11 @@ async function start(){
    }else if(conditions?.length){
     const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,chartBars,window.CPC,frames);
     if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
+    if(result.reason)return say(result.reason+' No indicators or drawings added.');
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
    }
    if(batch){
+    const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars):null;
     const receipts=[],completed=[],driver=onDesk();
     const same=()=>{
      const active=ready();
@@ -11553,7 +11554,7 @@ async function start(){
        if(typeof result.undo==='function')studyChanges.push(result);
        completed.push((result.text||name).replace(/[.]$/,''));
       }else{
-       if(task.triggerGap&&triggerSnapshot?.length!==3){reason='Missing gap candles.';break;}
+       if(task.triggerGap&&!triggerSnapshot){reason='Missing gap candles.';break;}
        const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
        if(task.triggerGap){
