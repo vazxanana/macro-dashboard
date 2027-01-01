@@ -9098,23 +9098,33 @@ async function start(){
   const row=log.lastElementChild,link=repeatDrawingRequest.links?.get(row);
   if(!link)return null;
   const {grid,source,current,at}=link;
-  const selected=api?.selectedPanelDrawings?.(q,grid.panels,source,link.drawings);
+  const multi=api?.multiPanelDrawings?.(q,grid.panels,source,link.drawings);
+  const selected=multi||api?.selectedPanelDrawings?.(q,grid.panels,source,link.drawings);
   const request=selected||api?.repeatPanelDrawings?.(q,grid.panels,source);
   if(!request)return null;
   const stale={panelError:'The drawing or layout changed, or the shortcut expired. Ask for the drawings again.'};
   const age=Date.now()-at;
   if(!row.isConnected||!link.row.isConnected||age<0||age>=120000||!openRoutineGrid())return stale;
   if(request.error)return {panelError:request.error,retry:true};
-  const {indices}=request,drawings=selected?selected.drawings:link.drawings;
-  if(!indices?.length||indices.some(i=>!Number.isInteger(i)||i===source||!grid.panels[i])||!drawings?.length)return stale;
-  if(indices.length*drawings.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels or drawings.',retry:true};
+  // Resolve every destination before asking the chart driver to change focus.
+  // Keep clause order even when one chart receives several different drawings.
+  let panelSteps;
+  if(multi)panelSteps=multi.steps;
+  else{
+   const {indices}=request,drawings=selected?selected.drawings:link.drawings;
+   if(!indices?.length||!drawings?.length)return stale;
+   panelSteps=drawings.flatMap(drawing=>indices.map(index=>({index,drawing})));
+  }
+  if(!Array.isArray(panelSteps)||!panelSteps.length)return stale;
+  if(panelSteps.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels or drawings.',retry:true};
+  const panels=grid.panels.map(p=>({...p,drawings:[]}));
+  for(const {index,drawing} of panelSteps){
+   if(!Number.isInteger(index)||index===source||!panels[index]||!drawing)return stale;
+   panels[index].drawings.push(drawing);
+  }
   try{
    if(!current())return stale;
   }catch{return stale;}
-  // Rebuild the instructions against each destination's candles. No coordinates
-  // or chart data cross panels, and the driver must still verify the saved grid.
-  const panels=grid.panels.map((p,i)=>({...p,drawings:indices.includes(i)?[...drawings]:[]}));
-  const panelSteps=drawings.flatMap(drawing=>indices.map(index=>({index,drawing})));
   return {panels,panelSteps,indicators:[],snapshot:grid};
  }
  function repeatDrawingTurn(q,api){

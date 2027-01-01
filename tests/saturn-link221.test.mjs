@@ -149,3 +149,28 @@ test('retry cannot renew an expired, detached or undone source',()=>{
   assert.equal(p.calls[0].panels,undefined);
  }
 });
+
+test('copy instructions keep independent panel lists and command order after a correction',()=>{
+ const triple={activeChart:1,panels:[...grid.panels,{market:'btc',frame:'4h'}]};
+ const p=setup(triple);
+ p.capture('draw purple fibonacci then draw a blue box');
+ p.copy('copy the Fibonacci to Nasdaq in green and the box to panel 4 in orange');
+ assert.equal(p.calls.length,0);
+ p.copy('copy the box to panel 3 in orange then copy the Fibonacci to Nasdaq in green');
+ assert.equal(p.calls.length,1);
+ const plan=p.calls[0];
+ assert.equal(plan.snapshot,triple);
+ assert.deepEqual(Array.from(plan.panels,p=>Array.from(p.drawings)),[[],['draw green fibonacci'],['draw an orange box']]);
+ assert.deepEqual(Array.from(plan.panelSteps,s=>s.index),[2,1]);
+ assert.equal(plan.indicators.length,0);
+});
+test('a valid selection cannot run if its source is undone after a rejected compound copy',()=>{
+ const p=setup(grid);let valid=true;
+ p.capture('draw purple fibonacci then draw a blue box',()=>valid);
+ p.copy('copy the Fibonacci to Nasdaq in green and the box to panel 3 in orange');
+ valid=false;
+ p.copy('copy the Fibonacci to Nasdaq in green and the box to panel 2 in orange');
+ assert.equal(p.calls.length,1);
+ assert.match(p.calls[0].panelError,/changed|expired/);
+ assert.equal(p.calls[0].panelSteps,undefined);
+});
