@@ -117,6 +117,7 @@ async function service(account,b,env,d={}){
   return result;
  }
  if(b.action==='companionEvidence'){
+  if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   const {data}=await read();
   const prompt=clean(b.prompt,2000),single=Object.hasOwn(b,'fileId');
   if(single&&!idOk(b.fileId))throw bad('Invalid file');

@@ -47,6 +47,33 @@ function drawIcon(b){
 // a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
 // Only shorten an informational answer at a complete thought. No model
 // request or rewriting is needed to reveal the rest.
+function libraryQuestion(text){
+ const q=String(text||'').trim().toLowerCase().replace(/[?.!]$/,'').replace(/\s+/g,' ');
+ const m=/^(?:please )?(?:what is|what's|what are|explain|define|teach me about|how (?:do i|can i|to) (?:confirm|identify|spot|recognize|recognise|validate)) (?:(my|our|the|an?) )?([a-z][a-z0-9 -]{1,72})$/.exec(q);
+ if(!m)return null;
+ const topic=m[2].replace(/ (?:means?|work)$/,'').trim();
+ if(topic.split(' ').length>6||/\b(and then|then|you|me|i|my|our|your|this|that|it|today|now|current|latest|live|news|price|balance|password|account|email|open|close|switch|draw|mark|place|move|plot|buy|sell|cancel|delete|send|remove|add|run|show|set|execute)\b/.test(topic))return null;
+ return {topic,private:m[1]==='my'||m[1]==='our'};
+}
+function libraryLesson(subject,references){
+ const words=text=>text.toLowerCase().replace(/\bfvg(s?)\b/g,'fair value gap$1').replace(/\bbos\b/g,'break of structure').replace(/\bchoch\b/g,'change of character').replace(/\bobs?\b/g,'order block').match(/[a-z0-9]+/g)?.map(w=>w.replace(/([^s])s$/,'$1'))||[];
+ const keys=words(subject);
+ if(!keys.length||!Array.isArray(references))return null;
+ let best=null,score=0;
+ for(const ref of references.slice(0,5)){
+  if(typeof ref?.file!=='string'||typeof ref.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
+  for(const match of ref.excerpt.matchAll(/\S[^\n]*?(?:[.!?](?=\s|$)|(?=\n|$))/g)){
+   const excerpt=match[0].trim();
+   if(excerpt.length>360||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(excerpt))continue;
+   const tokens=words(excerpt);
+   if(tokens.length<keys.length+3||!keys.every(k=>tokens.includes(k)))continue;
+   const phrase=(' '+tokens.join(' ')+' ').includes(' '+keys.join(' ')+' ');
+   const rank=1+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
+   if(rank>score){score=rank;best={file:ref.file,offset:ref.offset+match.index,excerpt};}
+  }
+ }
+ return best;
+}
 function replyLengthIntent(text){
  const q=String(text||'').trim().toLowerCase().replace(/[.!]$/,'').replace(/\s+/g,' ').replace(/^please /,'').replace(/ (?:from now on|please)$/,'');
  if(/^(?:reset (?:my )?reply length|use (?:the )?default reply length)$/.test(q))return 'default';
@@ -479,9 +506,60 @@ async function start(){
   const bytes=new TextEncoder().encode(JSON.stringify([salt,who.u,material]));
   return Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  }
+ let indexedLessons=false,lessonEpoch=0;
+ const lessons=element('input');
+ lessons.type='checkbox';lessons.checked=true;
+ function clearLessons(){
+  lessonEpoch++;
+  log.querySelectorAll('.ac-lesson').forEach(row=>row.remove());
+ }
+ if(lengths&&readerAvailable()){
+  const label=element('label','ac-local-mode');
+  label.append(lessons,' Use Library for questions');conversationTools.append(label);
+  try{lessons.checked=localStorage.getItem('aureum.saturn.lessons:owner')!=='off';}catch{}
+  lessons.onchange=()=>{
+   clearLessons();reader?.reset();
+   try{localStorage.setItem('aureum.saturn.lessons:owner',lessons.checked?'on':'off');}catch{}
+  };
+ }
+ function readerAvailable(){return !!brain&&!!window.AureumPetTasks.sourceReader;}
+ async function libraryTurn(q,stale){
+  if(!lengths||!reader||!lessons.checked||localOnly.checked||panel.hidden||document.hidden)return false;
+  const request=libraryQuestion(q);
+  if(!request||(!indexedLessons&&!request.private))return false;
+  clearLessons();
+  const token=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2800);
+  working(true);
+  try{
+   let result;
+   try{result=await api({action:'companionEvidence',prompt:request.topic,expectedUser:who.u},controller.signal);}
+   catch{result={state:'unavailable'};}
+   if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
+   const lesson=libraryLesson(request.topic,result?.references);
+   if(!lesson&&!request.private&&['matched','no-match'].includes(result?.state))return false;
+   clearRecovery();
+   if(input.value.trim()===q.trim())input.value='';
+   message('user',q,false,false,true,true);
+   latestReply='';message.replayAllowed=false;copy.disabled=true;
+   const card=element('div','ac-message ac-lesson');card.dataset.role='assistant';card.dataset.transient='true';
+   const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':'I couldn’t find that in your indexed Library.';
+   card.append(element('small','',name),element('span','',lesson?.excerpt||fallback));
+   if(lesson){
+    const source=element('button','ac-lesson-source','Library · '+lesson.file);
+    source.type='button';source.title='Read related passages';
+    source.onclick=()=>{
+     if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+request.topic);
+    };
+    card.append(source);
+   }
+   log.append(card);scrollLatest();return true;
+  }finally{clearTimeout(timer);working(false);}
+ }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
+  if(Array.isArray(response?.files))indexedLessons=response.files.some(f=>f.indexed===true);
   if(body.action==='companionFileDelete'||body.action==='companionIndex'){
+   clearLessons();
    if(typeof leaveStrategy==='function')leaveStrategy(true);
    reader?.reset();
    try{forgetPractice();}catch{status.textContent='Unable to clear practice data. Clear this site’s browser storage.';}
@@ -8290,7 +8368,7 @@ async function start(){
    if(focusInside&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)close.focus({preventScroll:true});
   }
  });
- localOnly.addEventListener('change',()=>{leaveStrategy(true);reader?.reset();});
+ localOnly.addEventListener('change',()=>{clearLessons();leaveStrategy(true);reader?.reset();});
  const deskReview=window.AureumPetDesk?.readingReview?.();
  function pausedSource(id){
   if(!identityReady||disposed)return null;
@@ -13784,6 +13862,7 @@ async function start(){
    if(reader.handle(q)){brain?.clearMistakeFocus?.();if(localOnly.checked){status.textContent='Private Library unavailable in page-only mode.';return;}input.value='';clearRecovery();return;}
    reader.reset();
   }
+  if(typeof libraryTurn==='function'&&!voiceCheck&&!trendToken&&await libraryTurn(q,stale))return;
   if(siteChoices(q))return;
   if(chartPage&&/^(?:please )?(?:run (?:the |my )?(?:current |selected )?chart backtest|(?:review|prepare|preview) (?:the )?chart backtest(?: setup)?)[?!. ]*$/i.test(q)){
    clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
@@ -14573,7 +14652,7 @@ async function start(){
  const suggestion=panel.querySelector('.ac-insight');if(suggestion)transcript.before(suggestion);
  vault=member?null:window.AureumCompanionLibrary?.mount({panel,api:libraryApi,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   if(view!=='chat')reader?.reset();
-  const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
+  const changed=panel.dataset.view!==view;if(changed)clearLessons();panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
  },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){if(typeof chartMarkupTurn==='function')chartMarkupTurn.saved=null;moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){message.replayAllowed=false;latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));

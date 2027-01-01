@@ -73,3 +73,10 @@ test('PDF conversion requires explicit opt-in and distinguishes stored, empty an
  await assert.rejects(call(st,'fred',{action:'companionReindex',id:stored.file.id,index:true},{extractCompanion:async()=>''}),{status:400});
  assert.equal((await call(st,'fred',{action:'companionEvidence',fileId:stored.file.id})).references[0].excerpt,'First text');
 });
+
+test('automatic lessons reject a switched account before reading files',async()=>{
+ const st=store();
+ const body={action:'companionEvidence',expectedUser:'owner',prompt:'entry rules'};
+ await assert.rejects(call(st,'macro',body),{status:409});
+ assert.equal((await call(st,'owner',body)).state,'empty');
+});

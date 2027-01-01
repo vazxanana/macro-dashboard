@@ -1,4 +1,4 @@
-/* Shared cinematic black-hole avatar: procedural SVG, no external imagery or runtime animation loop. */
+/* Companion portraits are inline SVG. Each instance owns its paint servers. */
 (function(){
 'use strict';
 if(window.AureumCompanionAvatar)return;
@@ -59,9 +59,33 @@ function moon(){
  '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
  '</svg>';
 }
+function ringedSaturn(){
+ const id='acs'+(++uid);
+ // Draw the back and front halves separately so the planet occludes the rear arcs.
+ function rings(front){
+  const sweep=front?0:1;
+  return '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'ring)">'+
+   '<path d="M10 50A40 14 0 0 '+sweep+' 90 50" stroke-width="4.8"/>'+
+   '<path d="M14 50A36 11 0 0 '+sweep+' 86 50" stroke-width="1.4" opacity=".8"/>'+
+   '<path d="M5 50A45 16 0 0 '+sweep+' 95 50" stroke-width=".9"/></g>';
+ }
+ return '<svg class="ac-saturn-rings" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+  '<linearGradient id="'+id+'ring" gradientUnits="userSpaceOnUse" x1="5" x2="95">'+
+  '<stop stop-color="#94652e"/><stop offset=".21" stop-color="#ffedbc"/><stop offset=".52" stop-color="#c68e45"/>'+
+  '<stop offset=".81" stop-color="#ffe5a3"/><stop offset="1" stop-color="#9f713d"/></linearGradient>'+
+  '<radialGradient id="'+id+'body" cx=".32" cy=".2" r=".84">'+
+  '<stop stop-color="#6a7484"/><stop offset=".36" stop-color="#242935"/><stop offset=".82" stop-color="#080910"/><stop offset="1" stop-color="#393440"/></radialGradient>'+
+  '</defs>'+rings(false)+
+  '<g class="ac-core"><circle cx="50" cy="50" r="27" fill="url(#'+id+'body)" stroke="#080910" stroke-width="1"/>'+
+  '<g class="ac-eyes" fill="#fcfdff">'+
+  '<g class="ac-eye-left"><path class="ac-eye-light" d="M32 43Q43 44 47 51Q36 53 32 43Z"/></g>'+
+  '<g class="ac-eye-right"><path class="ac-eye-light" d="M68 43Q57 44 53 51Q64 53 68 43Z"/></g>'+
+  '</g></g>'+rings(true)+'</svg>';
+}
 function make(saturn){
  if(saturn==='atassa')return moon();
- const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
+ if(saturn)return ringedSaturn();
+ const id='acv'+(++uid),a='#f4dcff',b='#b36cff',c='#702bce',hot='#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
  function spiral(offset,start,end,turns,stretch=1){
@@ -987,9 +1011,11 @@ function loadBubbles(){
 function mountSkin(root,pet,badge){
  const key='aureum.pet.skin.v2',SKINS=['ink','bubbles','original'],tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
  const button=document.createElement('button');button.type='button';button.className='ac-skin';badge.append(button);
- let skin='ink',bodies=[],gone=false,turn=0;try{const kept=localStorage.getItem(key);if(SKINS.includes(kept))skin=kept;}catch{}
+ const saturn=root.dataset.companion==='saturn';
+ let skin=saturn?'original':'ink',bodies=[],gone=false,turn=0;
+ try{const kept=localStorage.getItem(key);if(SKINS.includes(kept))skin=kept;}catch{}
  const read=()=>({mood:root.dataset.mood,x:parseFloat(root.style.getPropertyValue('--ac-gaze-x'))||0,y:-(parseFloat(root.style.getPropertyValue('--ac-gaze-y'))||0),quiet:root.dataset.petMotion==='quiet'});
- const say=()=>{button.textContent='Skin: '+skin;};
+ const say=()=>{button.textContent='Skin: '+(saturn&&skin==='original'?'rings':skin);};
  function drop(){for(const b of bodies)b.stop();bodies=[];delete root.dataset.petSkin;}
  async function wear(){
   const mine=++turn;say();drop();
