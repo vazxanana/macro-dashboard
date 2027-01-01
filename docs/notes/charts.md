@@ -2615,3 +2615,9 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - Checks: `tests/saturn-v127-planner.test.mjs`, `tests/saturn-v127-day.test.mjs`, `scripts/audit/saturn-planner.cjs` (the built page, desktop and phone).
 - **One drawn piece at a time (V130)**: after approval, "what did you draw", "why that zone", "rank the levels by evidence", "check the drawings" (each piece is counted again on closed candles), and "remove / make red / make dashed / move ... to 3600" for one piece, previewed, approved and undone. A piece the member changed is left alone, and a removed one is not drawn again by a later change. Ranking is within one kind and is a count of past reactions, not an edge.
 - **Tools and prices**: "select the rectangle tool", "draw a parallel channel" turn the tool on and draw nothing; "draw a rectangle from 3590 to 3600", "add a note saying ... at 3600" are previewed as the member's own prices.
+
+## X Charts: the Saxo simulator (1 Jan 2027)
+The owner's practice account at Saxo, from the More menu ("Saxo simulator"): `assets/cp-saxo.js`, `api/saxo.js`, `api/_saxo.js`,
+design in `docs/superpowers/specs/2027-01-01-saxo-simulator-design.md`. Simulator addresses only. Market orders with the stop in the
+same request; a trade found without a working stop is closed. Needs the Worker secrets `SAXO_APP_KEY`, `SAXO_APP_SECRET` and
+`SAXO_TOKEN_KEY`, and a Saxo simulator app whose return address is `https://aureumdesk.co.uk/api/saxo`. Not yet tried against Saxo.

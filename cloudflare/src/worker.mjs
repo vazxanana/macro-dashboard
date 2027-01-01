@@ -46,6 +46,7 @@ import me from '../../api/me.js';
 import moshaLessons from '../../api/mosha-lessons.js';
 import mosha from '../../api/mosha.js';
 import eqxBridge from '../../api/eqx-bridge.js';
+import saxo from '../../api/saxo.js';
 import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
 import liveSettings from '../../api/live-settings.js';
@@ -95,7 +96,7 @@ export const HANDLERS = {
   'suite-ops': suiteOps, 'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
+  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users, saxo,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
@@ -135,6 +136,7 @@ async function api(name, request, url, env, ctx) {
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response', 'suite-circle', 'suite-ops', 'login', 'passkey', 'signup'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
+  if (name === 'saxo') return run((req, res) => saxo.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's Saxo simulator account
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'account') return run((req, res) => account.handle(req, res, { db: env.STORE_DB, kv: env.BACKUP, earlier: earlierFiles(env) }), request, url, ctx);   // a member deletes their account
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
@@ -373,12 +375,14 @@ export default {
     const guarding = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.CTRADER_CLIENT_SECRET && new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 5 === 3 ? guard(env, ctx) : null;   // two minutes before V3's next look at the markets
     const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : Promise.all(['owner', ...accounts.FULL_ACCESS].map((u) => copyMaster.run({ db: ctraderLink.ownTables(env.STORE_DB, u), env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env, undefined, u) })
       .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'))));
+    // Saxo's sign-in lasts minutes, so it is renewed every minute, and its open trades are checked for their stops (api/_saxo.js)
+    const keeping = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.SAXO_APP_KEY ? handle(new Request('https://cron.internal/api/saxo?job=renew', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('saxo', r.status); }, () => console.log('saxo: failed')) : null;
     if (event.cron === EVERY_MINUTE) {
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
       const told = await push.runScripts(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // the members' own scripts, last
       if (told && (told.sent || told.error)) console.log('scripts', JSON.stringify(told));
-      await guarding; await copying; return;
+      await guarding; await copying; await keeping; return;
     }
     const path = CRONS[event.cron];
     if (!path) return;

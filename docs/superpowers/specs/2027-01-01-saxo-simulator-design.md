@@ -1,6 +1,13 @@
 # X Charts to Saxo's simulator (design, 1 Jan 2027)
 
-Status: **waiting for the owner's approval. Nothing is built.**
+Status: **built, 1 Jan 2027. Tested against a stand-in only: no order has reached Saxo yet.**
+
+## As built (differs from the design below)
+- Market orders only. Waiting orders come after the first test on Saxo.
+- Gold is Saxo's spot gold (XAUUSD), the Nasdaq its CFD on the index. A market whose Saxo symbol is not the expected one sends nothing.
+- "Connect Saxo" and the panel are on X Charts (the More menu, "Saxo simulator"), not on the Profile.
+- One open trade a market, because Saxo nets positions.
+- The every-minute job also checks each open trade still has its stop, and closes it if not.
 
 ## Why
 Get orders going from the X Charts ticket to a practice account now, with no emails and nothing to download, while Rithmic waits.
