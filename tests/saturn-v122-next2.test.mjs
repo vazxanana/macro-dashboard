@@ -7,7 +7,9 @@ const engine=readFileSync(new URL('../assets/pet-tasks.js',import.meta.url),'utf
 const {default:tasks}=await import(engine);
 
 const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
-const route=src.slice(src.indexOf('  const routeStatus=single==='),src.indexOf("  message('assistant',reply",src.indexOf('  const routeStatus=single===')));
+const routeStart=src.indexOf('  const routeStatus=single==='),routeEnd=src.indexOf('  const spokenLead=',routeStart);
+assert.ok(routeStart>=0&&routeEnd>routeStart,'Missing routing decision');
+const route=src.slice(routeStart,routeEnd);
 const handoff=runInNewContext('(steps,done,reply=done.text,before="")=>{const single=!before&&steps.length===1?steps[0].do:null;'+route+'return routeStatus;}',{window:{AureumPetTasks:tasks}});
 function page(prices=[100,100,100,110,110,110,90,90,90,110,110,110,90,90,90,110,110]){
  const bars=[...prices,999].map((close,i)=>({time:1700000000+i*60,open:close,close,low:close-1,high:close+1}));
