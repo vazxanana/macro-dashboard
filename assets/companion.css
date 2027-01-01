@@ -951,3 +951,9 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console#ac-console[data-view=chat]:has(.ac-chat-view>.ac-shortcuts>.ac-map-open) .ac-transcript-wrap[data-empty]{display:none!important}
 #aureumCompanion #ac-console#ac-console .ac-chat-view>.ac-shortcuts:has(>.ac-map-open){position:relative;z-index:2;overflow-y:auto;min-height:0;max-height:100%;align-content:start;overscroll-behavior:contain;padding:8px}
 #aureumCompanion #ac-console#ac-console .ac-shortcuts:has(>.ac-map-open) button{flex:1 1 42%;height:auto;min-height:44px;white-space:normal;line-height:1.25}
+
+/* Keep chart choices and long undo labels within the laptop chat panel. */
+@media (min-width: 900px){
+ #aureumCompanion #ac-console .ac-shortcuts.ac-drawing-controls{flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
+ #aureumCompanion #ac-console .ac-shortcuts.ac-drawing-controls button{max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto;text-align:left;box-sizing:border-box}
+}

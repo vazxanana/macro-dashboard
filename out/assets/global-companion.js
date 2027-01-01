@@ -9101,11 +9101,14 @@ async function start(){
   if(!link)return null;
   const {grid,sources,at,choices}=link;
   const same=link.lastSource!=null&&/^(?:from )?(?:the )?same (?:one|source|panel|chart)[.!]?$/i.test(q.trim());
-  const answer=choices?.length?api?.drawingSourceReply?.(same?'panel '+(link.lastSource+1):q,grid.panels,choices):null;
+  const sourcePlans=sources.map(({source,drawings})=>({source,drawings}));
+  const pending=choices?.length?{choices,subject:link.subject,position:link.position}:null;
+  const combined=pending&&api?.combinedSourceReply?.(q,grid.panels,sourcePlans,pending);
+  const answer=combined||(pending?api?.drawingSourceReply?.(same?'panel '+(link.lastSource+1):q,grid.panels,choices):null);
   if(answer?.command)q=answer.command;
   // The parser sees commands and panel numbers. Only this reply can verify the original layers.
   const sourced=answer?.error?{error:answer.error,choices,subject:link.subject,position:link.position}:
-   api?.sourcedPanelDrawings?.(q,grid.panels,sources.map(({source,drawings})=>({source,drawings})));
+   api?.sourcedPanelDrawings?.(q,grid.panels,sourcePlans);
   const single=sources.length===1?sources[0]:null;
   if(!sourced&&!single)return null;
   const multi=sourced||api?.multiPanelDrawings?.(q,grid.panels,single.source,single.drawings);
@@ -9119,7 +9122,7 @@ async function start(){
    const lastSource=answer?.command?choices.find(c=>c.command===answer.command)?.source:
     answer?.error?link.lastSource:null;
    return {panelError:request.error,retry:true,choices:request.choices,subject:request.subject,
-    position:request.position,lastSource,wrong:!!answer?.error};
+    position:request.position,lastSource,wrong:answer?.error};
   }
   // Resolve every destination before asking the chart driver to change focus.
   // Keep clause order even when one chart receives several different drawings.
@@ -9170,14 +9173,14 @@ async function start(){
   });
   const {subject,position,lastSource}=request;
   const what=(subject||'this drawing').replace(/fibonacci/g,'Fibonacci');
-  const note=request.wrong?'That panel isn’t available for this drawing. ':
+  const note=request.wrong?request.wrong+' ':
    lastSource!=null?'I’ll use panel '+(lastSource+1)+' for '+link.subject.replace(/fibonacci/g,'Fibonacci')+'. ':'';
   const prompt=!choices?request.panelError+' I can copy '+names.join(', or ')+'.':
    names.length===1?'Only '+names[0]+' can supply '+what+'. Select it or tell me the panel number.':
    'Which source should I use for '+what+', '+names.join(' or ')+'?';
   message('assistant',note+prompt,false);
   const row=log.lastElementChild;
-  const controls=choices?element('div','ac-shortcuts'):null;
+  const controls=choices?element('div','ac-shortcuts ac-drawing-controls'):null;
   repeatDrawingRequest.links.set(row,{...link,choices,controls,subject,position,lastSource});
   if(controls){
    const option=(label,reply)=>{
@@ -9617,7 +9620,7 @@ async function start(){
  function showDrawingUndo(row,receipt,label='Undo drawing',focus=null,restore=null,grid=null,index=null,kind=null){
   const api=window.AureumPetTasks,undo=api?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
-  const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','',label);
+  const follow=nearLatest(),group=element('div','ac-shortcuts ac-drawing-controls'),button=element('button','',label);
   const ready=()=>!disposed&&identityReady&&!busy&&!panel.hidden&&row.isConnected&&!document.hidden&&!document.querySelector('dialog[open]');
   const actions=showDrawingUndo.actions??=new WeakMap();
   let batch=actions.get(row);

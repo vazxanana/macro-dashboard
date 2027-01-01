@@ -276,3 +276,30 @@ test('cancel and expiry after the first answer leave both requests unexecuted',(
  assert.match(late.calls[0].panelError,/expired/);
  assert.equal(late.calls[0].panelSteps,undefined);
 });
+
+test('one answer can assign both sources in either order without triggering a second prompt',()=>{
+ for(const [reply,box,fib] of [
+  ['Bitcoin for the box and Nasdaq for Fibonacci',40,20],
+  ['Fibonacci from panel 3, box from panel 2',20,40],
+  ['use Bitcoin for both',40,40]
+ ]){
+  const p=twoQuestions();
+  p.copy(reply);
+  assert.equal(p.answers.length,1,reply);
+  assert.equal(p.calls.length,1,reply);
+  assert.deepEqual(Array.from(p.calls[0].panelSteps,s=>s.drawing),[
+   'draw a teal box over the last '+box+' candles','draw red fibonacci over the last '+fib+' candles'
+  ]);
+ }
+});
+test('invalid combined answers keep the original choices without extending expiry',()=>{
+ const p=twoQuestions();
+ p.tick(119999);
+ p.copy('panel 1 for the box and Nasdaq for Fibonacci');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/panel 2.*panel 3/);
+ p.tick(1);
+ p.copy('use Bitcoin for both');
+ assert.match(p.calls[0].panelError,/expired/);
+ assert.equal(p.calls[0].panelSteps,undefined);
+});
