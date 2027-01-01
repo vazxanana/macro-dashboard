@@ -632,6 +632,21 @@
         if(data?.market!==market||!Number.isSafeInteger(data.at)||data.at>Date.now()+30000||Date.now()-data.at>=300000||
           !Array.isArray(data.venues)||!data.venues.length||data.venues.length>2||
           new Set(data.venues.map(v=>v.venue)).size!==data.venues.length||!data.venues.every(v=>validVenue(v,data.at)))throw Error();
+        if(!data.venues.some(v=>v.venue==='Deribit')&&root.document){
+          // Only request a missing sample. No authentication, page URL, chart
+          // contents or account data are passed to the public trade endpoint.
+          try{
+            const {deribitHistory}=await import('./saturn-deribit.mjs?v=d043b2ad14');
+            if(!historyMatches(item)||controller.signal.aborted)return changed;
+            const cutoff=Date.now();
+            const sample=await deribitHistory(market,cutoff,(url,opts)=>root.fetch(url,{
+              ...opts,credentials:'omit',referrerPolicy:'no-referrer',
+              signal:AbortSignal.any([controller.signal,opts.signal])
+            }));
+            if(validVenue(sample,cutoff))data.venues.push(sample);
+          }catch{/* The Gate report remains available independently. */}
+          if(!historyMatches(item))return changed;
+        }
         item.data=data;
         item.expiry=setTimeout(()=>{if(item===historyItem)clearHistory();},300000-(Date.now()-data.at));
         repaint(cx);
