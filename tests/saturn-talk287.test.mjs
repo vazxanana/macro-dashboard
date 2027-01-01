@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {talk35} from './helpers/talk.mjs';
 
 for(const [first,next,expected] of [
- ['Can you explain to meâ€¦','why this matters?','Can you explain to me why this matters?'],
+ ['Can you explain to me…','why this matters?','Can you explain to me why this matters?'],
  ['How do I','read this chart?','How do I read this chart?'],
  ['Can you tell me why?','why gold moved?','Can you tell me why gold moved?'],
  ['Hey Saturn, could you please','explain the last move?','Hey Saturn, could you please explain the last move?'],

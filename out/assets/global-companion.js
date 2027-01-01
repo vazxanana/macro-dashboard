@@ -657,12 +657,24 @@ async function start(){
   return {market:first.market,frame:first.frame,branches};
  }
  function documentRoutineRequest(q){
-  const m=/^(?:please )?(?:(?:build|make|create|preview|prepare|compile|open|reopen|load) (?:a |an |the |my )?(?:saved )?(?:chart )?routine (?:from|using|for) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
+  const m=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:(?:build|make|create|preview|prepare|compile|open|reopen|load) (?:a |an |the |my )?(?:saved )?(?:chart )?routine (?:from|using|for|called|named) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
   return m?(m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim():null;
  }
+ function routineFiles(files,query){
+  const key=query.toLowerCase(),stem=name=>name.replace(/\.[^.]+$/,'');
+  const exact=files.filter(f=>f.name.toLowerCase()===key);
+  if(exact.length)return exact;
+  // Preserve digits and word order. Only fold separators and spoken file
+  // extensions. Never pick a winner between two equivalent readings.
+  const spoken=name=>name.toLowerCase().replace(/[._\s-]+/g,' ').trim()
+   .replace(/ (?:dot )?(p d f|pdf|t x t|txt|d o c x|docx|c s v|csv)$/,(m,ext)=>' '+ext.replace(/ /g,''));
+  const target=spoken(key);
+  return target?files.filter(f=>spoken(f.name)===target||spoken(stem(f.name))===target):[];
+ }
  async function buildDocumentRoutine(file){
+  const report=text=>{status.textContent=text;return {routineNotice:text};};
   if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
-   if(localOnly.checked)status.textContent='Turn off page-only mode to read a Library file.';
+   if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
   clearLessons();reader?.reset();clearRecovery();
@@ -685,19 +697,17 @@ async function start(){
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
     try{listing=await api({action:'companionList',expectedUser:who.u},controller.signal);}catch{}finally{clearTimeout(timeout);}
     if(!valid())return;
-    if(!Array.isArray(listing?.files)){status.textContent='I couldn’t reach your Library.';return;}
-    const key=file.query.toLowerCase();
-    const exact=listing.files.filter(f=>f.name.toLowerCase()===key);
-    const matches=exact.length?exact:listing.files.filter(f=>f.name.replace(/\.[^.]+$/,'').toLowerCase()===key);
-    if(matches.length!==1){status.textContent=matches.length?'Several files match. Pick one in Library.':'No matching file. Check its name in Library.';return;}
+    if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
+    const matches=routineFiles(listing.files,file.query);
+    if(matches.length!==1){return report(matches.length?'Several files match. Pick one in Library.':'No matching file. Check its name in Library.');}
     file=matches[0];
-    if(!file.indexed){status.textContent='Add searchable text or notes to this file in Library first.';return;}
+    if(!file.indexed){return report('Add searchable text or notes to this file in Library first.');}
    }
    snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
   const original=snapshot?.text;
-  if(!original){status.textContent='I couldn’t read the file. Check its searchable text in Library.';return;}
+  if(!original){return report('I couldn’t read the file. Check its searchable text in Library.');}
   const card=element('section','ac-message ac-doc-routine');
   card.dataset.role='assistant';card.dataset.transient='true';
   const header=element('strong','','Chart routine · '+file.name);
@@ -988,6 +998,7 @@ async function start(){
    await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
   restore();
+  if(current())return {routineNotice:plan?'Your routine is ready to review. No chart changes yet.':'I opened the draft. Some instructions need your help.'};
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);

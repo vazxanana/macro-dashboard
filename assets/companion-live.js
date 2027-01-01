@@ -359,6 +359,10 @@ function breath(list,max=300){
 const words=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]+/g)||[];
 // Only hold unfinished openings. A complete question should never need
 // another silence timer merely because it starts with a polite request.
+function routineOpening(text){
+ if(!text||text.length>160)return false;
+ return /^(?:(?:hey )?saturn )?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:open|reopen|load|preview|build|prepare|compile|make|create) (?:a |the |my )?(?:saved )?(?:chart )?routine(?: (?:from|using|for|called|named)(?: (?:the |my )?(?:library )?(?:file|document))?)?$/.test(words(text).join(' '));
+}
 function conversationOpening(text){
  if(!text||text.length>180)return '';
  const q=words(text).join(' ').replace(/^(?:(?:um+|uh+|er+m*|well|so|okay|hey|saturn) ){0,8}/,'');
@@ -367,6 +371,11 @@ function conversationOpening(text){
  return polite.test(q)||question.test(q)?q:'';
 }
 function continueConversation(start,tail){
+ if(routineOpening(start)){
+  const name=tail.trim().replace(/^(?:.{1,100}?[ ,]+)?(?:no|sorry|actually)[, ]+i (?:mean|meant)[, ]+(?=\S)|^i (?:mean|meant)[, ]+(?=\S)/i,'');
+  if(/^(?:open|reopen|load|preview|build) (?:the |my )?(?:saved )?(?:chart )?routine\b/i.test(name))return name;
+  return 'Preview chart routine for '+name.replace(/^(?:from|using|for|called|named) /i,'');
+ }
  const opening=conversationOpening(start);
  if(!opening)return (start+' '+tail).trim();
  const next=words(tail).join(' ');
@@ -20669,7 +20678,7 @@ function mount(H){
       ? /\b(marker number|marker|number|i meant|i mean)$/i.exec(start)?.[1]?.toLowerCase()
       : /\b(within|of|for|and|the|to)$/i.exec(start)?.[1]?.toLowerCase();
      held=start+' '+(bridge&&tail.toLowerCase().startsWith(bridge+' ')?tail.slice(bridge.length+1):tail);
-    }else if(!stem&&!question&&!missed&&!gap&&conversationOpening(held)&&
+    }else if(!stem&&!question&&!missed&&!gap&&(routineOpening(held)||conversationOpening(held))&&
       /^(?:(?:actually|sorry|no) )?(?:cancel that|never mind|nevermind|forget it|forget that|scratch that|start over)$/.test(words(r.text).join(' '))){
      held='';droppedOpening=true;clearTimeout(more);waitGeneration++;
     }else held=stem?continueSetup(stem,r.text):continueConversation(held,r.text);
@@ -27189,6 +27198,10 @@ function mount(H){
    hearingNotice((kept?compose(kept):compose('','retryPrompt')).message);return;
   }
   // Let the speaker finish a conversational lead-in across a transcription boundary.
+  if(routineOpening(text)){
+   if(!sure){set('listening','Which Library file?');caption(text);waitForMore(over,3200);return;}
+   held='';hearingNotice('Say open my routine for, followed by the file name.');return;
+  }
   const lead=conversationOpening(text);
   if(lead&&!(sure&&/ (?:explain|tell me why|explain to me|explain why)$/.test(lead))){
    if(!sure){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,2300);return;}
@@ -28057,6 +28070,8 @@ function mount(H){
   measuring=timing?{...timing,mine,preview:!!submitting,drawing:zone?.drawing}:null;
   try{
    const previewConfirmed=await H.ask(text,check);
+   if(previewConfirmed?.routineNotice&&call===callId&&mine===turn&&on()&&H.alive()&&!paused&&state==='thinking')
+    reply(previewConfirmed.routineNotice);
    if(call===callId&&on()){
     zone?.save?.();
     if(previewConfirmed===true&&submitting&&mine===turn&&H.alive()&&H.onChart?.()&&freshDraft()&&samePanel())notePreviewCorrections(submitting);
