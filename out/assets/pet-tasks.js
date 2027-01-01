@@ -53556,8 +53556,22 @@
     return drawing&&dest?{...dest,drawing}:null;
   }
   function markupDrawing(words){
-    const subject=words.replace(/ (?:there|on it|on (?:the |this |my )?chart)$/,'');
-    return [
+    const phrase=words.replace(/ (?:there|on it|on (?:the |this |my )?chart)$/,'');
+    const span=/^(.+?) (?:over|for|using|across|of|around) (?:the )?(?:last |past )?([1-9]\d{0,2}|[a-z -]{1,42}) (?:bars|candles)$/.exec(phrase);
+    const subject=span?span[1]:phrase;
+    const drawing=[
+      [/^(?:linear )?regression channel$/,'draw a regression channel'],
+      [/^donchian channel$/,'draw a donchian channel'],
+      [/^range (?:midpoint|midline)$/,'draw range midpoint'],
+      [/^liquidity sweeps?$/,'mark liquidity sweeps'],
+      [/^highs?$/,'mark high'],
+      [/^lows?$/,'mark low'],
+      [/^(?:swing )?highs? trend ?line$/,'draw a swing high trend line'],
+      [/^(?:swing )?lows? trend ?line$/,'draw a swing low trend line'],
+      [/^(?:swing |parallel )?channel (?:from|through) (?:swing )?highs$/,'draw a swing channel from highs'],
+      [/^(?:swing |parallel )?channel (?:from|through) (?:swing )?lows$/,'draw a swing channel from lows'],
+      [/^supply and demand with fib(?:onacci)?$/,'map supply and demand with fibonacci'],
+      [/^supply and demand with fib(?:onacci)? and support and resistance$/,'map supply and demand with fibonacci and support and resistance'],
       [/^key (?:price )?levels?$/,'draw key levels'],
       [/^(?:s\/?r|s & r|s&r|support (?:and|&) resistance|resistance (?:and|&) support)(?: levels?)?$/,'mark support and resistance'],
       [/^(?:supply(?: zones?)? (?:and|&) demand|demand(?: zones?)? (?:and|&) supply)(?: zones?)?$/,'mark supply and demand'],
@@ -53570,6 +53584,38 @@
       [/^(?:fvg|fair value gap)s?$/,'mark fair value gaps'],
       [/^(?:(?:supply|demand)(?: zones?)?|(?:liquidity|support|resistance)(?: levels?)?|market structure|order blocks?)$/,'mark '+subject.replace(/ (?:zones?|levels?)$/,'')]
     ].find(([re])=>re.test(subject))?.[1];
+    if(!span||!drawing)return drawing;
+    const count=setupAlertNumber(span[2]);
+    const short=['draw a regression channel','mark highs and lows','mark high','mark low','draw a box',
+      'mark fair value gaps','draw range midpoint','mark liquidity sweeps'];
+    if(!short.includes(drawing)&&!['draw a donchian channel','draw a swing channel from highs','draw a swing channel from lows',
+       'draw a swing high trend line','draw a swing low trend line','draw a trend line','draw fibonacci','draw fibonacci extensions',
+       'mark supply','mark demand','mark supply and demand','mark support and resistance','map supply and demand with fibonacci',
+       'map supply and demand with fibonacci and support and resistance'].includes(drawing))return;
+    if(!Number.isInteger(count)||count<(short.includes(drawing)?5:10)||count>300)return;
+    return drawing+' over the last '+count+' candles';
+  }
+  // Resolve the longest supported noun phrase first so paired levels and
+  // spoken numbers keep their own conjunctions. Never return a partial list.
+  function markupList(words,resolve=markupDrawing){
+    const single=resolve(words);
+    if(single)return [single];
+    const items=[];
+    let rest=words;
+    while(rest&&items.length<8){
+      const cuts=[...rest.matchAll(/\s*,\s*(?:and )?| (?:and|plus|&) /g)];
+      let found=false;
+      for(const cut of cuts.reverse()){
+        const drawing=resolve(rest.slice(0,cut.index));
+        if(!drawing)continue;
+        rest=rest.slice(cut.index+cut[0].length).replace(/^(?:a |an |the )/,'');
+        if(!rest)return;
+        items.push(drawing);found=true;break;
+      }
+      if(!found)return;
+      const end=resolve(rest);
+      if(end)return [...items,end];
+    }
   }
   function markupDestination(words){
     const target=digits(words).replace(/^(?:the |my |a )/,'')
@@ -53600,7 +53646,7 @@
     if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(!q||/[?？]/.test(q))return null;
     const parts=q.split(/(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:please )?(?:set|change|switch|use|draw|plot|mark|map|highlight|show|add|apply|put) )/);
-    if(parts.length<2||parts.length>10)return null;
+    if(parts.length>10)return null;
     const steps=[],studies=new Set(),drawings=new Set();
     let market=null,tf=null;
     for(const [index,raw] of parts.entries()){
@@ -53611,31 +53657,37 @@
         if(tf||steps.length)return null;
         tf=value;continue;
       }
-      const add=chartStudyAddition(part.replace(/, */g,', ').replace(/ & /g,' and '));
-      if(add){
-        const indicators=[];
-        for(const {t,n} of add[0].list){
-          if(!['ema','sma','rsi'].includes(t)||!Number.isInteger(n)||n<2||n>500||studies.size>=8||studies.has(t+n))return null;
-          studies.add(t+n);
-          indicators.push({t,n});
+      const addition=phrase=>chartStudyAddition(phrase.replace(/, */g,', ').replace(/ & /g,' and '))?.[0].list;
+      const add=addition(part);
+      const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
+      const list=add?[add]:mark&&markupList(mark[1],words=>markupDrawing(words)||
+        (/\b(?:ema|sma|rsi|e m a|s m a|r s i)\b/.test(words)&&addition('add '+words)));
+      if(list){
+        for(const item of list){
+          if(typeof item==='string'){
+            if(drawings.has(item))return null;
+            drawings.add(item);
+            steps.push({drawing:item});
+          }else{
+            const indicators=[];
+            for(const {t,n} of item){
+              if(!['ema','sma','rsi'].includes(t)||!Number.isInteger(n)||n<2||n>500||studies.size>=8||studies.has(t+n))return null;
+              studies.add(t+n);
+              indicators.push({t,n});
+            }
+            steps.push({indicators});
+          }
         }
-        steps.push({indicators});continue;
-      }
-      const mark=/^(?:draw|plot|mark|map|highlight|show|add) (?:me )?(?:the |an? )?(.+)$/.exec(part);
-      const drawing=mark&&markupDrawing(mark[1]);
-      if(drawing){
-        if(drawings.has(drawing))return null;
-        drawings.add(drawing);
-        steps.push({drawing});continue;
+        continue;
       }
       const open=index===0&&/^(?:open(?: up)?|pull up|bring up|load|go to|switch to|show me|take me to) (.+)$/.exec(part);
       const target=open&&markupDestination(open[1]);
       if(!target)return null;
       market=target.market;tf=target.frame;
     }
-    if(!steps.length||steps.length>8||(!market&&!tf&&!drawings.size))return null;
+    if(!steps.length||steps.length>8||(!market&&!tf&&(!drawings.size||steps.length<2)))return null;
     // Preserve the established single-drawing handoff.
-    if(market&&parts.length===2&&drawings.size===1)return null;
+    if(market&&parts.length===2&&steps.length===1&&drawings.size===1)return null;
     return {market,frame:tf,steps};
   }
   // Resolve every panel and drawing before navigation. A named market must
@@ -53666,10 +53718,14 @@
         }
         continue;
       }
-      const mark=/^(?:draw|plot|mark|map|highlight|show|add) (?:me )?(?:the |an? )?(.+?)(?: (?:on|for) (.+))?$/.exec(part);
-      const drawing=mark&&markupDrawing(mark[1]);
-      if(!drawing||!panels.length)return null;
-      const where=mark[2];
+      const mark=/^(?:draw|plot|mark|map|highlight|show|add) (?:me )?(?:the |an? )?(.+)$/.exec(part);
+      if(!mark||!panels.length||/ (?:there|on it|on (?:the |this |my )?chart)(?:$|,| (?:and|plus|&) )/.test(mark[1]))return null;
+      let list=markupList(mark[1]),where;
+      if(!list){
+        const suffix=/^(.+) (?:on|for) (.+)$/.exec(mark[1]);
+        if(!suffix||!(list=markupList(suffix[1])))return null;
+        where=suffix[2];
+      }
       let selected;
       if(!where){
         if(grouped&&!shared)return null;
@@ -53685,7 +53741,7 @@
         selected=index>=0?panels.slice(index,index+1):dest?panels.filter(p=>p.market===dest.market&&(!dest.frame||p.frame===dest.frame)):[];
         if(selected.length!==1)return null;
       }
-      for(const panel of selected){
+      for(const panel of selected)for(const drawing of list){
         if(++total>8||panel.drawings.includes(drawing))return null;
         panel.drawings.push(drawing);
       }
