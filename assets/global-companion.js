@@ -11562,7 +11562,7 @@ async function start(){
    const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
    const chartBars=checks.length?verified.cx.bars():null;
    let frames;
-   if(checks.some(rule=>rule.frame)){
+   if(checks.length&&window.AureumCompanionLibrary.conditionLeaves(checks).some(rule=>rule.frame)){
     const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
     const loadFrame=async tf=>{
      const response=await fetch('/md/bars?sym='+encodeURIComponent(market)+'&tf='+tf+'&n=500',{credentials:'same-origin',signal:controller.signal});

@@ -82,7 +82,7 @@ test('crosses require a transition on the most recently completed candle',()=>{
  assert.equal(check(conditions,bars([4,3,2,7,8,9]),core).pass,false);
 });
 test('ambiguous branches, malformed comparisons and trade commands cannot become a chart routine',()=>{
- for(const rule of ['If RSI 14 above 110','If close > RSI 14','If close > 4 or RSI 14 above 20','If close above 2 then buy gold','Rule: trade on news','If close above 2, cancel all orders']){
+ for(const rule of ['If RSI 14 above 110','If close > RSI 14','If close > 4 or or RSI 14 above 20','If close above 2 then buy gold','Rule: trade on news','If close above 2, cancel all orders']){
   assert.equal(compile(rule+'\nDraw Fibonacci').command,null,rule);
  }
 });

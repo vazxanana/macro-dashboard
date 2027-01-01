@@ -14,35 +14,88 @@ function termName(raw){
 function definitionRules(text){
  if(typeof text!=='string'||!text.trim()||text.length>360||/[\r\n;]/.test(text))return null;
  const rules=scopedConditions(text.trim().replace(/[ \t]+/g,' '));
- return rules.length<=8&&rules.every(Boolean)?rules:null;
+ return rules.every(Boolean)&&conditionLeaves(rules).length<=8?rules:null;
+}
+function conditionLeaves(rules){
+ return rules.flatMap(r=>r.any?r.any.flatMap(conditionLeaves):[r]);
+}
+function alternatives(any){
+ const label=any.map(group=>group.length===1?group[0].label:'('+group.map(r=>r.label).join(' and ')+')').join(' or ');
+ return {any,label:'('+label+')'};
 }
 function scopedConditions(text,vocabulary,ask=false){
  let scope;
- return text.split(/ +and +/i).flatMap(raw=>{
+ const setScope=interval=>{
+  if(/^\d+M$/.test(interval))return false; // Monthly data is not minute data.
+  const key=interval.toLowerCase();
+  scope=({daily:'1d',weekly:'1w',hourly:'1h'})[key]||key.replace(/^([mhdw])(\d+)$/,'$2$1');
+  return Object.hasOwn(strategySeconds,scope);
+ };
+ const atom=raw=>{
   const prefix=/^(?:on (?:the )?)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?(?:\s*[:,]\s*|\s+)(.+)$/i.exec(raw);
   const suffix=/^(.+) on (?:the )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?$/i.exec(raw);
   if(prefix&&suffix)return null;
   const interval=prefix?.[1]||suffix?.[2];
-  if(interval){
-   if(/^\d+M$/.test(interval))return null; // 1M is the monthly chart, not M1.
-   const key=interval.toLowerCase();
-   scope=({daily:'1d',weekly:'1w',hourly:'1h'})[key]||key.replace(/^([mhdw])(\d+)$/,'$2$1');
-   if(!Object.hasOwn(strategySeconds,scope))return null;
-  }
+  if(interval&&!setScope(interval))return null;
   const phrase=prefix?.[2]||suffix?.[1]||raw;
   const condition=strategyCondition(phrase);
   if(!condition&&vocabulary){
    const key=termName(phrase),named=key&&vocabulary.terms.get(key);
    if(named){
-    if(scope&&named.some(c=>c.frame&&c.frame!==scope))return null;
+    if(scope&&conditionLeaves(named).some(c=>c.frame&&c.frame!==scope))return null;
     vocabulary.used.add(key);
-    return named.map(c=>({...c,...(scope?{frame:scope}:{}),label:key+' · '+(scope&&!c.frame?scope+' · ':'')+c.label}));
+    const scoped=c=>c.any?alternatives(c.any.map(group=>group.map(scoped))):
+     scope&&!c.frame?{...c,frame:scope,label:scope+' · '+c.label}:c;
+    return named.map(scoped).map(c=>({...c,label:key+' · '+c.label}));
    }
    if(key&&ask)vocabulary.missing.add(key);
   }
   if(!condition||!scope)return condition;
   return {...condition,frame:scope,label:scope+' · '+condition.label};
- });
+ };
+ // Group AND before OR. Keep indicator parameters distinct from logical groups.
+ const source=text.replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2');
+ if(!/[()]|\bor\b/i.test(source))return source.split(/ +and +/i).flatMap(atom);
+ const tokens=source.split(/(\(|\)|\band\b|\bor\b)/i).map(t=>t.trim()).filter(Boolean);
+ if(tokens.length>64)return [null];
+ let position=0;
+ const peek=()=>tokens[position]?.toLowerCase();
+ const group=depth=>{
+  if(depth>6)return null;
+  const any=[];
+  do{
+   const all=[];
+   do{
+    const token=peek();
+    if(!token||['and','or',')'].includes(token))return null;
+    const interval=tokens[position+1]==='('&&/^(?:on )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)$/i.exec(tokens[position]);
+    if(token==='('||interval){
+     const prior=scope;
+     if(interval){
+      if(!setScope(interval[1]))return null;
+      position++;
+     }
+     position++;
+     const inner=group(depth+1);
+     if(!inner||peek()!==')')return null;
+     position++;scope=prior;
+     all.push(...inner);
+    }else{
+     const result=atom(tokens[position++]);
+     if(!result)return null;
+     all.push(...[result].flat());
+    }
+    if(peek()!=='and')break;
+    position++;
+   }while(true);
+   any.push(all);
+   if(peek()!=='or')break;
+   position++;
+  }while(true);
+  return any.length===1?any[0]:[alternatives(any)];
+ };
+ const result=group(0);
+ return result&&position===tokens.length?result:[null];
 }
 // The open time of the live target bar is the last decision boundary. Keep
 // exactly one trailing bar as a sentinel for the closed-candle evaluator.
@@ -52,7 +105,7 @@ async function strategyFrames(rules,base,candles,load){
     !candles.every((c,i)=>Number.isSafeInteger(c?.time)&&c.time>0&&(!i||c.time>candles[i-1].time))||
     candles.at(-2).live===true||candles.at(-2).complete===false)return null;
  const frames=new Map([[base,candles]]);
- const needed=[...new Set(rules.map(r=>r.frame).filter(f=>f&&f!==base))];
+ const needed=[...new Set(conditionLeaves(rules).map(r=>r.frame).filter(f=>f&&f!==base))];
  if(needed.length>4||needed.some(f=>!Object.hasOwn(strategySeconds,f)))return null;
  await Promise.all(needed.map(async frame=>{
   const bars=await load(frame);
@@ -145,10 +198,21 @@ function firstGapReturn(rule,closed){
  }
  return match;
 }
+// “Mark it” needs a single guaranteed target. Opposite gap directions
+// share the same three bars, but a retest can refer to a different window.
+function boundGap(conditions){
+ if(!conditions)return null;
+ const candidates=conditions.filter(c=>conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'&&!r.frame));
+ if(candidates.length!==1)return null;
+ const rule=candidates[0];
+ if(!rule.any)return rule;
+ const targets=rule.any.map(boundGap);
+ return targets.every(r=>r&&!r.pattern.retest)?targets[0]:null;
+}
 function strategyGapSnapshot(conditions,bars){
- const rules=conditions?.filter(c=>c.pattern?.kind==='gap'&&!c.frame);
- if(rules?.length!==1||!Array.isArray(bars))return null;
- const count=rules[0].pattern.retest?firstGapReturn(rules[0],bars.slice(0,-1)):3;
+ const rule=boundGap(conditions);
+ if(!rule||!Array.isArray(bars))return null;
+ const count=rule.pattern.retest?firstGapReturn(rule,bars.slice(0,-1)):3;
  return count>0?bars.slice(-count-1,-1).map(b=>[b.time,b.high,b.low]):null;
 }
 function patternResult(rule,closed){
@@ -190,10 +254,19 @@ function strategyCondition(text){
  return {left,op:m[2],right,label:q};
 }
 function checkStrategyConditions(rules,candles,core,frames){
- if(Array.isArray(rules)&&rules.some(r=>r.frame)){
-  if(rules.length>8)return null;
+ if(Array.isArray(rules)&&rules.some(r=>r.frame||r.any)){
+  if(conditionLeaves(rules).length>8)return null;
   const results=[];
   for(const {frame,...rule} of rules){
+   if(rule.any){
+    const choices=rule.any.map(group=>checkStrategyConditions(group,candles,core,frames));
+    // A missing feed or an ambiguous match must not quietly disappear.
+    if(choices.some(c=>!c))return null;
+    const ambiguous=choices.find(c=>c.reason);
+    if(ambiguous)return ambiguous;
+    results.push({label:rule.label,pass:choices.some(c=>c.pass)});
+    continue;
+   }
    const bars=frame?frames?.get(frame):candles;
    const result=checkStrategyConditions([rule],bars,core);
    if(!result||result.reason)return result;
@@ -449,20 +522,22 @@ function compileSingleStrategy(text,tools,vocabulary){
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
   if(described){
-   if(conditions.length>=8){unresolved.push(raw);continue;}
+   if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
    conditions.push(described);raw='mark the triggering gap';
   }
+  const trailing=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?(?:if|when) (.+)$/i.exec(raw);
+  if(trailing&&raw.length<=440)raw='If '+trailing[2]+', '+trailing[1];
   if(raw.length<=180&&scopedConditions(raw,vocabulary).every(Boolean))raw='Condition: '+raw;
   const gate=/^(?:only if|if|when|require|condition|filter|confirmation|bias|trigger|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
   if(gate&&raw.length<=450){
    const rules=scopedConditions(gate[1],vocabulary,true);
-   if(rules.some(r=>!r)||conditions.length+rules.length>8){unresolved.push(raw);continue;}
+   if(rules.some(r=>!r)||conditionLeaves([...conditions,...rules]).length>8){unresolved.push(raw);continue;}
    conditions.push(...rules);
    if(!gate[2])continue;
    raw=gate[2];
   }
   if(/^(?:mark|draw|plot|highlight) (?:it|that gap|(?:the )?(?:matching|triggering|confirmed) (?:gap|fvg|fair value gap))$/i.test(raw)){
-   if(triggerGap||!conditions.some(c=>c.pattern?.kind==='gap'&&!c.frame)){unresolved.push(raw);continue;}
+   if(triggerGap||!boundGap(conditions)){unresolved.push(raw);continue;}
    triggerGap=true;raw='mark fair value gaps';
   }
   if(raw.length>450||unsupported.test(raw)){
@@ -508,7 +583,7 @@ function compileSingleStrategy(text,tools,vocabulary){
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
  if(triggerGap){
-  if(conditions.filter(c=>c.pattern?.kind==='gap'&&!c.frame).length!==1)return stop('Choose one gap condition for this drawing.');
+  if(!boundGap(conditions))return stop('Choose one gap condition for this drawing.');
   if(lines.filter(l=>/\b(?:fvgs?|fair value gaps?)\b/i.test(l)).length!==1)return stop('Choose a single gap drawing for this rule.');
   return {command,lines:lines.map(l=>l==='mark fair value gaps'?'Mark only the triggering gap':l),unresolved,conditions,triggerGap};
  }
@@ -2404,5 +2479,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
 })();
