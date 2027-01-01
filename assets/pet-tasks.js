@@ -11669,13 +11669,20 @@
       pts=curve;
     }
     c.strokeStyle='#0ab69d';c.lineJoin=c.lineCap='round';c.lineWidth=2.3;
-    const end=progress*(pts.length-1);
+    // Spend equal time per screen pixel, even with uneven candle spacing
+    // or a tall ellipse. A completed sketch retains every original vertex.
+    let left=Infinity;
+    if(progress<1){
+      left=0;
+      for(let i=1;i<pts.length;i++)left+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+      left*=progress;
+    }
     let tip=pts[0];
     c.moveTo(...tip);
-    for(let i=1;i<=Math.ceil(end);i++){
-      const f=Math.min(1,end-i+1),[a,b]=pts[i-1],[u,v]=pts[i];
-      tip=f===1?pts[i]:[a+(u-a)*f,b+(v-b)*f];
-      c.lineTo(...tip);
+    for(let i=1;i<pts.length&&left>0;i++){
+      const [a,b]=pts[i-1],[u,v]=pts[i],len=Math.hypot(u-a,v-b);
+      tip=left>=len?pts[i]:[a+(u-a)*left/len,b+(v-b)*left/len];
+      c.lineTo(...tip);left-=len;
     }
     c.stroke();
     return tip;
