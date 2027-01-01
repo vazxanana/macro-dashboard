@@ -89,3 +89,29 @@ test('guard cancellation while waiting returns without moving focus',async()=>{
  f.ctx.setTimeout=fn=>{f.ctx.allowed=false;fn();};
  assert.equal((await f.run()).ok,false);assert.ok(!f.events.includes('active1'));
 });
+
+test('follow-up requests keep visible intervals by market even after a focus switch or reorder',async()=>{
+ const f=fixture();
+ await f.run();
+ f.ctx.setAct(1);
+ const next=pair.map(({market})=>({market,frame:null}));
+ assert.ok((await f.run(next)).ok);
+ assert.deepEqual(f.CELLS.map(c=>c.key),['xau|1h','btc|4h']);
+ assert.ok((await f.run(next.reverse())).ok);
+ assert.deepEqual(f.CELLS.map(c=>c.key),['btc|4h','xau|1h']);
+ next[0].frame='1h';
+ assert.ok((await f.run(next)).ok);
+ assert.deepEqual(f.CELLS.map(c=>c.key),['btc|1h','xau|1h']);
+});
+test('hidden slots cannot supply an interval and ambiguous requests leave the layout untouched',async()=>{
+ const f=fixture();
+ f.S.cells[1]={k:'btc',tf:'4h'};
+ assert.ok((await f.run([pair[0],{market:'btc',frame:null}])).ok);
+ assert.equal(f.CELLS[1].key,'btc|1h');
+ assert.ok((await f.run([...pair,{market:'xau',frame:'4h'}])).ok);
+ f.events.length=0;
+ const result=await f.run([pair[1],{market:'xau',frame:null}]);
+ assert.equal(result.ok,false);
+ assert.match(result.text,/multiple panels/);
+ assert.deepEqual(f.events,[]);
+});

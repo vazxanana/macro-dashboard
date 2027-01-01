@@ -4659,7 +4659,15 @@
           for(const item of targets){
             if(!item||!Object.hasOwn(item,'market')||!Object.hasOwn(item,'frame')||Object.keys(item).length!==2||
                 typeof item.market!=='string'||!Object.hasOwn(C.BY,item.market))return bad('Check each market before opening the grid.');
-            const k=item.market,tf=item.frame===null?(C.tfOk(k,base)?base:'1h'):item.frame;
+            const k=item.market;
+            let tf=item.frame;
+            if(tf===null){
+              // Preserve the market's visible interval even if panels reorder.
+              const visible=S.cells.slice(0,S.n).filter(x=>x?.k===k&&Object.hasOwn(C.TF,x.tf)&&C.tfOk(k,x.tf));
+              const existing=visible.length>1?visible.find(x=>x===S.cells[plans.length]):visible[0];
+              if(!existing&&visible.length>1)return bad('Specify the timeframe for '+k.toUpperCase()+' because multiple panels match.');
+              tf=existing?.tf??(C.tfOk(k,base)?base:'1h');
+            }
             if(typeof tf!=='string'||!Object.hasOwn(C.TF,tf)||!C.tfOk(k,tf)||!S.cells[plans.length])
               return bad('Check each timeframe before opening the grid.');
             plans.push({k,tf});
