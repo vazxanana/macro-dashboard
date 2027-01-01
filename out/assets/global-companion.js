@@ -8957,6 +8957,31 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
+ // Only a live response can restore the exact layers it removed. Never
+ // reconstruct a deletion from the transcript or a saved drawing name.
+ function showDrawingRestore(row,receipt){
+  const api=window.AureumPetTasks;
+  if(!row?.isConnected||!api?.canRestoreNamedRemoval?.(receipt,petWorld))return;
+  const group=element('div','ac-shortcuts'),button=element('button','','Restore drawings');
+  button.type='button';
+  button.title='Restore this group on the original chart within two minutes, before other drawing edits.';
+  const restore=()=>{
+   if(disposed||!identityReady||busy||panel.hidden||button.disabled||!row.isConnected)return;
+   if(localOnly.checked||document.hidden||document.querySelector('dialog[open]'))
+    return {ok:false,text:'Return to the original chart and close any open dialog first.'};
+   let result;
+   try{result=api.restoreNamedRemoval(receipt,petWorld);}catch{}
+   if(result?.ok){
+    button.disabled=true;button.textContent='Drawings restored';
+    showDrawingRestore.actions.delete(row);
+    context();
+   }
+   return result||{ok:false,text:'I couldn’t verify the restoration. Check the original chart.'};
+  };
+  button.onclick=()=>{const result=restore();if(result)status.textContent=result.text;};
+  (showDrawingRestore.actions??=new WeakMap()).set(row,restore);
+  group.append(button);row.append(group);
+ }
  function showDrawingUndo(row,receipt,label='Undo drawing',focus=null){
   const undo=window.AureumPetTasks?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
@@ -9002,6 +9027,8 @@ async function start(){
   message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
+   if(done?.ok&&steps[0].kind==='removeNamed'&&typeof showDrawingRestore==='function')
+    showDrawingRestore(log.lastElementChild,done);
    if(done?.sampleOptions)showSampleChoices(log.lastElementChild,done);
    else if(['chartBrief','panelReading','briefWatch'].includes(steps[0].kind))showBriefChoices(log.lastElementChild,steps[0],done);
    else showTrendHelp(log.lastElementChild,steps[0],done);
@@ -11921,6 +11948,14 @@ async function start(){
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
    const api=window.AureumPetTasks;
+   if(typeof showDrawingRestore==='function'&&showDrawingRestore.actions?.has(log.lastElementChild)&&
+      /^(?:please )?(?:restore (?:the |my )?(?:removed )?drawings|undo (?:that|the removal))[.!]?$/i.test(q)){
+    const result=showDrawingRestore.actions.get(log.lastElementChild)();
+    if(result){
+     clearRecovery();input.value='';message('user',q,false);message('assistant',result.text,false);
+     status.textContent='Ready';return;
+    }
+   }
    const edit=typeof savedStudyFollowup==='function'&&savedStudyFollowup(q,api);
    if(edit)return chartMarkupTurn(q,edit);
    const existing=typeof existingStudyRequest==='function'&&existingStudyRequest(q,api);
