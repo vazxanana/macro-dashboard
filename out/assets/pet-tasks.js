@@ -11942,7 +11942,7 @@
               const current=x(cx.bars().at(-1)?.time);
               if(!Number.isFinite(current))return;
               c.font='bold 13px system-ui';c.textAlign='center';c.lineWidth=1.5;
-              for(const [index,row] of g.rows.entries()){
+              for(const [index,row] of (visibility?.trackedRows||g.rows).entries()){
                 if(visibility?.swingRows&&!visibility.swingRows.has(index))continue;
                 const pivot=x(row.from),price=y(row.price),peak=row.side==='A';
                 if(!Number.isFinite(pivot)||!Number.isFinite(price)||pivot>current)continue;
@@ -34038,6 +34038,82 @@
       return {events:events.sort((a,b)=>a.time-b.time),remaining:pending.size};
     }};
   }
+  // Follow closed candles on the original layer. Replay missed closes in order
+  // so a pivot can be confirmed and broken between two foreground checks.
+  function swingTracker(receipt,env){
+    const snapshot=drawingReceipts.get(receipt)?.swing;
+    if(!snapshot||!routineDrawingCurrent(receipt,env))return null;
+    const {count,kind,visibility:view}=snapshot;
+    let cx,series,bars,facts;
+    try{
+      cx=env.drawingChart(env.chartState());
+      series=cx.series;bars=cx.bars();facts=swingFacts(snapshot,bars);
+    }catch{return null;}
+    if(!facts||bars.length<=count)return null;
+    const copy=({time,open,high,low,close})=>({time,open,high,low,close});
+    let history=bars.slice(-count-1,-1).map(copy),cursor=facts.liveTime,enabled=true;
+    function selected(data,rows){
+      const rule=view.rule;
+      if(!rule)return data.rows;
+      if(rule==='nearest'){
+        const min=Math.min(...data.rows.map(r=>r.distance));
+        return data.rows.filter(r=>r.distance-min<=Number.EPSILON*data.close*2);
+      }
+      if(rule==='a'||rule==='v')return data.rows.filter(r=>rows[r.index].side.toLowerCase()===rule);
+      return data.rows.filter(r=>r[rule]);
+    }
+    function advance(){
+      if(!routineDrawingCurrent(receipt,env)||cx.series!==series)return null;
+      const bars=cx.bars(),live=bars.at(-1)?.time;
+      if(!Number.isSafeInteger(live)||live<cursor||bars.length<=count)return null;
+      const events=[],added=[];
+      let visible=selected(facts,snapshot.rows);
+      if(live!==cursor){
+        const start=bars.findIndex(b=>b.time===cursor);
+        if(start<1)return null;
+        const overlap=Math.min(start,count);
+        for(let i=1;i<=overlap;i++){
+          const prior=history[count-i];
+          if(Object.keys(prior).some(key=>prior[key]!==bars[start-i][key]))return null;
+        }
+        let next,data=facts;
+        const window=history.slice();
+        for(let i=start;i<bars.length-1;i++){
+          const bar=bars[i];
+          if(!validDrawingCandle(bar,window.at(-1).time))return null;
+          for(const r of visible){
+            const {side,price}=(next||snapshot).rows[r.index];
+            if(r.intact&&(side==='A'?bar.close>price:bar.close<price))
+              events.push({side,price,time:bar.time,close:bar.close});
+          }
+          window.shift();window.push(copy(bar));
+          const rows=drawingGeometry(kind,window,count)?.rows||[];
+          const times=window.map(b=>b.time);
+          next={rows,start:times[0],times};
+          data=swingFacts(next,[...window,bars[i+1]]);
+          if(!data)return null;
+          visible=selected(data,rows);
+          for(const r of visible)if(rows[r.index].confirmed===bar.time)added.push({...rows[r.index]});
+        }
+        const previous={trackedRows:view.trackedRows,swingRows:view.swingRows};
+        view.trackedRows=next.rows;
+        view.swingRows=view.rule?new Set(visible.map(r=>r.index)):null;
+        try{view.update?.();}catch{
+          Object.assign(view,previous);
+          try{view.update?.();}catch{}
+          return null;
+        }
+        Object.assign(snapshot,next);
+        history=window;facts=data;cursor=live;
+      }
+      return {events,added,remaining:visible.filter(r=>r.intact).length};
+    }
+    return {check(){
+      if(!enabled)return null;
+      try{const result=advance();if(result)return result;}catch{}
+      enabled=false;return null;
+    }};
+  }
   function reviewSwingMarks(review,snapshot,env,state,filter=false){
     const unavailable='I can’t verify the completed candles behind those marks. Redraw the levels to refresh them.';
     let bars;
@@ -34084,7 +34160,7 @@
     if(visible)return 'Visible levels · '+snapshot.rows.filter((row,i)=>!snapshot.visibility.swingRows||snapshot.visibility.swingRows.has(i))
       .map(row=>row.side+' '+row.price).join(', ')+'.';
     if(['all','a','v'].includes(filter))return showSwingRows(snapshot,snapshot.rows.flatMap((row,i)=>
-      filter==='all'||row.side.toLowerCase()===filter?[i]:[]));
+      filter==='all'||row.side.toLowerCase()===filter?[i]:[]),filter==='all'?null:filter);
     if(review||filter)return reviewSwingMarks(review||filter,snapshot,env,state,!!filter);
     const selected=list?.[1]||list?.[2];
     const summary=[];
@@ -35783,7 +35859,7 @@
         }
         const earliest=closed.findIndex(bar=>bar.time===g.from)-2;
         const times=closed.slice(earliest).map(bar=>bar.time);
-        swingSnapshot={count,rows:g.rows.map(row=>({...row})),start:times[0],times,visibility:{hidden:false,update:null}};
+        swingSnapshot={kind,count,rows:g.rows.map(row=>({...row})),start:times[0],times,visibility:{hidden:false,update:null}};
         const highs=g.rows.filter(row=>row.side==='A').length,lows=g.rows.length-highs;
         crossSummary=[kind!=='vLevels'&&highs+' A high'+(highs===1?'':'s'),
           kind!=='aLevels'&&lows+' V low'+(lows===1?'':'s')].filter(Boolean).join(' and ')+
@@ -54836,10 +54912,17 @@
   }
   function swingChartRequest(text){
     const q=spokenIntervalText(text);
-    const m=/^(?:(?:go(?: to)?|open|switch to|pull up|bring up|set (?:the )?timeframe to) (.+?)(?:, *(?:(?:and then|and|then) )?| (?:and then|then|and|&) ))?(?:please )?(?:draw|mark|plot|highlight|show) (.+)$/.exec(q);
+    const m=/^(?:(?:go(?: to)?|open|switch to|pull up|bring up|set (?:the )?timeframe to) (.+?)(?:, *(?:(?:and then|and|then) )?| (?:and then|then|and|&) ))?(?:please )?(draw|mark|plot|highlight|show|track|keep) (.+)$/.exec(q);
     if(!m)return null;
-    const trailing=/^(.+?)(?:,? (?:and then|then|and) )((?:show|keep|display) .+)$/.exec(m[2]);
-    const body=trailing?trailing[1]:m[2];
+    const track=m[2]==='track'||m[2]==='keep';
+    let request=m[3];
+    if(m[2]==='keep'){
+      const update=/^(.+?) updated( (?:on|for) .+)?$/.exec(request);
+      if(!update)return null;
+      request=update[1]+(update[2]||'');
+    }
+    const trailing=/^(.+?)(?:,? (?:and then|then|and) )((?:show|keep|display) .+)$/.exec(request);
+    const body=trailing?trailing[1]:request;
     const prefix=/^(?:(?:only|just) )?(?:the )?(intact|unbroken|broken|swept|retested|closest|nearest) (.+)$/.exec(body);
     if(prefix&&trailing)return null;
     const filter=prefix?swingFilterRequest('show only '+prefix[1]+' levels'):trailing?swingFilterRequest(trailing[2]):null;
@@ -54848,11 +54931,13 @@
     const suffix=/^(.+?) (?:on|for) (.+)$/.exec(words);
     const shape=swingShape(suffix?suffix[1]:words);
     if(!shape)return null;
-    const action={drawing:shape.drawing,...(filter?{filter}:{})};
+    const action={drawing:shape.drawing,...(filter?{filter}:{}),...(track?{track:true}:{})};
     const tf=m[1]&&sequenceFrame(m[1]);
     const dest=!m[1]||tf?{market:null,frame:tf||null}:markupDestination(m[1]);
     if(!dest)return null;
     if(suffix){
+      const interval=sequenceFrame(suffix[2]);
+      if(interval)return dest.frame?null:{market:dest.market,frame:interval,...action};
       const named=markupDestination(suffix[2]);
       if(!named||dest.market||dest.frame&&named.frame)return null;
       return {market:named.market,frame:dest.frame||named.frame,...action};
@@ -54866,7 +54951,8 @@
     const tf=sequenceFrame(q),dest=tf?{market:null,frame:tf}:markupDestination(q);
     if(!dest)return null;
     if(prior.filter&&!swingRule(prior.filter))return null;
-    return {market:dest.market,frame:dest.frame||prior.frame||null,drawing:prior.drawing,...(prior.filter?{filter:prior.filter}:{})};
+    return {market:dest.market,frame:dest.frame||prior.frame||null,drawing:prior.drawing,
+      ...(prior.filter?{filter:prior.filter}:{}),...(prior.track===true?{track:true}:{})};
   }
   function chartMarkupIntent(text){
     const swing=swingChartRequest(text);
@@ -55620,6 +55706,8 @@
   }
   function chartBatchIntent(text,options,portable=null){
     let q=workspaceText(text).toLowerCase();
+    // The swing handler owns live tracking. A one-off batch would discard it.
+    if(/\b(?:track|keep)\b/.test(q)&&swingChartRequest(text)?.track)return null;
     // "Go H4" addresses the current chart, not a symbol named H4.
     if(/^go /.test(q)){
       const opening=/^go (?:to )?(.+?)(?=,| (?:and|then|plus|&) )/.exec(spokenIntervalText(text));
@@ -55645,7 +55733,7 @@
       const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
       const shape=mark&&swingChartRequest(part);
       const originals=portable?new Map():null;
-      if(shape?.filter)return null;
+      if(shape?.filter||shape?.track)return null;
       const list=shape?[shape.drawing]:mark&&markupList(mark[1],words=>{
         const item=markupDrawing(words)||batchStudy(words);
         if(originals&&Array.isArray(item))originals.set(item,words);
@@ -79486,7 +79574,7 @@
       /^(?:prepDraft|recentPanels|setupPreview|seriesIssue|indIssue|gridIssue|bundleIssue|alerthow)$/.test(s.do)||
       s.do==='chartDrawing'&&/^(?:sr|fib|fibExtension|zoneMap|zones|supply|demand|box|atrTurn|showDrawings)$/.test(s.kind));
   }
-  var api = Object.freeze({ chartOrderedStudyDrawings, chartRoutineIntent, completedRoutineCommand, chartRoutineDestination, chartRoutinePanels, chartRoutinePanelIntent, visibleRoutineRequest, visibleRoutineIntent, routineDrawingCurrent, chartStudyDrawingChanges, chartAddStudyChanges, chartReplaceStudies, chartMixedStudies, chartStudyVisibility, chartExistingEdit, chartNativeGroup, chartNativeFollowup, chartNativeTarget, chartSavedTarget, chartSavedCorrection, chartSavedFollowup, chartPanelReference, chartPanelFollowup, chartPanelsIntent, chartBatchIntent, chartMarkupIntent, chartMarksIntent, chartLocalMarks, chartDesktopIntent, chartScriptAlertsIntent, chartScriptsIntent, chartRulesIntent, chartPaperIntent, chartDataIntent, chartListsIntent, chartStudyIntent, chartSetupIntent, chartIntervalIntent, chartBoxIntent, chartLookIntent, tradeControlIntent, spokenDrawing,spokenChartRequest,swingChartRequest,swingRetarget,swingReadback,swingWatch,swingFiltered,swingActiveRule,retargetChartRoutine,routineRedirect, drawingUndo,lastDrawingUndoIntent,canUndoDrawingOnly,scopedDrawingUndo,typedDrawingUndo,drawingUndoKind,multiDrawingUndo,repeatPanelDrawings,selectedPanelDrawings,multiPanelDrawings,sourcedPanelDrawings,drawingSourceReply,combinedSourceReply,reviseSourceReply,earlierDrawingRequest,saveDrawingRequest, browseDrawings, styleBrowsedDrawing, styleDrawingGroup, undoDrawingGroup, namedRemovalChoices, namedRemovalSummary, previewNamedRemoval, selectNamedRemoval, canRestoreNamedRemoval, restoreNamedRemoval, directDrawing, ownsRequest, chartRequest, markerAlertChoices, releaseSetupEvent, drawingFailure, drawingPreviewMatches, zonePreviewToken, zoneComparisonToken, traceChoiceToken, comparisonEdit, studyBudget, voiceStudyBudget, completeMarkerSpeech, setupReviewTurn, setupTurn, suggestZoneRoutine, pollZoneWatch, clearSetupQuestion:env=>{clearZoneReview(env);return SETUP_QUESTIONS.delete(env);}, chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, spokenChartSequence, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
+  var api = Object.freeze({ chartOrderedStudyDrawings, chartRoutineIntent, completedRoutineCommand, chartRoutineDestination, chartRoutinePanels, chartRoutinePanelIntent, visibleRoutineRequest, visibleRoutineIntent, routineDrawingCurrent, chartStudyDrawingChanges, chartAddStudyChanges, chartReplaceStudies, chartMixedStudies, chartStudyVisibility, chartExistingEdit, chartNativeGroup, chartNativeFollowup, chartNativeTarget, chartSavedTarget, chartSavedCorrection, chartSavedFollowup, chartPanelReference, chartPanelFollowup, chartPanelsIntent, chartBatchIntent, chartMarkupIntent, chartMarksIntent, chartLocalMarks, chartDesktopIntent, chartScriptAlertsIntent, chartScriptsIntent, chartRulesIntent, chartPaperIntent, chartDataIntent, chartListsIntent, chartStudyIntent, chartSetupIntent, chartIntervalIntent, chartBoxIntent, chartLookIntent, tradeControlIntent, spokenDrawing,spokenChartRequest,swingChartRequest,swingRetarget,swingReadback,swingWatch,swingTracker,swingFiltered,swingActiveRule,retargetChartRoutine,routineRedirect, drawingUndo,lastDrawingUndoIntent,canUndoDrawingOnly,scopedDrawingUndo,typedDrawingUndo,drawingUndoKind,multiDrawingUndo,repeatPanelDrawings,selectedPanelDrawings,multiPanelDrawings,sourcedPanelDrawings,drawingSourceReply,combinedSourceReply,reviseSourceReply,earlierDrawingRequest,saveDrawingRequest, browseDrawings, styleBrowsedDrawing, styleDrawingGroup, undoDrawingGroup, namedRemovalChoices, namedRemovalSummary, previewNamedRemoval, selectNamedRemoval, canRestoreNamedRemoval, restoreNamedRemoval, directDrawing, ownsRequest, chartRequest, markerAlertChoices, releaseSetupEvent, drawingFailure, drawingPreviewMatches, zonePreviewToken, zoneComparisonToken, traceChoiceToken, comparisonEdit, studyBudget, voiceStudyBudget, completeMarkerSpeech, setupReviewTurn, setupTurn, suggestZoneRoutine, pollZoneWatch, clearSetupQuestion:env=>{clearZoneReview(env);return SETUP_QUESTIONS.delete(env);}, chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, spokenChartSequence, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AureumPetTasks = api;
 })(typeof window !== 'undefined' ? window : this);

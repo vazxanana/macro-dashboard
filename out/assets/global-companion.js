@@ -9071,6 +9071,7 @@ async function start(){
   const link={intent,current,chart,receipt,at:Date.now(),owner:who.u};
   (swingTurn.links??=new WeakMap()).set(row,link);
   if(receipt)swingRestoreControl(link,window.AureumPetTasks);
+  if(receipt&&intent.track)watchSwingTurns('',window.AureumPetTasks,link,true);
  }
  function endSwingWatch(){
   const watch=swingTurn.watch;
@@ -9080,29 +9081,49 @@ async function start(){
   watch.controls.remove?.();
   return true;
  }
- function watchSwingTurns(q,api,link){
+ function watchSwingTurns(q,api,link,automatic=false){
   const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
-  const stop=/^(?:stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
+  const tracking=automatic||/^(?:start tracking|track|keep tracking) (?:these|those|the|my) levels$/.test(words);
+  const query=/^(?:what are you tracking|tracking status)\??$/.test(words);
+  const stop=/^(?:stop tracking(?: (?:these |those |the |my |a and v )?levels)?|stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
   const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
-  if(!stop&&!start)return false;
-  if(!chartPage||!swingTurn.watch&&!link?.receipt)return false;
+  if(!stop&&!start&&!tracking&&!query)return false;
+  if(!chartPage||!query&&!stop&&!swingTurn.watch&&!link?.receipt)return false;
   const reply=text=>{
+   if(automatic){
+    log.lastElementChild.append(element('div','',text));
+    scrollLatest();return true;
+   }
    clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
    status.textContent='Ready';return true;
   };
+  // A destination change may finish before the old timer gets its next turn.
+  const prior=swingTurn.watch;
+  if(prior&&(query||tracking||start)){
+   const chart=routineContext(),origin=prior.link.chart;
+   if(chart&&(chart.cx!==origin.cx||chart.series!==origin.series||chart.key!==origin.key||
+      prior.owner!==who.u||!api.routineDrawingCurrent(prior.link.receipt,petWorld)))endSwingWatch();
+  }
+  if(query){
+   const active=swingTurn.watch;
+   if(!active||active.owner!==who.u)return reply('No active A/V tracking on this chart.');
+   reply((active.tracking?'Tracking new swings and closing breaks on ':'Watching fixed levels for closing breaks on ')+active.title+'.');
+   swingTurn.links.set(log.lastElementChild,active.link);
+   return true;
+  }
   if(stop)return reply(endSwingWatch()?'Stopped watching the levels. Your drawing is unchanged.':'I’m not watching any A/V levels.');
   if(swingTurn.watch)return reply('I’m already watching '+swingTurn.watch.title+'. Say “stop watching these levels” before starting another watch.');
   const source=log.lastElementChild;
   if(!source?.isConnected||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
    return reply('That chart or drawing changed. Mark the levels again before starting a watch.');
-  const check=api.swingWatch?.(link.receipt,petWorld);
+  const check=tracking?api.swingTracker?.(link.receipt,petWorld):api.swingWatch?.(link.receipt,petWorld);
   if(!check)return reply('I couldn’t verify the marked levels. No watch started.');
-  if(!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
+  if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
   const state=petWorld.chartState();
   const title=String(state.market).toUpperCase()+' '+state.frame;
-  reply('Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
-  const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','','Stop watching');
-  const watch={title,controls,owner:who.u};
+  reply(tracking?'Tracking '+title+'. I’ll update the marks after each candle closes and flag new swings and breaks while this chart stays open.':'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+'. I’ll flag the first confirmed close beyond each one while this chart stays open.');
+  const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','',tracking?'Stop tracking':'Stop watching');
+  const watch={title,controls,owner:who.u,tracking,link};
   swingTurn.watch=watch;
   swingTurn.links.set(row,link);
   button.type='button';
@@ -9121,11 +9142,14 @@ async function start(){
    if(!result){
     endSwingWatch();status.textContent='Stopped watching '+title+'. The drawing or chart changed.';return;
    }
-   if(!result.events.length)return;
-   const lines=result.events.map(e=>e.side+' '+e.price+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.');
-   if(!result.remaining)endSwingWatch();
+   if(!result.events.length&&!result.added?.length)return;
+   const changes=[...result.events,...(result.added||[])];
+   changes.sort((a,b)=>(a.time??a.confirmed)-(b.time??b.confirmed));
+   const lines=changes.map(e=>e.confirmed?'New '+e.side+' confirmed at '+e.price+'.':
+    e.side+' '+e.price+' broke with a close '+(e.side==='A'?'above':'below')+' at '+e.close+'.');
+   if(!tracking&&!result.remaining)endSwingWatch();
    const previous=log.lastElementChild;
-   speakUp(title+' · '+lines.join(' ')+(result.remaining?'':' All watched levels have broken.'));
+   speakUp(title+' · '+lines.join(' ')+(tracking||result.remaining?'':' All watched levels have broken.'));
    if(swingTurn.links.get(previous)===link)swingTurn.links.set(log.lastElementChild,link);
   },1000);
   return true;
@@ -10198,7 +10222,8 @@ async function start(){
   if(!chartPage){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
-    const portable=api?.swingChartRequest?.(drawing)&&!api.swingChartRequest(q)?
+    const portable=intent.track?'track '+(intent.filter?'only '+intent.filter+' ':'')+drawing.slice(5)+' on '+market+(frame?' '+frame:''):
+     api?.swingChartRequest?.(drawing)&&!api.swingChartRequest(q)?
      'open '+market+(frame?' '+frame:'')+' and '+(intent.filter?'mark only '+intent.filter+' '+drawing.slice(5):drawing):q;
     const task={do:'chartMarkup',text:portable};
     if(routine)task.routine=routine.signature;
