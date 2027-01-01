@@ -1,8 +1,19 @@
-/* The owner's Saxo SIMULATOR account on X Charts (1 Jan 2027): a small panel beside the chart. It only asks: api/_saxo.js
-   sizes, checks and sends, and every order carries its stop. window.CPSaxo = { mount(host), toggle() }. */
+/* The owner's practice accounts at brokers, on X Charts (1 Jan 2027): one small panel beside the chart, for Saxo's simulator and
+   tastytrade's sandbox. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
+   window.CPBroker = { mount(host), toggle(broker) }. */
 (function (root) {
   'use strict';
-  const ON = ['xau', 'nas100'];
+  const BROKERS = {
+    saxo: { name: 'Saxo', demo: 'Simulator', api: '/api/saxo', on: ['xau', 'nas100'], only: 'Saxo takes gold and the Nasdaq 100 here. Open one of those charts.',
+      setup: 'Saxo is not set up yet. Add SAXO_APP_KEY, SAXO_APP_SECRET and SAXO_TOKEN_KEY to the site’s server.',
+      connect: '<p class="ct-n">Sign in to your Saxo simulator account.</p><a class="ct-go" href="/api/saxo?connect=1">Connect Saxo</a>',
+      send: 'Send to Saxo simulator', hint: 'A market order, now', off: true },
+    tasty: { name: 'tastytrade', demo: 'Sandbox', api: '/api/tasty', on: ['mgc', 'mnq'], only: 'tastytrade takes micro gold (MGC) and micro Nasdaq (MNQ) here. Open one of those charts.',
+      setup: 'tastytrade is not set up yet. Add TASTY_CLIENT_SECRET and TASTY_REFRESH_TOKEN to the site’s server.',
+      connect: '<p class="ct-n">tastytrade refused the saved key. Make a new sandbox grant and replace TASTY_REFRESH_TOKEN.</p>',
+      send: 'Send to tastytrade sandbox', hint: 'Front-month contract, at market', more: ' The chart is delayed, so a fill far from your plan is closed.', off: false },
+  };
+  let B = BROKERS.saxo;
   let H, el, state = null, busy = '', err = '', said = '', ticket = '', D = { side: 'buy', stop: '', target: '', risk: '0.25', day: '3' };
   const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(String(v).replace(',', '.').trim()); return String(v).trim() && Number.isFinite(n) ? n : null; };
@@ -11,16 +22,17 @@
   const newTicket = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12)))).replace(/\+/g, '-').replace(/\//g, '_');
 
   async function ask(body) {
-    const r = await fetch('/api/saxo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', signal: AbortSignal.timeout(30000) });
+    const r = await fetch(B.api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', signal: AbortSignal.timeout(30000) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Error(j.error || 'Saxo could not be reached');
+    if (!r.ok) throw Error(j.error || B.name + ' could not be reached');
     return j;
   }
   async function run(what, body) {
     if (busy || !H.allowed()) return;
     busy = what; err = ''; said = ''; draw();
-    try { const j = await ask(body); state = { ...state, ...j }; if (j.result) said = j.result.note; }
-    catch (e) { err = e.name === 'TimeoutError' ? 'No answer. Check your Saxo account before sending again.' : e.message; }
+    const at = B;
+    try { const j = await ask(body); if (at === B) { state = { ...state, ...j }; if (j.result) said = j.result.note; } }
+    catch (e) { err = e.name === 'TimeoutError' ? `No answer. Check your ${at.name} account before sending again.` : e.message; }
     busy = ''; draw();
   }
   function send() {
@@ -38,20 +50,20 @@
   }
   function body() {
     if (!state) return '<p class="ct-n" role="status">Checking Saxo…</p>';
-    if (state.state === 'setup') return '<p class="ct-n">Saxo is not set up yet. Add SAXO_APP_KEY, SAXO_APP_SECRET and SAXO_TOKEN_KEY to the site’s server.</p>';
-    if (state.state === 'connect') return '<p class="ct-n">Sign in to your Saxo simulator account.</p><a class="ct-go" href="/api/saxo?connect=1">Connect Saxo</a>';
+    if (state.state === 'setup') return `<p class="ct-n">${B.setup}</p>`;
+    if (state.state === 'connect') return B.connect;
     const k = mk(), px = last();
-    const form = !ON.includes(k) ? '<p class="ct-n">Saxo takes gold and the Nasdaq 100 here. Open one of those charts.</p>' : `
+    const form = !B.on.includes(k) ? `<p class="ct-n">${B.only}</p>` : `
       <div class="ct-sides" role="group" aria-label="Side">${['buy', 'sell'].map((s) => `<button type="button" class="ct-${s}" data-side="${s}" aria-pressed="${D.side === s}">${s === 'buy' ? 'Buy' : 'Sell'}</button>`).join('')}</div>
       <div class="ct-f">${field('stop', 'Stop')}${field('target', 'Target (optional)')}${field('risk', 'Risk a trade, %')}${field('day', 'Daily loss limit, %')}</div>
-      <p class="ct-hint">A market order, now${px ? ', near ' + px : ''}. The stop goes with it.</p>
-      <button type="button" class="ct-go ct-${D.side}" data-a="send"${busy ? ' disabled' : ''}>${busy === 'send' ? 'Sending…' : 'Send to Saxo simulator'}</button>`;
-    return form + trades() + '<button type="button" class="ct-q" data-a="off">Disconnect Saxo</button>';
+      <p class="ct-hint">${B.hint}${px ? ', near ' + px : ''}. The stop goes with it.${B.more || ''}</p>
+      <button type="button" class="ct-go ct-${D.side}" data-a="send"${busy ? ' disabled' : ''}>${busy === 'send' ? 'Sending…' : B.send}</button>`;
+    return form + trades() + (B.off ? '<button type="button" class="ct-q" data-a="off">Disconnect Saxo</button>' : '');
   }
   function draw() {
     if (!el || el.hidden) return;
     const f = document.activeElement, keep = el.contains(f) && f.dataset.f;
-    el.innerHTML = `<header><b>Saxo ${esc(H.C.labelOf(mk()))}</b><span class="ct-demo">Simulator</span><button type="button" class="ct-x" data-a="hide" aria-label="Close the Saxo panel">×</button></header>
+    el.innerHTML = `<header><b>${B.name} ${esc(H.C.labelOf(mk()))}</b><span class="ct-demo">${B.demo}</span><button type="button" class="ct-x" data-a="hide" aria-label="Close the ${B.name} panel">×</button></header>
       <div class="ct-b">${err ? `<p class="ct-n bad" role="alert">${esc(err)}</p>` : ''}${said ? `<p class="ct-n" role="status">${esc(said)}</p>` : ''}${body()}</div>`;
     if (keep) el.querySelector(`[data-f="${keep}"]`)?.focus({ preventScroll: true });
   }
@@ -68,13 +80,13 @@
       run('move', { action: 'move', ticket: b.dataset.t, [b.dataset.move]: price, px: last() });
     }
   }
-  root.CPSaxo = {
+  root.CPBroker = {
     mount(h) {
       H = h; if (el) return;
-      el = document.createElement('section'); el.id = 'cp-saxo'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Saxo simulator');
+      el = document.createElement('section'); el.id = 'cp-broker'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Broker practice account');
       el.addEventListener('click', click); el.addEventListener('input', (e) => { if (e.target.dataset.f) D[e.target.dataset.f] = e.target.value; });
       document.body.append(el);
     },
-    toggle() { el.hidden = !el.hidden; if (el.hidden) return; const x = document.getElementById('cp-trade'); if (x) x.hidden = true; draw(); run('book', { action: 'book' }); },
+    toggle(id) { const next = BROKERS[id]; if (next !== B) { B = next; state = null; err = said = ticket = ''; D = { ...D, stop: '', target: '' }; el.hidden = true; busy = ''; } el.hidden = !el.hidden; if (el.hidden) return; const x = document.getElementById('cp-trade'); if (x) x.hidden = true; draw(); run('book', { action: 'book' }); },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
