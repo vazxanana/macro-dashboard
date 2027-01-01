@@ -131,8 +131,29 @@ async function service(account,b,env,d={}){
  }
  const filePath=id=>prefix+'files/'+id+'.json';
  // This hint avoids a second request for accounts with no automatic rule.
+ const currentSwing=data=>data.swingDefault?{state:'matched',...data.swingDefault,source:'chat'}:swingPreference(data.files,true);
  const swingHint=data=>account.u==='owner'&&['companionList','companionUpload','companionFileDelete','companionIndex','companionReindex'].includes(b.action)?
-  {hasSwingDefault:data.files.some(file=>file.text&&automaticSwingLabel.test(file.text))}:{};
+  {hasSwingDefault:!!data.swingDefault||data.files.some(file=>file.text&&automaticSwingLabel.test(file.text)),swingRevision:data.swingRevision||0}:{};
+ if(b.action==='companionSwingDefault'){
+  if(account.u!=='owner')throw bad('Not found',404);
+  if(b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  const describe=data=>({swing:currentSwing(data),swingRevision:data.swingRevision||0});
+  if(b.operation==='read')return describe((await read()).data);
+  if(!['save','forget'].includes(b.operation))throw bad('Unknown setting');
+  return serial(path,async()=>{
+   const {prior,data}=await read();
+   if(b.revision!==(data.swingRevision||0))throw bad('Swing settings changed. Check your swing settings and retry.',409);
+   if(b.operation==='save'){
+    if(!Number.isInteger(b.count)||b.count<10||b.count>300||
+       ![null,'nearest','unbroken','swept','retested','broken'].includes(b.filter))throw bad('Invalid swing settings');
+    data.swingDefault={count:b.count,filter:b.filter};
+   }else if(data.swingDefault)delete data.swingDefault;
+   else return {...describe(data),unchanged:true};
+   data.swingRevision=(data.swingRevision||0)+1;
+   await store.put(path,data,prior);
+   return describe(data);
+  });
+ }
  const listing=data=>({...swingHint(data),files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
  if(b.action==='companionList'){
   const {data}=await read(),result=listing(data);
@@ -145,7 +166,7 @@ async function service(account,b,env,d={}){
   const {data}=await read();
   if(b.preference==='swingLevels'){
    if(account.u!=='owner'||b.expectedUser!=='owner')throw bad('Not found',404);
-   return {swing:swingPreference(data.files,b.automatic===true)};
+   return {swing:b.automatic===true?currentSwing(data):swingPreference(data.files)};
   }
   const prompt=clean(b.prompt,2000),single=Object.hasOwn(b,'fileId');
   if(single&&!idOk(b.fileId))throw bad('Invalid file');

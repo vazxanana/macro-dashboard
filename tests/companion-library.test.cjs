@@ -129,3 +129,36 @@ test('only labelled Saturn defaults can affect ordinary swing commands',async()=
  assert.equal((await read()).state,'missing');
  assert.equal((await call(st,'macro',{action:'companionList'})).hasSwingDefault,undefined);
 });
+
+test('chat swing settings override tagged rules until forgotten, with account and revision checks',async()=>{
+ const st=store(),run=b=>call(st,'owner',b);
+ const read={action:'companionSwingDefault',operation:'read',expectedUser:'owner'};
+ const lookup={action:'companionEvidence',expectedUser:'owner',preference:'swingLevels'};
+ const save={...read,operation:'save',count:40,filter:'nearest',revision:0};
+ const forget={...read,operation:'forget',revision:1};
+ const file=await run({action:'companionUpload',name:'swing.txt',data:data('Saturn swing levels: 60 candles, swept')});
+ assert.equal(file.swingRevision,0);
+ assert.equal((await run(read)).swing.count,60);
+ const result=await run({...save,drawing:'buy',market:'gold'});
+ assert.deepEqual(result,{swingRevision:1,swing:{source:'chat',state:'matched',count:40,filter:'nearest'}});
+ assert.deepEqual(await run(read),result);
+ assert.equal((await run({action:'companionList'})).swingRevision,1);
+ assert.equal((await run({...lookup,automatic:true})).swing.count,40);
+ assert.equal((await run(lookup)).swing.count,60);
+ await assert.rejects(run({...save,count:80}),{status:409});
+ await assert.rejects(run({...forget,revision:0}),{status:409});
+ await assert.rejects(run({...forget,expectedUser:'macro'}),{status:409});
+ await assert.rejects(call(st,'macro',{...save,expectedUser:'macro'}),{status:404});
+ assert.deepEqual(await run(read),result);
+ assert.deepEqual(await run(forget),{swingRevision:2,swing:{state:'matched',count:60,filter:'swept'}});
+ assert.equal((await run({action:'companionList'})).files[0].id,file.file.id);
+ assert.equal((await run({...forget,revision:2})).unchanged,true);
+});
+test('chat preferences allow bounded candle counts and known filters only',async()=>{
+ const st=store(),save={action:'companionSwingDefault',operation:'save',expectedUser:'owner',revision:0,count:20,filter:null};
+ for(const input of [{count:0},{count:301},{count:10.5},{count:'40'},{filter:'nearest then sell'},{filter:{}},{operation:'remove'}])
+  await assert.rejects(call(st,'owner',{...save,...input}),{status:400});
+ assert.equal((await call(st,'owner',{action:'companionList'})).hasSwingDefault,false);
+ await call(st,'owner',save);
+ assert.equal((await call(st,'owner',{action:'companionList'})).hasSwingDefault,true);
+});

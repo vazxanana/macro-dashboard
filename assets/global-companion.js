@@ -105,6 +105,21 @@ function libraryLesson(subject,references,follow=null){
  }
  return best;
 }
+function swingMemoryRequest(text,tools){
+ const q=text.trim().toLowerCase().replace(/[?.!]+$/,'').replace(/\s+/g,' ').replace(/^(?:hey )?saturn,? /,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'').replace(/\ba *(?:&|and|\/) *v\b/g,'swing');
+ if(/^(?:show|check|read|what are|what's|what is) (?:my |the )?(?:saved |default )?swing (?:settings|defaults?|preferences?|lookback)$/.test(q))return {operation:'read'};
+ if(/^(?:forget|reset|clear) (?:my |the )?(?:saved |default )?swing (?:settings|defaults?|preferences?|lookback)$/.test(q))return {operation:'forget'};
+ if(/^(?:remember|save|keep) (?:these|those|the current) swing (?:settings|defaults?|preferences?)$/.test(q))return {operation:'capture'};
+ const m=/^(?:(?:remember|save|set|change) (?:my )?(?:default )?swing (?:settings|defaults?|lookback|levels)(?: to| as|:)? (.+)|(?:always use|remember (?:that )?i (?:use|prefer)) (.+) for (?:my )?swing levels)$/.exec(q);
+ if(!m)return null;
+ const spec=/^(?:the )?(?:last )?([a-z0-9 -]{1,36}?) (?:closed |completed )?(?:candles|bars)(?:,? (?:only )?(nearest|closest|unbroken|intact|broken|retested|swept|all)(?: levels)?(?: only)?)?$/.exec(m[1]||m[2]);
+ if(!spec)return {operation:'invalid'};
+ const result=tools.swingChartRequest('mark a and v levels over the last '+spec[1]+' candles');
+ const count=Number(/ over the last (\d+) candles$/.exec(result?.drawing||'')?.[1]);
+ if(!Number.isInteger(count)||count<10||count>300)return {operation:'invalid'};
+ const filter=spec[2]||'all';
+ return {operation:'save',count,filter:filter==='all'?null:({closest:'nearest',intact:'unbroken'})[filter]||filter};
+}
 function replyLengthIntent(text){
  const q=String(text||'').trim().toLowerCase().replace(/[.!]$/,'').replace(/\s+/g,' ').replace(/^please /,'').replace(/ (?:from now on|please)$/,'');
  if(/^(?:reset (?:my )?reply length|use (?:the )?default reply length)$/.test(q))return 'default';
@@ -537,7 +552,7 @@ async function start(){
   const bytes=new TextEncoder().encode(JSON.stringify([salt,who.u,material]));
   return Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  }
- let indexedLessons=false,lessonEpoch=0,hasSwingDefault=false;
+ let indexedLessons=false,lessonEpoch=0,hasSwingDefault=false,swingRevision=null;
  const autoSwing=element('input');autoSwing.type='checkbox';autoSwing.checked=true;
  const lessons=element('input');
  lessons.type='checkbox';lessons.checked=true;
@@ -605,7 +620,10 @@ async function start(){
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
-  if(typeof response?.hasSwingDefault==='boolean')hasSwingDefault=response.hasSwingDefault;
+  if(typeof response?.hasSwingDefault==='boolean'&&(!Number.isSafeInteger(response.swingRevision)||response.swingRevision>=swingRevision)){
+   hasSwingDefault=response.hasSwingDefault;
+   if(Number.isSafeInteger(response.swingRevision))swingRevision=response.swingRevision;
+  }
   if(Array.isArray(response?.files))indexedLessons=response.files.some(f=>f.indexed===true);
   else if(response?.file?.indexed===true)indexedLessons=true;
   if(body.action==='companionFileDelete'||body.action==='companionIndex'||body.action==='companionReindex'){
@@ -9340,6 +9358,21 @@ async function start(){
   const link={intent,current,chart,receipt,at:Date.now(),owner:who.u};
   (swingTurn.links??=new WeakMap()).set(row,link);
   if(receipt)swingRestoreControl(link,window.AureumPetTasks);
+  if(receipt&&typeof lengths!=='undefined'&&lengths&&typeof localOnly!=='undefined'&&!localOnly.checked&&
+     !intent.track&&(!intent.librarySwing||intent.swingOverride)&&(intent.filter||intent.drawing.includes(' over the last '))){
+   const group=element('div','ac-shortcuts ac-drawing-controls');
+   const save=element('button','','Remember settings');save.type='button';
+   save.title='Save this candle count and filter for future swing drawings';
+   save.onclick=()=>{
+    if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||localOnly.checked)return;
+    if(input.value.trim()){status.textContent='Finish your message first.';return;}
+    if(row!==log.lastElementChild||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now())){
+     status.textContent='Draw the levels again before saving their settings.';group.remove();return;
+    }
+    group.remove();ask('Remember these swing settings');
+   };
+   group.append(save);row.append(group);scrollLatest();
+  }
   if(receipt&&intent.track)watchSwingTurns('',window.AureumPetTasks,link,true);
  }
  function endSwingWatch(){
@@ -9680,8 +9713,60 @@ async function start(){
   watch.timer=setInterval(tick,1000);
   return true;
  }
+ async function swingMemoryTurn(q,request,tools,stale){
+  const reply=text=>{
+   if(input.value.trim()===q)input.value='';
+   message('user',q,false,false,true,true);message('assistant',text,false,false,true,true);
+   status.textContent='Ready';
+  };
+  if(localOnly.checked)return reply('Turn off page-only mode to manage saved swing settings.');
+  if(request.operation==='invalid')return reply('Try “Set my swing defaults to 60 candles, nearest only”. Choose 10–300 candles.');
+  if(request.operation==='capture'){
+   const link=swingTurn.links?.get(log.lastElementChild);
+   if(!link?.receipt||!link.chart||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
+    return reply('Draw swing levels on this chart first, then ask me to remember the settings.');
+   const count=Number(/ over the last (\d+) candles$/.exec(link.intent.drawing)?.[1]||100);
+   const rule=tools.swingActiveRule(link.receipt,petWorld);
+   request={operation:'save',count,filter:rule==='intact'?'unbroken':rule};
+  }
+  const epoch=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+  const current=()=>!disposed&&identityReady&&!stale()&&!panel.hidden&&!document.hidden&&!localOnly.checked&&epoch===lessonEpoch&&petWorld.alertUserReady();
+  const send=payload=>api({action:'companionSwingDefault',expectedUser:who.u,...payload},controller.signal);
+  working(true);
+  let response;
+  try{
+   if(swingRevision===null&&request.operation!=='read'){
+    const initial=await send({operation:'read'});
+    if(!current())return;
+    if(!Number.isSafeInteger(initial.swingRevision))return reply('I couldn’t read your saved settings. Nothing changed.');
+    swingRevision=initial.swingRevision;
+   }
+   response=await send({...request,revision:swingRevision});
+  }catch(e){
+   if(current())reply(e.message?.startsWith('Swing settings changed')?'Your settings changed elsewhere. Say “Check my swing settings” first.':'I couldn’t verify your swing settings. Say “Check my swing settings” to review.');
+   return;
+  }finally{clearTimeout(timer);if(!disposed)working(false);}
+  const pref=response?.swing;
+  if(!pref||!Number.isSafeInteger(response.swingRevision)){
+   if(current())reply('I couldn’t verify your swing settings.');
+   return;
+  }
+  if(response.swingRevision<swingRevision){
+   if(current())reply('Your settings have changed. Say “Check my swing settings” to see the latest.');
+   return;
+  }
+  swingRevision=response.swingRevision;
+  hasSwingDefault=pref.state!=='missing';
+  if(!current())return;
+  const prefix=request.operation==='save'?'Saved. ':request.operation==='forget'?(response.unchanged?'No chat preference to remove. ':'Chat preference removed. '):'';
+  const description=pref.state==='matched'?(pref.source==='chat'?'Chat':'Library')+' · '+pref.count+' candles · '+(pref.filter||'all')+' levels.':
+   pref.state==='missing'?'Chart default · 100 candles · all levels.':pref.state==='conflict'?'Your Library swing rules disagree.':'Check the swing rule in your Library.';
+  reply(prefix+description+(!autoSwing.checked?' Automatic defaults are off.':''));
+ }
  function librarySwingTurn(q,tools,stale){
   if(!lengths||!reader)return;
+  const memory=swingMemoryRequest(q,tools);
+  if(memory)return swingMemoryTurn(q,memory,tools,stale);
   const explicit=/^(.*?) (?:using|from|according to|based on|with) (?:my |the )?(?:library|playbook|notes)(?: (?:rules|settings))?[.!?]*$/i.exec(q);
   const prefix=/^(?:use|follow) my (?:library|playbook|notes)(?: (?:rules|settings))? (?:and |to )(.+)$/i.exec(q);
   const command=explicit?.[1]||prefix?.[1];
@@ -9722,11 +9807,14 @@ async function start(){
      ![null,'unbroken','broken','swept','retested','nearest'].includes(pref.filter))
    return stop('Add a line to your Library like “A and V levels: last 60 candles, unbroken only”. Use 10–300 candles.');
   // The user selects the action, instrument and timeframe. Only two typed values can come from a file.
-  const drawing=intent.drawing.includes(' over the last ')?intent.drawing:intent.drawing+' over the last '+pref.count+' candles';
+  const requestedCount=/ over the last (\d+) candles$/.exec(intent.drawing);
+  const drawing=requestedCount?intent.drawing:intent.drawing+' over the last '+pref.count+' candles';
   const filter=intent.filter||pref.filter;
   const verified=tools.swingChartRequest(filter?'mark only '+filter+' '+drawing.slice(5):drawing);
   if(!verified||verified.drawing!==drawing)return stop('Couldn’t verify those swing settings. Nothing drawn.');
-  return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame,librarySwing:true});
+  const swingOverride=!!requestedCount&&Number(requestedCount[1])!==pref.count||
+   (verified.filter||null)!==(pref.filter==='unbroken'?'intact':pref.filter);
+  return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame,swingOverride,librarySwing:pref.source==='chat'?'chat':'file'});
  }
  function swingTurn(q,api){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
@@ -10619,7 +10707,7 @@ async function start(){
    if(compact)foldReply(log.lastElementChild,'',brief,true,length,compact);
   }
   if(chartPage&&single==='chartDrawing'&&laid){
-   if(done?.ok&&routineSource?.intent?.librarySwing)log.lastElementChild.append(element('small','ac-swing-origin','Library settings'));
+   if(done?.ok&&routineSource?.intent?.librarySwing)log.lastElementChild.append(element('small','ac-swing-origin',routineSource.intent.librarySwing==='chat'?'Saved settings':'Library settings'));
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
    if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')
     captureChartRoutine(log.lastElementChild,routineSource.text,routineSource.intent,()=>window.AureumPetTasks?.routineDrawingCurrent?.(done,petWorld),done);
