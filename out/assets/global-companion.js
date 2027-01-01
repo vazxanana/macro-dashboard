@@ -8962,6 +8962,93 @@ async function start(){
   const compare=names.length>1?' Say “'+(index===names.length-1?'previous':'next')+'” to compare.':'';
   return 'Previewing '+names[index]+'.'+compare+' Say “remove that one” to remove only this drawing, or “done” to close.';
  }
+ // Routine commands are handled locally. Replay goes directly through the
+ // chart batch validator and executor, never through chat or the general planner.
+ function chartRoutineStore(user,storage,allowed){
+  const key='saturn.chart.routines.v1.'+encodeURIComponent(user);
+  const valid=name=>typeof name==='string'&&/^[a-z0-9][a-z0-9 -]{0,31}$/i.test(name);
+  function handle(q,parse){
+   const text=q.trim().replace(/^(?:hey )?saturn[, ]+/i,'').replace(/^please /i,'').replace(/[.!]$/,'');
+   const list=/^(?:list|show)(?: me)? (?:my |saved )?chart routines\??$/i.test(text);
+   const save=/^(save|update|replace) (?:my )?chart routine (.+?)\s*(?::| with | as )\s*(.+)$/i.exec(text);
+   const use=/^(run|apply|show|review|forget|delete) (?:my )?chart routine (.+)$/i.exec(text);
+   const help={text:'Try “save chart routine London: add EMA 20 then draw a blue box”. Use up to eight drawings or built-in indicators.'};
+   if(!list&&!save&&!use)return /^(?:save|update|replace|run|apply|show|review|forget|delete) (?:my )?chart routine\b/i.test(text)?help:null;
+   const name=(save||use)?.[2].trim().replace(/ +/g,' ');
+   if(!list&&!valid(name))return help;
+   const verb=(save||use)?.[1].toLowerCase();
+   try{
+    if(!user||!allowed())return {text:'Chart routines are unavailable in this mode.'};
+    const db=storage(),account=JSON.parse(db.getItem('ms-acct')||'null')?.u;
+    if(account!=null&&account!==user)return {text:'Reopen Saturn for the current account.'};
+    const raw=db.getItem(key)||'[]';
+    if(raw.length>32768)throw Error();
+    const rows=JSON.parse(raw);
+    if(!Array.isArray(rows)||rows.length>12||rows.some(r=>!valid(r?.name)||typeof r.command!=='string'||typeof r.plan!=='string')||
+       new Set(rows.map(r=>r.name.toLowerCase())).size!==rows.length)throw Error();
+    if(list)return rows.length?{text:'Saved chart routines on this browser: '+rows.map(r=>r.name).join(', ')+'. Choose one to review it.',names:rows.map(r=>r.name)}:
+     {text:'No chart routines saved yet. '+help.text};
+    const i=rows.findIndex(r=>r.name.toLowerCase()===name.toLowerCase());
+    const persist=()=>{
+     if(!allowed()||raw!==(db.getItem(key)||'[]'))throw Error();
+     if(!rows.length)db.removeItem(key);
+     else{
+      const data=JSON.stringify(rows);
+      if(data.length>32768)throw Error();
+      db.setItem(key,data);
+     }
+    };
+    if(save){
+     if(i>=0&&verb==='save')return {text:'A routine named '+name+' already exists. Say “update chart routine '+name+':” followed by the new steps.'};
+     if(i<0&&verb!=='save')return {text:'No saved routine named '+name+' to update.'};
+     if(i<0&&rows.length>=12)return {text:'You have 12 routines. Forget one before saving another.'};
+     const command=save[3].trim();
+     const plan=command.length<=480&&parse(command);
+     if(!plan)return help;
+     rows[i<0?rows.length:i]={name,command,plan:JSON.stringify(plan)};
+     persist();
+     return {text:(i<0?'Saved ':'Updated ')+name+' on this browser. Say “run chart routine '+name+'” on the chart you want to use.',name};
+    }
+    if(i<0)return {text:'I couldn’t find a chart routine named '+name+'. Say “list my chart routines”.'};
+    const row=rows[i];
+    if(verb==='forget'||verb==='delete'){
+     rows.splice(i,1);persist();
+     return {text:'Forgot '+row.name+'. Existing marks and indicators stayed in place.'};
+    }
+    const plan=row.command.length<=480&&parse(row.command);
+    if(!plan||JSON.stringify(plan)!==row.plan)return {text:'The steps in '+row.name+' could not be verified. Update the routine before running it.'};
+    if(verb==='run'||verb==='apply')return {intent:plan,name:row.name};
+    return {text:row.name+' on the active chart: '+row.command,name:row.name};
+   }catch{return {text:'I couldn’t access or verify your saved chart routines. No chart actions ran.'};}
+  }
+  return {handle};
+ }
+ const chartRoutines=chartRoutineStore(who.u,()=>localStorage,()=>identityReady&&!disposed&&!localOnly.checked);
+ function chartRoutineTurn(q,api){
+  const result=chartRoutines.handle(q,api?.chartRoutineIntent);
+  if(!result)return null;
+  if(result.intent&&chartPage&&!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&!petWorld.chartState?.()?.replay)
+   return chartMarkupTurn(q,result.intent);
+  clearRecovery();input.value='';message('user',q,false);
+  message('assistant',result.text||'Open the target chart, exit replay and close any dialogs before running '+result.name+'.',false);
+  const row=log.lastElementChild;
+  if(result.names?.length){
+   const group=element('div','ac-shortcuts');
+   group.style.flexWrap='wrap';
+   for(const name of result.names){
+    const button=element('button','',name);
+    button.type='button';
+    button.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask('Show chart routine '+name);
+    };
+    group.append(button);
+   }
+   row.append(group);scrollLatest();
+  }
+  status.textContent='Ready';return true;
+ }
  // Only explicit defaults are stored. Keep chart content and chat text out of this record.
  function drawingPreferenceStore(user,storage,allowed){
   const key='saturn.drawing.colours.v1.'+encodeURIComponent(user);
@@ -12277,6 +12364,10 @@ async function start(){
      try{await doSteps(steps);}finally{if(!disposed&&busy)working(false);}
      return;
     }
+   }
+   if(typeof chartRoutineTurn==='function'){
+    const routine=chartRoutineTurn(q,api);
+    if(routine)return routine;
    }
    if(typeof drawingPreferenceTurn==='function'&&drawingPreferenceTurn(q))return;
    if(typeof browseDrawingTurn==='function'&&browseDrawingTurn(q,api))return;
