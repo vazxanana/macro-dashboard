@@ -9063,6 +9063,22 @@ async function start(){
      clearRecovery();input.value='';message('user',q,false);message('assistant',answer,false);
      // Preserve the original expiry and chart binding through an explanation.
      swingTurn.links.set(log.lastElementChild,link);
+     link.restore?.remove?.();
+     if(api?.swingFiltered?.(link.receipt,petWorld)){
+      const group=element('div','ac-shortcuts ac-drawing-controls');
+      const restore=element('button','','Show all A/V levels');
+      restore.type='button';
+      restore.onclick=()=>{
+       if(busy||disposed||!identityReady||panel.hidden||!group.isConnected||link.owner!==who.u)return;
+       if(!routineContext()||!api.swingFiltered(link.receipt,petWorld)){
+        status.textContent='Return to the original chart to show those levels.';return;
+       }
+       const note=api.swingReadback('show them all again',link.receipt,petWorld);
+       if(note)status.textContent=note;
+       if(!api.swingFiltered(link.receipt,petWorld))group.remove();
+      };
+      group.append(restore);log.lastElementChild.append(group);link.restore=group;scrollLatest();
+     }
      status.textContent='Ready';return true;
     }
     intent=api?.swingRetarget?.(q,link.intent);
