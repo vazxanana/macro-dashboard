@@ -345,22 +345,51 @@ function sessionRangeResult(range,candles,frame){
 }
 // The normal chart command selects the native tool. Its lookback is
 // superseded only by the verified candle snapshot on the matching step.
+const sessionLevels='mark highs and lows over the last 50 candles';
+const sessionFib='draw fibonacci over the last 50 candles';
 const sessionTools={
+ high:{command:sessionLevels,label:'Mark the session high',kind:'range',options:{edge:'high'}},
+ low:{command:sessionLevels,label:'Mark the session low',kind:'range',options:{edge:'low'}},
+ fibUp:{command:sessionFib,label:'Draw session Fibonacci from low to high',kind:'fib',options:{direction:'up'}},
+ fibDown:{command:sessionFib,label:'Draw session Fibonacci from high to low',kind:'fib',options:{direction:'down'}},
  box:{command:'draw a box over the last 50 candles',label:'Draw the session box'},
- range:{command:'mark highs and lows over the last 50 candles',label:'Mark the session high and low'}
+ range:{command:sessionLevels,label:'Mark the session high and low'}
 };
+function explicitSessionTool(kind,source){
+ if(/^session(?: range)?$/i.test(source))return {kind};
+ const window=sessionRule(source.replace(/ (?:session )?range$/i,''));
+ if(!window)return null;
+ return {kind,rule:{range:{...window.session,mode:'complete'},label:'Completed range · '+window.label.replace('Chart boundary from ','')}};
+}
 function sessionDrawing(text){
+ if(text.length>450)return null;
+ text=text.replace(/^(draw|plot|mark|highlight)\s*:\s*/i,'$1 ');
+ const fib=/^(?:draw|plot|add|mark) (?:a |the )?fib(?:onacci)?(?: retracement)? (.+)$/i.exec(text);
+ if(fib){
+  const words=fib[1].toLowerCase()
+   .replace(/^(?:on|over|for) (?:the )?(.+?) from (.+)$/,'from $2 on $1')
+   .replace(/^from (?:the )?session (high|low) to (?:the )?(?:session )?(high|low)$/,'from $1 to $2 on session');
+  const pair=/^(?:from )?(?:the )?(high|low) to (?:the )?(high|low) (?:on|over|for) (?:the )?(.+)$/.exec(words);
+  if(!pair||pair[1]===pair[2])return null;
+  return explicitSessionTool(pair[1]==='low'?'fibUp':'fibDown',pair[3]);
+ }
+ const edge=/^(?:mark|draw|highlight|plot) (?:the )?(.+?) (high|low)$/i.exec(text);
+ if(edge&&!/ (?:and|&) (?:high|low)$/i.test(text))return explicitSessionTool(edge[2].toLowerCase(),edge[1]);
+ const of=/^(?:mark|draw|highlight|plot) (?:the )?(high|low) of (?:the )?(.+)$/i.exec(text);
+ if(of)return explicitSessionTool(of[1].toLowerCase(),of[2]);
  const box=/^(?:draw|mark|plot|highlight) (?:a |the )?(?:session box|box (?:around|over) (?:the )?session(?: range)?)$/i;
  const levels=/^(?:draw|mark|plot|highlight) (?:the )?session highs? (?:and|&) lows?$/i;
  if(box.test(text))return {kind:'box'};
  if(levels.test(text))return {kind:'range'};
  const explicit=/^(?:draw|mark|plot|highlight) (?:a |the )?(box (?:around|over) (?:the )?)?(.+?) (range|session box|box|highs? (?:and|&) lows?)$/i.exec(text);
  if(!explicit)return null;
- const window=sessionRule(explicit[2]);
- if(!window)return null;
  const kind=/^high/i.test(explicit[3])?'range':'box';
  if(explicit[1]&&kind!=='box')return null;
- return {kind,rule:{range:{...window.session,mode:'complete'},label:'Completed range · '+window.label.replace('Chart boundary from ','')}};
+ return explicitSessionTool(kind,explicit[2]);
+}
+function sameSession(a,b){
+ return a&&b&&a.start===b.start&&a.end===b.end&&a.timeZone===b.timeZone&&
+  JSON.stringify(a.days)===JSON.stringify(b.days);
 }
 function sessionSource(conditions){
  const ranges=conditions.filter(c=>c.range);
@@ -725,14 +754,28 @@ function compileSingleStrategy(text,tools,vocabulary){
    if(!gate[2])continue;
    raw=gate[2];
   }
+  const reference=/^(?:draw|mark|plot|highlight) (?:it|that level|the broken level|the swept level)$/i.exec(raw);
+  if(reference){
+   const target=sessionSource(conditions);
+   if(target?.range.edge){
+    if(conditions.some(c=>conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'))||
+       /broken level$/i.test(raw)&&target.range.mode==='sweep'||
+       /swept level$/i.test(raw)&&target.range.mode!=='sweep'){unresolved.push(raw);continue;}
+    raw='mark the session '+target.range.edge;
+   }
+  }
   const sessionAction=sessionDrawing(raw);
   if(sessionAction){
    const {kind,rule}=sessionAction;
-   if(rule&&!conditions.some(c=>c.range?.mode==='complete'&&c.label===rule.label)){
+   if(rule&&!conditions.some(c=>sameSession(c.range,rule.range))){
     if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
     conditions.push(rule);
    }
-   if(sessionDrawings.includes(kind)){unresolved.push(raw);continue;}
+   if(sessionDrawings.some(k=>sessionTools[k].command===sessionTools[kind].command)){
+    const index=sessionDrawings.indexOf(kind==='high'?'low':'high');
+    if((kind==='high'||kind==='low')&&index>=0){sessionDrawings[index]='range';continue;}
+    unresolved.push(raw);continue;
+   }
    sessionDrawings.push(kind);
    raw=sessionTools[kind].command;
   }

@@ -11619,6 +11619,11 @@ async function start(){
     const needsSession=batch.some(task=>task.sessionKind);
     const sessionSnapshot=needsSession?window.AureumCompanionLibrary.strategySessionSnapshot(conditions,chartBars,verified.state.frame):null;
     if(needsSession&&!sessionSnapshot)return say('I need one verified session range on the drawing timeframe. Nothing added.');
+    if(sessionSnapshot&&batch.some(task=>task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind].kind==='fib')){
+     const candles=sessionSnapshot.bars.filter(b=>b[0]<sessionSnapshot.to);
+     if(candles.findLastIndex(b=>b[1]===sessionSnapshot.high)===candles.findLastIndex(b=>b[2]===sessionSnapshot.low))
+      return say('The session high and low are on the same candle. Use a smaller timeframe to separate the anchors. Nothing added.');
+    }
     const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars):null;
     const receipts=[],completed=[],driver=onDesk();
     const same=()=>{
@@ -11643,9 +11648,11 @@ async function start(){
        completed.push((result.text||name).replace(/[.]$/,''));
       }else{
        if(task.triggerGap&&!triggerSnapshot){reason='Missing gap candles.';break;}
-       const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,task.sessionKind?sessionSnapshot:null);
+       const sessionTool=task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind];
+       const target=sessionTool?{...sessionSnapshot,...sessionTool.options}:null;
+       const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,target);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
-       if(task.sessionKind&&(plan[0].kind!==task.sessionKind||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(sessionSnapshot))){
+       if(task.sessionKind&&(plan[0].kind!==(sessionTool.kind||task.sessionKind)||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(target))){
         reason='Couldn’t verify the session range.';break;
        }
        if(task.triggerGap){
