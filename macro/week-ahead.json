@@ -1,50 +1,127 @@
 {
  "v": 1,
- "at": "2027-01-01T04:26:43Z",
- "from": "2026-12-31",
- "to": "2027-01-01",
- "next": false,
+ "at": "2027-01-01T05:29:48Z",
+ "from": "2027-01-04",
+ "to": "2027-01-08",
+ "next": true,
  "label": "Week ahead: a plan from the calendar, the Red folder record, the tested calendar rules and the desk's levels. Not advice, not a forecast; paper only.",
  "lines": [
-  "A short week: US stock markets closed Friday. Expect thin trading around the holiday.",
-  "Prediction markets on the 27 Jan Fed decision: Kalshi 90% on a 25 bp hike, Polymarket 91% on a 25 bp hike. What traders pay, not a forecast of ours.",
-  "No top-tier US release is scheduled on the files read so far.",
-  "Calendar rules the desk has tested that passed their bar: Thursday: the last trading day before a US market holiday. Paper only, each with its own forward record: not proven.",
-  "Rules tested and failed also fall on Thursday: listed there so they are not chased."
+  "Prediction markets on the 27 Jan Fed decision: Kalshi 90% on a 25 bp hike, Polymarket 92% on a 25 bp hike. What traders pay, not a forecast of ours.",
+  "Priced on a prediction market for this week's prints (Monday: the ISM manufacturing index for December 2026: the middle of the ladder is about 54.4 (above 50 = growing) | Friday: payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 36% on more than 100,000; the unemployment rate for December 2026: most likely 4.1% (39%), then 4.0% (35%)). What traders pay: not a consensus survey and not a forecast of ours.",
+  "The US data that move gold most: Non-Farm Payrolls (Friday).",
+  "Calendar rules the desk has tested that passed their bar: Tuesday: a gotobi day; Friday: a gotobi day. Paper only, each with its own forward record: not proven.",
+  "Rules tested and failed also fall on Monday, Tuesday, Wednesday: listed there so they are not chased."
  ],
  "days": [
   {
-   "day": "2026-12-31",
-   "dow": "Thursday",
+   "day": "2027-01-04",
+   "dow": "Monday",
    "market": null,
    "releases": [
     {
-     "day": "2026-12-31",
-     "t": 1798723800,
-     "title": "Initial Jobless Claims",
+     "day": "2027-01-04",
+     "t": 1799074800,
+     "title": "ISM Manufacturing PMI",
      "country": "USD",
      "impact": "medium",
-     "type": null,
+     "type": "ISM",
      "exp": null,
      "prev": null,
      "src": "schedule",
-     "record": null,
+     "record": {
+      "name": "ISM manufacturing",
+      "n": 105,
+      "absMed": 0.69,
+      "upShare": 0.61,
+      "lines": [
+       "Gold moved a median ±0.69% on the day of the last 105 (since 2018), up 61% of the time.",
+       "Above the consensus gold averaged +0.01% (n 39); below it +0.54% (n 49)."
+      ],
+      "prep": []
+     },
      "nowcast": null,
+     "priced": {
+      "text": "the ISM manufacturing index for December 2026: the middle of the ladder is about 54.4 (above 50 = growing). What traders pay on a prediction market: not a consensus survey and not a forecast of ours.",
+      "short": "the ISM manufacturing index for December 2026: the middle of the ladder is about 54.4 (above 50 = growing)"
+     },
      "prep": null
     }
    ],
    "rules": [
     {
-     "topic": "gold-pre-holiday",
-     "when": "the last trading day before a US market holiday",
-     "what": "Long gold from the 17:00 New York open to that day's close, stop 1 ATR.",
+     "topic": "post-holiday-metals",
+     "when": "the first trading day after a US market holiday",
+     "what": "Shorting gold and silver the day after a US holiday was tested.",
+     "verdict": "fail",
+     "headline": "FAIL (T1, T2, T3, T4 not met): short gold and silver on the day after a US holiday makes −0.092R a holiday net 2006-26 (n 185, t −2.78).",
+     "link": "edge-lab.html#post-holiday-metals",
+     "forward": null
+    },
+    {
+     "topic": "gold-turn-of-month",
+     "when": "the last two and first three trading days of a month",
+     "what": "Long gold from two trading days before the month ends to three after.",
+     "verdict": "fail",
+     "headline": "FAIL: long gold TD-2 to TD+3 made +0.117R a trade net out of sample (n 118, month t 1.80, Holm p 0.11), +0.000R in sample, 36 of 40 placebos; 0 of 3 pass.",
+     "link": "edge-lab.html#gold-turn-of-month",
+     "forward": null
+    }
+   ],
+   "fed": [
+    {
+     "day": "2027-01-04",
+     "time": "8:00 a.m.",
+     "type": "Speeches",
+     "title": "Panel Discussion - Governor Michael S. Barr",
+     "topic": "Artificial Intelligence: Implications for Productivity, Growth, and Policy"
+    },
+    {
+     "day": "2027-01-04",
+     "time": "2:30 p.m.",
+     "type": "Speeches",
+     "title": "Panel Discussion - Governor Lisa D. Cook",
+     "topic": "How Generative AI is Transforming the Practice of Economics"
+    }
+   ],
+   "auctions": [],
+   "line": "no major release scheduled",
+   "range": {
+    "normalPct": 1.3,
+    "normalUsd": 46.51491000000001,
+    "eventPct": 0.69,
+    "eventUsd": 24.688683,
+    "type": "ISM",
+    "n": 105,
+    "text": "A typical day's move is about ±$47 (±1.3%), close to close. On past ISM manufacturing days the median move was ±$25 (±0.7%, n 105), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
+   },
+   "focus": "Watch: all week, a daily close above $3,600 (Round number) or below $3,509 (December low)."
+  },
+  {
+   "day": "2027-01-05",
+   "dow": "Tuesday",
+   "market": null,
+   "releases": [],
+   "rules": [
+    {
+     "topic": "gotobi",
+     "when": "a gotobi day (a Tokyo settlement day: the 5th, 10th, 15th, 20th, 25th or 30th)",
+     "what": "Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (stopped on the demo account: nothing trades it now).",
      "verdict": "pass",
-     "headline": "PASS (T1, T2; T3 fails): long gold on the last trading day before a US holiday makes +0.133R net out of sample 2017-26 (n 92, t 2.35, Holm p 0.021); 2022-26 alone t 0.78.",
-     "link": "edge-lab.html#gold-pre-holiday",
+     "headline": "PASS (T2). T2 met all five pre-registered conditions.",
+     "link": "edge-lab.html#gotobi",
+     "forward": null
+    },
+    {
+     "topic": "turnaround-tuesday-forward",
+     "when": "a Tuesday",
+     "what": "Only if the Nasdaq 100 fell more than 1% on Monday: buy Monday's close, out at Tuesday's close or the stop.",
+     "verdict": "inc",
+     "headline": "INCONCLUSIVE so far (forward record from 2026-11-12: too few, n 1, total -0.13R)",
+     "link": "edge-lab.html#turnaround-tuesday-forward",
      "forward": {
       "reading": "too few",
-      "verdict": "INCONCLUSIVE so far (forward record from 2026-10-31: too few, n 2, total -0.85R)",
-      "n": 2,
+      "verdict": "INCONCLUSIVE so far (forward record from 2026-11-12: too few, n 3, total -0.16R)",
+      "n": 3,
       "dataEnd": "2026-12-31"
      }
     },
@@ -65,28 +142,161 @@
     "normalPct": 1.3,
     "normalUsd": 46.51491000000001,
     "text": "A typical day's move is about ±$47 (±1.3%), close to close. A size for planning, not a forecast of direction."
-   },
-   "focus": "Watch: all week, a daily close above $3,600 (Round number) or below $3,509 (December low). Due at this close: week calls, H1, H2."
+   }
   },
   {
-   "day": "2027-01-01",
-   "dow": "Friday",
-   "market": {
-    "kind": "holiday",
-    "full": true,
-    "text": "New Year's Day: US stock markets are closed. CME Group will not publish official CME, CBOT, NYMEX or COMEX settlement prices. Check product-specific trading hours and settlements."
-   },
-   "releases": [],
-   "rules": [],
-   "fed": [],
+   "day": "2027-01-06",
+   "dow": "Wednesday",
+   "market": null,
+   "releases": [
+    {
+     "day": "2027-01-06",
+     "t": 1799247600,
+     "title": "ISM Services PMI",
+     "country": "USD",
+     "impact": "medium",
+     "type": null,
+     "exp": null,
+     "prev": null,
+     "src": "schedule",
+     "record": null,
+     "nowcast": null,
+     "prep": null
+    }
+   ],
+   "rules": [
+    {
+     "topic": "gold-turn-of-month",
+     "when": "the last two and first three trading days of a month",
+     "what": "Long gold from two trading days before the month ends to three after.",
+     "verdict": "fail",
+     "headline": "FAIL: long gold TD-2 to TD+3 made +0.117R a trade net out of sample (n 118, month t 1.80, Holm p 0.11), +0.000R in sample, 36 of 40 placebos; 0 of 3 pass.",
+     "link": "edge-lab.html#gold-turn-of-month",
+     "forward": null
+    }
+   ],
+   "fed": [
+    {
+     "day": "2027-01-06",
+     "time": "9:25 a.m.",
+     "type": "Speeches",
+     "title": "Speech - Vice Chair Philip N. Jefferson",
+     "topic": "Welcoming Remarks"
+    },
+    {
+     "day": "2027-01-06",
+     "time": "5:00 p.m.",
+     "type": "Speeches",
+     "title": "Discussion - Vice Chair for Supervision Michelle W. Bowman",
+     "topic": "To be announced."
+    }
+   ],
    "auctions": [],
-   "line": "US stock markets closed",
+   "line": "no major release scheduled",
    "range": {
     "normalPct": 1.3,
     "normalUsd": 46.51491000000001,
-    "text": "A typical day's move is about ±$47 (±1.3%), close to close. US stock markets closed: the typical figure comes from full trading days. A size for planning, not a forecast of direction."
+    "text": "A typical day's move is about ±$47 (±1.3%), close to close. A size for planning, not a forecast of direction."
+   }
+  },
+  {
+   "day": "2027-01-07",
+   "dow": "Thursday",
+   "market": null,
+   "releases": [
+    {
+     "day": "2027-01-07",
+     "t": 1799328600,
+     "title": "Initial Jobless Claims",
+     "country": "USD",
+     "impact": "medium",
+     "type": null,
+     "exp": null,
+     "prev": null,
+     "src": "schedule",
+     "record": null,
+     "nowcast": null,
+     "prep": null
+    }
+   ],
+   "rules": [],
+   "fed": [
+    {
+     "day": "2027-01-07",
+     "time": "12:00 p.m.",
+     "type": "Speeches",
+     "title": "Speech - Vice Chair Philip N. Jefferson",
+     "topic": "How Bank Lending Practices Inform Monetary Policymaking"
+    }
+   ],
+   "auctions": [],
+   "line": "no major release scheduled",
+   "range": {
+    "normalPct": 1.3,
+    "normalUsd": 46.51491000000001,
+    "text": "A typical day's move is about ±$47 (±1.3%), close to close. A size for planning, not a forecast of direction."
+   }
+  },
+  {
+   "day": "2027-01-08",
+   "dow": "Friday",
+   "market": null,
+   "releases": [
+    {
+     "day": "2027-01-08",
+     "t": 1799415000,
+     "title": "Non-Farm Payrolls (Employment Situation)",
+     "country": "USD",
+     "impact": "high",
+     "type": "NFP",
+     "exp": null,
+     "prev": null,
+     "src": "schedule",
+     "record": {
+      "name": "Jobs report",
+      "n": 104,
+      "absMed": 0.65,
+      "upShare": 0.56,
+      "lines": [
+       "Gold moved a median ±0.65% on the day of the last 104 (since 2018), up 56% of the time.",
+       "Above the consensus gold averaged −0.17% (n 53); below it +0.19% (n 34)."
+      ],
+      "prep": [
+       "In the first 5 minutes gold went the way of the miss against consensus (hot = down) on 23 of 35 releases; trading on from minute 5 to minute 60 gave no reliable gain (study FAIL, t -1.11 out of sample). Know the side before the print; do not chase after it."
+      ]
+     },
+     "nowcast": null,
+     "priced": {
+      "text": "payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 36% on more than 100,000; the unemployment rate for December 2026: most likely 4.1% (39%), then 4.0% (35%). What traders pay on a prediction market: not a consensus survey and not a forecast of ours.",
+      "short": "payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 36% on more than 100,000; the unemployment rate for December 2026: most likely 4.1% (39%), then 4.0% (35%)"
+     },
+     "prep": null
+    }
+   ],
+   "rules": [
+    {
+     "topic": "gotobi",
+     "when": "a gotobi day (a Tokyo settlement day: the 5th, 10th, 15th, 20th, 25th or 30th)",
+     "what": "Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (stopped on the demo account: nothing trades it now).",
+     "verdict": "pass",
+     "headline": "PASS (T2). T2 met all five pre-registered conditions.",
+     "link": "edge-lab.html#gotobi",
+     "forward": null
+    }
+   ],
+   "fed": [],
+   "auctions": [],
+   "line": "Non-Farm Payrolls",
+   "range": {
+    "normalPct": 1.3,
+    "normalUsd": 46.51491000000001,
+    "eventPct": 0.65,
+    "eventUsd": 23.257455000000004,
+    "type": "NFP",
+    "n": 104,
+    "text": "A typical day's move is about ±$47 (±1.3%), close to close. On past Jobs report days the median move was ±$23 (±0.7%, n 104), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
    },
-   "focus": "Full market holiday: do not assume an official settlement or a broker close for dated calls."
+   "focus": "Watch: after Non-Farm Payrolls, the reaction against his own lines (10Y TIPS real yield above 3.05% turns the real-rate channel against gold, DXY above 109.1)."
   }
  ],
  "frame": {
@@ -198,12 +408,12 @@
     {
      "label": "Hike 25bps",
      "p": 0.9,
-     "oi": 1732348.13
+     "oi": 1740133.64
     },
     {
      "label": "Fed maintains rate",
-     "p": 0.1,
-     "oi": 1235794.35
+     "p": 0.09,
+     "oi": 1246732.55
     },
     {
      "label": "Hike >25bps",
@@ -214,7 +424,7 @@
    "polymarket": [
     {
      "label": "25 bps increase",
-     "p": 0.91
+     "p": 0.92
     },
     {
      "label": "No change",
@@ -225,7 +435,7 @@
      "p": 0.01
     }
    ],
-   "at": "2027-01-01T04:26:29Z"
+   "at": "2027-01-01T05:29:35Z"
   },
   "moves": [
    {
@@ -290,16 +500,9 @@
    {
     "kind": "priced",
     "series": "corePce",
-    "day": -0.02,
+    "day": -0.01,
     "week": null,
-    "text": "Kalshi's chance of a +0.3% print for core PCE (December 2026): 44% now, 46% a day ago. What traders pay, not a forecast of ours."
-   },
-   {
-    "kind": "priced",
-    "series": "u3",
-    "day": null,
-    "week": 0.02,
-    "text": "Kalshi's chance of a 4.1% print for the unemployment rate (December 2026): 38% now, 36% a week ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a +0.3% print for core PCE (December 2026): 43% now, 44% a day ago. What traders pay, not a forecast of ours."
    }
   ],
   "positioning": [
@@ -314,50 +517,29 @@
   ]
  },
  "calls": {
-  "list": [
-   {
-    "claim": "Gold closes 2026-12-31 above $3,637 (the 2026-12-24 close)",
-    "p": 0.54,
-    "base": 0.561
-   },
-   {
-    "claim": "Gold closes at or above $3,670 on some day by 2026-12-31",
-    "p": 0.49,
-    "base": 0.51
-   },
-   {
-    "claim": "Gold closes at or below $3,620 on some day by 2026-12-31",
-    "p": 0.55,
-    "base": 0.538
-   },
-   {
-    "claim": "Gold's 2026-12-31 close lands between $3,591 and $3,706",
-    "p": 0.6,
-    "base": 0.6
-   }
-  ],
-  "note": null
+  "list": [],
+  "note": "The veteran issues the week's dated calls with his first run of the week; they appear here once issued."
  },
- "calNote": null,
+ "calNote": "Next week's economic calendar is not published yet (it usually appears over the weekend): the big US releases come from the council's own schedule, without consensus figures for now.",
  "hard": [
   {
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2027-01-01 04:26 UTC",
+   "at": "2027-01-01 05:29 UTC",
    "lines": [
     "Core CPI for December 2026: most likely +0.2% (41%), then +0.1% (31%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
-    "CPI for December 2026: most likely 0.0% (42%), then −0.1% (35%). The Cleveland Fed nowcast is 0.00%, which rounds to the same print.",
-    "Core PCE for December 2026: most likely +0.3% (44%), then +0.2% (41%). The Cleveland Fed nowcast is +0.28%, which rounds to the same print.",
+    "CPI for December 2026: most likely 0.0% (42%), then −0.1% (34%). The Cleveland Fed nowcast is 0.00%, which rounds to the same print.",
+    "Core PCE for December 2026: most likely +0.3% (43%), then +0.2% (42%). The Cleveland Fed nowcast is +0.28%, which rounds to the same print.",
     "Payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 36% on more than 100,000.",
-    "The unemployment rate for December 2026: most likely 4.1% (38%), then 4.0% (36%).",
+    "The unemployment rate for December 2026: most likely 4.1% (39%), then 4.0% (35%).",
     "ADP private payrolls for December 2026: the middle of the ladder is about 25,000 jobs.",
     "Initial jobless claims for the week to 2 Jan 2027: the middle of the ladder is about 184,000.",
     "The ISM manufacturing index for December 2026: the middle of the ladder is about 54.4 (above 50 = growing).",
     "Real GDP growth for Q4 2026: the middle of the ladder is +1.2%.",
     "The Fed's target rate after 27 Jan 2027: most likely 4.50% upper bound (89%).",
-    "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (66%), then 4.50% (27%).",
-    "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (40%), then 5.00% (27%).",
+    "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (66%), then 4.50% (28%).",
+    "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (41%), then 5.00% (24%).",
     "A US recession in 2027: 29%.",
     "The Bank of Japan's decision on 22 Jan 2027: most likely \"Maintain current rate\" (96%).",
     "What traders pay on a prediction market: not a consensus survey and not a forecast of ours."
@@ -367,7 +549,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2027-01-01 04:26 UTC",
+   "at": "2027-01-01 05:29 UTC",
    "lines": [
     "29 Dec 7-Year Note, $44bn: high yield 4.985%, bid-to-cover 2.30 (the 3 before averaged 2.44), indirect bidders took 51% (58% before), dealers took 16%. Softer demand than the earlier ones.",
     "28 Dec 2-Year Note, $69bn: high yield 4.864%, bid-to-cover 2.47 (the 3 before averaged 2.62), indirect bidders took 56% (52% before), dealers took 10%. Softer demand than the earlier ones.",
@@ -382,7 +564,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2027-01-01 04:26 UTC",
+   "at": "2027-01-01 05:29 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.82 trillion, up $33 billion over four weeks; the Treasury holds $925 billion at the Fed, reverse repo $22 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 4.20%, fed funds 4.14%, inside the Fed's 4.00-4.25% range (SOFR 5 bp over the rate on reserves). Funding is trading above the rate the Fed pays banks: a sign reserves are getting tighter."
@@ -392,7 +574,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2027-01-01 04:26 UTC",
+   "at": "2027-01-01 05:29 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 31 Dec): 28.4% implied volatility, higher than 67% of the last year's readings; 25.6% a week before. That prices a typical day of about ±1.8% (about $64): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 17.1 against 15.3 for nine days (the next session is priced as the risky one); SKEW 148 (higher than 71% of the last year's readings); the OFR Financial Stress Index -2.38 (below zero = calmer than usual)."
@@ -402,7 +584,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2027-01-01 04:26 UTC",
+   "at": "2027-01-01 05:29 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.4% (2.8% before) annualized in November; Cleveland Fed median CPI 3.5% (3.7% before) annualized in November; Atlanta Fed sticky core CPI 3.2% (3.1% before) over the year; wage growth 3.9% (3.9% before) (Atlanta Fed tracker, November). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 188,000 in the week to 26 Dec (182,000 the week before); the Weekly Economic Index 3.25% (3.26% before); the 10-year term premium 0.90% (0.90% before)."
@@ -412,7 +594,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2027-01-01 04:26 UTC",
+   "at": "2027-01-01 05:29 UTC",
    "lines": [
     "Tue 5 Jan, 15:00 UTC: Job openings (JOLTS) (BLS)",
     "Thu 7 Jan, 13:30 UTC: Trade in goods and services (BEA)",
@@ -458,7 +640,61 @@
     "where": "Edge lab → Forward records"
    }
   ],
-  "cards": [],
+  "cards": [
+   {
+    "day": "2027-01-04",
+    "dow": "Monday",
+    "t": 1799074800,
+    "type": "ISM",
+    "title": "ISM Manufacturing PMI",
+    "name": "ISM manufacturing",
+    "sources": {
+     "consensus": null,
+     "nowcast": null,
+     "priced": null,
+     "pricedP": null
+    },
+    "before": [
+     "What the sources say: priced on a prediction market: the ISM manufacturing index for December 2026: the middle of the ladder is about 54.4 (above 50 = growing).",
+     "Above the consensus gold averaged +0.01% (n 39); below it +0.54% (n 49). Decide now which side you take if it prints hot and if it prints cold."
+    ],
+    "at": [
+     "No test of the first minutes exists for this release: treat the first move as noise until a candle has closed."
+    ],
+    "after": [
+     "Gold moved a median ±0.69% on the day of the last 105 (since 2018), up 61% of the time.",
+     "A typical day's move is about ±$47 (±1.3%), close to close.",
+     "Then write down the print beside what was expected: no scorecard is kept for this release yet."
+    ]
+   },
+   {
+    "day": "2027-01-08",
+    "dow": "Friday",
+    "t": 1799415000,
+    "type": "NFP",
+    "title": "Non-Farm Payrolls",
+    "name": "Jobs report",
+    "sources": {
+     "consensus": null,
+     "nowcast": null,
+     "priced": null,
+     "pricedP": null
+    },
+    "before": [
+     "What the sources say: priced on a prediction market: payrolls for December 2026: the middle of the ladder is about 85,000 jobs, 36% on more than 100,000; the unemployment rate for December 2026: most likely 4.1% (39%), then 4.0% (35%).",
+     "Above the consensus gold averaged −0.17% (n 53); below it +0.19% (n 34). Decide now which side you take if it prints hot and if it prints cold."
+    ],
+    "at": [
+     "On 60 of 83 past CPI and payrolls releases gold's first 5 minutes went the way of the miss (a hot number, gold down). Entering after those 5 minutes and holding to the hour FAILED its test: the move is over before a person can act. Do not chase it. (study: red-folder-surprise)",
+     "Five seconds after past releases the demo broker's gold spread was about 18 times its normal size (n 93): a market order in the first minute pays it, and a tight stop can be hit by the spread alone. (study: gold-release-quotes)"
+    ],
+    "after": [
+     "Gold moved a median ±0.65% on the day of the last 104 (since 2018), up 56% of the time.",
+     "A typical day's move is about ±$47 (±1.3%), close to close.",
+     "Then write down the print beside what was expected: no scorecard is kept for this release yet."
+    ]
+   }
+  ],
   "note": "A plan built from the desk's own files and tests. Not advice and not a forecast; paper and demo only."
  },
  "prepRecord": {
