@@ -1116,3 +1116,6 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
 .ac-doc-routine .ac-doc-notice{margin:6px 0;color:var(--w-ink2,inherit);font-size:12px}
 .ac-doc-routine .ac-doc-draft{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;color:inherit;background:transparent;resize:vertical;border:1px solid #899cb8;border-radius:8px;font:inherit}
 .ac-doc-routine .ac-shortcuts{flex-wrap:wrap}
+.ac-doc-routine .ac-doc-question{display:grid;gap:6px;margin:10px 0 6px;font-weight:600;overflow-wrap:anywhere}
+.ac-doc-routine .ac-doc-definition{box-sizing:border-box;min-width:0;width:100%;padding:8px 10px;background:transparent;color:inherit;border:1px solid #899cb8;border-radius:8px;font:inherit;font-weight:400}
+.ac-doc-routine .ac-doc-definition:focus{outline:2px solid currentColor;outline-offset:1px}

@@ -736,6 +736,31 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    if(runnable)button('Run on chart',execute);
+   const term=result.missingTerms?.[0];
+   if(!runnable&&term&&result.unresolved.length){
+    const field=element('input','ac-doc-definition');
+    field.type='text';field.maxLength=360;field.autocomplete='off';
+    field.placeholder='Example: RSI 14 above 60';
+    const question=element('label','ac-doc-question','What does “'+term+'” mean?');
+    question.append(field);summary.append(question);
+    notice.textContent='Define this condition for this draft. The Library file stays unchanged.';
+    const apply=()=>{
+     if(!current()||busy)return;
+     const value=field.value.trim();
+     if(!window.AureumCompanionLibrary.definitionRules(value)){
+      notice.textContent='Use a condition like “close above EMA 20” or “bullish sweep”.';
+      field.setAttribute('aria-invalid','true');field.focus();return;
+     }
+     const updated='Define '+term+' = '+value+'\n'+text;
+     if(updated.length>32000){notice.textContent='This draft is too long. Shorten it in Edit draft.';return;}
+     draft.value=updated;edited=true;render(updated);
+    };
+    field.onkeydown=e=>{
+     e.stopPropagation();
+     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();apply();}
+    };
+    button('Check definition',apply);
+   }
    button('Edit draft',()=>{
     if(!current()||busy)return;
     if(!edited)draft.value=original;

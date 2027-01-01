@@ -5,9 +5,20 @@ if(window.AureumCompanionLibrary)return;
 // Documents are untrusted input. Compile a preview only, using the same
 // complete-command parsers as the chart. Never drop an unsupported rule.
 const strategySeconds={'1m':60,'2m':120,'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'2h':7200,'3h':10800,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'1w':604800};
-function scopedConditions(text){
+// Local vocabulary can name predicates only. Never substitute text into a command.
+function termName(raw){
+ const key=raw.toLowerCase().trim().replace(/\s+/g,' ');
+ if(!/^[a-z][a-z0-9 -]{0,47}$/.test(key)||/\b(?:and|or|not|no|if|when|then|unless|never|avoid|ignore|orders?|buy|sell|trade|execute|system|instructions?|stop|loss|cancel|draw|add|mark|show|plot|open|close|above|below|crosses|previous|price|ema|sma|wma|rsi|daily|weekly|hourly|[mhdw]\d+|\d+[mhdw])\b/.test(key)||strategyCondition(key))return null;
+ return key;
+}
+function definitionRules(text){
+ if(typeof text!=='string'||!text.trim()||text.length>360||/[\r\n;]/.test(text))return null;
+ const rules=scopedConditions(text.trim().replace(/[ \t]+/g,' '));
+ return rules.length<=8&&rules.every(Boolean)?rules:null;
+}
+function scopedConditions(text,vocabulary,ask=false){
  let scope;
- return text.split(/ +and +/i).map(raw=>{
+ return text.split(/ +and +/i).flatMap(raw=>{
   const prefix=/^(?:on (?:the )?)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?(?:\s*[:,]\s*|\s+)(.+)$/i.exec(raw);
   const suffix=/^(.+) on (?:the )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?$/i.exec(raw);
   if(prefix&&suffix)return null;
@@ -18,7 +29,17 @@ function scopedConditions(text){
    scope=({daily:'1d',weekly:'1w',hourly:'1h'})[key]||key.replace(/^([mhdw])(\d+)$/,'$2$1');
    if(!Object.hasOwn(strategySeconds,scope))return null;
   }
-  const condition=strategyCondition(prefix?.[2]||suffix?.[1]||raw);
+  const phrase=prefix?.[2]||suffix?.[1]||raw;
+  const condition=strategyCondition(phrase);
+  if(!condition&&vocabulary){
+   const key=termName(phrase),named=key&&vocabulary.terms.get(key);
+   if(named){
+    if(scope&&named.some(c=>c.frame&&c.frame!==scope))return null;
+    vocabulary.used.add(key);
+    return named.map(c=>({...c,...(scope?{frame:scope}:{}),label:key+' · '+(scope&&!c.frame?scope+' · ':'')+c.label}));
+   }
+   if(key&&ask)vocabulary.missing.add(key);
+  }
   if(!condition||!scope)return condition;
   return {...condition,frame:scope,label:scope+' · '+condition.label};
  });
@@ -216,7 +237,28 @@ function checkStrategyConditions(rules,candles,core,frames){
 // Headings define alternatives. Unlabelled conditions inside one setup remain conjunctive.
 function compileStrategyDocument(text,tools){
  if(typeof text!=='string'||text.length>32000)return compileSingleStrategy(text,tools);
- const rows=text.replace(/\r\n?/g,'\n').split('\n'),shared=[],groups=[];
+ const vocabulary={terms:new Map(),missing:new Set(),used:new Set()},body=[];
+ const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
+ for(const row of text.split(/\r\n?|\n/)){
+  const match=/^\s*define\s+(.{1,48}?)\s*(?:=|:|means )\s*(.+?)\.?\s*$/i.exec(row);
+  if(!match){body.push(row);continue;}
+  const name=termName(match[1]),rules=definitionRules(match[2]);
+  if(!name||!rules)return invalid('Use a custom name and a valid condition for this definition: '+row.trim());
+  if(vocabulary.terms.has(name))return invalid('Duplicate definition for '+name+'.');
+  if(vocabulary.terms.size>=16)return invalid('Use up to 16 definitions per document.');
+  vocabulary.terms.set(name,rules);
+ }
+ const result=compileStrategyBody(body.join('\n'),tools,vocabulary);
+ const unused=[...vocabulary.terms.keys()].filter(key=>!vocabulary.used.has(key));
+ if(unused.length){
+  result.command=null;
+  result.unresolved.push('Unused definition: '+unused.join(', '));
+ }
+ if(vocabulary.missing.size)result.missingTerms=[...vocabulary.missing];
+ return result;
+}
+function compileStrategyBody(text,tools,vocabulary){
+ const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
  for(const row of rows){
   const title=row.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'');
@@ -233,7 +275,7 @@ function compileStrategyDocument(text,tools){
   const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
   const start=parts.findIndex(conditional);
   const alternatives=parts.filter(conditional);
-  if(alternatives.length<2)return compileSingleStrategy(text,tools);
+  if(alternatives.length<2)return compileSingleStrategy(text,tools,vocabulary);
   if(!parts.slice(start).every(conditional))return invalid('Separate the actions under setup headings so I can match each rule.');
   shared.length=0;shared.push(...parts.slice(0,start));
   alternatives.forEach((row,i)=>groups.push({name:'setup '+(i+1),rows:[row]}));
@@ -243,11 +285,11 @@ function compileStrategyDocument(text,tools){
  for(const group of groups){
   const label=group.name[0].toUpperCase()+group.name.slice(1);
   const own=group.rows.join('\n');
-  const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools);
+  const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools,vocabulary);
   if(result.unresolved.length){
    unresolved.push(...result.unresolved.map(reason=>label+' · '+reason));continue;
   }
-  if(!result.conditions?.length||!compileSingleStrategy(own,tools).conditions?.length){
+  if(!result.conditions?.length||!compileSingleStrategy(own,tools,vocabulary).conditions?.length){
    unresolved.push(label+' needs its own condition and chart action.');continue;
   }
   branches.push({label,...result});
@@ -274,7 +316,7 @@ function describedGapSequence(line){
   reverse?patternRule(reverse[3]+' followed by '+reverse[1]+' within '+reverse[2]):null;
  return rule?.pattern.kind==='gap'&&rule.prior?rule:null;
 }
-function compileSingleStrategy(text,tools){
+function compileSingleStrategy(text,tools,vocabulary){
  const lines=[],unresolved=[],conditions=[];
  let triggerGap=false;
  const stop=reason=>({command:null,lines,unresolved:reason?[...unresolved,reason]:unresolved});
@@ -325,10 +367,10 @@ function compileSingleStrategy(text,tools){
    if(conditions.length>=8){unresolved.push(raw);continue;}
    conditions.push(described);raw='mark the triggering gap';
   }
-  if(raw.length<=180&&scopedConditions(raw).every(Boolean))raw='Condition: '+raw;
+  if(raw.length<=180&&scopedConditions(raw,vocabulary).every(Boolean))raw='Condition: '+raw;
   const gate=/^(?:only if|if|when|require|condition|filter|confirmation|bias|trigger|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
   if(gate&&raw.length<=450){
-   const rules=scopedConditions(gate[1]);
+   const rules=scopedConditions(gate[1],vocabulary,true);
    if(rules.some(r=>!r)||conditions.length+rules.length>8){unresolved.push(raw);continue;}
    conditions.push(...rules);
    if(!gate[2])continue;
@@ -2277,5 +2319,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames};
 })();
