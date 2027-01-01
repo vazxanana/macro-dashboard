@@ -10295,15 +10295,40 @@ async function start(){
  }
  // Never send saved names back through the language parser. A label may itself look like a command.
  // Use the chart driver's revision and row index rather than interpreting an indicator label as a command.
+ async function chartDataTurn(q,command){
+  const driver=window.AureumPageCompanion?.pet;
+  clearRecovery();clearPageRun();input.value='';
+  message('user',q,false,false,true,true);
+  const request=log.lastElementChild;
+  const controller=new AbortController();
+  let result;
+  working(true);
+  try{
+   const task=driver?.chartData?.(command,controller.signal);
+   if(command.action==='overlay'){
+    const pending=await interruptibleRead(task,9000,()=>controller.abort());
+    result=pending.reason?{text:pending.reason==='stop'?'Comparison stopped.':'The comparison timed out.'}:pending.value;
+   }else result=await task;
+  }catch{}finally{
+   controller.abort();
+   if(!disposed&&identityReady)working(false);
+  }
+  if(disposed||!identityReady||!request?.isConnected||log.lastElementChild!==request||driver!==window.AureumPageCompanion?.pet)return;
+  status.textContent='Ready';
+  message('assistant',result?.text||'I couldn’t verify that action. Check the active chart.',false,false,true);
+ }
  async function chartListsTurn(q,command){
   const driver=window.AureumPageCompanion?.pet;
   log.querySelector('[data-watch-buttons]')?.remove();
   clearRecovery();clearPageRun();input.value='';
-  message('user',q,false,false,true,true);
+  message('user',['note','invalidNote'].includes(command.action)?'Edit private watchlist note':q,false,false,true,true);
   const request=log.lastElementChild;
   let result;
   working(true);
-  try{result=await driver?.chartLists?.(command);}catch{}
+  try{
+   if(command.action==='invalidNote')result={ok:false,text:'Try “set watchlist row 1 note to Wait for London”. Use up to 140 characters.'};
+   else result=await driver?.chartLists?.(command);
+  }catch{}
   finally{if(!disposed&&identityReady)working(false);}
   if(disposed||!identityReady||!request?.isConnected||log.lastElementChild!==request||driver!==window.AureumPageCompanion?.pet)return;
   const show=command.action==='list'&&result?.ok;
@@ -10352,16 +10377,49 @@ async function start(){
     }
     controls.lastElementChild.style.gridColumn='1 / -1';
     for(const [i,label] of result.rows.entries()){
-     const name=element('div','',(i+1)+'. '+label);
-     name.style.cssText='padding:6px;overflow-wrap:anywhere';
-     controls.append(name);
+     add((i+1)+'. '+label,{action:'inspect',from:i+1},'Inspect '+label+' in watchlist row '+(i+1));
+     const name=controls.lastElementChild;
      if(i)add('To top',{action:'move',from:i+1,to:'top'},'Move '+label+' to the top of this watchlist');
      else name.style.gridColumn='1 / -1';
     }
    }else controls.append(element('div','','No markets yet.'));
-  }else add('My watchlists',{action:'list'},'List my watchlists');
+  }else{
+   if(result?.ok&&result.revision&&command.action==='inspect'){
+    const from=command.from,market=result.rows[from-1];
+    add('Open here',{action:'here',from},'Open '+market+' here');
+    add('Open beside',{action:'beside',from},'Open '+market+' beside this chart');
+    const hint=element('div','','Flags and notes follow the market across all your lists.');
+    hint.style.cssText='grid-column:1 / -1;padding:4px;font-size:12px';
+    controls.append(hint);
+    for(const [color,label] of ['Clear flag','Red','Orange','Yellow','Green','Blue','Purple'].entries()){
+     add(label,{action:'flag',from,color},(color?label+' flag':'Clear flag')+' for '+market);
+     if(!color)controls.lastElementChild.style.gridColumn='1 / -1';
+     else{
+      const dot=element('i','');
+      dot.setAttribute('aria-hidden','true');
+      dot.style.cssText='display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:'+['','#e34949','#ee8425','#efc32c','#12ad7a','#4286ec','#9858da'][color];
+      controls.lastElementChild.prepend(dot);
+     }
+    }
+    const field=element('textarea','');
+    field.placeholder='New private note for '+market;
+    field.setAttribute('aria-label',field.placeholder);
+    field.maxLength=140;field.rows=2;
+    field.style.cssText='grid-column:1 / -1;resize:vertical;color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;padding:8px;min-width:0;font:inherit';
+    field.addEventListener('keydown',e=>e.stopPropagation());
+    controls.append(field);
+    const edit={action:'note',from,note:''};
+    add('Save note',edit,'Save private note for '+market);
+    const submitNote=controls.lastElementChild;
+    submitNote.disabled=true;
+    field.oninput=()=>{edit.note=field.value.trim().replace(/\s+/g,' ');submitNote.disabled=!edit.note;};
+    add('Clear note',{action:'note',from,note:''},'Clear private note for '+market);
+   }
+   add('My watchlists',{action:'list'},'List my watchlists');
+   controls.lastElementChild.style.gridColumn='1 / -1';
+  }
   row.append(controls);
-  if(show&&row.offsetHeight>log.clientHeight){
+  if((show||command.action==='inspect')&&row.offsetHeight>log.clientHeight){
    endDue=false;
    log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
    refreshJump();
@@ -10576,6 +10634,10 @@ async function start(){
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn==='function'){
+   if(typeof chartDataTurn==='function'){
+    const data=window.AureumPetTasks?.chartDataIntent?.(q);
+    if(data)return chartDataTurn(q,data);
+   }
    if(typeof chartListsTurn==='function'){
     const lists=window.AureumPetTasks?.chartListsIntent?.(q);
     if(lists)return chartListsTurn(q,lists);

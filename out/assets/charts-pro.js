@@ -2997,10 +2997,11 @@
     c.ba.b.applyOptions({ price: q.bid }); c.ba.a.applyOptions({ price: q.ask });
   }
   const baAll = () => CELLS.forEach(baLines);
+  const comparisonStyle = (c,k) => ({ color: '#6aa5ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, visible:!c.replay, title: C.labelOf(k), crosshairMarkerVisible: false });
   async function cmpLoad(c) {
     if (c.cmpS) { try { c.chart.removeSeries(c.cmpS); } catch (e) {} c.cmpS = null; }
     const cell = S.cells[c.i], k = cell.cmp; if (k && k === cell.k) delete cell.cmp; applyMode(); if (!cell.cmp || c.i >= S.n || built(c)) return;   // another market's times have no place among bricks
-    const key = c.key; const series=c.cmpS = c.chart.addSeries(LW.LineSeries, { color: '#6aa5ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, visible:!c.replay, title: C.labelOf(k), crosshairMarkerVisible: false });
+    const key = c.key; const series=c.cmpS = c.chart.addSeries(LW.LineSeries, comparisonStyle(c,k));
     try { const B = await bars(k, cell.tf, 'n=' + Math.min(1500, Math.max(300, c.bars.length))); if (key === c.key && c.cmpS===series && S.cells[c.i].cmp === k) series.setData(B.map((b) => ({ time: b.time + tzOf(c), value: b.close }))); } catch (e) {}
   }
   async function cmpPoll(c, n = 4) { const k=S.cells[c.i].cmp,series=c.cmpS,key=c.key; if(!k||!series||c.replay)return; try { const B=await bars(k,S.cells[c.i].tf,'n='+n);if(c.cmpS!==series||c.key!==key||S.cells[c.i].cmp!==k||c.replay)return;const D=series.data(),end=D.length?D[D.length-1].time:-Infinity;for(const b of B)if(b.time+tzOf(c)>=end)series.update({time:b.time+tzOf(c),value:b.close}); } catch(e) {} }
@@ -3596,11 +3597,79 @@
     }
     // Row buttons belong to one ordered view. A quote can change the order even when membership is unchanged.
     let listView,listRevision=0,confirmingList=false;
+    // Fetch first so a late or empty response cannot replace the current comparison.
+    async function chartData(command,signal){
+      const bad=text=>({ok:false,text}),good=text=>({ok:true,text});
+      const {action,market}=command||{};
+      const c=act(),i=S.act,cell=S.cells[i],user=ACCT_U;
+      const personal=()=>!!user&&user===ACCT_U&&!GUEST&&!VT&&!POP&&!VIEW;
+      if(!personal()||!c||!cell||c.i!==i||i>=S.n)return bad('Open your own X Charts panel first.');
+      const key=cell.k+'|'+cell.tf,token=c.token,previous=cell.cmp,old=c.cmpS;
+      if(action==='comparison')return good(previous?'Comparison with '+C.labelOf(previous)+(old?.data()?.length&&!c.replay?' is on.':' is configured but not visible.'):'There is no comparison overlay.');
+      if(action==='removeOverlay'){
+        if(!previous&&!old)return good('There is no comparison overlay.');
+        try{
+          delete cell.cmp;save();
+          if(old)c.chart.removeSeries(old);
+          c.cmpS=null;applyMode();
+          return good('Removed the comparison overlay.');
+        }catch{
+          if(previous)cell.cmp=previous;
+          try{save();}catch{}
+          return bad('Check the comparison on your chart.');
+        }
+      }
+      if(c.key!==key||c.studyKey!==key||!c.bars?.length)return bad('Wait for this chart to finish loading.');
+      if(action==='csv'){
+        const count=raw(c).length;
+        if(!count)return bad('No candles are available to export.');
+        try{
+          exportCsv();
+          return good('Requested a CSV download of '+count+' raw candles for '+C.labelOf(cell.k)+' in UTC.'+(c.replay?' Only candles through the replay position are included.':''));
+        }catch{return bad('I could not start the CSV download.');}
+      }
+      if(action!=='overlay'||typeof market!=='string')return bad('Name one comparison market.');
+      const norm=x=>String(x||'').toLowerCase().replace(/[ ./_-]/g,'');
+      const query=norm(market),alias={gold:'xau',silver:'xag',bitcoin:'btc',ethereum:'eth',nasdaq:'nas100',euro:'eurusd',cable:'gbpusd'};
+      const wanted=Object.hasOwn(alias,query)?alias[query]:query;
+      const matches=C.MARKETS.filter(x=>x.k===wanted||norm(x.label)===wanted||norm(x.name)===wanted);
+      if(!wanted||matches.length!==1)return bad('Use an exact market symbol for the comparison.');
+      const k=matches[0].k;
+      if(k===cell.k)return bad('Choose a different market to compare.');
+      if(!C.tfOk(k,cell.tf)||built(c)||c.replay||c.past)return bad('Choose a supported candle timeframe outside replay for the comparison.');
+      if(previous===k&&old?.data()?.length)return good(C.labelOf(k)+' is already on this chart.');
+      const current=()=>!signal?.aborted&&personal()&&S.act===i&&i<S.n&&act()===c&&S.cells[i]===cell&&cell.k+'|'+cell.tf===key&&
+        c.token===token&&c.key===key&&c.studyKey===key&&!c.replay&&!c.past&&!built(c)&&cell.cmp===previous&&c.cmpS===old;
+      let timeout,B;
+      try{
+        B=await Promise.race([bars(k,cell.tf,'n='+Math.min(1500,Math.max(300,c.bars.length))),
+          new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),8000);})]);
+      }catch{}finally{clearTimeout(timeout);}
+      if(!current())return bad('The active chart changed. Try the comparison again.');
+      if(!Array.isArray(B)||!B.length||!B.every((b,j)=>Number.isFinite(b?.time)&&Number.isFinite(b.close)&&(!j||b.time>B[j-1].time)))
+        return bad('No usable comparison candles arrived. I left the chart unchanged.');
+      let series;
+      try{
+        series=c.chart.addSeries(LW.LineSeries,comparisonStyle(c,k));
+        series.setData(B.map(b=>({time:b.time+tzOf(c),value:b.close})));
+        if(!series.data().length)throw Error();
+        cell.cmp=k;save();
+        if(old)c.chart.removeSeries(old);
+        c.cmpS=series;applyMode();
+        return good('Overlaid '+C.labelOf(k)+' on '+C.labelOf(cell.k)+' using the percentage scale.');
+      }catch{
+        if(series)try{c.chart.removeSeries(series);}catch{}
+        if(previous)cell.cmp=previous;else delete cell.cmp;
+        try{save();}catch{}
+        return bad('I could not draw the comparison line.');
+      }
+    }
     async function chartLists(command){
       const bad=text=>({ok:false,text}), invalid=()=>bad('Choose one watchlist action and check the name or row number.');
       const stale=()=>bad('The watchlists changed. Ask for the list again.');
       if(!command||typeof command!=='object'||Array.isArray(command)||!Object.hasOwn(command,'action'))return invalid();
-      const {action}=command, fields={list:[],create:['name'],copy:['name'],rename:['name'],switch:['index','name'],delete:[],sort:['sort'],move:['from','to']};
+      const {action}=command, fields={list:[],create:['name'],copy:['name'],rename:['name'],switch:['index','name'],delete:[],sort:['sort'],move:['from','to'],
+        inspect:['from'],flag:['from','color'],note:['from','note'],here:['from'],beside:['from']};
       const has=k=>Object.hasOwn(command,k);
       if(typeof action!=='string'||!Object.hasOwn(fields,action)||Object.keys(command).some(k=>!['action','revision',...fields[action]].includes(k))||
         (action==='switch'?has('index')===has('name'):!fields[action].every(has)))return invalid();
@@ -3610,7 +3679,8 @@
       const W=S.wls||{a:0,l:[{n:'Watchlist',k:S.watch}]},active=W.l[W.a];
       const order=wlOrder(), sort=S.wsort||'manual';
       const mark=()=>{
-        const data=JSON.stringify([S.wls,S.watch,S.wsort,wlOrder()]);
+        const data=JSON.stringify([S.wls,S.watch,S.wsort,wlOrder(),S.wf,S.act,S.n,S.lay,S.syn,
+          S.cells?.slice(0,S.n).map(x=>[x.k,x.tf,x.cmp]),typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
         if(!listView||listView.user!==ACCT_U||listView.state!==S||listView.watch!==S.watch||listView.lists!==S.wls||
            listView.active!==S.wls?.l[S.wls.a]||listView.data!==data){
           listView={user:ACCT_U,state:S,watch:S.watch,lists:S.wls,active:S.wls?.l[S.wls.a],data};
@@ -3636,7 +3706,8 @@
         matches=W.l.map((x,i)=>key(x.n)===key(name)?i:-1).filter(i=>i>=0);
         if(action!=='switch'&&matches.length)return bad('A watchlist already has that name.');
       }
-      const prior=JSON.stringify({wls:S.wls,watch:S.watch,wsort:S.wsort}),editing=WLED;
+      const prior=JSON.stringify({wls:S.wls,watch:S.watch,wsort:S.wsort,wf:S.wf}),editing=WLED;
+      let charts;
       try{
         if(action==='switch'){
           if(matches.length>1)return bad('Several watchlists have that name. Choose one by number.');
@@ -3680,22 +3751,62 @@
           return done('Watchlist order is '+labels[command.sort]+'.');
         }
         const from=command.from,to=command.to==='top'?1:command.to==='bottom'?order.length:command.to;
-        if(![from,to].every(i=>Number.isInteger(i)&&i>=1&&i<=order.length))return invalid();
+        const validRow=i=>Number.isInteger(i)&&i>=1&&i<=order.length;
+        if(!validRow(from)||action==='move'&&!validRow(to))return invalid();
         const displayed=$('#cp-wl-list')?.querySelectorAll?.('li[data-k]');
         if(displayed?.length&&JSON.stringify([...displayed].map(n=>n.dataset.k))!==JSON.stringify(order))return stale();
         const k=order[from-1];
+        if(!Object.hasOwn(C.BY,k))return stale();
+        const label=C.BY[k].label||k, meta=S.wf?.[k]||{};
+        if(action==='inspect')return done(label+' · '+(meta.c?FLAGS[meta.c-1]+' flag':'No flag')+' · '+(meta.n?'Note: '+meta.n:'No note'));
+        // These are market annotations, shared by all watchlists containing this symbol.
+        if(action==='flag'){
+          const c=command.color;
+          if(!Number.isInteger(c)||c<0||c>FLAGS.length)return invalid();
+          if((meta.c||0)!==c)flag(k,{c});
+          if((S.wf?.[k]?.c||0)!==c)throw Error();
+          return done((c?'Set the '+FLAGS[c-1].toLowerCase()+' flag for ':'Cleared the flag for ')+label+'.');
+        }
+        if(action==='note'){
+          const v=command.note;
+          if(typeof v!=='string'||v.length>140||/[\x00-\x1f\x7f]/.test(v)||(v!==''&&!v.trim()))
+            return bad('Use a single line of up to 140 characters for the note.');
+          const n=v.replace(/\s+/g,' ').trim();
+          if((meta.n||'')!==n)flag(k,{n});
+          if((S.wf?.[k]?.n||'')!==n)throw Error();
+          return done((n?'Saved':'Cleared')+' the note for '+label+'.');
+        }
+        if(action==='here'||action==='beside'){
+          const side=action==='beside',i=S.act,n=S.n;
+          if(!Number.isInteger(i)||!Number.isInteger(n)||i<0||i>=n||!S.syn||!S.cells?.[i]||!CELLS[i])return stale();
+          const dest=side?(n<4?n:(i+1)%n):i;
+          const targets=side?[dest]:S.syn.k?Array.from({length:n},(_,j)=>j):[i];
+          // Native market changes exit replay and can affect every linked panel. Preflight all targets.
+          for(const j of new Set([i,...targets])){
+            if(j<n&&(!S.cells[j]||!CELLS[j]))return stale();
+            if(CELLS[j]?.replay||CELLS[j]?.past)return bad('Leave replay on the affected charts before switching markets.');
+          }
+          charts={act:i,n,lay:S.lay,cells:S.cells.map(x=>({...x}))};
+          if(side)beside(k);else setMarket(i,k);
+          if(S.act!==dest||S.n!==Math.max(n,dest+1)||targets.some(j=>S.cells[j]?.k!==k||!CELLS[j]))throw Error();
+          return done('Selected '+label+(targets.length>1?' on '+n+' linked charts':' on chart '+(dest+1))+'.');
+        }
         if(from===to)return done('That market is already in row '+to+'.');
         if(!wlMove(k,to-1))return stale();
         return done('Moved '+(C.BY[k]?.label||k)+' to row '+to+'. The watchlist is now in manual order.');
       }catch{
         const restored=JSON.parse(prior);
-        delete S.wls;delete S.wsort;Object.assign(S,restored);WLED=editing;
+        delete S.wls;delete S.wsort;delete S.wf;Object.assign(S,restored);WLED=editing;
+        if(charts){
+          Object.assign(S,charts);
+          try{layout(charts.lay||charts.n);}catch{}
+        }
         try{save();wl();wlQuotes();}catch{}
-        return bad('I could not update the watchlist. Check it before trying again.');
+        return bad(charts?'I could not verify the market change. Check your chart panels.':'I could not update the watchlist. Check it before trying again.');
       }
     }
     return Object.freeze({
-      chartLists,
+      chartLists,chartData,
       chartStudy,
       chartSetup,
       chartLook,
