@@ -59,32 +59,24 @@ function moon(){
  '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
  '</svg>';
 }
-function ringedSaturn(){
+// Shadow stays visible while the animated ink loads and on laptops without WebGL.
+function shadowSaturn(){
  const id='acs'+(++uid);
- // Draw the back and front halves separately so the planet occludes the rear arcs.
- function rings(front){
-  const sweep=front?0:1;
-  return '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'ring)">'+
-   '<path d="M10 50A40 14 0 0 '+sweep+' 90 50" stroke-width="4.8"/>'+
-   '<path d="M14 50A36 11 0 0 '+sweep+' 86 50" stroke-width="1.4" opacity=".8"/>'+
-   '<path d="M5 50A45 16 0 0 '+sweep+' 95 50" stroke-width=".9"/></g>';
- }
- return '<svg class="ac-saturn-rings" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
-  '<linearGradient id="'+id+'ring" gradientUnits="userSpaceOnUse" x1="5" x2="95">'+
-  '<stop stop-color="#94652e"/><stop offset=".21" stop-color="#ffedbc"/><stop offset=".52" stop-color="#c68e45"/>'+
-  '<stop offset=".81" stop-color="#ffe5a3"/><stop offset="1" stop-color="#9f713d"/></linearGradient>'+
-  '<radialGradient id="'+id+'body" cx=".32" cy=".2" r=".84">'+
-  '<stop stop-color="#6a7484"/><stop offset=".36" stop-color="#242935"/><stop offset=".82" stop-color="#080910"/><stop offset="1" stop-color="#393440"/></radialGradient>'+
-  '</defs>'+rings(false)+
-  '<g class="ac-core"><circle cx="50" cy="50" r="27" fill="url(#'+id+'body)" stroke="#080910" stroke-width="1"/>'+
+ return '<svg class="ac-saturn-shadow" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+  '<radialGradient id="'+id+'body" cx=".48" cy=".48" r=".52">'+
+  '<stop stop-color="#020309"/><stop offset=".55" stop-color="#080a11"/><stop offset=".76" stop-color="#111621" stop-opacity=".9"/>'+
+  '<stop offset="1" stop-color="#30394b" stop-opacity="0"/></radialGradient></defs>'+
+  '<g class="ac-core" fill="url(#'+id+'body)">'+
+  '<path d="M14 54Q2 21 41 16Q34 8 24 9Q55 0 67 19Q86 13 94 35Q86 29 81 31Q98 61 79 80Q81 73 77 70Q65 98 38 89Q19 87 9 69Q19 75 22 69Z"/>'+
+  '<circle cx="50" cy="50" r="40"/>'+
   '<g class="ac-eyes" fill="#fcfdff">'+
   '<g class="ac-eye-left"><path class="ac-eye-light" d="M32 43Q43 44 47 51Q36 53 32 43Z"/></g>'+
   '<g class="ac-eye-right"><path class="ac-eye-light" d="M68 43Q57 44 53 51Q64 53 68 43Z"/></g>'+
-  '</g></g>'+rings(true)+'</svg>';
+  '</g></g></svg>';
 }
 function make(saturn){
  if(saturn==='atassa')return moon();
- if(saturn)return ringedSaturn();
+ if(saturn)return shadowSaturn();
  const id='acv'+(++uid),a='#f4dcff',b='#b36cff',c='#702bce',hot='#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
@@ -1010,12 +1002,15 @@ function loadBubbles(){
 }
 function mountSkin(root,pet,badge){
  const key='aureum.pet.skin.v2',SKINS=['ink','bubbles','original'],tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
- const button=document.createElement('button');button.type='button';button.className='ac-skin';badge.append(button);
  const saturn=root.dataset.companion==='saturn';
- let skin=saturn?'original':'ink',bodies=[],gone=false,turn=0;
- try{const kept=localStorage.getItem(key);if(SKINS.includes(kept))skin=kept;}catch{}
+ const button=saturn?null:document.createElement('button');
+ let skin='ink',bodies=[],gone=false,turn=0;
+ if(button){
+  button.type='button';button.className='ac-skin';badge.append(button);
+  try{const kept=localStorage.getItem(key);if(SKINS.includes(kept))skin=kept;}catch{}
+ }
  const read=()=>({mood:root.dataset.mood,x:parseFloat(root.style.getPropertyValue('--ac-gaze-x'))||0,y:-(parseFloat(root.style.getPropertyValue('--ac-gaze-y'))||0),quiet:root.dataset.petMotion==='quiet'});
- const say=()=>{button.textContent='Skin: '+(saturn&&skin==='original'?'rings':skin);};
+ const say=()=>{if(button)button.textContent='Skin: '+skin;};
  function drop(){for(const b of bodies)b.stop();bodies=[];delete root.dataset.petSkin;}
  async function wear(){
   const mine=++turn;say();drop();
@@ -1028,7 +1023,7 @@ function mountSkin(root,pet,badge){
   }
   root.dataset.petSkin=skin==='ink'?'ink':'glass';
  }
- button.onclick=()=>{skin=SKINS[(SKINS.indexOf(skin)+1)%SKINS.length];try{localStorage.setItem(key,skin);}catch{}wear();};
+ if(button)button.onclick=()=>{skin=SKINS[(SKINS.indexOf(skin)+1)%SKINS.length];try{localStorage.setItem(key,skin);}catch{}wear();};
  say();
  // after the page has settled: the pet is never the reason a page waits
  const later=window.requestIdleCallback?requestIdleCallback(wear,{timeout:2500}):setTimeout(wear,900);

@@ -43,19 +43,19 @@ test('the ink skin draws without a graphics card and the button offers all three
   assert.equal(src.length, 2); assert.match(src[1], /uniform float t,z0,sq,by,bl,D,M/);
 });
 
-test('Saturn renders its face and split rings without a vortex, leaving both other portraits alone', () => {
+test('Saturn renders its Shadow fallback without a vortex, leaving both other portraits alone', () => {
   const win = {};
   new Function('window', read('assets/companion-avatar.js'))(win);
   const {make} = win.AureumCompanionAvatar;
   const saturn = make(true);
-  assert.match(saturn, /ac-saturn-rings/);
-  assert.match(saturn, /ac-disk.*ac-core.*ac-eye-left.*ac-eye-right.*ac-disk/);
-  assert.doesNotMatch(saturn, /ac-vortex|ac-swirl|ac-filament|ac-infall/);
+  assert.match(saturn, /ac-saturn-shadow/);
+  assert.match(saturn, /ac-core.*ac-eye-left.*ac-eye-right/);
+  assert.doesNotMatch(saturn, /ac-disk|ac-vortex|ac-swirl|ac-filament|ac-infall/);
   assert.notEqual(saturn, make(true), 'paint IDs are unique for each portrait');
   assert.match(make(false), /ac-swirl/);
   assert.match(make('atassa'), /ac-quasar/);
 });
-test('Saturn defaults to rings, honours prior choices and preserves other pets’ defaults', () => {
+test('Saturn has no skin switcher, ignores old choices and preserves other pets’ defaults', () => {
   const source = read('assets/companion-avatar.js');
   function setup(companion, saved) {
     const storage = {getItem: () => saved, setItem: (_, v) => {saved = v;}};
@@ -66,10 +66,8 @@ test('Saturn defaults to rings, honours prior choices and preserves other pets�
     mount({dataset:{companion}}, {}, {append(b){button=b;}});
     return button;
   }
-  assert.equal(setup('saturn').textContent, 'Skin: rings');
-  assert.equal(setup('saturn','original').textContent, 'Skin: rings');
-  assert.equal(setup('saturn','ink').textContent, 'Skin: ink');
-  assert.equal(setup('saturn','bubbles').textContent, 'Skin: bubbles');
+  for(const saved of [undefined,'original','ink','bubbles'])assert.equal(setup('saturn',saved),undefined);
+  assert.equal(setup('hyperion','bubbles').textContent, 'Skin: bubbles');
   assert.equal(setup('hyperion').textContent, 'Skin: ink');
   assert.equal(setup('atassa').textContent, 'Skin: ink');
 });

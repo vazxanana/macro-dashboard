@@ -1095,10 +1095,10 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
 #aureumCompanion .ac-track-event:hover{text-decoration:underline}
 
 /* The ringed portrait shares the existing gaze and reaction controls. */
-.ac-saturn-rings{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
-[data-mood=sleeping] .ac-saturn-rings{opacity:.48}
-:is([data-pet-visible=false],[data-mood=sleeping]) .ac-saturn-rings *{animation-play-state:paused!important}
-[data-pet-motion=quiet] .ac-saturn-rings *{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){.ac-saturn-rings *{animation:none!important;transition:none!important}}
+.ac-saturn-shadow{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+[data-mood=sleeping] .ac-saturn-shadow{opacity:.48}
+:is([data-pet-visible=false],[data-mood=sleeping]) .ac-saturn-shadow *{animation-play-state:paused!important}
+[data-pet-motion=quiet] .ac-saturn-shadow *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.ac-saturn-shadow *{animation:none!important;transition:none!important}}
 
 .ac-message.ac-lesson .ac-lesson-source{display:block;margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;font-size:11px;color:inherit;background:transparent;border:1px solid #8886;padding:4px 9px;border-radius:12px;cursor:pointer}

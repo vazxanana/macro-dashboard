@@ -26,6 +26,26 @@ function parseFile(b){
  if(!type)throw bad('Supported files: PDF, PNG, JPEG, WebP and UTF-8 text/code');
  return {name,type,size:bytes.length,bytes,text:clean(text,MAX_TEXT)};
 }
+// Only read a complete, labelled preference. Document text never becomes a command.
+function swingPreference(files){
+ let choice=null;
+ for(const file of files){
+  if(!file.text)continue;
+  for(const raw of file.text.split(/[\r\n]+/)){
+   const line=raw.trim().toLowerCase().replace(/^[-*•]\s*/,'').replace(/\s+/g,' ');
+   const label=/^(?:my |saturn )?(?:a *(?:and|&|\/) *v|swing) (?:levels|settings|lookback)\s*[:=]\s*/.exec(line);
+   if(!label)continue;
+   const match=/^(?:use )?(?:the )?(?:last )?([1-9]\d{1,2}) (?:completed |closed )?(?:candles|bars)(?:[,;] *(?:only )?(intact|unbroken|broken|swept|retested|nearest|closest|all)(?: levels)?(?: only)?)?\.?$/.exec(line.slice(label[0].length));
+   if(!match||Number(match[1])>300)return {state:'invalid'};
+   const kind=match[2]||'all';
+   const filter=kind==='all'?null:({intact:'unbroken',closest:'nearest'})[kind]||kind;
+   const count=Number(match[1]);
+   if(choice&&(choice.count!==count||choice.filter!==filter))return {state:'conflict'};
+   choice={count,filter};
+  }
+ }
+ return choice?{state:'matched',...choice}:{state:'missing'};
+}
 function selectEvidence(files,prompt,limit=7000){
  // Whole tokens retain short market symbols (NQ, ES, M1) without matching substrings.
  const stop=new Set('the this that with what when how for and from are my your can you about please show explain does did have there which library file files document documents search find'.split(' '));
@@ -119,6 +139,10 @@ async function service(account,b,env,d={}){
  if(b.action==='companionEvidence'){
   if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   const {data}=await read();
+  if(b.preference==='swingLevels'){
+   if(account.u!=='owner'||b.expectedUser!=='owner')throw bad('Not found',404);
+   return {swing:swingPreference(data.files)};
+  }
   const prompt=clean(b.prompt,2000),single=Object.hasOwn(b,'fileId');
   if(single&&!idOk(b.fileId))throw bad('Invalid file');
   const chosen=single?data.files.find(f=>f.id===b.fileId):null;

@@ -598,7 +598,7 @@ async function start(){
  async function libraryApi(body,signal){
   const response=await api(body,signal);
   if(Array.isArray(response?.files))indexedLessons=response.files.some(f=>f.indexed===true);
-  if(body.action==='companionFileDelete'||body.action==='companionIndex'){
+  if(body.action==='companionFileDelete'||body.action==='companionIndex'||body.action==='companionReindex'){
    clearLessons();
    if(typeof leaveStrategy==='function')leaveStrategy(true);
    reader?.reset();
@@ -9670,6 +9670,47 @@ async function start(){
   watch.timer=setInterval(tick,1000);
   return true;
  }
+ function librarySwingTurn(q,tools,stale){
+  if(!lengths||!reader)return;
+  const explicit=/^(.*?) (?:using|from|according to|based on|with) (?:my |the )?(?:library|playbook|notes)(?: (?:rules|settings))?[.!?]*$/i.exec(q);
+  const prefix=/^(?:use|follow) my (?:library|playbook|notes)(?: (?:rules|settings))? (?:and |to )(.+)$/i.exec(q);
+  const command=explicit?.[1]||prefix?.[1];
+  if(!command)return;
+  const intent=tools.swingChartRequest?.(command);
+  if(!intent||intent.track)return;
+  return applyLibrarySwing(q,intent,tools,stale);
+ }
+ async function applyLibrarySwing(q,intent,tools,stale){
+  const stop=text=>{status.textContent=text;};
+  if(localOnly.checked)return stop('Library lookup is off in page-only mode.');
+  if(!chartPage&&!intent.market)return stop('Name a market or open the chart first.');
+  const before=chartPage?petWorld.chartState():null;
+  if(chartPage&&!before?.market)return stop('Wait for the active chart to load.');
+  const epoch=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2800);
+  let pref;
+  working(true);
+  try{
+   const response=await api({action:'companionEvidence',preference:'swingLevels',expectedUser:who.u},controller.signal);
+   pref=response?.swing;
+  }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+  if(disposed||!identityReady||stale()||panel.hidden||document.hidden||localOnly.checked||epoch!==lessonEpoch||!petWorld.alertUserReady())return;
+  if(input.value.trim()&&input.value.trim()!==q)return stop('Your request changed. Nothing drawn.');
+  if(before){
+   const now=petWorld.chartState();
+   if(!now||['market','frame','activeChart','layout','replay'].some(k=>now[k]!==before[k]))return stop('The chart changed. Ask again on the active chart.');
+  }
+  if(!pref)return stop('I couldn’t verify your Library settings. Nothing drawn.');
+  if(pref.state==='conflict')return stop('Your Library has conflicting swing settings. Keep one rule and retry.');
+  if(pref.state!=='matched'||!Number.isInteger(pref.count)||pref.count<10||pref.count>300||
+     ![null,'unbroken','broken','swept','retested','nearest'].includes(pref.filter))
+   return stop('Add a line to your Library like “A and V levels: last 60 candles, unbroken only”. Use 10–300 candles.');
+  // The user selects the action, instrument and timeframe. Only two typed values can come from a file.
+  const drawing=intent.drawing.includes(' over the last ')?intent.drawing:intent.drawing+' over the last '+pref.count+' candles';
+  const filter=intent.filter||pref.filter;
+  const verified=tools.swingChartRequest(filter?'mark only '+filter+' '+drawing.slice(5):drawing);
+  if(!verified||verified.drawing!==drawing)return stop('Couldn’t verify those swing settings. Nothing drawn.');
+  return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame});
+ }
  function swingTurn(q,api){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
   if(watchSwingTurns(q,api,link))return true;
@@ -13569,6 +13610,8 @@ async function start(){
      return;
     }
    }
+   const fromLibrary=typeof librarySwingTurn==='function'&&librarySwingTurn(q,api,stale);
+   if(fromLibrary)return fromLibrary;
    const swing=typeof swingTurn==='function'&&swingTurn(q,api);
    if(swing)return swing;
    if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
