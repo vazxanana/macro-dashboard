@@ -68,7 +68,7 @@ test('a partial replacement request clears the old link selection',()=>{
 });
 test('same-name replacement cannot revive an earlier cue or source',()=>{
  const {ask,open,recap}=fixture(),other=open();
- recap();other.ask('forget goals');other.ask('add goal Review notes');
+ recap();other.ask('forget goals');other.ask('confirm forget all my goals');other.ask('add goal Review notes');
  other.ask('enable mistake reminders for goal 1');
  assert.doesNotMatch(ask(review),privateDetails);
  assert.doesNotMatch(ask(explain),/Secret cue|Read checklist|Rush/);

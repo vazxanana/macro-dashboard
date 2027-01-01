@@ -32,6 +32,7 @@ const NO=/^(?:(?:no|nah|nope)(?:,? (?:thanks?|thank you))?|(?:(?:no|nah|nope),? 
 // words that take back what was just saved
 const TAKEBACK=/^(?:(?:no,? )?(?:(?:please )?(?:remove|delete|scrap|drop|forget|erase) (?:that|it)|scratch that|take (?:that|it) back)|undo(?: that| it)?)$/;
 const ACK=/^(?:yes|yeah|yep|ok|okay|cool|great|good|nice|thanks|thank you|got it)$/;
+const GOAL_FIX=/^(?:no,? )?(?:(?:actually,? )?i meant(?: to)?|(?:change|rename|update) (?:that|this) goal to)[,:]? (.+)$/i;
 const AMEND=/^(?:no,? )?(?:actually,? )?(?:make|change) (?:that|it) (?:to )?((?:\d+(?:\.\d+)?%?|one|two|three|four|five|six|ten)(?: (?:trades?|percent|%))?(?: (?:a|per) (?:day|week|session|trade))?)(?: instead)?$/i;
 const NUMBER=/\b(?:\d+(?:\.\d+)?%?|one|two|three|four|five|six|ten)(?![\w.])/i;
 function amend(old,v){
@@ -57,10 +58,23 @@ const OTHERS=/\b(?:the |my )?(?:bot|bots|council|obsidian|copier|algo|strategy|s
 
 function create({u,store,now=()=>Date.now(),other,forgetOther}){
  const KEY='aureum.saturn.coach.v1:'+u;
- let pending=null,last=null,shown=null,undo=null,count=0,listed=0;
+ let pending=null,last=null,shown=null,undo=null,count=0,listed=0,justSaved=null;
+ // A bare correction only belongs to the immediately preceding goal save.
+ // A referenced line from an older reminder is not sufficient evidence.
+ const rememberSave=i=>{justSaved=i.kind==='goal'?{id:i.id,snapshot:JSON.stringify(i),at:now(),n:count}:null;};
  const day=()=>{const d=new Date(now());return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY);};
  const when=n=>new Date(n*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
  const blank=()=>({items:[],paused:false,quiet:false,length:'normal',tone:'plain',every:1,focus:0,next:1,told:0,declined:{}});
+ // Consult the current account again after async work and on each tab.
+ // A failed read cannot establish permission for an unsolicited message.
+ function isPaused(){
+  try{
+   const raw=store().getItem(KEY);
+   if(raw==null)return false;
+   const saved=JSON.parse(raw);
+   return !Array.isArray(saved?.items)||(saved.paused!==undefined&&saved.paused!==false);
+  }catch{return true;}
+ }
  function load(){
   const s=blank();
   try{const r=JSON.parse(store().getItem(KEY));if(r&&Array.isArray(r.items)){Object.assign(s,r);
@@ -92,7 +106,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   if(s.items.length>=MAX)return say('I hold '+MAX+' lines, which is the limit. Say “what do you know about me” and forget one first.');
   const item={id:s.next++,kind,text,at:day(),days:[],kept:[],works:''};
   s.items.push(item);if(!save(s))return failed();
-  point(item);undo={id:item.id,at:now(),what:'add',n:count};
+  point(item);undo={id:item.id,at:now(),what:'add',n:count};rememberSave(item);
   return say('Kept as a '+NAME[kind]+', on this device only: “'+text+'”.'+(s.items.length===1&&!s.quiet?' I may bring it up, at most '+EVERY[s.every]+', when it fits what you are doing. Say “stop reminders” to turn that off.':'')+' Say “forget that” to drop it.');
  }
  function propose(s,kind,text,why,key){
@@ -224,16 +238,52 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   pending=last=shown=undo=null;
   return say('I forgot every goal, habit and mistake I kept about you, and my reminder and style settings.'+(also?'':' I couldn’t confirm clearing the older learning records.')+' Your trade journal, drawings and price alerts are not part of this and stay.');
  }
+ // The owner also has an older goal list. Never reinterpret an invalid
+ // index from a nonempty list as permission to edit a different record.
+ function goalFallback(raw,reply){
+  if(!reply?.private||reply.steps||!/\bgoals?\b/i.test(raw)||
+     !/^(?:No current goals\.|No saved goals to remove\.|Choose a number from the current list\.)/.test(reply.text))return false;
+  if(!ofKind(load(),'goal').length)return false;
+  try{
+   const legacy=JSON.parse(store().getItem('aureum.saturn.learning.v2:'+u)||'{}');
+   return legacy.goals===undefined||Array.isArray(legacy.goals)&&!legacy.goals.length;
+  }catch{return false;}
+ }
  function turn(raw,ctx={}){
+  const recent=justSaved;justSaved=null;
   const text=clean(raw),q=text.toLowerCase();
   if(!q||q.length>240)return null;
   const s=load();let m;
   const bare=v=>v.replace(/^to /i,'');
+  const correction=GOAL_FIX.exec(text);
+  if(correction&&(recent||pending?.type==='keep'&&pending.kind==='goal'&&!pending.list)){
+   const proposal=pending;pending=null;
+   const title=correction[1].trim();
+   if(s.paused||!fit(title)||/[?\r\n]/.test(raw)||JOKE.test(q)||NO.test(title.toLowerCase())||
+      /^(?:(?:gold|silver|bitcoin|btc|eth|eurusd|gbpusd|xauusd|nas ?100|us ?30|sp ?500)(?: (?:at )?)?)?(?:[\d.,]+(?:m|h|d|w| minutes?| hours?)?)?$/i.test(title)||
+      /^(?:if|unless|maybe|cancel|forget|delete|remove|open|buy|sell|draw|place|set an? alert|show me)\b|\b(?:never ?mind|cancel that|don'?t change|do not change)\b/i.test(title))
+    return say('I left your goals unchanged. Say “show goals” to check them.');
+   if(proposal&&now()>=proposal.at&&now()-proposal.at<WAIT)return propose(s,'goal',title);
+   const i=recent&&s.items.find(row=>row.id===recent.id);
+   if(!i||now()<recent.at||now()-recent.at>=WAIT||count-recent.n>1||JSON.stringify(i)!==recent.snapshot)
+    return say('That goal may have changed. Say “show goals” before renaming it.');
+   if(s.items.some(row=>row!==i&&row.text.toLowerCase()===title.toLowerCase()))return say('That title is already saved. Nothing changed.');
+   const old=i.text;i.text=title;
+   if(!save(s))return failed();
+   point(i);rememberSave(i);undo=null;
+   return say('Changed “'+old+'” to “'+title+'”.');
+  }
   if(pending){
    const p=pending;pending=null;
    if(now()-p.at<(p.key?RECENT:WAIT)){
     if(YES.test(q)){
      if(p.type==='wipe')return wipe();
+     if(p.type==='goals'){
+      const rows=ofKind(s,'goal');
+      if(JSON.stringify(rows)!==p.snapshot)return say('Your goals changed. Please ask again. Nothing was removed.');
+      s.items=s.items.filter(i=>i.kind!=='goal');if(!s.items.some(i=>i.id===s.focus))s.focus=0;last=shown=undo=null;
+      return save(s)?say('Forgotten: '+rows.length+' coaching goal'+(rows.length===1?'':'s')+'.'):failed();
+     }
      if(p.type==='many'){const n=s.items.length;s.items=s.items.filter(i=>!p.ids.includes(i.id));if(!s.items.some(i=>i.id===s.focus))s.focus=0;last=shown=undo=null;return save(s)?say('Forgotten: '+(n-s.items.length)+' lines.'):failed();}
      if(p.type==='drop'){const i=s.items.find(x=>x.id===p.id);return i?drop(s,i):say('That line is already gone.');}
      if(p.type==='set'){
@@ -261,6 +311,21 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   if(undo&&undo.what==='add'&&now()-undo.at<WAIT&&(NO.test(q)||TAKEBACK.test(q))){
    const i=s.items.find(x=>x.id===undo.id);if(i)return drop(s,i);
   }
+  const request=String(raw).trim().replace(/\s+/g,' ').replace(/^please /i,'').replace(/[.!]$/,'');
+  if(m=/^(?:(?:forget|remove|delete) (?:my )?goal ([1-9]\d*)|rename (?:my )?goal ([1-9]\d*) to (.+))$/i.exec(request)){
+   const i=s.items[Number(m[1]||m[2])-1];
+   if(i?.kind!=='goal')return say('That number does not refer to a goal. Say “show goals” to check.');
+   if(m[1])return drop(s,i);
+   const v=m[3].trim();if(!fit(v))return say('Keep it to one line of up to 160 characters.');
+   const old=i.text;i.text=v;point(i);return save(s)?say('Changed “'+old+'” to “'+v+'”.'):failed();
+  }
+  if(/^(?:forget|remove|delete) (?:all )?(?:my )?goals$/i.test(request)){
+   const rows=ofKind(s,'goal');if(!rows.length)return say('No coaching goals to remove.');
+   pending={type:'goals',snapshot:JSON.stringify(rows),at:now()};
+   return say('Forget these coaching goals?\n'+listing(s,'goal')+'\nSay “yes” to remove them or “no” to keep them.');
+  }
+  if(/^(?:forget|remove|delete) (?:all )?(?:my )?goals?(?: \d+)?\?$/i.test(request))return say('Nothing removed. Give a goal number or ask to forget all my goals.');
+  if(/^(?:show goals|my goals|list goals)$/i.test(text))return say(listing(s,'goal')||'No coaching goals to show.');
   // ---- seeing ----
   const cmd=q.replace(/^(?:(?:can|could|would|will) you |i(?: would|'d) like you to |i (?:want|need) you to |you can |just |go ahead and |please )+/,'');
   const mine=/^(?:what (?:do|have) you (?:know|remember(?:ed)?|learned|learnt|kept|got|have|saved?|stored?|noted)(?: (?:about|on) me)(?: so far)?|(?:show|list|read)(?: me)? (?:everything|all|what) (?:that )?you(?:'ve| have)? (?:know|remember(?:ed)?|kept|saved|stored|noted|have|got)(?: (?:about|on) me)?|(?:show|list|read)(?: me)? (?:my |your |the )?(?:coach(?:ing)? )?(?:memory|memories))$/.test(cmd);
@@ -567,12 +632,13 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
  // every message passes here first: a yes or no answers only the question just before it
  function heard(raw){
   const q=clean(raw).toLowerCase();count++;
+  if(!GOAL_FIX.test(q))justSaved=null;
   // the last change stays undoable through a "thanks", and can be reworded straight after
   if(undo&&!ACK.test(q)&&!NO.test(q)&&!TAKEBACK.test(q)&&!AMEND.test(q))undo=null;
-  if(pending&&!YES.test(q)&&!NO.test(q)&&!AMEND.test(q)&&!/^(?:(?:no,? )?(?:actually|it'?s|it is|more like)\b|yes,? (?:but |only |just ))/.test(q))pending=null;
+  if(pending&&!YES.test(q)&&!NO.test(q)&&!AMEND.test(q)&&!(pending.kind==='goal'&&GOAL_FIX.test(q))&&!/^(?:(?:no,? )?(?:actually|it'?s|it is|more like)\b|yes,? (?:but |only |just ))/.test(q))pending=null;
  }
  // the talk was cleared: a question waiting for yes or no goes with it
- return {turn,suggest,heard,asking:()=>!!pending,release(){pending=last=shown=undo=null;}};
+ return {turn,suggest,heard,isPaused,goalFallback,asking:()=>!!pending,release(){pending=last=shown=undo=justSaved=null;}};
 }
 const api={create,tagsOf};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnCoach=api;

@@ -178,7 +178,7 @@ async function start(){
   desk:{key:v=>window.AureumPetDesk.marketIn(String(v||'').toLowerCase()),name:k=>window.AureumPetDesk.called(k)},
   world:{alerts:()=>petWorld.alerts(),candles:(k,tf,n)=>petWorld.candles(k,tf,n),events:()=>petWorld.events(),
    lines:()=>Object.keys(localStorage).filter(n=>n.startsWith('ms-dr-')).flatMap(n=>{try{return JSON.parse(localStorage.getItem(n)).filter(d=>d&&d.type==='h'&&d.alert).map(d=>({k:n.slice(6),p:d.price}));}catch{return [];}}),
-   journal:async()=>{const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
+   journal:async()=>{if(coach?.isPaused?.())return null;const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
  // an alert made during this visit is this account's: noted before the page is left
  if(proactive){addEventListener('pagehide',()=>proactive.claim());document.addEventListener('mk:alerts',()=>proactive.claim());}
  // Results live outside the transcript, planner, saved turns and text-to-speech.
@@ -8200,7 +8200,7 @@ async function start(){
   let done=null;
   try{done=await (voiceCheck?window.AureumPetTasks.runVoicePreview(steps,petWorld,voiceCheck):window.AureumPetTasks.run(steps,petWorld));}catch{}finally{refreshCancel?.remove();refreshCancel=null;}
   if(disposed||!identityReady)return;
-  const chartHint=done?.ok&&brain?.observe?.(steps,done);
+  const chartHint=done?.ok&&brain&&!coach?.isPaused?.()&&brain.observe?.(steps,done);
   const previewMarkets=new Set(window.AureumPetTasks.appliedCharts?.(done)?.map(x=>x.market)||[]);
   const about=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0].do)?(previewMarkets.size===1?[...previewMarkets][0]:null):steps.map(x=>x.market).filter(Boolean).pop();if(about&&(!brain||done?.ok)){lastDesk={intent:'price',market:about};lastTopicAt=Date.now();brain?.remember(lastDesk,chartPage&&context(false).market);}
   const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
@@ -9337,7 +9337,7 @@ async function start(){
   if(chartPage)handoffGeneration++;
   clearPageRun();
   if(reader){
-   if(localOnly.checked&&/\b(?:my notes|my files|my materials?|my documents|my library|my pdfs?|my playbook|related reading|library term|search library|check library)\b/i.test(q)){
+   if(localOnly.checked&&/\b(?:my notes|my files|my materials?|my documents|my library|my pdfs?|my playbook|my uploads|my uploaded pdfs?|the (?:materials?|files?|pdfs?|documents?) i sent you|what did i upload about|related reading|library term|search library|check library)\b/i.test(q)){
     status.textContent='Private Library lookup is unavailable in page-only mode.';return;
    }
    if(reader.handle(q)){brain?.clearMistakeFocus?.();if(localOnly.checked){status.textContent='Private Library unavailable in page-only mode.';return;}input.value='';clearRecovery();return;}
@@ -9358,7 +9358,7 @@ async function start(){
   // a session waiting for its numbers keeps them
   const numbers=session?.waiting()&&!coach?.asking()&&/\d|percent|\b(?:one|two|three|four|five)\b/i.test(q);
   // the older mistake review that cannot run hands the sentence on
-  if(typeof coach!=='undefined'&&!numbers&&(!focus||/^Private mistake review is unavailable/.test(focus.text||'')||!focus.steps&&/\b(?:know about me|remember about me|everything about me|your memory|my memory)\b/i.test(q))){
+  if(typeof coach!=='undefined'&&!numbers&&(!focus||coach?.goalFallback?.(q,focus)||/^Private mistake review is unavailable/.test(focus.text||'')||!focus.steps&&/\b(?:know about me|remember about me|everything about me|your memory|my memory)\b/i.test(q))){
    const coached=coach?.turn(q,coachContext());
    // a saved chart preference or session heads-up is memory too: an answer about what is remembered keeps naming it
    const held=coached&&/^Chart preference: .*?Session heads-up: [^.]*\./.exec(focus?.text||'')?.[0];
@@ -10054,7 +10054,14 @@ async function start(){
   }catch{return null;}
  }
  const carryKey='aureum.pet.carry.v1:'+who.u,onDesk=()=>chartPage&&window.AureumPageCompanion?.pet||null;
+ async function strategyCandles(k,tf,n){
+  const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf='+tf+'&n='+n,{credentials:'same-origin',signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw new Error('Candle request failed');
+  const j=await r.json();
+  return Array.isArray(j?.bars)?j.bars:null;
+ }
  petWorld={
+  sessionDrawingBrain:()=>identityReady&&!disposed&&who.u==='owner'&&coach?.isPaused?.()===false?brain:null,
   goalPreference:source=>identityReady&&!disposed?brain?.goalPreference?.(source):null,
   updateGoalPreference:(source,stop)=>identityReady&&!disposed&&brain?.updateGoalPreference?.(source,stop),
   goalPattern:(source,stops)=>identityReady&&!disposed?brain?.goalPattern?.(source,stops):null,
@@ -10069,7 +10076,8 @@ async function start(){
   save(m){localStorage.setItem(memoryKey,JSON.stringify(m));},
   alerts(){try{const a=JSON.parse(localStorage.getItem('mkAlerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.k&&+x.p>0):[];}catch{return [];}},
   saveAlerts(a){localStorage.setItem('mkAlerts',JSON.stringify(a));document.dispatchEvent(new CustomEvent('mk:alerts'));},
-  async candles(k,tf,n){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf='+tf+'&n='+n,{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;return Array.isArray(j?.bars)?j.bars:null;}catch{return null;}},
+  strategyCandles,
+  async candles(k,tf,n){try{return await strategyCandles(k,tf,n);}catch{return null;}},
   async price(k){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf=1m&n=2',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;const v=j?.bars?.at(-1)?.close;return Number.isFinite(v)?v:null;}catch{return null;}},
   async events(){try{const r=await fetch('/cdata/macro/events.json',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const e=r.ok?await r.json():[];return Array.isArray(e)?e:[];}catch{return [];}},
   canGo:target=>own||!/users/.test(target),
@@ -10119,8 +10127,8 @@ async function start(){
  extra=window.AureumCompanionMore?.mount({form,input,status,tools:conversationTools,busy:()=>busy,alive:()=>!disposed&&identityReady,working,candles:petWorld.candles,latest:scrollLatest,can:c=>live?.offer(c),
   said:t=>{clearRecovery();message('user',t,false);},reply:t=>{message('assistant',t,false);const row=log.lastElementChild,laid=row?.querySelector('span');if(laid){layOut(laid,t);row.classList.add('ac-rich');}return row;}})||null;
  session=window.AureumCompanionSession?.mount({u:who.u,own,candles:petWorld.candles,price:petWorld.price,events:petWorld.events,memory:petWorld.load,
-  onReentry:brain?()=>!disposed&&identityReady&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
-  onOverLimit:(n,cap)=>{if(!disposed&&identityReady)brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
+  onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
+  onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
  live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
@@ -10222,6 +10230,8 @@ async function start(){
   if(disposed||!identityReady||document.hidden)return;
   if(!brain&&!item)heads.hidden=true;
   if(!item||told.has(item.id)){
+   // Memory pauses suppress voluntary nudges. Explicit release heads-ups and due alerts stay independent.
+   if(coach?.isPaused?.())return;
    if(coach&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
     const note=coach.suggest(coachContext());if(note){speakUp(note);return;}
    }
@@ -10229,7 +10239,7 @@ async function start(){
     const note=brain.nudge();if(note){speakUp(note);return;}
    }
    // last: something from the reader's own context, once a day, only while nothing else is going on
-   const free=()=>!disposed&&identityReady&&!document.hidden&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
+   const free=()=>!disposed&&identityReady&&!document.hidden&&!coach?.isPaused?.()&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
    if(proactive&&free()){
     let market=null,coachDay=0;try{market=chartPage?context(false).market:petWorld.shown();}catch{}
     try{coachDay=JSON.parse(localStorage.getItem('aureum.saturn.coach.v1:'+who.u)||'null')?.told||0;}catch{}

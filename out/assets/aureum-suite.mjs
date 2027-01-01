@@ -970,7 +970,7 @@ function start(member){
  }
  function badges(){
   const list=[['First lesson',passed().length>0],['Full syllabus',passed().length===lessons.length],['Chart reader',state.exercises?.some(t=>t.pass)],['Five exercises',state.exercises?.length>=5]]
-  return '<div class="tilegrid">'+list.map(([n,v])=>`<article class="${v?'pos':''}"><b>${v?'✓':'○'} ${n}</b><small>${v?'Earned':'In progress'}</small></article>`).join('')+'</div>'
+  return '<div class="tilegrid">'+list.map(([n,v])=>`<article class="${v?'pos':''}"><b>${v?'✦':'○'} ${n}</b><small>${v?'Earned':'In progress'}</small></article>`).join('')+'</div>'
  }
  function lesson(i){
   const l=lessons[i]

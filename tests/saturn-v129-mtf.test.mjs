@@ -6,8 +6,12 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const P=require('../assets/saturn-planner.js'),M=require('../assets/saturn-mtf.js');
-const desk=fs.readFileSync(new URL('../market-structure.html',import.meta.url),'utf8');
-const msAnalyze=new Function(desk.slice(desk.indexOf('// @ms-engine:start'),desk.indexOf('// @ms-engine:end'))+'\nreturn msAnalyze;')();
+// Sparse release checkouts keep the same marked engine in the published desk script.
+const source=new URL('../market-structure.html',import.meta.url);
+const desk=fs.readFileSync(fs.existsSync(source)?source:new URL('../out/assets/desk/desk-part-1.js',import.meta.url),'utf8');
+const start=desk.indexOf('// @ms-engine:start'),end=desk.indexOf('// @ms-engine:end');
+assert.ok(start>=0&&end>start,'Expected the marked market-structure engine in the desk source or release script');
+const msAnalyze=new Function(desk.slice(start,end)+'\nreturn msAnalyze;')();
 globalThis.msAnalyze=msAnalyze;
 const SEC={'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800},NOW=Date.UTC(2026,1,11,15,37)/1000;
 // made-up candles that end with the one still forming at `to`

@@ -65,7 +65,8 @@ for(const mode of ['pending','applied'])test('forget goals clears '+mode+' corre
  const {ask,open}=setup();
  ask(preview);
  if(mode==='applied')assert.match(ask(apply),/Correction saved/);
- assert.match(ask('forget goals'),/cleared/);
+ assert.match(ask('forget goals'),/confirm forget all my goals/);
+ assert.match(ask('confirm forget all my goals'),/cleared/);
  assert.match(open()('show goals'),/No current goals/);
  ask('add goal Review entries');
  assert.match(ask(mode==='applied'?undo:apply),/expired|last two minutes|changed/);
@@ -85,7 +86,8 @@ test('forgetting and recreating an identical goal in another session invalidates
  const {ask,open,advance}=setup(),other=open();
  assert.match(ask(preview),/unlogged → logged/);
  advance(1000);
- assert.match(other('forget goals'),/cleared/);
+ assert.match(other('forget goals'),/confirm forget all my goals/);
+ assert.match(other('confirm forget all my goals'),/cleared/);
  assert.match(other('add goal Review entries'),/Goal saved/);
  const result=ask(apply);
  assert.doesNotMatch(result,/Correction saved/);

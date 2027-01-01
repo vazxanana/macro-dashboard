@@ -171,6 +171,14 @@
     if(x.a==='page'){const [href,name]=PAGES[x.k];env.go?env.go(href):d.defaultView.location.assign(href);return ok('Opening '+name+'.');}
     if(!H||!st())return no('X Charts is still loading. Try again in a moment.');
     const s=st(),pop=q('#cp-pop'),pal=q('#cp-pal');
+    const current=H.navigationGuard?.();
+    function confirmTarget(allowReplayChange=false){
+      const v=st();
+      if(!v||P!==env.page||H!==P.hands||v.act!==s.act||v.k!==s.k||v.tf!==s.tf||
+        (current&&!current(allowReplayChange))||(!allowReplayChange&&!!s.replay!==!!v.replay)){
+        throw Object.assign(Error('The active chart changed. Ask again on the intended panel.'),{plain:true,chartChanged:true});
+      }
+    }
     const menu=async()=>{press('#cp-b-type');return until(()=>!pop.hidden&&pop.classList.contains('typem'));};
     switch(x.a){
       case 'type':{
@@ -241,13 +249,14 @@
         // pressed again while older candles keep arriving, then only what is on screen is reported
         for(let i=0;i<6;i++){
           const before=st().bars;press('#cp-ranges [data-d="'+x.d+'"]');
-          if(!await until(()=>st().range===x.d))return no('The range did not change.');
-          await settle(st);
+          const changed=await until(()=>st().range===x.d);confirmTarget();
+          if(!changed)return no('The range did not change.');
+          await settle(st);confirmTarget();
           if(!x.d||st().bars===before||span(st())>=x.d*.85)break;
         }
         // the range ends at the latest candle and is as long as asked, neither shorter nor longer
         const good=v=>v.fromTime!=null&&span(v)>=x.d*.85&&span(v)<=x.d*1.15+4&&v.lastTime-v.toTime<4*86400;
-        if(x.d&&!good(st())){const end=st().lastTime;await H.span(end-x.d*86400,end+1);await settle(st);}
+        if(x.d&&!good(st())){const end=st().lastTime;await H.span(end-x.d*86400,end+1);confirmTarget();await settle(st);confirmTarget();}
         const v=st();if(v.fromTime==null)return no('I could not read what the chart shows.');
         const seen=day(v.fromTime)+' to '+day(v.toTime);
         if(!x.d)return ok('The chart shows all of the loaded history: '+seen+'.');
@@ -264,8 +273,10 @@
       case 'date':{
         if(!s.bars)return no('The candles are still loading.');
         const at=Date.parse(x.d.replace(' ','T')+(x.d.length>10?'Z':'T00:00:00Z'))/1000;await H.fill(at-15*86400,at+15*86400);
-        const r=await H.goDate(x.d);if(!r)return no('I could not show '+x.d+' on this chart.');
-        await sleep(200);const shownAt=new Date(r.time*1000).toISOString().slice(0,10);
+        // A partial fill can still cover the date. A different chart never can.
+        confirmTarget();
+        const r=await H.goDate(x.d);confirmTarget();if(!r)return no('I could not show '+x.d+' on this chart.');
+        await sleep(200);confirmTarget();const shownAt=new Date(r.time*1000).toISOString().slice(0,10);
         if(r.kind==='before')return no(x.d+' is before the loaded candles. Showing the oldest one, '+shownAt+'.');
         if(r.kind==='after')return no(x.d+' is past the history shown. Showing its latest candle, '+shownAt+'.');
         return ok('Showing '+shownAt+(r.kind==='break'?', the next candle after '+x.d:'')+' (UTC).');
@@ -276,8 +287,8 @@
         return await until(()=>x.in?w()<was-.5:w()>was+.5,1500)?ok((x.in?'Zoomed in: about ':'Zoomed out: about ')+Math.round(w())+' candles wide.'):no('The zoom did not change.');
       }
       case 'span':{
-        if(!await H.span(x.from,x.to))return no('I have no candles for '+x.name+' on this chart.');
-        await settle(st);const v=st(),seen=day(v.fromTime)+' to '+day(v.toTime),end=Math.min(x.to,Date.now()/1000);
+        const moved=await H.span(x.from,x.to);confirmTarget();if(!moved)return no('I have no candles for '+x.name+' on this chart.');
+        await settle(st);confirmTarget();const v=st(),seen=day(v.fromTime)+' to '+day(v.toTime),end=Math.min(x.to,Date.now()/1000);
         const whole=v.fromTime<x.from+5*86400&&v.toTime>end-5*86400&&v.fromTime>x.from-5*86400&&v.toTime<x.to+5*86400;
         return whole?ok('Showing '+x.name+': '+seen+'.'):no('I could not fit '+x.name+' exactly. The screen shows '+seen+'.');
       }
@@ -297,11 +308,14 @@
       case 'rpstart':{
         const exit=()=>(d.querySelector('.cp-cell.act')||d.querySelector('.cp-cell'))?.querySelector('[data-rp="exit"]')?.click();
         if(st().replay){exit();if(!await until(()=>!st().replay))return no('I could not close the replay that is running.');}
+        confirmTarget(true);
         const from=Math.floor(Date.now()/864e5)*86400-x.days*86400,[hh,mm]=(x.at||'0:0').split(':'),when=from+hh*3600+mm*60,want=day(from)+(x.at?' '+x.at+' UTC':''),far=' Try a higher timeframe, such as '+(st().sec<14400?'4h or D':'D')+'.';
         // the chart needs some candles before the start to read
-        if(!await H.fill(from-40*Math.max(st().sec,3600)-5*86400,Date.now()/1000))return no('I could not load the candles back to '+want+' on this timeframe, so no replay was started.'+far);
+        const filled=await H.fill(from-40*Math.max(st().sec,3600)-5*86400,Date.now()/1000);
+        confirmTarget(true);if(st().replay)throw Object.assign(Error('Replay changed. Ask again.'),{plain:true,chartChanged:true});
+        if(!filled)return no('I could not load the candles back to '+want+' on this timeframe, so no replay was started.'+far);
         let text='';try{text=await P.pet.do({do:'replay',days:x.days||1});}catch(e){return no('The replay from '+want+' did not start.'+far);}
-        const r=st().replay;if(!r)return no('The replay did not start.');
+        confirmTarget(true);const r=st().replay;if(!r)return no('The replay did not start.');
         if(x.days&&(r.time-from>4*86400||from-r.time>86400)){const got=day(r.time);exit();return no('I could only have started on '+got+', not '+want+', so no replay is running.'+far);}
         if(x.at||!x.days){
           const moved=H.replayAt(when),t=st().replay?.time;if(!moved){exit();return no('I could not start at '+want+', so no replay is running.');}
@@ -371,7 +385,7 @@
   async function perform(actions,env){
     const said=[];let good=true;
     for(const x of actions){
-      let r;try{const H=env.page?.hands;r=await one(H?yearOnScreen(x,H.state()):x,env);if(H&&/^(?:date|span|range|scroll|edge)$/.test(x.a))r={...r,text:r.text+holed(H.state())};}catch(e){r=no('That did not work'+(e?.plain?': '+e.message:'.'));}
+      let r;try{const H=env.page?.hands;r=await one(H?yearOnScreen(x,H.state()):x,env);if(H&&/^(?:date|span|range|scroll|edge)$/.test(x.a))r={...r,text:r.text+holed(H.state())};}catch(e){if(e?.chartChanged)return no([...said,e.message].join('\n'));r=no('That did not work'+(e?.plain?': '+e.message:'.'));}
       said.push(r.text);good=good&&r.ok;
     }
     return {ok:good,text:said.join('\n')};

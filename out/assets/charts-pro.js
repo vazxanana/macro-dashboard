@@ -2642,7 +2642,7 @@
         '<form class="fd-time"><input aria-label="Custom timeframe" placeholder="Type 45m, 2h, 3d…" required maxlength="8"><button>Apply</button></form>';
     }else if(kind==='smart'){
       const levels=window.MSDraw?.nearby?.('cp'+c.i)||[];
-      h=section('On this chart · '+esc(key.label),levels.length?levels.slice(0,5).map(r=>row(r.name,r.open,r.detail)).join(''):'<p>Enable Smart on a drawing to track its distance from price.</p>')+
+      h=section('On this chart · '+esc(key.label),levels.length?levels.slice(0,5).map(r=>row(r.name,r.open,r.detail)).join(''):'<p>Enable ✦ Smart on a drawing to track its distance from price.</p>')+
         section('Add a drawing',row('Smart levels',()=>openDraw(anchor,'studies'),'Sessions, liquidity & zones')+
         row('Lines & channels',()=>openDraw(anchor,'lines'))+row('Fibonacci',()=>openDraw(anchor,'fib'))+
         row('Projection & volume',()=>openDraw(anchor,'forecast'),'Blocks, gaps & VWAP')+
@@ -2717,7 +2717,7 @@
       ]],
       ['Smart drawings',[
         ['Find nearby levels','Open Smart to see tracked levels sorted by distance from the latest closed candle. Select a row for its analysis. ATR means the average true range over 14 bars. One ATR is a measure of recent price movement.'],
-        ['Enable Smart','Select a supported drawing and choose Smart. Review the tracked edge or Fibonacci ratio, alerts and filters, then enable it. Order blocks, gaps and Smart levels start with tracking enabled.'],
+        ['Enable Smart','Select a supported drawing and choose ✦ Smart. Review the tracked edge or Fibonacci ratio, alerts and filters, then enable it. Order blocks, gaps and Smart levels start with tracking enabled.'],
         ['Read touch dots','One dot marks the deepest wick in a continuous visit. A sweep crosses the edge but closes back. A breakout closes beyond it. A held retest returns from the other side. An invalidated drawing can be hidden in Visibility & cleanup.'],
         ['Understand the percentages','Past rejection counts comparable first tests that moved away by one ATR within ten bars before a closing break. Breaks and unresolved tests count in the total. Fewer than 20 samples show counts only. Extension targets use a separate 20-bar test. These are historical observations.'],
         ['Confluence','A purple badge groups nearby levels from different drawing families on the same side, within 0.15 ATR. Open Smart on a member to see the names. The combined sample requires first touches on the same historical candle.'],
@@ -2828,7 +2828,7 @@
       for(const q of ['.cp-brand','#cp-b-sym','#cp-b-tf','#cp-px'])move(market,q);
       add(tools,'view','Chart','M5 4v3m0 9v4M2.5 7h5v9h-5zM12 2v3m0 7v5M9.5 5h5v7h-5zM19 6v5m0 7v4m-2.5-11h5v7h-5z');
       move(tools,'#cp-b-ind');
-      add(tools,'smart','Smart','M3 20 14.4 9.6M17 4.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z');
+      add(tools,'smart','Smart','M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z');
       for(const q of ['#cp-b-rp','#cp-b-trade','#cp-twin'])move(tools,q);
       for(const q of ['#cp-b-wl','#cp-b-fs','#cp-learn','#cp-acct','#cp-b-in','#cp-b-more'])move(account,q);
       $('#cp-b-more').title='Workspace, analysis and tools';
@@ -3241,7 +3241,14 @@
     });
   }
   // what assets/saturn-control.js reads, and the few view moves no button makes. View only: no order, account or saved data is changed here
+  // Keep asynchronous moves on the exact chart and feed that requested them.
+  function navigationGuard(){
+    const index=S.act,c=CELLS[index],token=c.token,replay=c.replay,{k,tf}=S.cells[index];
+    return (allowReplayChange=false)=>S.act===index&&CELLS[index]===c&&c.token===token&&
+      S.cells[index]?.k===k&&S.cells[index]?.tf===tf&&(allowReplayChange||c.replay===replay);
+  }
   const HANDS=Object.freeze({
+    navigationGuard,
     state(){
       const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null,R=c.replay;
       return {n:S.n,lay:S.lay,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
@@ -3258,7 +3265,7 @@
       const c=CELLS[S.act],B=c.bars,gap=Math.max(5*86400,4*tfOf(c).sec);for(let i=B.length-1;i>0;i--)if(B[i].time-B[i-1].time>gap)return [B[i-1].time,B[i].time];return null;},
     replayAt(t){const c=CELLS[S.act],R=c.replay;if(!R)return false;const j=R.bars.findIndex((x)=>x.time>=t);if(j<21||j>=R.bars.length-1)return false;pauseReplay(c);R.at=R.start=j;draw(c);fit(c);rpText(c);return true;},
     async fill(a,b){   // asks for the candles from a to b that are not held, hole by hole; true when none is left (a hole is over five days without a candle)
-      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),now=Date.now()/1000,end=(now-a)/f.sec<=10000?now:Math.min(b,now);   // up to the live candles when that is near enough to load
+      const c=CELLS[S.act],current=navigationGuard(),f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),now=Date.now()/1000,end=(now-a)/f.sec<=10000?now:Math.min(b,now);   // up to the live candles when that is near enough to load
       if(end<now&&!c.replay){const h=HANDS.hole();if(h){c.bars=c.bars.filter((x)=>x.time>=h[1]);draw(c);}}   // an older block loaded before would leave a second hole
       for(let n=0;n<30;n++){
         const W=c.bars.filter((x)=>x.time>=a&&x.time<=end);let lo=null,hi=null,prev=a;
@@ -3267,13 +3274,15 @@
         if(lo==null)return true;
         if(c.replay||C.CRYPTO.has(k)||f.id==='1Y'||(end-a)/f.sec>10000)return false;
         let past=[];try{past=(await bars(k,f.id,'from='+Math.floor(lo)+'&to='+Math.floor(hi))).filter((x)=>x.time>=a&&x.time<=hi);}catch(e){}
-        if(c!==act()||token!==c.token)return false;const had=c.bars.length;if(past.length){c.bars=C.merge(past,c.bars);draw(c);keep(c.key,c.bars);}
+        if(!current())return false;const had=c.bars.length;if(past.length){c.bars=C.merge(past,c.bars);draw(c);keep(c.key,c.bars);}
         if(c.bars.length===had)return false;
       }
       return false;
     },
     async span(a,b){   // the candles from a up to b (UTC seconds)
-      const c=CELLS[S.act];if(built(c))return false;await HANDS.fill(a,b-1);const B=shown(c);if(c!==act()||!B.length)return false;
+      const c=CELLS[S.act],current=navigationGuard();if(built(c))return false;
+      await HANDS.fill(a,b-1);if(!current())return false;
+      const B=shown(c);if(!B.length)return false;
       const i=B.findIndex((x)=>x.time>=a),j=B.findLastIndex((x)=>x.time<b);if(i<0||j<i)return false;
       c.chart.timeScale().setVisibleLogicalRange({from:i-.5,to:Math.max(j+.5,i+8)});c.series.priceScale().applyOptions({autoScale:true});return true;},
     layout:(id)=>layout(id),

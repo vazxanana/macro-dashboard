@@ -43,7 +43,8 @@ for(const q of ['weekly recap for goal','show weekly recap for goal three','week
 test('another session replacing the same goal name retires prior recap context',()=>{
  const {ask,open}=page(),other=open();
  ask(recap);
- assert.match(other('forget goals'),/cleared/);
+ assert.match(other('forget goals'),/confirm forget all my goals/);
+ assert.match(other('confirm forget all my goals'),/cleared/);
  other('add goal Review notes');
  other('worked on goal 1');
  assert.match(ask(dates),/^Open /);
