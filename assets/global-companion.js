@@ -9103,11 +9103,15 @@ async function start(){
   const same=link.lastSource!=null&&/^(?:from )?(?:the )?same (?:one|source|panel|chart)[.!]?$/i.test(q.trim());
   const sourcePlans=sources.map(({source,drawings})=>({source,drawings}));
   const pending=choices?.length?{choices,subject:link.subject,position:link.position}:null;
-  const combined=pending&&api?.combinedSourceReply?.(q,grid.panels,sourcePlans,pending);
+  const prior=link.history||[];
+  const revision=pending&&prior.length?api?.reviseSourceReply?.(q,grid.panels,sourcePlans,prior):null;
+  const named=pending&&!revision?.prompt&&api?.combinedSourceReply?.(q,grid.panels,sourcePlans,pending);
+  const combined=named?.command?named:revision||named;
   const answer=combined||(pending?api?.drawingSourceReply?.(same?'panel '+(link.lastSource+1):q,grid.panels,choices):null);
   if(answer?.command)q=answer.command;
   // The parser sees commands and panel numbers. Only this reply can verify the original layers.
-  const sourced=answer?.error?{error:answer.error,choices,subject:link.subject,position:link.position}:
+  const sourced=revision?.prompt?revision.prompt:
+   answer?.error?{error:answer.error,choices,subject:link.subject,position:link.position}:
    api?.sourcedPanelDrawings?.(q,grid.panels,sourcePlans);
   const single=sources.length===1?sources[0]:null;
   if(!sourced&&!single)return null;
@@ -9119,10 +9123,12 @@ async function start(){
   const age=Date.now()-at;
   if(!row.isConnected||!link.row.isConnected||age<0||age>=120000||!openRoutineGrid())return stale;
   if(request.error){
-   const lastSource=answer?.command?choices.find(c=>c.command===answer.command)?.source:
-    answer?.error?link.lastSource:null;
+   const chosen=answer?.command&&choices?.find(c=>c.command===answer.command);
+   // Preserve the offered commands, not just the market label. Backtracking
+   // can then replay later choices against the corrected original request.
+   const history=revision?.history??(answer?.error?prior:chosen?[...prior,{...pending,source:chosen.source}]:[]);
    return {panelError:request.error,retry:true,choices:request.choices,subject:request.subject,
-    position:request.position,lastSource,wrong:answer?.error};
+    position:request.position,history,lastSource:history.at(-1)?.source,wrong:answer?.error};
   }
   // Resolve every destination before asking the chart driver to change focus.
   // Keep clause order even when one chart receives several different drawings.
@@ -9171,17 +9177,17 @@ async function start(){
    const list=drawings.map(d=>d.replace(/^(?:draw|mark|map) /,'').replace(/fibonacci/g,'Fibonacci')).join(' or ');
    return list+' from panel '+(source+1);
   });
-  const {subject,position,lastSource}=request;
+  const {subject,position,lastSource,history}=request;
   const what=(subject||'this drawing').replace(/fibonacci/g,'Fibonacci');
-  const note=request.wrong?request.wrong+' ':
-   lastSource!=null?'I’ll use panel '+(lastSource+1)+' for '+link.subject.replace(/fibonacci/g,'Fibonacci')+'. ':'';
+  const summary=history.map(item=>'panel '+(item.source+1)+' for '+item.subject.replace(/fibonacci/g,'Fibonacci'));
+  const note=request.wrong?request.wrong+' ':summary.length?'I’ll use '+summary.join(', ')+'. ':'';
   const prompt=!choices?request.panelError+' I can copy '+names.join(', or ')+'.':
    names.length===1?'Only '+names[0]+' can supply '+what+'. Select it or tell me the panel number.':
    'Which source should I use for '+what+', '+names.join(' or ')+'?';
   message('assistant',note+prompt,false);
   const row=log.lastElementChild;
   const controls=choices?element('div','ac-shortcuts ac-drawing-controls'):null;
-  repeatDrawingRequest.links.set(row,{...link,choices,controls,subject,position,lastSource});
+  repeatDrawingRequest.links.set(row,{...link,choices,controls,subject,position,lastSource,history});
   if(controls){
    const option=(label,reply)=>{
     const button=element('button','',label);
@@ -9197,6 +9203,7 @@ async function start(){
     const target=link.grid.panels[source];
     option('Panel '+(source+1)+' · '+target.market.toUpperCase()+' '+target.frame,'From panel '+(source+1));
    }
+   if(history.length)option('Change previous answer','Change previous answer');
    option('Cancel copy','Cancel copy');
    row.append(controls);scrollLatest();
   }

@@ -303,3 +303,43 @@ test('invalid combined answers keep the original choices without extending expir
  assert.match(p.calls[0].panelError,/expired/);
  assert.equal(p.calls[0].panelSteps,undefined);
 });
+
+test('changing an earlier answer updates the source without drawing or losing the pending question',()=>{
+ const p=twoQuestions();
+ p.copy('from Nasdaq');
+ p.copy('actually, use Bitcoin for the box');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/panel 3 for the box.*the Fibonacci/);
+ p.copy('from Nasdaq');
+ assert.equal(p.calls.length,1);
+ assert.deepEqual(Array.from(p.calls[0].panelSteps,s=>s.drawing),[
+  'draw a teal box over the last 40 candles','draw red fibonacci over the last 20 candles'
+ ]);
+});
+test('backtracking discards only the last answer and retains the original expiry',()=>{
+ const p=twoQuestions();
+ p.copy('panel 3');
+ p.copy('Change previous answer');
+ assert.match(p.answers.at(-1),/source.*the box/);
+ p.copy('panel 2');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/panel 2 for the box.*the Fibonacci/);
+ p.copy('same one');
+ assert.equal(p.calls[0].panelSteps.length,2);
+ assert.ok(p.calls[0].panelSteps.every(s=>s.drawing.endsWith('20 candles')));
+ const late=twoQuestions();
+ late.copy('panel 3');late.tick(119999);late.copy('go back');late.tick(1);late.copy('panel 2');
+ assert.equal(late.calls[0].panelSteps,undefined);
+ assert.match(late.calls[0].panelError,/expired/);
+});
+
+test('a named answer to the current question still selects that source after a correction',()=>{
+ const p=twoQuestions();
+ p.copy('from Nasdaq');
+ p.copy('change the box to panel 3');
+ p.copy('use Nasdaq for Fibonacci');
+ assert.equal(p.calls.length,1);
+ assert.deepEqual(Array.from(p.calls[0].panelSteps,s=>s.drawing),[
+  'draw a teal box over the last 40 candles','draw red fibonacci over the last 20 candles'
+ ]);
+});
