@@ -9090,17 +9090,23 @@ async function start(){
   if(!grid?.panels?.[source]||!row?.isConnected||log.lastElementChild!==row)return;
   const steps=window.AureumPetTasks?.chartRoutineIntent?.(command)?.steps;
   if(!steps?.length||steps.some(step=>!step.drawing||step.indicators))return;
-  (repeatDrawingRequest.links??=new WeakMap()).set(row,{
-   row,grid,source,drawings:steps.map(step=>step.drawing),current,at:Date.now()
-  });
+  rememberDrawingSources(row,grid,[{source,drawings:steps.map(step=>step.drawing),current}]);
+ }
+ function rememberDrawingSources(row,grid,sources){
+  if(!row?.isConnected||log.lastElementChild!==row||!sources.length)return;
+  (repeatDrawingRequest.links??=new WeakMap()).set(row,{row,grid,sources,at:Date.now()});
  }
  function repeatDrawingRequest(q,api){
   const row=log.lastElementChild,link=repeatDrawingRequest.links?.get(row);
   if(!link)return null;
-  const {grid,source,current,at}=link;
-  const multi=api?.multiPanelDrawings?.(q,grid.panels,source,link.drawings);
-  const selected=multi||api?.selectedPanelDrawings?.(q,grid.panels,source,link.drawings);
-  const request=selected||api?.repeatPanelDrawings?.(q,grid.panels,source);
+  const {grid,sources,at}=link;
+  // The parser sees commands and panel numbers. Only this reply can verify the original layers.
+  const sourced=api?.sourcedPanelDrawings?.(q,grid.panels,sources.map(({source,drawings})=>({source,drawings})));
+  const single=sources.length===1?sources[0]:null;
+  if(!sourced&&!single)return null;
+  const multi=sourced||api?.multiPanelDrawings?.(q,grid.panels,single.source,single.drawings);
+  const selected=multi||api?.selectedPanelDrawings?.(q,grid.panels,single.source,single.drawings);
+  const request=selected||api?.repeatPanelDrawings?.(q,grid.panels,single.source);
   if(!request)return null;
   const stale={panelError:'The drawing or layout changed, or the shortcut expired. Ask for the drawings again.'};
   const age=Date.now()-at;
@@ -9111,21 +9117,25 @@ async function start(){
   let panelSteps;
   if(multi)panelSteps=multi.steps;
   else{
-   const {indices}=request,drawings=selected?selected.drawings:link.drawings;
+   const {indices}=request,drawings=selected?selected.drawings:single.drawings;
    if(!indices?.length||!drawings?.length)return stale;
    panelSteps=drawings.flatMap(drawing=>indices.map(index=>({index,drawing})));
   }
   if(!Array.isArray(panelSteps)||!panelSteps.length)return stale;
   if(panelSteps.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels or drawings.',retry:true};
   const panels=grid.panels.map(p=>({...p,drawings:[]}));
-  for(const {index,drawing} of panelSteps){
-   if(!Number.isInteger(index)||index===source||!panels[index]||!drawing)return stale;
+  const required=new Set();
+  for(const step of panelSteps){
+   const {index,drawing}=step;
+   const origin=sourced?sources.find(entry=>entry.source===step.source):single;
+   if(!origin||!Number.isInteger(index)||index===origin.source||!panels[index]||!drawing)return stale;
+   required.add(origin);
    panels[index].drawings.push(drawing);
   }
   try{
-   if(!current())return stale;
+   for(const origin of required)if(!origin.current())return stale;
   }catch{return stale;}
-  return {panels,panelSteps,indicators:[],snapshot:grid};
+  return {panels,panelSteps:panelSteps.map(({index,drawing})=>({index,drawing})),indicators:[],snapshot:grid};
  }
  function repeatDrawingTurn(q,api){
   const request=repeatDrawingRequest(q,api);
@@ -9134,8 +9144,11 @@ async function start(){
   // A correction may reuse the original source, but cannot extend its lifetime.
   const link=repeatDrawingRequest.links.get(log.lastElementChild);
   clearRecovery();input.value='';message('user',q,false);
-  const names=link.drawings.map(d=>d.replace(/^(?:draw|mark|map) /,'').replace(/fibonacci/g,'Fibonacci'));
-  message('assistant',request.panelError+' I can copy '+names.join(' or ')+'.',false);
+  const names=link.sources.map(({source,drawings})=>{
+   const list=drawings.map(d=>d.replace(/^(?:draw|mark|map) /,'').replace(/fibonacci/g,'Fibonacci')).join(' or ');
+   return list+' from panel '+(source+1);
+  });
+  message('assistant',request.panelError+' I can copy '+names.join(', or ')+'.',false);
   repeatDrawingRequest.links.set(log.lastElementChild,link);
   status.textContent='Ready';return true;
  }
@@ -9641,8 +9654,17 @@ async function start(){
   button.onclick=()=>{
    if(!ready()||item.done)return;
    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
-   if(focus&&!focus()){status.textContent='Open the original chart panel to undo this drawing.';return;}
-   status.textContent=item.remove().text;
+   let original,restored=true,text='Open the original chart panel to undo this drawing.';
+   try{
+    if(restore)original=petWorld.chartState()?.activeChart;
+    if((!restore||Number.isInteger(original))&&(!focus||focus()))text=item.remove().text;
+   }catch{text='I couldn’t verify the drawing. Check the original chart.';}
+   finally{
+    if(restore&&Number.isInteger(original)){
+     try{restored=restore(original-1);}catch{restored=false;}
+    }
+   }
+   status.textContent=text+(restored?'':' Check the active panel. I couldn’t restore focus.');
   };
   group.append(button);row.append(group);
   if(batch.items.length===2)group.append(batch.all);
@@ -10293,17 +10315,23 @@ async function start(){
     const grid=receipts.length?driver?.chartVisiblePanels?.():null;
     const undoGrid=grid?.panels;
     if(!problem&&grid&&receipts.length===total&&total&&!work.some(step=>step.indicators)&&
-       receipts.every(item=>item.index===receipts[0].index)&&typeof rememberPanelDrawing==='function'){
-     const source=receipts[0].index;
-     rememberPanelDrawing(row,grid,source,receipts.map(item=>item.drawing).join(' then '),()=>{
-      const original=grid.activeChart-1;
-      if(petWorld.chartState()?.activeChart!==grid.activeChart||!view.refocus)return false;
-      let valid=false,restored=false;
-      try{
-       valid=receipts[0].focus()&&receipts.every(item=>api.routineDrawingCurrent?.(item.receipt,petWorld));
-      }finally{restored=view.refocus(original);}
-      return valid&&restored;
-     });
+       typeof rememberDrawingSources==='function'){
+     const sources=[];
+     for(const source of new Set(receipts.map(item=>item.index))){
+      const group=receipts.filter(item=>item.index===source);
+      const drawings=group.map(item=>item.drawing);
+      const current=()=>{
+       const original=grid.activeChart-1;
+       if(petWorld.chartState()?.activeChart!==grid.activeChart||!view.refocus)return false;
+       let valid=false,restored=false;
+       try{
+        valid=group[0].focus()&&group.every(item=>api.routineDrawingCurrent?.(item.receipt,petWorld));
+       }finally{restored=view.refocus(original);}
+       return valid&&restored;
+      };
+      sources.push({source,drawings,current});
+     }
+     rememberDrawingSources(row,grid,sources);
     }
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus,
      i=>view.refocus?view.refocus(i):view.select(i),undoGrid,item.index,item.kind);

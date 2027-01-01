@@ -5,20 +5,20 @@ import vm from 'node:vm';
 const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
 const code=src.slice(src.indexOf(' function showDrawingUndo('),src.indexOf(' async function doSteps('));
 function setup(){
- const removed=[],row={isConnected:true,append(){}},state={activeChart:2},localOnly={checked:false};
+ const buttons=[],removed=[],row={isConnected:true,append(){}},state={activeChart:2},localOnly={checked:false};
  const api={canUndoDrawingOnly:r=>!r.invalid,drawingUndo:r=>()=>{
   if(r.fail)return {ok:false,text:'Study changed.'};
   removed.push(r.id);return {ok:true,text:'Removed.'};
  }};
  const ctx={window:{AureumPetTasks:api},petWorld:{chartState:()=>state},nearLatest:()=>false,
-  element:()=>({append(){}}),disposed:false,identityReady:true,busy:false,panel:{hidden:false},
+  element:(tag,_,label)=>{const el={append(){}};if(label==="Undo")buttons.push(el);return el;},disposed:false,identityReady:true,busy:false,panel:{hidden:false},
   document:{hidden:false,querySelector:()=>null},localOnly,status:{}};
  const show=vm.runInNewContext(code+';showDrawingUndo',ctx);
  const grid=[{market:'xau',frame:'1h'},{market:'nq',frame:'15m'}];
  const receipts=[{id:1},{id:2},{id:3}];
  const focus=i=>{state.activeChart=i+1;return true;};
  for(const r of receipts)show(row,r,'Undo',()=>focus(r.id%2),focus,grid,r.id%2,r.id===2?'fib':'box');
- return {batch:show.actions.get(row),removed,receipts,ctx,state,row};
+ return {batch:show.actions.get(row),removed,receipts,ctx,state,row,buttons};
 }
 test('a stale drawing blocks the entire group before detachment and restores focus',()=>{
  const p=setup();p.receipts[0].invalid=true;
@@ -116,4 +116,16 @@ test('runtime interruption reports only completed panels and preserves pending c
  p.receipts[2].fail=false;
  p.batch.run(null,boxes);
  assert.deepEqual(p.removed,[2,3,1]);
+});
+
+test('individual undo returns focus to the panel selected at click time on success and failure',()=>{
+ for(const failure of [true,false]){
+  const p=setup();
+  p.state.activeChart=1;
+  p.receipts[0].fail=failure;
+  p.buttons[0].onclick();
+  assert.equal(p.state.activeChart,1);
+  assert.deepEqual(p.removed,failure?[]:[1]);
+  assert.equal(p.ctx.status.textContent,failure?'Study changed.':'Removed.');
+ }
 });

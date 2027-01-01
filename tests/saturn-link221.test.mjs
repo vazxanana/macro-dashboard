@@ -17,8 +17,8 @@ function setup(grid=null){
   petWorld:{chartState:()=>state,drawingChart:()=>cx},log,clearRecovery(){},input:{value:''},status:{},scrollLatest(){},
   message(role,text){log.lastElementChild=row();if(role==='assistant')answers.push(text);},
   element:()=>({append(){},dataset:{}}),chartMarkupTurn(q,intent){calls.push(intent);return true;}};
- const {capture,turn,repeat,copy}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn,repeat:repeatDrawingRequest,copy:repeatDrawingTurn})',world);
- return {state,cx,log,answers,calls,data,copy:q=>copy(q,api),repeat:q=>repeat(q,api),ask:q=>turn(q,api),tick:t=>clock+=t,
+ const {capture,turn,repeat,copy,remember}=vm.runInNewContext(code+'\n;({capture:captureChartRoutine,turn:chartRoutineTurn,repeat:repeatDrawingRequest,copy:repeatDrawingTurn,remember:rememberDrawingSources})',world);
+ return {state,cx,log,answers,calls,data,sources:rows=>remember(log.lastElementChild,grid,rows),copy:q=>copy(q,api),repeat:q=>repeat(q,api),ask:q=>turn(q,api),tick:t=>clock+=t,
   capture:(q,current=()=>true)=>capture(log.lastElementChild,q,api.chartRoutineIntent(q),current)};
 }
 test('capture stores the last verified chart setup without executing its steps again',()=>{
@@ -173,4 +173,33 @@ test('a valid selection cannot run if its source is undone after a rejected comp
  assert.equal(p.calls.length,1);
  assert.match(p.calls[0].panelError,/changed|expired/);
  assert.equal(p.calls[0].panelSteps,undefined);
+});
+
+const tripleGrid={activeChart:2,panels:[...grid.panels,{market:'btc',frame:'4h'}]};
+test('source validation runs only for participating charts and never leaks into the execution plan',()=>{
+ const p=setup(tripleGrid),checks=[];
+ p.sources([
+  {source:1,drawings:['draw green fibonacci'],current:()=>{checks.push(1);return false;}},
+  {source:2,drawings:['draw an orange box'],current:()=>{checks.push(2);return true;}}
+ ]);
+ const plan=p.repeat('copy the box from Bitcoin to Nasdaq in teal');
+ assert.equal(plan.snapshot,tripleGrid);
+ assert.deepEqual(checks,[2]);
+ assert.deepEqual(JSON.parse(JSON.stringify(plan.panelSteps)),[{index:1,drawing:'draw a teal box'}]);
+ assert.deepEqual(Array.from(plan.panels,p=>p.drawings.length),[0,1,0]);
+ const stale=p.repeat('copy the box from Bitcoin to Nasdaq in teal and the Fibonacci from Nasdaq to Bitcoin in red');
+ assert.match(stale.panelError,/changed|expired/);
+ assert.equal(stale.panelSteps,undefined);
+ assert.deepEqual(checks,[2,2,1]);
+});
+test('an ambiguous source can be corrected without repeating the original request',()=>{
+ const p=setup(tripleGrid);
+ p.sources([1,2].map(source=>({source,drawings:['draw a blue box'],current:()=>true})));
+ p.copy('copy the box to Gold');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/panel 2.*panel 3/);
+ p.copy('copy the box from Bitcoin to Gold in orange');
+ assert.equal(p.calls.length,1);
+ assert.equal(p.calls[0].panelSteps[0].drawing,'draw an orange box');
+ assert.equal(p.calls[0].panelSteps[0].index,0);
 });
