@@ -1025,3 +1025,14 @@ html body #aureumCompanion #ac-console{
  #aureumCompanion #ac-console .ac-reply-toggle:hover{text-decoration:underline}
  #aureumCompanion #ac-console .ac-reply-toggle:focus-visible{outline:2px solid var(--chat-focus)}
 }
+#aureumCompanion #ac-console .ac-length{
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;
+ color:var(--w-ink2);font-size:12px
+}
+#aureumCompanion #ac-console .ac-length-choice{
+ font:inherit;font-weight:500;min-height:32px;color:var(--w-ink);background:var(--w-soft);
+ border:1px solid var(--w-line);border-radius:9px;padding:4px 9px
+}
+#aureumCompanion #ac-console .ac-length-choice:focus-visible{outline:2px solid var(--chat-focus)}
+#aureumCompanion #ac-console .ac-length-hint{grid-column:1/-1}
+#aureumCompanion #ac-console .ac-length-hint:empty{display:none}

@@ -47,6 +47,48 @@ function drawIcon(b){
 // a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
 // Only shorten an informational answer at a complete thought. No model
 // request or rewriting is needed to reveal the rest.
+function replyLengthIntent(text){
+ const q=String(text||'').trim().toLowerCase().replace(/[.!]$/,'').replace(/\s+/g,' ').replace(/^please /,'').replace(/ (?:from now on|please)$/,'');
+ if(/^(?:reset (?:my )?reply length|use (?:the )?default reply length)$/.test(q))return 'default';
+ if(/^(?:what(?: is|'s) (?:my |the )?reply length|reply length)\??$/.test(q))return 'status';
+ const m=/^(?:(?:keep|make) (?:your |my )?(?:replies|answers|responses) (brief|short|concise|detailed)|(?:use|i prefer|always give me) (brief|short|concise|detailed) (?:replies|answers|responses)|(?:set )?(?:my )?reply length (?:to )?(short|detailed))$/.exec(q);
+ return m?m.includes('detailed')?'detailed':'short':null;
+}
+function replyLengthSettings(container){
+ const key='aureum.saturn.replyLength.v1.owner';
+ const label=element('label','ac-length','Reply length');
+ const select=element('select','ac-length-choice');
+ for(const [value,title] of [['short','Short'],['default','Default'],['detailed','Detailed']]){
+  const option=element('option','',title);
+  option.value=value;select.append(option);
+ }
+ let current='default',saved=true;
+ try{
+  const stored=localStorage.getItem(key);
+  if(stored==='short'||stored==='detailed')current=stored;
+ }catch{}
+ select.value=current;
+ const hint=element('span','ac-length-hint');
+ hint.setAttribute('role','status');
+ function change(value){
+  if(!['short','default','detailed'].includes(value))return;
+  current=select.value=value;
+  try{
+   if(value==='default')localStorage.removeItem(key);
+   else localStorage.setItem(key,value);
+   saved=true;
+  }catch{saved=false;}
+  hint.textContent=saved?'':'For this session only';
+ }
+ select.onchange=()=>change(select.value);
+ label.append(select,hint);container.append(label);
+ return {get value(){return current;},handle(text){
+  const intent=replyLengthIntent(text);
+  if(!intent)return null;
+  if(intent!=='status')change(intent);
+  return ({short:'Short replies',detailed:'Detailed replies',default:'Default reply length'})[current]+(saved?'.':' for this session only.');
+ }};
+}
 function replyPreview(question,text){
  if(typeof text!=='string'||typeof question!=='string'||text.length<=240||text.length>5000)return null;
  if(/\b(?:details?|detailed|fully|full|complete|comprehensive|thorough\w*|depth|long|everything|all|expand|elaborate|steps?|walk me through|breakdown|break it down|list|table|compare|comparison|examples?|sources?|show more|format|exact|verbatim|translate|write|draft|code)\b/i.test(question))return null;
@@ -62,7 +104,8 @@ function replyPreview(question,text){
  if(!ends.length)return null;
  return ends[0].length<65&&ends[1]?ends[1]:ends[0];
 }
-function foldReply(row,question,text,rich=false){
+function foldReply(row,question,text,rich=false,length){
+ if(length==='detailed')return;
  if(!row||row.hidden||row.dataset.role!=='assistant'||!window.matchMedia('(min-width:900px)').matches)return;
  const preview=replyPreview(question,text);
  const body=preview&&row.querySelector('span');
@@ -302,6 +345,7 @@ async function start(){
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
  const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);summary.title='Tools & settings';options.append(summary,conversationTools);
+ const lengths=who.u==='owner'&&window.matchMedia('(min-width:900px)').matches?replyLengthSettings(conversationTools):null;
  const privateChat=element('input');privateChat.type='checkbox';privateChat.checked=member||own;
  if(who.u!=='owner'){
   const label=element('label','ac-local-mode');
@@ -13243,6 +13287,13 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof lengths!=='undefined'&&lengths){
+   const updated=lengths.handle(q);
+   if(updated){
+    input.value='';message('user',q,false);message('assistant',updated,false);
+    status.textContent='Ready';message.delivery?.end(message.clockToken);return;
+   }
+  }
   if(!voiceCheck&&!trendToken&&/^(?:show (?:more|less)|expand (?:that|your answer)|collapse (?:that|your answer))[.!]?$/i.test(q)){
    const toggle=log.lastElementChild?.querySelector?.('.ac-reply-toggle');
    if(toggle&&toggle.getAttribute('aria-expanded')!==String(/^(?:show more|expand)/i.test(q))){
@@ -13743,7 +13794,7 @@ async function start(){
    talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?(text.trim().match(/^[\s\S]*?\.(?=\s|$)/)||[text.trim()])[0]:'the desk figures could not be read just then');
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
    const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');
-    if(who.u==='owner'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,text,true);
+    if(who.u==='owner'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,text,true,lengths?.value);
     endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
    if(text&&reader&&!panel.hidden&&!localOnly.checked&&panel.dataset.view!=='files')reader.related(deskAsk.market,deskAsk.intent,(subject,search)=>{
@@ -13794,7 +13845,8 @@ async function start(){
    const now=talkInput.now;
    if(disposed||!identityReady)return;
    message.delivery?.stage('Planner response');
-   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+   const length=typeof lengths!=='undefined'&&lengths?.value;
+   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:length&&length!=='default'?{replyLength:length}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady||stale())return;
    if(generation!==pageGeneration)return;
    message.delivery?.stage('Result handling');
@@ -13812,7 +13864,7 @@ async function start(){
    // can claim success even if the chart changed or a tool is unavailable.
    if(!p.actions.length&&p.reply){
     message('assistant',p.reply);
-    if(who.u==='owner'&&p.source==='ai'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,p.reply);
+    if(who.u==='owner'&&p.source==='ai'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,p.reply,false,length);
    }
    if(p.actions.length&&(plannedUrl!==location.href||plannedTarget!==pageTarget())){
     pageNotice('Page selection changed during planning. No steps applied.');return;
