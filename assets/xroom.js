@@ -23,10 +23,10 @@ function wire(){const c=cx();if(!c||wired.has(c))return;wired.add(c);function po
  c.chart.subscribeClick(p=>{const pt=point(p);if(armed&&pt){send({type:'pin',...pt,text:'Pinned candle'});armed=false;q('[data-a=pin]').textContent='Pin candle';panel.hidden=false}});
  c.el.addEventListener('pointerdown',()=>{if(follow)unfollow()});c.el.addEventListener('wheel',()=>{if(follow)unfollow()},{passive:true})}
 function unfollow(){seq++;follow='';q('[data-a=unfollow]').hidden=true;render()}
-function render(){document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
+function render(){tabs.get('People').textContent='People · '+people.length;document.getElementById('cp-b-room').textContent=me?'Room · '+people.length+'/5':'Room';q('.xr-members').replaceChildren();q('.xr-faces').replaceChildren();
  for(const p of people){const b=btn((p.mic?'● ':'○ ')+p.name+(p.id===host?' · host':'')+(p.id===me?' · you':follow===p.id?' · following':' · follow'),()=>{if(p.id===me)return;follow=p.id;q('[data-a=unfollow]').hidden=false;q('[data-a=unfollow]').textContent='Following '+p.name+' ×';apply(recent.get(follow));render()});q('.xr-members').append(b);const face=btn(p.name.slice(0,1).toUpperCase(),()=>{panel.hidden=false;b.click()});face.dataset.member=p.id;face.title=p.name;face.setAttribute('aria-label',p.name);q('.xr-faces').append(face)}
  q('[data-a=lock]').hidden=host!==me}
-function item(m){const row=document.createElement('div'),name=document.createElement('b');name.textContent=m.name;row.append(name,document.createTextNode(' '+m.text));
+function item(m){const row=document.createElement('div'),name=document.createElement('b');name.textContent=m.name;const time=document.createElement('time');time.textContent=new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});const message=document.createElement('span');message.textContent=m.text;row.append(name,time,message);
  if(m.type==='pin')row.append(btn('↗ '+m.view.market.toUpperCase()+' · '+m.view.tf+' · '+m.price.toFixed(3),()=>{unfollow();apply(m.view,m)}));
  log.append(row);while(log.children.length>100)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 let audioContext;const meters=new Map();
@@ -97,7 +97,7 @@ async function microphone(){try{if(!mic){const s=await navigator.mediaDevices.ge
 function clear(){zones.clear();hiddenLayers.clear();window.msDrawRepaint?.();relaySeen.clear();XRoomRelay.close();unmeter(me);for(const id of peers.keys())drop(id);mic?.getTracks().forEach(t=>t.stop());mic=null;muted=true;armed=false;me=host=follow='';people=[];recent.clear();seq++;marker.hidden=true;q('[data-a=mic]').textContent='Mic off';q('[data-a=pin]').textContent='Pin candle';q('[data-a=unfollow]').hidden=true;call.hidden=q('.xr-live').hidden=true;q('.xr-start').hidden=false;render()}
 function connect(value){if(socket&&socket.readyState<2)return;code=value;if(!code){status('Paste a valid invitation.');return}stopTest();retryButton.hidden=true;desired=true;XRoomRelay.unlock();status('Connecting…');
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/xroom?room='+code);socket=ws;
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){me=m.id;zones.clear();for(const z of m.zones||[])zones.set(z.key,z);zoneList();window.msDrawRepaint?.();retry=0;log.replaceChildren();m.history.forEach(item);call.hidden=q('.xr-live').hidden=false;q('.xr-start').hidden=true;lastView='';status(wasDropped?'Reconnected · microphone off.':'Hold P to point on the chart.');wasDropped=false;wire()}
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){me=m.id;showPane('Chat');zones.clear();for(const z of m.zones||[])zones.set(z.key,z);zoneList();window.msDrawRepaint?.();retry=0;log.replaceChildren();m.history.forEach(item);call.hidden=q('.xr-live').hidden=false;q('.xr-start').hidden=true;lastView='';status(wasDropped?'Reconnected · microphone off.':'Hold P to point on the chart.');wasDropped=false;wire()}
  if(m.type==='zone'){zones.set(m.zone.key,m.zone);zoneList();window.msDrawRepaint?.()}if(m.type==='unshare'){zones.delete(m.key);zoneList();window.msDrawRepaint?.()}if(m.type==='zoneError')status(m.text);if(m.type==='roster'){people=m.people;host=m.host;q('[data-a=lock]').textContent=m.locked?'Unlock':'Lock';for(const id of peers.keys())if(!people.some(p=>p.id===id))drop(id);if(follow&&!people.some(p=>p.id===follow))unfollow();render();if(window.RTCPeerConnection)people.filter(p=>p.id!==me).forEach(p=>peer(p.id));lastView=''}
  if(m.type==='audio'&&people.some(p=>p.id===m.from)){relaySeen.set(m.from,Date.now());if(!deaf&&XRoomRelay.play(m.from,m.frame))q('.xr-call').dataset.voice='relay';}if(m.type==='signal')signal(m);if(m.type==='chat'||m.type==='pin')item(m);if(m.type==='view'){recent.set(m.from,m.view);if(follow===m.from)apply(m.view)}if(m.type==='pointer'&&m.from!==me)display(m)};
  ws.onclose=e=>{wasDropped=desired;clear();retryButton.hidden=!desired||e.code===4003;if(e.code===4003){desired=false;status(e.reason);return}if(desired&&retry++<5){status('Reconnecting…');setTimeout(()=>{if(desired)connect(code)},Math.min(5000,500*retry))}else status(desired?'Could not connect. Sign in and try again.':'Left room.')}}
@@ -140,9 +140,23 @@ async function refreshHealth(){
 }
 health.ontoggle=refreshHealth;setInterval(refreshHealth,1500);
 const retryButton=btn('Reconnect to room',()=>{retry=0;connect(code)});retryButton.hidden=true;q('.xr-start').append(retryButton);
+const nav=document.createElement('nav');nav.className='xr-nav';nav.setAttribute('aria-label','Room sections');q('.xr-live').prepend(nav);
+const tabs=new Map(),panes={Chat:[log,q('form')],People:[q('.xr-members'),health],Layers:[layers]};
+let activePane='Chat';
+function showPane(name){
+ activePane=name;
+ for(const [key,nodes] of Object.entries(panes)){
+   tabs.get(key).setAttribute('aria-pressed',String(key===name));
+   for(const node of nodes)node.hidden=key!==name;
+ }
+ if(name==='Layers')layers.open=true;
+ if(name==='Chat')log.scrollTop=log.scrollHeight;
+}
+for(const name of Object.keys(panes)){const tab=btn(name,()=>showPane(name));tabs.set(name,tab);nav.append(tab)}
+showPane('Chat');
 q('.xr-actions').append(btn('Enable audio',()=>audioEls.forEach(a=>a.play().catch(()=>{}))));
 root.addEventListener('click',async e=>{switch(e.target.dataset.a){case 'create':connect(crypto.randomUUID().replaceAll('-',''));break;case 'join':connect(roomCode(q('.xr-code').value));break;
- case 'close':panel.hidden=true;break;case 'chat':panel.hidden=!panel.hidden;break;case 'invite':{const u=new URL(location.href);u.search='';u.hash='room='+code;try{await navigator.clipboard.writeText(u.href);status('Invite copied.')}catch{status(u.href)}break}
+ case 'close':panel.hidden=true;break;case 'chat':panel.hidden=!panel.hidden&&activePane==='Chat';showPane('Chat');break;case 'invite':{const u=new URL(location.href);u.search='';u.hash='room='+code;try{await navigator.clipboard.writeText(u.href);status('Invite copied.')}catch{status(u.href)}break}
  case 'mic':microphone();break;case 'lock':send({type:'lock'});break;case 'leave':desired=false;socket?.close();clear();break;case 'pin':armed=!armed;e.target.textContent=armed?'Click a candle':'Pin candle';panel.hidden=true;break;case 'unfollow':unfollow();break}});
 window.addEventListener('keydown',e=>{if(me&&e.code==='KeyP'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))pointMode=true});
 window.addEventListener('keyup',()=>pointMode=false);window.addEventListener('blur',()=>pointMode=false);
