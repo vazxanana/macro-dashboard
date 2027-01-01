@@ -4972,103 +4972,149 @@
             if(!committed&&JSON.stringify(S.ind)===replacement){S.ind=JSON.parse(expected);redo();}
           }
         }
+        // Preflight every block against its projected input without drawing or
+        // changing the live chart. Slot names always refer to the original list.
+        function plan(changes,expected,positions,used){
+          if(!Array.isArray(changes)||!changes.length||changes.length>8||
+            Reflect.ownKeys(changes).length!==changes.length+1)return invalid();
+          const source=JSON.parse(expected),actions=new Map(),edits=new Map(),groups={add:[],edit:[],replace:[],hide:[],show:[],remove:[]};
+          let profile;
+          for(let i=0;i<changes.length;i++){
+            const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
+            if(!change||typeof change!=='object'||Array.isArray(change))return invalid();
+            const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
+            const action=Object.getOwnPropertyDescriptor(change,'action')?.value;
+            const adding=action==='add';
+            if(typeof action!=='string'||!Object.hasOwn(groups,action)||
+               Reflect.ownKeys(change).length!==(action==='edit'||action==='replace'?3:2))return invalid();
+            if(!adding&&(!Number.isInteger(index)||index<0||index>=slots.length||used.has(index)))return invalid();
+            // New slots follow all original slots. Keep those original indices
+            // stable until the final pass even when a request removes studies.
+            const slot=adding?source.length:positions.indexOf(slots[index]);
+            if(slot<0)return invalid();
+            if(!adding)used.add(index);
+            if(adding)source.push(null);
+            else if(source[slot].t==='vprof')profile=source[slot].p;
+            actions.set(slot,action);
+            if(adding||action==='replace'){
+              const study=Object.getOwnPropertyDescriptor(change,'study')?.value;
+              const spec=studyGroup([study],true,true)?.[0];
+              if(!spec||!spec.p||!C.IND[spec.t]||C.IND[spec.t].mine)return invalid();
+              const old=source[slot];
+              if(!adding&&old.t===spec.t&&Object.keys(spec.p).every(k=>old.p[k]===spec.p[k]))
+                return reject('That indicator already has those settings. No indicators changed.');
+              if(spec.t==='vprof')profile=spec.p;
+              edits.set(slot,spec);
+              groups[action].push(adding?spec.label:choices[index].name+' with '+spec.label);
+            }else if(action==='edit'){
+              const {t,p,off}=source[slot];
+              const patch=nativePatch(nativeKeys(t,p),Object.getOwnPropertyDescriptor(change,'inputs')?.value);
+              if(!patch)return invalid();
+              const item=t==='vwap'?{t,a:p.a,...patch}:{t,...p,...patch};
+              const spec=studyGroup([item],true,true)?.[0];
+              if(!spec)return reject('Check the settings for '+choices[index].name+'. No indicators changed.');
+              edits.set(slot,spec);
+              groups.edit.push(spec.label+(off?' (hidden)':''));
+            }else groups[action].push(choices[index].name);
+          }
+          if(source.length-groups.remove.length>8)return reject('The chart can hold eight indicators. Remove another one first.');
+          const required=[],next=[],plots=[],retained=[];
+          for(const [i,originalStudy] of source.entries()){
+            let x=originalStudy;
+            const action=actions.get(i);
+            if(action==='remove')continue;
+            if(action==='hide')x.off=true;
+            if(action==='show')delete x.off;
+            if(edits.has(i)){
+              const spec=edits.get(i);
+              spec.index=next.length;
+              if(action!=='edit'){
+                // New studies use their own defaults and start visible.
+                const base=S.indDef?.[spec.t]||{};
+                x={...base,t:spec.t,p:{...base.p,...spec.p}};
+                delete x.off;
+              }else Object.assign(x.p,spec.p);
+              if(x.t==='vwap'&&spec.lines===3){
+                x.on=[...(x.on||[])];
+                x.on[1]=x.on[2]=true;
+              }
+              if(!x.off&&x.t!=='vprof')plots.push(spec);
+            }
+            if(!x.off&&x.t!=='vprof')required.push({from:i,to:next.length,verify:action==='show'||edits.has(i)});
+            retained.push(positions[i]??-1);
+            next.push(x);
+          }
+          if(groups.add.length&&next.filter(x=>!x.off&&C.IND[x.t].on==='osc').length>4)
+            return reject('The chart can show four oscillator panes. Hide or remove another oscillator first.');
+          const clean=C.cleanInd(next);
+          if(clean.length!==next.length)return invalid();
+          for(const {t,p,index} of edits.values()){
+            const same=x=>x.t===t&&Object.keys(p).every(k=>x.p[k]===p[k]);
+            if(!same(clean[index])||clean.some((x,j)=>j!==index&&same(x)))
+              return reject('That indicator already exists with those settings. No indicators changed.');
+          }
+          const after=JSON.stringify(clean);
+          if(after===expected)return reject('Those indicators already have the requested settings and visibility.');
+          const words={add:'Added',edit:'Updated',replace:'Replaced',hide:'Hidden',show:'Shown',remove:'Removed'};
+          const text=Object.keys(groups).filter(k=>groups[k].length).map(k=>words[k]+' '+groups[k].join(', ')+'.').join(' ');
+          return {expected,after,required,profile,plots,text,retained,edits};
+        }
+        function commit({expected,after,required,profile,plots,text,edits}){
+          if(!ready()||JSON.stringify(S.ind)!==expected)return stale();
+          // A drawing may have run since planning. Check every panel's
+          // current plots again, including any unrelated visible studies.
+          const original=panels.map(({cell})=>cell.rows.filter(r=>r.x.t!=='vprof'&&usable(r)).map(r=>S.ind.indexOf(r.x)));
+          const visible=original.map(list=>required.filter(x=>x.verify||list.includes(x.from)).map(x=>x.to));
+          if(!swap(expected,after,visible,profile,plots))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
+          let done=false;
+          const refresh=edits.size?readExistingStudies(state,()=>!done&&ready(),Array.from(edits.values(),x=>x.index)):null;
+          return {ok:true,text,...refresh,undo(){
+            if(done)return false;
+            try{done=swap(after,expected,original,profile);return done;}catch{return false;}
+          }};
+        }
         let applied=false;
-        return {choices,apply(changes){
+        const initialPositions=()=>S.ind.map((_,i)=>i);
+        function apply(changes){
           try{
             if(applied||!ready()||JSON.stringify(S.ind)!==before)return stale();
-            if(!Array.isArray(changes)||!changes.length||changes.length>8||
-              Reflect.ownKeys(changes).length!==changes.length+1)return invalid();
-            const source=JSON.parse(before),actions=new Map(),edits=new Map(),groups={add:[],edit:[],replace:[],hide:[],show:[],remove:[]};
-            let profile;
-            for(let i=0;i<changes.length;i++){
-              const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
-              if(!change||typeof change!=='object'||Array.isArray(change))return invalid();
-              const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
-              const action=Object.getOwnPropertyDescriptor(change,'action')?.value;
-              const adding=action==='add';
-              if(typeof action!=='string'||!Object.hasOwn(groups,action)||
-                 Reflect.ownKeys(change).length!==(action==='edit'||action==='replace'?3:2))return invalid();
-              if(!adding&&(!Number.isInteger(index)||index<0||index>=slots.length||actions.has(slots[index])))return invalid();
-              // New slots follow all original slots. Keep those original indices
-              // stable until the final pass even when a request removes studies.
-              const slot=adding?source.length:slots[index];
-              if(adding)source.push(null);
-              else if(S.ind[slot].t==='vprof')profile=S.ind[slot].p;
-              actions.set(slot,action);
-              if(adding||action==='replace'){
-                const study=Object.getOwnPropertyDescriptor(change,'study')?.value;
-                const spec=studyGroup([study],true,true)?.[0];
-                if(!spec||!spec.p||!C.IND[spec.t]||C.IND[spec.t].mine)return invalid();
-                const old=S.ind[slot];
-                if(!adding&&old.t===spec.t&&Object.keys(spec.p).every(k=>old.p[k]===spec.p[k]))
-                  return reject('That indicator already has those settings. No indicators changed.');
-                if(spec.t==='vprof')profile=spec.p;
-                edits.set(slot,spec);
-                groups[action].push(adding?spec.label:choices[index].name+' with '+spec.label);
-              }else if(action==='edit'){
-                const {t,p,off}=S.ind[slot];
-                const patch=nativePatch(nativeKeys(t,p),Object.getOwnPropertyDescriptor(change,'inputs')?.value);
-                if(!patch)return invalid();
-                const item=t==='vwap'?{t,a:p.a,...patch}:{t,...p,...patch};
-                const spec=studyGroup([item],true,true)?.[0];
-                if(!spec)return reject('Check the settings for '+choices[index].name+'. No indicators changed.');
-                edits.set(slot,spec);
-                groups.edit.push(spec.label+(off?' (hidden)':''));
-              }else groups[action].push(choices[index].name);
-            }
-            if(groups.add.length===changes.length)return invalid();
-            if(source.length-groups.remove.length>8)return reject('The chart can hold eight indicators. Remove another one first.');
-            const original=panels.map(({cell})=>cell.rows.filter(r=>r.x.t!=='vprof'&&usable(r)).map(r=>S.ind.indexOf(r.x)));
-            const required=panels.map(()=>[]),next=[],plots=[];
-            for(const [i,originalStudy] of source.entries()){
-              let x=originalStudy;
-              const action=actions.get(i);
-              if(action==='remove')continue;
-              if(action==='hide')x.off=true;
-              if(action==='show')delete x.off;
-              if(edits.has(i)){
-                const spec=edits.get(i);
-                spec.index=next.length;
-                if(action!=='edit'){
-                  // New studies use their own defaults and start visible.
-                  const base=S.indDef?.[spec.t]||{};
-                  x={...base,t:spec.t,p:{...base.p,...spec.p}};
-                  delete x.off;
-                }else Object.assign(x.p,spec.p);
-                if(x.t==='vwap'&&spec.lines===3){
-                  x.on=[...(x.on||[])];
-                  x.on[1]=x.on[2]=true;
-                }
-                if(!x.off&&x.t!=='vprof')plots.push(spec);
-              }
-              if(!x.off&&x.t!=='vprof')required.forEach((list,j)=>{
-                if(action==='show'||edits.has(i)||original[j].includes(i))list.push(next.length);
-              });
-              next.push(x);
-            }
-            if(groups.add.length&&next.filter(x=>!x.off&&C.IND[x.t].on==='osc').length>4)
-              return reject('The chart can show four oscillator panes. Hide or remove another oscillator first.');
-            const clean=C.cleanInd(next);
-            if(clean.length!==next.length)return invalid();
-            for(const {t,p,index} of edits.values()){
-              const same=x=>x.t===t&&Object.keys(p).every(k=>x.p[k]===p[k]);
-              if(!same(clean[index])||clean.some((x,j)=>j!==index&&same(x)))
-                return reject('That indicator already exists with those settings. No indicators changed.');
-            }
-            const after=JSON.stringify(clean);
-            if(after===before)return reject('Those indicators already have the requested settings and visibility.');
-            if(!swap(before,after,required,profile,plots))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
-            applied=true;
-            let done=false;
-            const words={add:'Added',edit:'Updated',replace:'Replaced',hide:'Hidden',show:'Shown',remove:'Removed'};
-            const text=Object.keys(groups).filter(k=>groups[k].length).map(k=>words[k]+' '+groups[k].join(', ')+'.').join(' ');
-            const refresh=edits.size?readExistingStudies(state,()=>!done&&ready(),Array.from(edits.values(),x=>x.index)):null;
-            return {ok:true,text,...refresh,undo(){
-              if(done)return false;
-              try{done=swap(after,before,original,profile);return done;}catch{return false;}
-            }};
+            const used=new Set(),step=plan(changes,before,initialPositions(),used);
+            if(!step.after)return step;
+            if(!used.size)return invalid();
+            const result=commit(step);
+            if(result.ok)applied=true;
+            return result;
           }catch{return stale();}
-        }};
+        }
+        function prepareSequence(groups){
+          try{
+            if(applied||!ready()||JSON.stringify(S.ind)!==before||!Array.isArray(groups)||!groups.length||
+               groups.length>8||Reflect.ownKeys(groups).length!==groups.length+1)return null;
+            const used=new Set(),steps=[];
+            let expected=before,positions=initialPositions(),count=0;
+            for(let i=0;i<groups.length;i++){
+              const changes=Object.getOwnPropertyDescriptor(groups,i)?.value;
+              if(!Array.isArray(changes)||(count+=changes.length)>8)return null;
+              const step=plan(changes,expected,positions,used);
+              if(!step.after)return null;
+              steps.push(step);
+              expected=step.after;
+              positions=step.retained;
+            }
+            if(!used.size)return null;
+            let cursor=0;
+            return steps.map((step,i)=>()=>{
+              if(cursor!==i||(!i&&applied))return stale();
+              cursor=-1;
+              try{
+                const result=commit(step);
+                if(result.ok){applied=true;cursor=i+1;}
+                return result;
+              }catch{return stale();}
+            });
+          }catch{return null;}
+        }
+        return {choices,apply,prepareSequence};
       }catch{return null;}
     }
     // A fresh request may refer to studies added with the chart controls.

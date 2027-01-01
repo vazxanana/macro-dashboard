@@ -9046,6 +9046,8 @@ async function start(){
    if((adding||visibility||drawing)&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
     const view=driver.chartStudyVisibility(petWorld.chartState(),active);
     if(!view)return null;
+    const sequence=drawing&&api.chartOrderedStudyDrawings?.(q,view.choices);
+    if(sequence)return {visibility:{driver,view,sequence}};
     const combined=drawing&&api.chartStudyDrawingChanges(q,view.choices);
     if(combined)return {visibility:{driver,view,...combined}};
     const parse=adding?api.chartAddStudyChanges:replace?api.chartReplaceStudies:api.chartStudyVisibility;
@@ -9055,14 +9057,15 @@ async function start(){
     // Only ask for a single ambiguous source. Keep all additions pending
     // until the user picks the source and the chart revalidates the group.
     const candidates=view.choices.flatMap((choice,index)=>{
-     const match=drawing&&api.chartStudyDrawingChanges(q,[choice]);
-     const plan=match?.changes||parse(q,[choice]);
+     const sequence=drawing&&api.chartOrderedStudyDrawings?.(q,[choice]);
+     const match=drawing&&!sequence&&api.chartStudyDrawingChanges(q,[choice]);
+     const plan=sequence?sequence.flatMap(x=>x.changes||[]):match?.changes||parse(q,[choice]);
      if(!plan)return [];
      const existing=plan.filter(x=>x.action!=='add');
      if(existing.length!==1||existing[0].index!==0)return [];
-     return [{index,action:existing[0].action,plan,drawings:match?.drawings}];
+     return [{index,action:existing[0].action,plan,sequence,drawings:match?.drawings}];
     });
-    if(candidates.length>1&&candidates.every(x=>JSON.stringify([x.plan,x.drawings])===JSON.stringify([candidates[0].plan,candidates[0].drawings]))){
+    if(candidates.length>1&&candidates.every(x=>JSON.stringify([x.plan,x.drawings,x.sequence])===JSON.stringify([candidates[0].plan,candidates[0].drawings,candidates[0].sequence]))){
      const names=candidates.map(x=>view.choices[x.index].name);
      if(new Set(names).size===names.length)return {visibility:{driver,view,candidates,names}};
      return {panelError:'Those indicators have identical names. Choose a copy in the chart controls.'};
@@ -9095,8 +9098,10 @@ async function start(){
    const pick=api?.chartNativeTarget?.(q,candidates.map(c=>view.choices[c.index]),true);
    if(!pick||pick.inputs!==null||!candidates[pick.index])return null;
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
-   const {index,plan,drawings}=candidates[pick.index];
-   const changes=plan.map(x=>x.action==='add'?x:{...x,index});
+   const {index,plan,drawings,sequence}=candidates[pick.index];
+   const bind=x=>x.action==='add'?x:{...x,index};
+   if(sequence)return {visibility:{driver,view,sequence:sequence.map(x=>x.drawing?x:{changes:x.changes.map(bind)})}};
+   const changes=plan.map(bind);
    return {visibility:{driver,view,changes,drawings}};
   }
   if(previous.restore&&/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim())){
@@ -9310,7 +9315,17 @@ async function start(){
     }
     return;
    }
-   const drawings=intent.visibility.drawings||[],receipts=[];
+   const sequence=intent.visibility.sequence;
+   const drawings=sequence?sequence.filter(x=>x.drawing).map(x=>x.drawing):intent.visibility.drawings||[];
+   const receipts=[],completed=[],applied=[];
+   let lastChanges=changes;
+   const restoreStudies=()=>{
+    while(applied.length){
+     if(applied.at(-1).undo()!==true)return false;
+     applied.pop();
+    }
+    return true;
+   };
    const drawingLabel=name=>name.replace(/^(draw|mark|plot|highlight|map|show|add) /,'').replace(/^fibonacci/,'Fibonacci');
    let result;
    if(drawings.length){
@@ -9329,10 +9344,23 @@ async function start(){
      const plans=drawings.map(name=>api.directDrawing(name,petWorld));
      if(plans.some(plan=>plan?.length!==1||plan[0].do!=='chartDrawing'||plan[0].indicators)||!same())
       return say('I couldn’t prepare every drawing. No indicators changed.');
-     result=view.apply(changes);
-     if(!result?.ok)return say(result?.text||'I couldn’t verify the indicator changes. No drawing started.');
-     for(const [i,plan] of plans.entries()){
+     const steps=sequence||[{changes},...drawings.map(drawing=>({drawing}))];
+     const groups=steps.filter(x=>x.changes).map(x=>x.changes);
+     const operations=sequence?view.prepareSequence?.(groups):[()=>view.apply(changes)];
+     if(!operations||operations.length!==groups.length)return say('I couldn’t verify the indicator sequence. Nothing changed.');
+     let studyIndex=0,drawingIndex=0;
+     for(const step of steps){
       if(!same()){failure='The active chart changed.';break;}
+      if(step.changes){
+       const update=operations[studyIndex++]();
+       if(!update?.ok){failure=update?.text||'I couldn’t verify the indicator changes.';break;}
+       lastChanges=step.changes;
+       applied.push(update);
+       completed.push(update.text);
+       result={...update,undo:restoreStudies};
+       continue;
+      }
+      const i=drawingIndex++,plan=plans[i];
       status.textContent='Drawing '+(i+1)+' of '+plans.length+'…';
       uncertain=true;
       const run=()=>api.run(plan,petWorld);
@@ -9344,6 +9372,7 @@ async function start(){
        break;
       }
       receipts.push({receipt,undo,name:drawings[i]});
+      completed.push('Drew '+drawingLabel(drawings[i])+'.');
       uncertain=false;
       if(stopped){failure='Stopped the drawing request.';break;}
       if(!same()){failure='The active chart changed.';break;}
@@ -9355,9 +9384,9 @@ async function start(){
       try{if(receipts[i].undo()?.ok)receipts.splice(i,1);}catch{}
      }
      let restored=false;
-     try{restored=result?.undo?.()===true;}catch{}
+     try{restored=restoreStudies();}catch{}
      if(disposed||!identityReady)return;
-     say(failure+' '+(restored?'Previous indicators restored.':'Check the original chart for indicator changes.')+
+     say(failure+' '+(restored?(result?'Previous indicators restored.':'No indicators changed.'):'Check the original chart for indicator changes.')+
       (uncertain||receipts.length?' Check the chart for remaining drawings.':''));
      if(!restored&&result?.undo){studyChanges.push(result);showStudyUndo(log.lastElementChild,driver);}
      for(const {receipt,name} of receipts)showDrawingUndo(log.lastElementChild,receipt,'Undo '+drawingLabel(name));
@@ -9367,14 +9396,13 @@ async function start(){
    }else{
     try{result=view.apply(changes);}catch{}
    }
-   const labels=receipts.map(({name})=>drawingLabel(name));
-   say((result?.text||'I couldn’t verify the indicator changes. Check the chart.')+(labels.length?' Drew '+labels.join(', ')+'.':''));
-   receipts.forEach(({receipt},i)=>showDrawingUndo(log.lastElementChild,receipt,'Undo '+labels[i]));
+   say(completed.length?completed.join(' '):result?.text||'I couldn’t verify the indicator changes. Check the chart.');
+   for(const {receipt,name} of receipts)showDrawingUndo(log.lastElementChild,receipt,'Undo '+drawingLabel(name));
    if(result?.ok&&typeof result.undo==='function'){
     const row=log.lastElementChild;
     if(row?.isConnected){
      // Removals can shift indices. Only use the chart's verified post-edit slots.
-     const edits=changes.filter(x=>x.action==='edit'||x.action==='replace'||x.action==='add');
+     const edits=lastChanges.filter(x=>x.action==='edit'||x.action==='replace'||x.action==='add');
      const indices=result.editedIndices;
      if(edits.length&&indices?.length===edits.length&&indices.every(i=>result.nativeChoices?.[i]))
       rememberEdits(driver,result,edits.map(({inputs},i)=>{

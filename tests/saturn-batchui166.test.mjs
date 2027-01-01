@@ -707,3 +707,52 @@ test('choosing one copy retains the pending drawing and cancellation touches not
   assert.equal(p.drawn.length,pick==='cancel'?0:1);
  }
 });
+
+const orderedCommand='draw Fibonacci then hide RSI then draw a box then change EMA to 30';
+async function orderedChat(mode){
+ const chat=await visibilityChat(),{p}=chat,events=[];
+ const view=p.driver.chartStudyVisibility;
+ p.driver.chartStudyVisibility=(...args)=>({...view(...args),prepareSequence(groups){
+  if(mode==='invalid')return null;
+  return groups.map(([{action}],i)=>()=>{
+   events.push(action);
+   if(i===1&&mode==='reject')return {ok:false,text:'Changed grid.'};
+   return {ok:true,text:action+'.',undo(){events.push('undo '+action);return true;}};
+  });
+ }});
+ p.api.run=async plan=>{
+  const kind=plan[0].kind;
+  events.push(kind);
+  if(mode==='switch')p.state.frame='4h';
+  return {ok:true,kind};
+ };
+ p.api.drawingUndo=r=>()=>{events.push('undo '+r.kind);return {ok:true};};
+ return {...chat,events};
+}
+test('ordered actions respect the chart state between drawings and undo the indicator steps as a group',async()=>{
+ const {ask,p,events,buttons}=await orderedChat();
+ await ask(orderedCommand);
+ assert.deepEqual(events,['fib','hide','box','edit']);
+ assert.deepEqual(p.undo,['Undo Fibonacci','Undo a box']);
+ assert.match(p.messages.at(-1)[1],/Fibonacci.*hide.*box.*edit/);
+ buttons.at(-1).onclick();
+ assert.deepEqual(events.slice(4),['undo edit','undo hide']);
+ assert.equal(buttons.at(-1).disabled,true);
+ assert.equal(p.env.busy,false);
+});
+test('a later study failure restores both drawings and all earlier study changes',async()=>{
+ const {ask,p,events}=await orderedChat('reject');
+ await ask(orderedCommand);
+ assert.deepEqual(events,['fib','hide','box','edit','undo box','undo fib','undo hide']);
+ assert.match(p.messages.at(-1)[1],/Changed grid.*Previous indicators restored/);
+ assert.deepEqual(p.undo,[]);
+ assert.equal(p.env.busy,false);
+});
+test('invalid sequences and changes of panel cannot dispatch later actions',async()=>{
+ for(const mode of ['invalid','switch']){
+  const {ask,p,events}=await orderedChat(mode);
+  await ask(orderedCommand);
+  assert.deepEqual(events,mode==='switch'?['fib','undo fib']:[]);
+  assert.equal(p.env.busy,false);
+ }
+});

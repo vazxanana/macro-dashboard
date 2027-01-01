@@ -923,3 +923,78 @@ test('missing data on a new secondary line restores removed and hidden studies o
  assert.deepEqual(g.settings(),before);
  assert.deepEqual(g.renders,[0,1,0,1]);
 });
+
+test('ordered study blocks preserve original indices across removals, scripts and standalone additions',async()=>{
+ const g=await grid(4,[{t:'wma',p:{n:30}},{t:'custom',sid:'abcd',off:true},{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);
+ const before=g.settings(),view=visibility(g);
+ const groups=[[visibilityAction(0,'remove')],[addStudy({t:'sma',n:50})],[visibilityAction(2,'hide')],[visibilityEdit(1,{length:35})]];
+ const steps=view.prepareSequence(groups);
+ assert.equal(steps.length,4);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+ groups[3][0].inputs[0].value=100;
+ const receipts=[];
+ for(const [i,run] of steps.entries()){
+  const result=run();
+  assert.ok(result.ok,result.text);
+  receipts.push(result);
+  assert.equal(g.renders.length,(i+1)*4);
+  assert.equal(run().ok,false);
+ }
+ assert.deepEqual(g.settings(),[before[1],{t:'ema',p:{n:35}},{...before[3],off:true},{t:'sma',p:{n:50}}]);
+ assert.equal(receipts[0].undo(),false);
+ const last=receipts.at(-1);
+ const correction=last.nativeChoices[last.editedIndices[0]].adjust(periodEdit(40));
+ assert.ok(correction.ok,correction.text);
+ assert.equal(g.S.ind[1].p.n,40);
+ assert.ok(correction.undo());
+ for(const result of receipts.reverse())assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+ assert.equal(view.apply(groups[0]).ok,false);
+});
+test('sequence preflight rejects invalid later blocks without rendering earlier ones',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);
+ const before=g.settings(),view=visibility(g),hide=visibilityAction(1,'hide');
+ const extra=[hide];extra.key=true;
+ const trap=[];let reads=0;
+ Object.defineProperty(trap,0,{get(){reads++;return [hide];}});
+ for(const groups of [null,[],[[]],trap,[extra],[[hide],[]],[[addStudy(macd)]],[[hide],[addStudy(ema)]],
+  [[hide],[visibilityEdit(1,{length:12})]],[[hide],[visibilityEdit(0,{length:0})]],
+  [[hide],[visibilityAction(5,'remove')]],[[hide],[addStudy(macd)],[addStudy(macd)]],
+  [[hide],[addStudy({t:'saved',name:'X'})]],[[hide],...Array(8).fill([addStudy(ema)])]]){
+  assert.equal(view.prepareSequence(groups),null);
+ }
+ assert.equal(reads,0);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+});
+test('ordered blocks reject stale charts, changed settings, competing plans and out-of-order calls',async()=>{
+ for(const cause of ['chart','account','settings','cancelled']){
+  const g=await grid(2,[{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);let active=true;
+  const view=visibility(g,()=>active);
+  const groups=[[visibilityAction(1,'hide')],[visibilityEdit(0,{length:30})]];
+  const [first,second]=view.prepareSequence(groups),other=view.prepareSequence(groups);
+  assert.equal(second().ok,false);
+  assert.ok(first().ok);
+  assert.equal(other[0]().ok,false);
+  if(cause==='chart')g.CELLS[1].token++;
+  if(cause==='account')g.ctx.ACCT_U='changed';
+  if(cause==='settings')g.S.ind[0].p.n=17;
+  if(cause==='cancelled')active=false;
+  const before=g.settings();
+  assert.equal(second().ok,false,cause);
+  assert.deepEqual(g.settings(),before);
+  assert.deepEqual(g.renders,[0,1]);
+ }
+});
+test('a failed later render restores the preceding block and leaves its undo available',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]),before=g.settings();
+ const [first,second]=visibility(g).prepareSequence([[visibilityAction(1,'hide')],[replaceStudy(0,macd)]]);
+ const result=first(),mid=g.settings(),render=g.ctx.inds;
+ g.ctx.inds=c=>{render(c);if(c.i===1&&g.S.ind[0].t==='macd')c.rows[0].vals[2].v=[];};
+ assert.equal(second().ok,false);
+ assert.deepEqual(g.settings(),mid);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+ assert.equal(second().ok,false);
+});
