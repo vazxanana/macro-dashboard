@@ -9078,9 +9078,10 @@ async function start(){
   try{
    if(intent?.drawing&&window.AureumPetTasks?.swingChartRequest?.(intent.drawing)&&current())
     rememberSwing(row,{...intent,frame:petWorld.chartState()?.frame||intent.frame},current,receipt);
-   const command=window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
+   const command=chartRoutineTurn.repeated?.get(intent)||
+    window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
    if(command&&current()){
-    rememberChartRoutine(row,{command,current});
+    rememberChartRoutine(row,{command,current,sourceFrame:petWorld.chartState()?.frame,owner:who.u});
     const grid=openRoutineGrid();
     if(grid)rememberPanelDrawing(row,grid,grid.activeChart-1,command,()=>routineLinkCurrent(
      chartRoutineTurn.links?.get(row),routineContext(),Date.now()));
@@ -9254,6 +9255,12 @@ async function start(){
    clearRecovery();input.value='';message('user',q,false);message('assistant','Copy cancelled. No drawings were added.',false);
    status.textContent='Ready';return true;
   }
+  // In a one-chart layout there is no second panel to copy into.
+  // Let an explicit market or interval follow-up use the active chart.
+  if(pending?.grid?.panels?.length===1&&!pending.choices?.length){
+   const last=chartRoutineTurn.links?.get(previous);
+   if(last?.command&&api?.retargetChartRoutine?.(q,last.command,last.sourceFrame))return null;
+  }
   const request=repeatDrawingRequest(q,api);
   if(!request)return null;
   const link=repeatDrawingRequest.links.get(log.lastElementChild);
@@ -9330,6 +9337,19 @@ async function start(){
   const relative=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine) ((?:on|to|across) .+)$/i.exec(q);
   const replay=relative||link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
   let result=saveDrawingRoutine(q,api);
+  const repeat=!result&&link?.command&&link.sourceFrame&&api?.retargetChartRoutine?.(q,link.command,link.sourceFrame);
+  if(repeat){
+   let valid=false;
+   try{valid=previous.isConnected&&link.owner===who.u&&routineLinkCurrent(link,routineContext(),Date.now());}catch{}
+   if(valid){
+    // Bind the portable command to this one validated plan so the next
+    // short reply can continue from the newly completed chart.
+    (chartRoutineTurn.repeated??=new WeakMap()).set(repeat,link.command);
+    chartRoutineTurn.links.delete(previous);
+    return chartMarkupTurn(q,repeat);
+   }
+   result={text:'That setup changed or expired. Repeat the full chart request to use it again.'};
+  }
   if(!result&&(save&&link?.command||replay)){
    result={text:'That chart or routine changed, or the shortcut expired. Review it again on the active chart.'};
    try{

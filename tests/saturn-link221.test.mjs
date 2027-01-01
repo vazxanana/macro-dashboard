@@ -398,3 +398,30 @@ test('removed and expired earlier marks cannot create a saved routine',()=>{
   assert.equal(p.calls.length,0);
  }
 });
+
+test('same on a named market carries a current setup once and never uses a bare price query',()=>{
+ const p=setup();
+ p.capture('add EMA 50 then draw a blue box over 40 candles');
+ p.ask('gold');
+ assert.equal(p.calls.length,0);
+ p.ask('same on Gold');
+ assert.equal(p.calls[0].market,'xau');
+ assert.equal(p.calls[0].frame,'15m');
+ assert.equal(p.calls[0].steps[1].drawing,'draw a blue box over the last 40 candles');
+ p.ask('same on Gold');
+ assert.equal(p.calls.length,1);
+});
+test('stale setups cannot be redirected to a fresh symbol',()=>{
+ for(const change of ['undo','expiry','chart','panel','message']){
+  const p=setup();
+  let current=true;
+  p.capture('draw a blue box',()=>current);
+  if(change==='undo')current=false;
+  if(change==='expiry')p.tick(120000);
+  if(change==='chart')p.state.market='btc';
+  if(change==='panel')p.state.activeChart=2;
+  if(change==='message')p.log.lastElementChild={isConnected:true};
+  p.ask('same on Gold');
+  assert.equal(p.calls.length,0,change);
+ }
+});
