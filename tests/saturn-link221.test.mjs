@@ -425,3 +425,28 @@ test('stale setups cannot be redirected to a fresh symbol',()=>{
   assert.equal(p.calls.length,0,change);
  }
 });
+
+test('a clarification keeps the target and revises just the chosen drawing',()=>{
+ const p=setup();
+ p.capture('add EMA 50 then draw a blue box then draw green Fibonacci over 40 bars');
+ p.ask('same on Gold but make it orange and use sixty candles');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/Which drawing.*box.*fibonacci/);
+ p.ask('the Fibonacci');
+ assert.equal(p.calls.length,1);
+ assert.equal(p.calls[0].market,'xau');
+ assert.deepEqual(p.calls[0].steps,[{indicators:[{t:'ema',n:50}]},{drawing:'draw a blue box'},{drawing:'draw orange fibonacci over the last 60 candles'}]);
+});
+test('answering a drawing clarification cannot revive expired or undone marks',()=>{
+ for(const change of ['expiry','undo','panel']){
+  const p=setup();let valid=true;
+  p.capture('draw a box then draw fibonacci',()=>valid);
+  p.tick(110000);p.ask('same on Gold but use 90 bars');
+  if(change==='expiry')p.tick(10000);
+  if(change==='undo')valid=false;
+  if(change==='panel')p.state.activeChart=2;
+  p.ask('second');
+  assert.equal(p.calls.length,0);
+  assert.match(p.answers.at(-1),/expired/);
+ }
+});

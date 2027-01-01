@@ -9259,7 +9259,7 @@ async function start(){
   // Let an explicit market or interval follow-up use the active chart.
   if(pending?.grid?.panels?.length===1&&!pending.choices?.length){
    const last=chartRoutineTurn.links?.get(previous);
-   if(last?.command&&api?.retargetChartRoutine?.(q,last.command,last.sourceFrame))return null;
+   if(last?.command&&api?.routineRedirect?.(q,last.command,last.sourceFrame))return null;
   }
   const request=repeatDrawingRequest(q,api);
   if(!request)return null;
@@ -9337,16 +9337,22 @@ async function start(){
   const relative=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine) ((?:on|to|across) .+)$/i.exec(q);
   const replay=relative||link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
   let result=saveDrawingRoutine(q,api);
-  const repeat=!result&&link?.command&&link.sourceFrame&&api?.retargetChartRoutine?.(q,link.command,link.sourceFrame);
-  if(repeat){
+  const redirect=!result&&link?.command&&link.sourceFrame&&
+   (api?.routineRedirect?.(q,link.command,link.sourceFrame)||
+    link.choose&&api?.routineRedirect?.(link.choose,link.command,link.sourceFrame,q));
+  if(redirect){
    let valid=false;
    try{valid=previous.isConnected&&link.owner===who.u&&routineLinkCurrent(link,routineContext(),Date.now());}catch{}
-   if(valid){
-    // Bind the portable command to this one validated plan so the next
-    // short reply can continue from the newly completed chart.
-    (chartRoutineTurn.repeated??=new WeakMap()).set(repeat,link.command);
-    chartRoutineTurn.links.delete(previous);
-    return chartMarkupTurn(q,repeat);
+   chartRoutineTurn.links.delete(previous);
+   if(valid&&redirect.choose){
+    clearRecovery();input.value='';message('user',q,false);message('assistant',redirect.text,false);
+    chartRoutineTurn.links.set(log.lastElementChild,{...link,choose:redirect.choose});
+    status.textContent='Ready';return true;
+   }
+   if(valid&&redirect.intent){
+    // Carry the verified revision forward only after every step completes.
+    (chartRoutineTurn.repeated??=new WeakMap()).set(redirect.intent,redirect.command);
+    return chartMarkupTurn(q,redirect.intent);
    }
    result={text:'That setup changed or expired. Repeat the full chart request to use it again.'};
   }
