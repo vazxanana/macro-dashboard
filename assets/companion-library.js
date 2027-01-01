@@ -286,7 +286,64 @@ function sessionPass({start,end,timeZone,days},time){
   return (!days||days.includes(anchor))&&(overnight?minute>=start||minute<end:minute>=start&&minute<end);
  }catch{return null;}
 }
+function sessionRangeRule(text){
+ if(!text.includes(':'))return null;
+ const q=text.toLowerCase().trim().replace(/^(?:the )?(?:price|candle) /,'')
+  .replace(/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(high|low) of (?:the )?(.+)$/,'$1 $3 $2');
+ const m=/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(.+?) (?:range |session )?(high|low)$/.exec(q);
+ if(!m)return null;
+ const window=sessionRule(m[2]);
+ if(!window)return null;
+ const mode=m[1].startsWith('sweep')?'sweep':m[1].endsWith('above')?'above':'below';
+ if(mode!=='sweep'&&(mode==='above')!==(m[3]==='high'))return null;
+ const firstOnly=m[1].startsWith('first ');
+ const label=(mode==='sweep'?'Sweep '+m[3]+' and close inside':(firstOnly?'First close ':'Close ')+mode+' '+m[3])+
+  ' · '+window.label.replace('Chart boundary from ','').replace(' to before ','–');
+ return {range:{...window.session,edge:m[3],mode,firstOnly},label};
+}
+// Compare only bars following the range. Reject incomplete, coarsely
+// aligned or discontinuous data instead of rebuilding a missing interval.
+function sessionRangeResult(range,candles,frame){
+ const step=strategySeconds[frame],trigger=candles.at(-2),boundary=candles.at(-1).time;
+ if(!Number.isInteger(step)||step>=86400||!Number.isSafeInteger(boundary)||boundary<=0||boundary>=1e11||
+    boundary%60||boundary-trigger.time!==step)return null;
+ const {start,end,timeZone,days,edge,mode}=range;
+ try{
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',weekday:'short'});
+  const local=t=>{
+   const parts=Object.fromEntries(fmt.formatToParts(new Date(t*1000)).map(p=>[p.type,p.value]));
+   return {minute:60*Number(parts.hour)+Number(parts.minute),day:sessionDays.indexOf(parts.weekday)};
+  };
+  const now=local(trigger.time);
+  if(now.day<0||!Number.isInteger(now.minute))return null;
+  const duration=(end-start+1440)%1440,elapsed=(now.minute-end+1440)%1440;
+  if(duration+elapsed>=1440||duration*60%step||elapsed*60%step)return null;
+  const first=candles.length-2-(duration+elapsed)*60/step,last=first+duration*60/step;
+  if(first<0)return null;
+  // Local endpoints must agree with elapsed UTC minutes. A clock change
+  // through the measured interval needs a different set of boundaries.
+  const beginning=local(candles[first].time);
+  if(beginning.day<0||beginning.minute!==start||local(candles[last].time).minute!==end)return null;
+  // A repeated local start could represent two different sets of candles.
+  if([30,60,120,180].some(delta=>local(candles[first].time-delta*60).minute===start))return null;
+  let high=-Infinity,low=Infinity,alreadyBroken=false;
+  for(let i=first;i<candles.length-1;i++){
+   const b=candles[i];
+   if(!Number.isSafeInteger(b.time)||b.time<=0||candles[i+1].time-b.time!==step||
+      ![b.open,b.close,b.high,b.low].every(v=>Number.isFinite(v)&&v>0)||
+      b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close))return null;
+   if(i<last){high=Math.max(high,b.high);low=Math.min(low,b.low);}
+   else if(range.firstOnly&&i<candles.length-2&&(edge==='high'?b.close>high:b.close<low))alreadyBroken=true;
+  }
+  const upper=edge==='high',level=upper?high:low;
+  const matched=mode==='sweep'?(upper?trigger.high>high:trigger.low<low)&&trigger.close<high&&trigger.close>low:
+   upper?trigger.close>high:trigger.close<low;
+  return {pass:!alreadyBroken&&(!days||days.includes(beginning.day))&&matched,level,high,low,from:candles[first].time,to:candles[last].time};
+ }catch{return null;}
+}
 function strategyCondition(text){
+ const range=sessionRangeRule(text);
+ if(range)return range;
  const session=sessionRule(text);
  if(session)return session;
  const pattern=patternRule(text);
@@ -311,19 +368,19 @@ function strategyCondition(text){
     left.kind==='rsi'&&right.kind==='constant'&&right.value>100)return null;
  return {left,op:m[2],right,label:q};
 }
-function checkStrategyConditions(rules,candles,core,frames){
+function checkStrategyConditions(rules,candles,core,frames,baseFrame){
  if(Array.isArray(rules)&&rules.some(r=>r.frame||r.any||r.not)){
   if(conditionLeaves(rules).length>8)return null;
   const results=[];
   for(const {frame,...rule} of rules){
    if(rule.not){
-    const excluded=checkStrategyConditions(rule.not,candles,core,frames);
+    const excluded=checkStrategyConditions(rule.not,candles,core,frames,baseFrame);
     if(!excluded||excluded.reason)return excluded;
     results.push({label:rule.label,pass:!excluded.pass,excluded:excluded.pass?rule.not.map(c=>c.label).join(' and '):null});
     continue;
    }
    if(rule.any){
-    const choices=rule.any.map(group=>checkStrategyConditions(group,candles,core,frames));
+    const choices=rule.any.map(group=>checkStrategyConditions(group,candles,core,frames,baseFrame));
     // A missing feed or an ambiguous match must not quietly disappear.
     if(choices.some(c=>!c))return null;
     const ambiguous=choices.find(c=>c.reason);
@@ -332,7 +389,7 @@ function checkStrategyConditions(rules,candles,core,frames){
     continue;
    }
    const bars=frame?frames?.get(frame):candles;
-   const result=checkStrategyConditions([rule],bars,core);
+   const result=checkStrategyConditions([rule],bars,core,undefined,frame||baseFrame);
    if(!result||result.reason)return result;
    results.push(result.results[0]);
   }
@@ -355,6 +412,11 @@ function checkStrategyConditions(rules,candles,core,frames){
  const results=[];
  for(const rule of rules){
   const {left,op,right,label}=rule;
+  if(rule.range){
+   const range=sessionRangeResult(rule.range,candles,baseFrame);
+   if(!range)return null;
+   results.push({label:label+' at '+range.level,...range});continue;
+  }
   if(rule.session){
    const pass=sessionPass(rule.session,candles.at(-1).time);
    if(pass===null)return null;
@@ -528,8 +590,8 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  return {command:null,lines:[],branches,unresolved};
 }
-function matchStrategyBranches(branches,candles,core,frames){
- const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames));
+function matchStrategyBranches(branches,candles,core,frames,baseFrame){
+ const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames,baseFrame));
  if(checks.some(check=>!check))return {reason:'Not enough verified closed candles to evaluate every setup.'};
  const ambiguous=checks.find(check=>check.reason);
  if(ambiguous)return {reason:ambiguous.reason};

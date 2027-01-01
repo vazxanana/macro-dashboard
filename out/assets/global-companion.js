@@ -11560,6 +11560,8 @@ async function start(){
       verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
       verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
    const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
+   if(checks.length&&verified.cx.interval&&verified.cx.interval()!==verified.state.frame)
+    return say('The chart interval is changing. Run the routine again.');
    const chartBars=checks.length?verified.cx.bars():null;
    let frames;
    if(checks.length&&window.AureumCompanionLibrary.conditionLeaves(checks).some(rule=>rule.frame)){
@@ -11580,18 +11582,21 @@ async function start(){
     const latest=ready();
     if(!alive()||localOnly.checked||!petWorld.alertUserReady()||latest?.cx!==verified.cx||latest.cx.replay()||
        latest.state.market!==market||latest.state.frame!==verified.state.frame||latest.state.layout!==verified.state.layout||
-       latest.state.activeChart!==verified.state.activeChart||latest.cx.bars()?.at(-1)?.time!==cutoff)
+       latest.state.activeChart!==verified.state.activeChart||latest.cx.bars()?.at(-1)?.time!==cutoff||
+       latest.cx.interval&&latest.cx.interval()!==latest.state.frame)
      return say('The chart or candle changed during the check. Run the routine again.');
    }
    let matchedLabel='';
    if(intent.branches){
-    const selection=window.AureumCompanionLibrary.matchStrategyBranches(intent.branches,chartBars,window.CPC,frames);
+    const selection=window.AureumCompanionLibrary.matchStrategyBranches(intent.branches,chartBars,window.CPC,frames,verified.state.frame);
     if(selection.reason)return say(selection.reason+' No indicators or drawings added.');
     const branch=intent.branches[selection.index];
     intent=branch.intent;conditions=branch.conditions;matchedLabel=branch.label;
     drawing=intent.drawing;batch=intent.steps;
    }else if(conditions?.length){
-    const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,chartBars,window.CPC,frames);
+    const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,chartBars,window.CPC,frames,verified.state.frame);
+    if(!result&&window.AureumCompanionLibrary.conditionLeaves(conditions).some(rule=>rule.range))
+     return say('I couldn’t verify the setup. Check that candles cover the whole session, align with both boundaries and include a closed candle afterwards. Nothing drawn.');
     if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
     if(result.reason)return say(result.reason+' No indicators or drawings added.');
     const veto=result.results.find(r=>r.excluded);
