@@ -33515,7 +33515,7 @@
     }
     return {steps};
   }
-  function sourcedPanelDrawings(q,panels,sources,offerChoices=true){
+  function sourcedPanelDrawings(q,panels,sources){
     if(typeof q!=='string'||q.length>1500||/[\u0000-\u001f?？;!]/.test(q))return null;
     const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'')
       .replace(/^(?:please |now )/,'').replace(/\.$/,'').replace(/,? please$/,'');
@@ -33550,13 +33550,14 @@
       starts.push(next);
     }
     clauses.push(text.slice(start));
-    const steps=[],seen=new Set();
+    const groups=[];
+    const overlap={error:'That drawing was requested twice on one chart. Nothing was copied.'};
     for(const [position,raw] of clauses.entries()){
       const clause=raw.trim().replace(/^(?:please )?(?:(?:copy|repeat) )?(?:(?:just|only) )?/,'');
       const split=/^(.+?) (?:to|across) (.+)$/.exec(clause)||/^(.+?) on (.+)$/.exec(clause);
       if(!split)return invalid;
       const [subject,origin,...extra]=split[1].split(' from ');
-      if(extra.length)return invalid;
+      if(extra.length||origin==='')return invalid;
       const all=/^(?:all )?(?:(?:the|those|these|your|your last) )?(?:drawings|marks)$/.test(subject);
       const types=all?[]:markupList(subject,phrase=>undoDrawingType(phrase.replace(/^(?:all (?:of )?)?(?:the |your |those )?/,'')));
       if(!types)return clauses.length===1?null:invalid;
@@ -33572,42 +33573,62 @@
       }
       candidates=candidates.filter(item=>types.every(type=>item.kinds.includes(type)));
       if(!candidates.length)return invalid;
-      if(candidates.length>1){
-        if(!offerChoices)return invalid;
-        const original=q.trim().replace(/\s+/g,' ');
-        const offset=original.toLowerCase().indexOf(text);
-        if(offset<0)return invalid;
-        const at=offset+starts[position]+raw.trimEnd().length-clause.length+split[1].length;
-        const choices=[];
-        // Revalidate the entire command, including later clauses, without
-        // opening another picker or silently selecting the last viable panel.
-        for(const {source} of candidates.sort((a,b)=>a.source-b.source)){
-          const command=original.slice(0,at)+' from panel '+(source+1)+original.slice(at);
-          if(sourcedPanelDrawings(command,panels,sources,false)?.steps)
-            choices.push({source,command});
-        }
-        return choices.length?{error:'Which source chart should I copy from?',choices}:invalid;
-      }
-      const {source,drawings}=candidates[0];
       const command=(all?'same on ':'copy '+subject+' to ')+split[2];
-      let selected=selectedPanelDrawings(command,panels,source,drawings);
-      if(!selected&&all){
-        const target=repeatPanelDrawings(command,panels,source);
-        if(target?.indices)selected={indices:target.indices,drawings};
-      }
-      if(!selected||selected.error)return selected||invalid;
-      for(const drawing of selected.drawings){
-        const key=markupDrawingKey(chartRoutineIntent(drawing).steps[0].drawing);
-        for(const index of selected.indices){
-          const id=index+':'+key;
-          if(seen.has(id))return {error:'That drawing was requested twice on one chart. Nothing was copied.'};
-          if(steps.length>=8)return limit;
-          seen.add(id);
-          steps.push({source,index,drawing});
+      const options=[];
+      let failure=invalid;
+      for(const {source,drawings} of candidates){
+        let selected=selectedPanelDrawings(command,panels,source,drawings);
+        if(!selected&&all){
+          const target=repeatPanelDrawings(command,panels,source);
+          if(target?.indices)selected={indices:target.indices,drawings};
         }
+        if(!selected||selected.error){failure=selected||invalid;continue;}
+        const steps=[],keys=new Set();
+        for(const drawing of selected.drawings){
+          const key=markupDrawingKey(chartRoutineIntent(drawing).steps[0].drawing);
+          for(const index of selected.indices){
+            keys.add(index+':'+key);
+            steps.push({source,index,drawing});
+          }
+        }
+        if(keys.size!==steps.length){failure=overlap;continue;}
+        if(steps.length>8){failure=limit;continue;}
+        options.push({source,steps,keys:[...keys]});
       }
+      if(!options.length)return failure;
+      const at=starts[position]+raw.trimEnd().length-clause.length+split[1].length;
+      groups.push({position,subject,at,ambiguous:candidates.length>1,options});
     }
-    return {steps};
+    // Parse once per clause and possible source. Test only precomputed keys
+    // below, resolving the most constrained groups first and stopping as soon
+    // as a full, non-overlapping assignment exists for the proposed choice.
+    const pending=groups.filter(group=>group.ambiguous);
+    const first=pending[0]||groups[0];
+    const rest=groups.filter(group=>group!==first).sort((a,b)=>a.options.length-b.options.length);
+    const minimum=[...rest.map(group=>Math.min(...group.options.map(option=>option.keys.length))),0];
+    for(let i=rest.length-1;i>=0;i--)minimum[i]+=minimum[i+1];
+    if(minimum[0]+Math.min(...first.options.map(option=>option.keys.length))>8)return limit;
+    function feasible(i,used){
+      if(used.size+minimum[i]>8)return false;
+      if(i===rest.length)return true;
+      for(const {keys} of rest[i].options){
+        if(keys.some(key=>used.has(key)))continue;
+        for(const key of keys)used.add(key);
+        if(feasible(i+1,used))return true;
+        for(const key of keys)used.delete(key);
+      }
+      return false;
+    }
+    const viable=first.options.filter(option=>feasible(0,new Set(option.keys)));
+    if(!viable.length)return overlap;
+    if(!pending.length)return {steps:groups.flatMap(group=>group.options[0].steps)};
+    const original=q.trim().replace(/\s+/g,' '),offset=original.toLowerCase().indexOf(text);
+    if(offset<0||original.length+pending.length*' from panel 1'.length>1500)return invalid;
+    const at=offset+first.at;
+    const choices=viable.sort((a,b)=>a.source-b.source).map(({source})=>({
+      source,command:original.slice(0,at)+' from panel '+(source+1)+original.slice(at)
+    }));
+    return {error:'Which source chart should I copy from?',choices,subject:first.subject,position:first.position};
   }
   function drawingSourceReply(q,panels,choices){
     const text=workspaceText(q).toLowerCase();
@@ -54218,8 +54239,9 @@
     'light blue':'#add8e6','dark blue':'#00008b','dark green':'#006400','dark red':'#8b0000',
     'light grey':'#d3d3d3','light gray':'#d3d3d3','dark grey':'#a9a9a9','dark gray':'#a9a9a9'
   });
-  function workspaceText(text){
-    if(typeof text!=='string'||text.length>180||/[\u0000-\u001f]/.test(text))return '';
+  function workspaceText(text){return boundedWorkspaceText(text,180);}
+  function boundedWorkspaceText(text,limit){
+    if(typeof text!=='string'||text.length>limit||/[\u0000-\u001f]/.test(text))return '';
     return text.trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/i,'')
       .replace(/^please /i,'').replace(/[.!]$/,'').replace(/,? please$/i,'');
   }
@@ -55339,7 +55361,8 @@
     return {panels,active:active-1};
   }
   function chartPanelPlan(text,existing){
-    let q=workspaceText(text).toLowerCase();
+    // Each instruction keeps its normal bound, even in a long panel request.
+    let q=boundedWorkspaceText(text,existing?1500:180).toLowerCase();
     if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
     if(/[?？]/.test(q))return null;
     if(existing){
@@ -55354,7 +55377,7 @@
     if(withStudies&&markupList(withStudies[2],batchStudy)){
       parts.splice(0,1,withStudies[1],'add '+withStudies[2]+' on all');
     }
-    if(!existing&&parts.length<2||parts.length>12)return null;
+    if(!existing&&parts.length<2||parts.length>12||parts.some(part=>part.length>180))return null;
     const panels=existing?.panels||[],panelSteps=[],indicators=[],seen=new Set();
     const resolve=words=>markupDrawing(words)||(existing&&chartStudyPhrase(words)==='rsi'?[{t:'rsi',n:14}]:batchStudy(words));
     let total=0,shared=false,grouped=!!existing;

@@ -234,3 +234,45 @@ test('short answers are bound to one live prompt and cannot extend the original 
  assert.equal(p.copy('from Bitcoin then cancel orders'),null);
  assert.equal(p.calls.length,0);
 });
+
+function twoQuestions(){
+ const p=setup(tripleGrid);
+ p.sources([1,2].map(source=>({source,drawings:[
+  'draw a blue box over the last '+source*20+' candles',
+  'draw green fibonacci over the last '+source*20+' candles'
+ ],current:()=>true})));
+ p.copy('copy the box to Gold in teal and the Fibonacci to Gold in red');
+ assert.equal(p.calls.length,0);
+ assert.match(p.answers.at(-1),/the box/);
+ return p;
+}
+test('two answers retain independent ranges and accept the same source when requested',()=>{
+ for(const reply of ['same one','from Nasdaq']){
+  const p=twoQuestions();
+  p.copy('from Bitcoin');
+  assert.equal(p.calls.length,0);
+  assert.match(p.answers.at(-1),/panel 3 for the box.*the Fibonacci/);
+  p.copy('panel 1');
+  assert.equal(p.calls.length,0);
+  assert.match(p.answers.at(-1),/the Fibonacci/);
+  p.copy(reply);
+  assert.equal(p.calls.length,1);
+  assert.deepEqual(Array.from(p.calls[0].panelSteps,s=>s.drawing),[
+   'draw a teal box over the last 40 candles',
+   'draw red fibonacci over the last '+(reply==='same one'?40:20)+' candles'
+  ]);
+ }
+});
+test('cancel and expiry after the first answer leave both requests unexecuted',()=>{
+ const p=twoQuestions();
+ p.copy('panel 2');
+ p.copy('cancel copy');
+ assert.match(p.answers.at(-1),/cancelled/);
+ assert.equal(p.copy('panel 3'),null);
+ assert.equal(p.calls.length,0);
+ const late=twoQuestions();
+ late.tick(119999);late.copy('panel 2');late.tick(1);late.copy('panel 3');
+ assert.equal(late.calls.length,1);
+ assert.match(late.calls[0].panelError,/expired/);
+ assert.equal(late.calls[0].panelSteps,undefined);
+});
