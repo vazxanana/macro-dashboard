@@ -791,3 +791,67 @@ test('a failed secondary MACD plot rolls back the entire mixed change on all pan
  assert.deepEqual(g.settings(),before);
  assert.deepEqual(g.renders,[0,1,0,1]);
 });
+
+const replaceStudy=(index,study)=>({index,action:'replace',study});
+test('replacements keep their slots, use destination styles and undo with all related changes',async()=>{
+ const g=await grid(4,[{t:'wma',p:{n:30}},{...hidden,c:['#112233']},{t:'custom',sid:'abcd',off:true},
+  {t:'rsi',p:{n:14}},{t:'atr',p:{n:15}}]);
+ g.S.indDef={sma:{t:'sma',w:2,p:{n:10},c:['#234567']}};
+ const before=g.settings();
+ const result=visibility(g).apply([visibilityEdit(2,{length:21}),visibilityAction(0,'remove'),
+  replaceStudy(1,{t:'sma',n:50}),visibilityAction(3,'hide')]);
+ assert.ok(result.ok,result.text);
+ assert.match(result.text,/Replaced EMA 20 with SMA 50/);
+ assert.deepEqual(g.renders,[0,1,2,3]);
+ assert.deepEqual(g.settings(),[{t:'sma',p:{n:50},w:2,c:['#234567']},before[2],{t:'rsi',p:{n:21}},{...before[4],off:true}]);
+ assert.deepEqual(Array.from(result.editedIndices),[1,0]);
+ const correction=result.nativeChoices[result.editedIndices[1]].adjust(periodEdit(60));
+ assert.ok(correction.ok,correction.text);
+ assert.equal(g.S.ind[0].p.n,60);
+ assert.equal(result.undo(),false);
+ assert.ok(correction.undo());
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+ assert.equal(result.undo(),false);
+});
+test('two replacements can trade slots without adding duplicate studies or selecting a different panel',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20}},{t:'macd',p:{f:9,s:25,g:7}}]),before=g.settings();
+ const result=visibility(g).apply([replaceStudy(1,ema),replaceStudy(0,macd)]);
+ assert.ok(result.ok,result.text);
+ assert.deepEqual(g.settings(),before.slice().reverse());
+ assert.deepEqual(Array.from(result.editedIndices),[1,0]);
+ assert.deepEqual(g.focus,[]);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+});
+test('replacement rejects scripts, malformed specs and duplicates before any partial redraw',async()=>{
+ const g=await grid(2,[hidden,{t:'obv'},{t:'rsi',p:{n:14}}]),before=g.settings();
+ const read=visibility(g);
+ for(const study of [undefined,{t:'saved',name:'custom'},{t:'custom',sid:'abcd'},ema,{t:'obv'},
+    {...macd,s:8},{t:'sma',n:501},{t:'sma',n:20,off:true},Object.create(macd)]){
+  assert.equal(read.apply([visibilityAction(2,'remove'),replaceStudy(0,study)]).ok,false);
+ }
+ assert.equal(read.apply([replaceStudy(1,macd),replaceStudy(2,macd)]).ok,false);
+ g.ctx.ACCT_U='other';
+ assert.equal(read.apply([replaceStudy(1,macd)]).ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[]);
+});
+test('replacing a price overlay fails atomically if an oscillator has a missing plot on any panel',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]);
+ const before=g.settings(),render=g.ctx.inds;
+ g.ctx.inds=c=>{render(c);if(c.i===1&&g.S.ind[0].t==='macd')c.rows[0].vals[2].v=[];};
+ const result=visibility(g).apply([visibilityAction(1,'remove'),replaceStudy(0,macd)]);
+ assert.equal(result.ok,false);
+ assert.deepEqual(g.settings(),before);
+ assert.deepEqual(g.renders,[0,1,0,1]);
+});
+test('a replacement with no parameters remains reversible and never guesses a follow-up slot',async()=>{
+ const g=await grid(2,[{t:'ema',p:{n:20}},{t:'rsi',p:{n:14}}]),before=g.settings();
+ const result=visibility(g).apply([replaceStudy(0,{t:'obv'})]);
+ assert.ok(result.ok,result.text);
+ assert.equal(result.editedIndices,undefined);
+ assert.deepEqual(g.settings(),[{t:'obv',p:{}},before[1]]);
+ assert.ok(result.undo());
+ assert.deepEqual(g.settings(),before);
+});

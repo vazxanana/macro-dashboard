@@ -9035,15 +9035,31 @@ async function start(){
  // snapshot is local to this page and never used to resolve a bare correction.
  function existingStudyRequest(q,api){
   if(!chartPage||localOnly.checked||document.hidden||document.querySelector('dialog[open]'))return null;
-  const visibility=/\b(?:hide|show|unhide|remove)\b/i.test(q);
+  const replace=/\b(?:replace|swap)\b/i.test(q);
+  const visibility=replace||/\b(?:hide|show|unhide|remove)\b/i.test(q);
   if(!visibility&&!/\b(?:set|change|adjust|make)\b/i.test(q))return null;
   try{
    const driver=onDesk();
    const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
    if(visibility&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
     const view=driver.chartStudyVisibility(petWorld.chartState(),active);
-    const changes=view&&(api.chartMixedStudies?.(q,view.choices)||api.chartStudyVisibility(q,view.choices));
+    if(!view)return null;
+    const parse=replace?api.chartReplaceStudies:api.chartStudyVisibility;
+    if(!parse)return null;
+    const changes=(!replace&&api.chartMixedStudies?.(q,view.choices))||parse(q,view.choices);
     if(changes?.length)return {visibility:{driver,view,changes}};
+    // A single ambiguous source is safe to clarify only if every candidate
+    // has the same requested action and a distinguishable current title.
+    const candidates=view.choices.flatMap((choice,index)=>{
+     const single=parse(q,[choice]);
+     return single?.length===1?[{...single[0],index}]:[];
+    });
+    if(candidates.length>1&&candidates.every(x=>x.action===candidates[0].action&&
+       JSON.stringify(x.study)===JSON.stringify(candidates[0].study))){
+     const names=candidates.map(x=>view.choices[x.index].name);
+     if(new Set(names).size===names.length)return {visibility:{driver,view,candidates,names}};
+     return {panelError:'Those indicators have identical names. Choose a copy in the chart controls.'};
+    }
     return null;
    }
    if(!driver?.chartExistingStudies||!api?.chartExistingEdit)return null;
@@ -9065,6 +9081,15 @@ async function start(){
   chartMarkupTurn.saved=null;
   if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
   previous.controls?.forEach(b=>{b.disabled=true;});
+  if(previous.selection){
+   if(/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
+    return {panelError:'Cancelled. No indicators changed.'};
+   const {driver,view,candidates}=previous.selection;
+   const pick=api?.chartNativeTarget?.(q,candidates.map(c=>view.choices[c.index]),true);
+   if(!pick||pick.inputs!==null||!candidates[pick.index])return null;
+   if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
+   return {visibility:{driver,view,changes:[candidates[pick.index]]}};
+  }
   if(previous.restore&&/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim())){
    if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
    return {adjustment:{previous,restore:true}};
@@ -9243,9 +9268,39 @@ async function start(){
    const cx=petWorld.drawingChart(state);
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
+  const showStudyChoices=(question,names)=>{
+   const follow=nearLatest(),group=element('div','ac-shortcuts');
+   if(group.style)group.style.flexWrap='wrap';
+   question.controls=[...names,'Cancel'].map((name,i)=>{
+    const button=element('button','',i===names.length?'Cancel':(i+1)+'. '+name);
+    button.type='button';
+    if(button.style)Object.assign(button.style,{maxWidth:'100%',whiteSpace:'normal',overflowWrap:'anywhere'});
+    button.onclick=()=>{
+     if(busy||button.disabled||panel.hidden||disposed||!identityReady||chartMarkupTurn.saved!==question||
+        !question.row.isConnected||log.lastElementChild!==question.row)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask(i===names.length?'Cancel':'Number '+(i+1));
+    };
+    group.append(button);
+    return button;
+   });
+   question.row.append(group);
+   if(follow)log.scrollTop=log.scrollHeight;
+  };
   if(intent.visibility){
    const {driver,view,changes}=intent.visibility;
    if(!alive()||driver!==onDesk())return say('The chart changed. Name the indicators again.');
+   if(intent.visibility.candidates){
+    const {names,candidates}=intent.visibility;
+    const prompt='Which indicator should I '+candidates[0].action+'?';
+    say(prompt,prompt+' '+names.map((name,i)=>(i+1)+'. '+name).join('. '));
+    const row=log.lastElementChild;
+    if(row?.isConnected){
+     chartMarkupTurn.saved={selection:intent.visibility,driver,row,expires:Date.now()+300000};
+     showStudyChoices(chartMarkupTurn.saved,names);
+    }
+    return;
+   }
    let result;
    try{result=view.apply(changes);}catch{}
    say(result?.text||'I couldn’t verify the indicator changes. Check the chart.');
@@ -9253,10 +9308,13 @@ async function start(){
     const row=log.lastElementChild;
     if(row?.isConnected){
      // Removals can shift indices. Only use the chart's verified post-edit slots.
-     const edits=changes.filter(x=>x.action==='edit');
+     const edits=changes.filter(x=>x.action==='edit'||x.action==='replace');
      const indices=result.editedIndices;
      if(edits.length&&indices?.length===edits.length&&indices.every(i=>result.nativeChoices?.[i]))
-      rememberEdits(driver,result,edits.map(({inputs},i)=>({index:indices[i],inputs})));
+      rememberEdits(driver,result,edits.map(({inputs},i)=>{
+       const index=indices[i],fields=result.nativeChoices[index].fields||[];
+       return {index,inputs:inputs||fields.map(field=>({field}))};
+      }));
      else chartMarkupTurn.saved={visibility:true,driver,receipt:result,row,expires:Date.now()+300000};
      studyChanges.push(result);
      showStudyUndo(row,driver);
@@ -9297,23 +9355,7 @@ async function start(){
     }
     question.pending=inputs;
     question.visible=visible;
-    const follow=nearLatest(),group=element('div','ac-shortcuts');
-    if(group.style)group.style.flexWrap='wrap';
-    question.controls=[...names,'Cancel'].map((name,i)=>{
-     const button=element('button','',i===names.length?'Cancel':(i+1)+'. '+name);
-     button.type='button';
-     if(button.style)Object.assign(button.style,{maxWidth:'100%',whiteSpace:'normal',overflowWrap:'anywhere'});
-     button.onclick=()=>{
-      if(busy||button.disabled||panel.hidden||disposed||!identityReady||chartMarkupTurn.saved!==question||
-         !question.row.isConnected||log.lastElementChild!==question.row)return;
-      if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
-      ask(i===names.length?'Cancel':'Number '+(i+1));
-     };
-     group.append(button);
-     return button;
-    });
-    question.row.append(group);
-    if(follow)log.scrollTop=log.scrollHeight;
+    showStudyChoices(question,names);
     return;
    }
    const selected=index==null?receipt:choices[index];

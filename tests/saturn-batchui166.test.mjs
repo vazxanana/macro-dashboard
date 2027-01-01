@@ -552,3 +552,54 @@ test('mixed edits neither dispatch partial requests nor pick one of two actions 
   assert.deepEqual(changes,[]);
  }
 });
+
+async function duplicateChat(){
+ const chat=await visibilityChat(),{p}=chat;
+ const view=p.driver.chartStudyVisibility;
+ p.driver.chartStudyVisibility=(...args)=>({...view(...args),choices:[
+  {t:'ema',name:'EMA 20'},{t:'rsi',name:'RSI 14'},{t:'ema',name:'EMA 100'}]});
+ return chat;
+}
+test('replacement choices preserve original indices and accept a name, ordinal or button only once',async()=>{
+ for(const mode of ['EMA 100','the second one','button','cancel','expired','other']){
+  const {p,ask,changes,buttons}=await duplicateChat();
+  await ask('replace EMA with SMA 50');
+  assert.deepEqual(changes,[]);
+  assert.deepEqual(buttons.slice(-3).map(b=>b.textContent),['1. EMA 20','2. EMA 100','Cancel']);
+  const button=buttons.at(-2);
+  if(mode==='button')await button.onclick();
+  else if(mode==='expired'){
+   p.env.chartMarkupTurn.saved.expires=0;
+   assert.match((await ask('the second one')).panelError,/expired/);
+  }else await ask(mode);
+  assert.equal(button.disabled,true);
+  await button.onclick();
+  const applied=['EMA 100','the second one','button'].includes(mode);
+  assert.deepEqual(structuredClone(changes),applied?[[{index:2,action:'replace',study:{t:'sma',n:50}}]]:[],mode);
+ }
+});
+test('a replacement correction edits the newly visible study after a mixed change',async()=>{
+ const {ask,p,changes}=await visibilityChat();
+ const view=p.driver.chartStudyVisibility;
+ p.driver.chartStudyVisibility=(...args)=>({...view(...args),apply(group){
+  changes.push(group);
+  return {ok:true,text:'Replaced EMA with SMA',undo:()=>true,editedIndices:[0],
+   nativeChoices:[{t:'sma',name:'SMA 50',fields:['length'],adjust(inputs){
+    changes.push(inputs[0].value);
+    return {ok:true,text:'Updated SMA 35',undo:()=>true};
+   }}]};
+ }});
+ await ask('replace EMA with SMA 50 and hide RSI');
+ await ask('make that 35');
+ assert.deepEqual(changes,[[{index:0,action:'replace',study:{t:'sma',n:50}},{index:1,action:'hide'}],35]);
+});
+test('ambiguity in a compound replacement cannot dispatch only the visibility change',async()=>{
+ const {changes,ask,buttons}=await duplicateChat();
+ const count=buttons.length;
+ assert.equal(await ask('replace EMA with SMA 50 and hide RSI'),null);
+ assert.deepEqual(changes,[]);
+ assert.equal(buttons.length,count);
+ await ask('remove EMA');
+ await ask('EMA 20');
+ assert.deepEqual(structuredClone(changes),[[{index:0,action:'remove'}]]);
+});
