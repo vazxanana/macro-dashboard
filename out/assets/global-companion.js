@@ -630,6 +630,15 @@ async function start(){
   if(plan.steps.some(step=>!step.drawing&&(!step.indicators?.length||step.indicators.some(x=>x.t==='saved'))))return null;
   return plan;
  }
+ function documentExecution(result){
+  if(result.unresolved.length)return null;
+  if(!result.branches)return documentPlan(result.command);
+  const branches=result.branches.map(({command,conditions,label})=>({intent:documentPlan(command),conditions,label}));
+  const first=branches[0]?.intent;
+  if(!first||branches.some(({intent,conditions})=>!intent||intent.track||!conditions?.length||
+    (intent.market||null)!==(first.market||null)||(intent.frame||null)!==(first.frame||null)))return null;
+  return {market:first.market,frame:first.frame,branches};
+ }
  function documentRoutineRequest(q){
   const m=/^(?:please )?(?:(?:build|make|create|preview|prepare|compile) (?:a |an |the |my )?(?:chart )?routine (?:from|using|for) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
   return m?(m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim():null;
@@ -688,8 +697,18 @@ async function start(){
    let result;
    try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
    catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
-   compiled=result;plan=result.unresolved.length?null:documentPlan(result.command);
+   compiled=result;plan=documentExecution(result);
    summary.replaceChildren();controls.replaceChildren();draft.hidden=true;
+   if(result.branches?.length){
+    summary.append(element('strong','','Run one matching setup · last closed candle'));
+    for(const branch of result.branches){
+     const group=element('details','ac-doc-setup');group.open=result.branches.length<=2;
+     group.append(element('summary','',branch.label+' · '+branch.conditions.map(c=>c.label).join(' and ')));
+     const steps=element('ol','');
+     for(const line of branch.lines)steps.append(element('li','',line));
+     group.append(steps);summary.append(group);
+    }
+   }
    if(result.conditions?.length){
     summary.append(element('strong','','Required on the last closed candle'));
     const checks=element('ul','');
@@ -706,8 +725,9 @@ async function start(){
     for(const line of result.unresolved.slice(0,8))notes.append(element('li','',String(line).slice(0,180)));
     issues.append(notes);summary.append(issues);
    }
-   const runnable=plan&&(chartPage||plan.market&&!result.conditions?.length)&&!(plan.track&&result.conditions?.length);
+   const runnable=plan&&(chartPage||plan.market&&!result.conditions?.length&&!result.branches)&&!(plan.track&&result.conditions?.length);
    notice.textContent=runnable?(edited?'Edited draft · original file unchanged. ':'')+'Chart tools only. No orders.':
+    result.branches&&!result.unresolved.length?(!plan?'Use one market and timeframe across setups, without trackers.':'Open X Charts to check the setups.'):
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    if(runnable)button('Run on chart',execute);
@@ -740,10 +760,10 @@ async function start(){
    if(input.value.trim()||before&&(!now||['market','frame','layout','activeChart','replay'].some(k=>before[k]!==now[k]))){
     notice.textContent='The active chart or message changed. Check it before running.';return;
    }
-   const verified=documentPlan(compiled.command);
+   const verified=documentExecution(compiled);
    if(!verified||JSON.stringify(verified)!==JSON.stringify(plan)){notice.textContent='The chart steps changed. Rebuild from Library.';return;}
    card.remove();
-   await chartMarkupTurn(compiled.command,verified,null,null,compiled.conditions);
+   await chartMarkupTurn(compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
   render(original);
  }
@@ -11032,7 +11052,9 @@ async function start(){
   }
   if(localOnly.checked)return say('Turn off “On this page only” to open X Charts and draw.');
   if(intent.panelError)return say(intent.panelError);
-  const {frame,drawing,steps:batch,panels,snapshot}=intent;
+  const {frame,panels,snapshot}=intent;
+  let {drawing,steps:batch}=intent;
+  if(intent.branches&&!chartPage)return say('Open X Charts to check the setups.');
   const targets=panels?.map(({market,frame})=>({market,frame}));
   const market=intent.market||targets?.[0]?.market||(chartPage&&petWorld.chartState()?.market);
   if(!market)return say('Tell me which market to open, or ask on the active chart.');
@@ -11466,7 +11488,14 @@ async function start(){
    if(!alive()||!read.value||verified?.cx!==read.value.cx||verified.state.market!==market||
       verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
       verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
-   if(conditions?.length){
+   let matchedLabel='';
+   if(intent.branches){
+    const selection=window.AureumCompanionLibrary.matchStrategyBranches(intent.branches,verified.cx.bars(),window.CPC);
+    if(selection.reason)return say(selection.reason+' No indicators or drawings added.');
+    const branch=intent.branches[selection.index];
+    intent=branch.intent;conditions=branch.conditions;matchedLabel=branch.label;
+    drawing=intent.drawing;batch=intent.steps;
+   }else if(conditions?.length){
     const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,verified.cx.bars(),window.CPC);
     if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
@@ -11507,7 +11536,7 @@ async function start(){
     if(disposed||!identityReady)return;
     finished=true;
     const title=(window.CPC?.labelOf?.(market)||market.toUpperCase())+' '+verified.state.frame;
-    const progress=title+' · '+completed.length+' of '+batch.length+' steps complete.';
+    const progress=(matchedLabel?matchedLabel+' · ':'')+title+' · '+completed.length+' of '+batch.length+' steps complete.';
     const summary=completed.length?'\n'+completed.join(' · '):'';
     say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
     const row=log.lastElementChild;

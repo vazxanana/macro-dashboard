@@ -7,11 +7,15 @@ if(window.AureumCompanionLibrary)return;
 function strategyCondition(text){
  const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
   .replace(/\b(?:the )?(?:last |latest )?(?:closed )?(?:candle |price )?closes?\b/g,'close')
-  .replace(/\bprice\b/g,'close').replace(/\s+/g,' ').trim();
- const m=/^(close|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}) *(?:is |must be )?(crosses above|crosses below|above|below|>=|<=|>|<) *(close|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}|\d{1,9}(?:\.\d{1,8})?)$/.exec(q);
+  .replace(/\b(?:the )?(?:prior|previous) (?:(?:candle|bar)(?:['’]s)? )?(open|high|low|close)\b/g,'previous $1')
+  .replace(/\bprice\b/g,'close').replace(/\s+/g,' ').trim()
+  .replace(/^(?:a |the )?(?:last |latest )?(?:closed )?(?:bullish candle|candle is bullish)$/,'close above open')
+  .replace(/^(?:a |the )?(?:last |latest )?(?:closed )?(?:bearish candle|candle is bearish)$/,'close below open');
+ const m=/^((?:previous )?(?:open|high|low|close)|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}) *(?:is |must be )?(crosses above|crosses below|above|below|>=|<=|>|<) *((?:previous )?(?:open|high|low|close)|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}|\d{1,9}(?:\.\d{1,8})?)$/.exec(q);
  if(!m)return null;
  const term=t=>{
-  if(t==='close')return {kind:'close'};
+  const field=/^(previous )?(open|high|low|close)$/.exec(t);
+  if(field)return {kind:field[2],previous:!!field[1]};
   if(/^\d/.test(t))return {kind:'constant',value:Number(t)};
   const n=Number(t.slice(3));return n>=2&&n<=300?{kind:t.slice(0,3),n}:null;
  };
@@ -28,7 +32,10 @@ function checkStrategyConditions(rules,candles,core){
  const close=closed.map(c=>c.close);
  const series=t=>{
   if(t.kind==='constant')return [t.value,t.value];
-  if(t.kind==='close')return close;
+  if(['open','high','low','close'].includes(t.kind)){
+   const values=t.kind==='close'?close:closed.map(c=>c[t.kind]);
+   return t.previous?values.slice(0,-1):values;
+  }
   if(!['rsi','ema','sma','wma'].includes(t.kind)||typeof core?.[t.kind]!=='function')return [];
   return core[t.kind](t.kind==='rsi'?closed:close,t.n);
  };
@@ -44,7 +51,56 @@ function checkStrategyConditions(rules,candles,core){
  }
  return {pass:results.every(r=>r.pass),results};
 }
+// Headings define alternatives. Unlabelled conditions inside one setup remain conjunctive.
 function compileStrategyDocument(text,tools){
+ if(typeof text!=='string'||text.length>32000)return compileSingleStrategy(text,tools);
+ const rows=text.replace(/\r\n?/g,'\n').split('\n'),shared=[],groups=[];
+ const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
+ for(const row of rows){
+  const title=row.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'');
+  const match=/^(?:(?:setup|scenario|case)[: ]+)?(bullish|bearish|long|short|uptrend|downtrend|range|breakout|pullback|reversal|continuation)(?: (?:case|setup|scenario|rules|plan|bias))?\s*:?$/i.exec(title);
+  const numbered=/^(?:setup|scenario|case) +([1-6a-f])\s*:?$/i.exec(title);
+  if(!match&&!numbered){(groups.at(-1)?.rows||shared).push(row);continue;}
+  const name=match?match[1].toLowerCase():'setup '+numbered[1].toUpperCase();
+  if(groups.some(group=>group.name===name))return invalid('Repeated setup heading: '+name+'. Give each setup one section.');
+  groups.push({name,rows:[]});
+ }
+ if(!groups.length){
+  // Separate inline if/then actions are alternatives, not a combined list of prerequisites.
+  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>s.trim()).filter(Boolean);
+  const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
+  const start=parts.findIndex(conditional);
+  const alternatives=parts.filter(conditional);
+  if(alternatives.length<2)return compileSingleStrategy(text,tools);
+  if(!parts.slice(start).every(conditional))return invalid('Separate the actions under setup headings so I can match each rule.');
+  shared.length=0;shared.push(...parts.slice(0,start));
+  alternatives.forEach((row,i)=>groups.push({name:'setup '+(i+1),rows:[row]}));
+ }
+ if(groups.length>6)return invalid('Use up to six alternative setups per routine.');
+ const branches=[],unresolved=[];
+ for(const group of groups){
+  const label=group.name[0].toUpperCase()+group.name.slice(1);
+  const own=group.rows.join('\n');
+  const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools);
+  if(result.unresolved.length){
+   unresolved.push(...result.unresolved.map(reason=>label+' · '+reason));continue;
+  }
+  if(!result.conditions?.length||!compileSingleStrategy(own,tools).conditions?.length){
+   unresolved.push(label+' needs its own condition and chart action.');continue;
+  }
+  branches.push({label,...result});
+ }
+ return {command:null,lines:[],branches,unresolved};
+}
+function matchStrategyBranches(branches,candles,core){
+ const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core));
+ if(checks.some(check=>!check))return {reason:'Not enough verified closed candles to evaluate every setup.'};
+ const matches=checks.flatMap((result,i)=>result.pass?[i]:[]);
+ if(!matches.length)return {reason:'No setup matched the last closed candle.'};
+ if(matches.length!==1)return {reason:'More than one setup matched. Refine the conditions to select one.'};
+ return {index:matches[0]};
+}
+function compileSingleStrategy(text,tools){
  const lines=[],unresolved=[],conditions=[];
  const stop=reason=>({command:null,lines,unresolved:reason?[...unresolved,reason]:unresolved});
  if(typeof text!=='string'||!text.trim())return stop('No strategy text found.');
@@ -85,6 +141,7 @@ function compileStrategyDocument(text,tools){
  for(const piece of pieces){
   let raw=piece.trim().replace(/^(?:[-*–—#]+|\d+[.)])\s+/,'').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
   if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
+  if(raw.length<=180&&strategyCondition(raw))raw='Condition: '+raw;
   const gate=/^(?:only if|if|when|require|condition|filter|confirmation|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
   if(gate&&raw.length<=450){
    const rules=gate[1].split(/ +and +/i).map(strategyCondition);
@@ -2027,5 +2084,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,compileStrategyDocument,checkStrategyConditions};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches};
 })();
