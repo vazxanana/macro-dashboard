@@ -1,0 +1,35 @@
+name: Refresh public calendar backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */2 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: public-calendar-cache
+  cancel-in-progress: false
+jobs:
+  calendar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts/public-week.mjs
+            cloudflare/src/weekly-calendar.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Update only the public calendar snapshot
+        run: |
+          node scripts/public-week.mjs
+          git fetch origin refs/heads/public-calendar-cache
+          blob=$(git hash-object -w week.json)
+          tree=$(printf '100644 blob %s\tweek.json\n' "$blob" | git mktree)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$tree" -p FETCH_HEAD -m "Refresh public weekly events")
+          git push origin "$commit:refs/heads/public-calendar-cache"

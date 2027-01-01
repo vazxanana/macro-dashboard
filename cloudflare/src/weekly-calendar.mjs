@@ -1,9 +1,9 @@
 // The public calendar blocks cross-origin browser reads and rate limits repeated
-// downloads. One fixed upstream, with no user credentials, query or headers.
+// downloads. Fixed provider and a public high-impact event cache, with no user credentials, query or headers.
 const SOURCE = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
 const REFRESH = 15 * 60_000, RETRY = 5 * 60_000, MAX_AGE = 6 * 3600_000;
 
-async function readPublicWeek(fetcher, now) {
+export async function readPublicWeek(fetcher, now) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
@@ -29,10 +29,31 @@ async function readPublicWeek(fetcher, now) {
   } finally { clearTimeout(timer); }
 }
 
-export async function weeklyCalendar(request, { cache = globalThis.caches?.default, fetcher = fetch, now = Date.now() } = {}) {
+const MIRROR = 'https://raw.githubusercontent.com/vazxanana/macro-dashboard/public-calendar-cache/week.json';
+async function backup(fetcher, now) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2800);
+  try {
+    const r = await fetcher(MIRROR, { redirect: 'error', signal: controller.signal });
+    if (!r.ok) return;
+    const {at,events} = await r.json();
+    if (!Number.isSafeInteger(at) || at > now || now-at >= MAX_AGE || !Array.isArray(events) || events.length > 500) return;
+    const clean = [];
+    for (const row of events) {
+      const {title,country,date} = row || {};
+      if (typeof title !== 'string' || !title.trim() || title.length > 180 || typeof country !== 'string' ||
+          !/^[A-Z]{3}$/.test(country) || typeof date !== 'string' || !Number.isFinite(Date.parse(date)) ||
+          Math.abs(Date.parse(date)-at) > 8*86400000) return;
+      clean.push({title,country,date:new Date(date).toISOString()});
+    }
+    return {at, events:clean, status:'cached', retryAt:now+RETRY};
+  } finally { clearTimeout(timer); }
+}
+
+export async function weeklyCalendar(request, { cache = globalThis.caches?.default, fetcher = fetch, mirror = fetcher, now = Date.now() } = {}) {
   if (!['GET', 'HEAD'].includes(request.method))
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
-  const key = new Request(new URL('/api/weekly-calendar', request.url));
+  const key = new Request(new URL('/api/weekly-calendar?format=2', request.url));
   let state;
   try { state = await (await cache?.match(key))?.json(); } catch { /* try the provider */ }
   if (!state || !(state.retryAt > now)) {
@@ -41,6 +62,12 @@ export async function weeklyCalendar(request, { cache = globalThis.caches?.defau
     state = events ? { at: now, events, retryAt: now + REFRESH, status: 'current' }
       : state?.at && now - state.at < MAX_AGE ? { ...state, retryAt: now + RETRY, status: 'cached' }
       : { at: null, events: [], retryAt: now + RETRY, status: 'unavailable' };
+    if (!events && mirror) {
+      try {
+        const saved = await backup(mirror,now);
+        if (saved && (!state.at || state.at < saved.at)) state = saved;
+      } catch { /* retain a valid earlier cache or the built-in schedule */ }
+    }
     try {
       await cache?.put(key, Response.json(state, { headers: { 'Cache-Control': 'public, max-age=' + MAX_AGE / 1000 } }));
     } catch { /* a cache write must not hide a successful download */ }

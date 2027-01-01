@@ -15,7 +15,7 @@ function fixture() {
   const ask = async (minute, reply, query = '') => {
     const request = new Request(url + query, { headers: { cookie: 'session=example' } });
     const fetcher = (target, options) => { calls.push({ target, options }); return reply(); };
-    return (await weeklyCalendar(request, { cache, now: now + minute * 60000, fetcher })).json();
+    return (await weeklyCalendar(request, { cache, now: now + minute * 60000, fetcher, mirror:null })).json();
   };
   return { ask, calls };
 }
@@ -79,4 +79,25 @@ test('built and source charts use the same read-only route and retain built-in d
       if (!cp && status === 'cached') assert.match(context.newsSrc, /cached as of/);
     }
   }
+});
+test('a cold region can read a public backup but cannot expose headers or stale rows',async()=>{
+ const request=new Request(url+'?name=test',{headers:{cookie:'session=private'}});
+ const fetcher=async()=>new Response(null,{status:429});
+ const load=async(at,row)=> (await weeklyCalendar(request,{now,fetcher,mirror:async (u,options)=>{
+  assert.equal(u,'https://raw.githubusercontent.com/vazxanana/macro-dashboard/public-calendar-cache/week.json');
+  assert.equal(options.headers,undefined);
+  return Response.json({at,events:[row]});
+ }})).json();
+ assert.deepEqual(await load(now-1000,{...expected,private:'ignored'}),{status:'cached',at:now-1000,events:[expected]});
+ for(const at of [now+1000,now-21600000])assert.equal((await load(at,expected)).status,'unavailable');
+ assert.equal((await load(now,{...expected,date:'no date'})).status,'unavailable');
+});
+test('chart fallback matches scheduled tier-one USD releases without assuming the first Friday',async()=>{
+ const {EVENTS}=await import('../council/events.mjs');
+ const known=EVENTS.filter(e=>e.tier===1&&e.country==='USD'&&!e.approx&&e.at>='2026').map(e=>e.type+e.t).sort();
+ for(const name of ['assets/cp-markup.js','out/assets/cp-markup.js','market-structure.html','out/assets/desk/desk-part-1.js']){
+  const text=read(name),rows=vm.runInNewContext(text.match(/const scheduledReleases = .*?;/)[0]+text.slice(text.indexOf('function builtinNews()'),text.indexOf('async function loadNews()'))+';builtinNews()');
+  assert.deepEqual(Array.from(rows,e=>e.short+e.t).sort(),known);
+  assert.equal(rows.find(e=>e.short==='NFP'&&e.t>=Date.UTC(2027,0,1)/1000).t,Date.UTC(2027,0,8,13,30)/1000);
+ }
 });

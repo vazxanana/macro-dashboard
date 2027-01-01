@@ -3290,7 +3290,8 @@ function msNextSetup(bars, A) {
 
   // ─── High-impact news: ForexFactory weekly calendar, with built-in NFP and FOMC dates as a fallback ───
   let NEWS = [], newsSrc = '';
-  const FOMC = ['2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16', '2026-10-28', '2026-12-09'];
+  // UTC releases from council/events.mjs. Never guess a payroll date from the weekday.
+  const scheduledReleases = {"NFP":[1767965400,1770816600,1772803800,1775219400,1778243400,1780662600,1782995400,1786105800,1788525000,1790944200,1793971800,1796391000,1799415000,1801834200,1804253400,1806669000,1809693000,1812112200,1814531400,1817555400,1819974600,1822998600,1825417800,1827840600],"CPI":[1768311000,1770989400,1773232200,1775824200,1778589000,1781094600,1784032200,1786537800,1789129800,1791981000,1794317400,1796909400,1799847000,1802352600,1804685400,1807619400,1810125000,1812630600,1815568200,1817987400,1820925000,1823517000,1825853400,1828445400],"PCE":[1769094000,1771594200,1773405000,1775737800,1777552200,1779971400,1782390600,1785414600,1787747400,1790771400,1793277000,1795613400,1798032600,1801143000,1803562200,1806496200,1809001800,1811421000,1813926600,1816864200,1819197000,1822307400,1824726600,1827063000,1829482200],"FOMC":[1769626800,1773856800,1777485600,1781719200,1785348000,1789581600,1793210400,1796842800,1801076400,1805306400,1808935200,1812564000,1816797600,1821031200,1826478000]};
   const instCur = () => INST.group === 'Forex' ? INST.label.split('/') : ['USD'];
   function shortName(title) {
     if (/non-farm/i.test(title)) return 'NFP';
@@ -3305,14 +3306,9 @@ function msNextSetup(bars, A) {
     return title.split(' ').slice(0, 2).join(' ');
   }
   function builtinNews() {
-    const out = [], d0 = new Date();
-    for (let k = -1; k <= 2; k++) {
-      const y = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 1)), Y = y.getUTCFullYear(), M = y.getUTCMonth();
-      let day = 1; while (new Date(Date.UTC(Y, M, day)).getUTCDay() !== 5) day++;
-      out.push({ t: zoned('America/New_York', Y, M, day, 8, 30), title: 'Non-Farm Payrolls (usual date)', cur: 'USD', short: 'NFP' });
-    }
-    FOMC.forEach((x) => { const [Y, M, D] = x.split('-').map(Number); out.push({ t: zoned('America/New_York', Y, M - 1, D, 14, 0), title: 'FOMC rate decision', cur: 'USD', short: 'FOMC' }); });
-    return out;
+    const names = { NFP: 'Non-Farm Payrolls', CPI: 'US CPI', PCE: 'US PCE', FOMC: 'FOMC rate decision' };
+    return Object.entries(scheduledReleases).flatMap(([short, times]) =>
+      times.map(t => ({ t, title: names[short], cur: 'USD', short })));
   }
   async function loadNews() {
     let list = builtinNews(), source = 'built-in dates only (weekly calendar unavailable)';
@@ -3320,7 +3316,7 @@ function msNextSetup(bars, A) {
       const j = await getJSON('/api/weekly-calendar');
       if (['current', 'cached'].includes(j?.status) && Array.isArray(j.events)) {
         const ff = j.events.map((x) => ({ t: Date.parse(x.date) / 1000, title: x.title, cur: x.country, short: shortName(x.title) })).filter((x) => isFinite(x.t));
-        list = ff.concat(list.filter((b) => !ff.some((f) => f.short === b.short && Math.abs(f.t - b.t) < 3 * 86400)));
+        list = ff.concat(list.filter((b) => !ff.some((f) => f.cur === b.cur && f.short === b.short && Math.abs(f.t - b.t) < 3 * 3600)));
         source = 'Forex Factory weekly calendar' + (j.status === 'cached' ? ' (cached as of ' + new Date(j.at).toUTCString() + ')' : '') + ' and built-in dates';
       }
     } catch (e) { /* calendar feed blocked: built-in dates only */ }
