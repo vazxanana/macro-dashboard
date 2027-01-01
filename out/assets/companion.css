@@ -988,33 +988,48 @@ html body #aureumCompanion #ac-console{
 }
 
 /* Active chart plan, separate from the conversation and draft. */
-#aureumCompanion #ac-console .ac-track-bar{
+#aureumCompanion .ac-track-bar{
  flex:none;min-width:0;margin:3px 5px 7px;padding:4px 6px;
  background:var(--w-soft);border-radius:13px;color:var(--w-ink)
 }
 #aureumCompanion #ac-console[data-live] .ac-track-bar{display:none}
-#aureumCompanion #ac-console .ac-track-strip{display:flex;gap:2px;align-items:center}
-#aureumCompanion #ac-console .ac-track-strip button{
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip{display:flex;gap:2px;align-items:center}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip button{
  display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;
  min-width:0;min-height:30px;padding:4px 8px;color:var(--w-ink2);font:500 12px/1.3 system-ui
 }
-#aureumCompanion #ac-console .ac-track-strip .ac-track-toggle{flex:1;justify-content:flex-start;color:var(--w-ink)}
-#aureumCompanion #ac-console .ac-track-label{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#aureumCompanion #ac-console .ac-track-toggle::before{
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip .ac-track-toggle{flex:1;justify-content:flex-start;color:var(--w-ink)}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-label{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-toggle::before{
  content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#159985;box-shadow:0 0 0 3px #1599851a
 }
-#aureumCompanion #ac-console .ac-track-toggle::after{
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-toggle::after{
  content:'';flex:none;width:5px;height:5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1px 1px 0;margin-top:-3px
 }
-#aureumCompanion #ac-console .ac-track-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
-#aureumCompanion #ac-console .ac-track-strip button:is(:hover,[aria-pressed=true]){background:var(--w-soft2);color:var(--w-ink)}
-#aureumCompanion #ac-console .ac-track-strip button:focus-visible{outline:2px solid var(--chat-focus,var(--w-acc))}
-#aureumCompanion #ac-console .ac-track-feed{
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip button:is(:hover,[aria-pressed=true]){background:var(--w-soft2);color:var(--w-ink)}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip button:focus-visible{outline:2px solid var(--chat-focus,var(--w-acc))}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed{
  list-style:none;padding:0 8px;margin:2px 0 4px;max-height:min(126px,18vh);overflow:auto;overscroll-behavior:contain;
  font-size:12px;line-height:1.5;color:var(--w-ink2);scrollbar-width:thin
 }
-#aureumCompanion #ac-console .ac-track-feed li{border-top:1px solid var(--w-line);padding:6px 0}
-#aureumCompanion #ac-console .ac-track-feed li:first-child{color:var(--w-ink)}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed li{border-top:1px solid var(--w-line);padding:6px 0}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed li:first-child{color:var(--w-ink)}
+#aureumCompanion>.ac-track-bar{
+ --w-ink:#202838;--w-ink2:#465770;--w-line:#dfe5ee;--w-soft2:#e9effb;--chat-focus:#708cbd;
+ pointer-events:auto;box-sizing:border-box;max-width:calc(100vw - 40px);width:354px;
+ background:#fcfdff;border:1px solid var(--w-line);margin:0;box-shadow:0 4px 16px #162c501a
+}
+html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
+ --w-ink:#edf2fb;--w-ink2:#bdc9dd;--w-line:#3a4559;--w-soft2:#35425a;--chat-focus:#8da9dc;
+ background:#1d2533
+}
+#aureumCompanion>.ac-track-bar .ac-track-strip button{border-radius:12px;cursor:pointer}
+#aureumCompanion .ac-track-count:not([hidden]){
+ flex:none;min-width:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;
+ color:white;background:#087968;font:600 11px/17px system-ui
+}
+@media(max-width:899px){#aureumCompanion>.ac-track-bar{display:none}}
 @media (min-width:900px){
  #aureumCompanion #ac-console .ac-log .ac-message button.ac-reply-toggle{
   display:flex;align-items:center;gap:7px;padding:4px 2px;margin:3px 0 0;min-height:26px;

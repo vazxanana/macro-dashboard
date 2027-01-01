@@ -8500,7 +8500,7 @@ async function start(){
   if(open||soon){const x=open||soon;list.push(chip(x[1],open?'open':'opens in '+x[2].trim(),[open?'ac-live':'',open?x[2].trim()+' left':''],'when does London open'));}
   glance.replaceChildren(...list);glance.hidden=!list.length;if(!list.length)glanced=0;
  }
- function toggle(on){if(disposed||!identityReady)return;if(!on){live?.stopDictation?.();reader?.reset();}panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
+ function toggle(on){if(disposed||!identityReady)return;if(!on){live?.stopDictation?.();reader?.reset();}panel.hidden=!on;swingTurn.watch?.dock?.(!on);pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(!on&&!asking)careMute=false;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
@@ -9259,7 +9259,9 @@ async function start(){
   toggle.type=mute.type='button';
   toggle.setAttribute('aria-controls',feed.id);
   toggle.setAttribute('aria-expanded','false');
-  toggle.append(label);
+  const badge=element('span','ac-track-count');
+  badge.hidden=true;
+  toggle.append(label,badge);
   stop.className='ac-track-stop';
   stop.setAttribute('aria-label',stop.textContent);stop.title=stop.textContent;
   stop.textContent='Stop';
@@ -9276,7 +9278,18 @@ async function start(){
     feed.replaceChildren(...lines.map(text=>element('li','',text)));
    }
   }
+  function clearCount(){
+   badge.hidden=true;badge.textContent='';watch.unread=0;
+  }
+  watch.notify=count=>{
+   if(!panel.hidden||!feed.hidden||watch.muted||!current())return;
+   watch.unread+=count;
+   badge.textContent=watch.unread>99?'99+':String(watch.unread);
+   badge.title=watch.unread+' new chart '+(watch.unread===1?'change':'changes');
+   badge.hidden=false;
+  };
   function expand(open){
+   if(open)clearCount();
    feed.hidden=!open;
    toggle.setAttribute('aria-expanded',String(open));
    refresh();
@@ -9289,13 +9302,23 @@ async function start(){
   watch.setMuted=value=>{
    if(!current())return;
    watch.muted=value;
-   queued.length=0;
+   clearCount();queued.length=0;
    refresh();
   };
   mute.onclick=()=>watch.setMuted(!watch.muted);
   strip.append(toggle,mute,stop);bar.append(strip,feed);
   watch.refresh=refresh;
-  refresh();form.before(bar);
+  // Move the same controls so minimising never starts a second watcher.
+  watch.dock=minimized=>{
+   if(!current())return;
+   if(localOnly.checked||!petWorld.alertUserReady()){
+    endSwingWatch();return;
+   }
+   clearCount();expand(false);
+   if(minimized)pet.after(bar);
+   else form.before(bar);
+  };
+  watch.dock(panel.hidden);
  }
  function watchSwingTurns(q,api,link,automatic=false){
   const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
@@ -9461,7 +9484,12 @@ async function start(){
    if(!queued.length||input.value.trim())return;
    if(!tracking&&!result.remaining)endSwingWatch();
    const previous=log.lastElementChild;
-   speakUp(title+' · '+queued.splice(0).join(' ')+(tracking||result.remaining?'':' Watch complete.'));
+   const alerts=queued.splice(0);
+   const notice=title+' · '+alerts.join(' ')+(tracking||result.remaining?'':' Watch complete.');
+   if(panel.hidden&&watch.notify&&window.matchMedia('(min-width:900px)').matches&&!live?.on()){
+    message('assistant',notice,false);
+    watch.notify(alerts.length);
+   }else speakUp(notice);
    if(swingTurn.links.get(previous)===link)swingTurn.links.set(log.lastElementChild,link);
   }
   // React to a candle change on the next frame. Poll as a fallback for
