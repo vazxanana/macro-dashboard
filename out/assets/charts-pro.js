@@ -3171,7 +3171,6 @@
       },
       async unscript(a){if(a.id.shown){S.ind=S.ind.filter((x)=>x.sid!==a.id.id);CELLS.forEach((c)=>{c.indSig=null;});redo();}if(a.id.own&&window.CPS?.get(a.id.id)?.code===a.code)window.CPS.del(a.id.id);return 'Removed.';},
       async saved(a){return (window.MSDraw?.saved?.(a.k)||[]).map((d)=>JSON.stringify(d));},
-      async tool(a){await ready(S.act);if(!window.MSDraw?.tool)fail('The drawing tools are not ready.');window.MSDraw.tool(a.id||null);return 'ok';},
       async hide(a){if(!window.MSDraw?.hide)fail('The drawing tools are not ready.');window.MSDraw.hide(a.on);return 'ok';},
       async level(a){await ready(S.act);return 'On '+C.labelOf(S.cells[S.act].k)+': '+(await draw1([{name:'line at',price:a.price}])).join('; ')+'.';},
       // yesterday's or last week's high and low, from closed daily candles; the week starts on Sunday evening
@@ -3210,6 +3209,16 @@
       // Explore's tools: four switches, and panels that open beside their button
       async tool(a){
         await ready(S.act);
+        if(Object.hasOwn(a,'id')){
+          const draw=window.MSDraw;
+          if(Object.hasOwn(a,'k')||typeof a.id!=='string'||!['','hr','h','v','cl','extended','t','ray','fe','ft','f','c','pf','p','r','o','tri','a','pl','x','m','pr','dr','w','b','lp','sp','brush'].includes(a.id))
+            fail('Choose one supported drawing tool.');
+          if(!draw?.tool||!draw.state)fail('The drawing tools are not ready.');
+          const id=a.id||null;
+          draw.tool(id);
+          if(draw.state()?.tool!==id)fail('The drawing tool did not switch. Try again on the chart.');
+          return 'ok';
+        }
         if(a.k==='picture'){picture();return 'The picture of your chart is ready to save.';}
         if(a.k==='ghost'&&GUEST)fail('Your ghost needs a sign-in.');
         const I=await ideas();if(!I)fail('That tool did not load. Check your connection and try again.');

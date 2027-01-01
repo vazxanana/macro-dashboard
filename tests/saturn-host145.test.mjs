@@ -56,3 +56,23 @@ test('voice review and local-only mode cannot reach the account',async()=>{
  await c.tradeTurn({action:'cancel'},()=>false,false);
  assert.equal(calls.length,0);
 });
+
+test('every planner drawing tool activates and the cursor clears it independently of Explore',async()=>{
+ const {driver,c}=setup();
+ c.C={labelOf:()=> 'NQ',TF:{'1m':{l:'1m'}}};
+ const planner=section(read('saturn-planner'),'  const TOOLS=[[','  const BARE=');
+ const tools=runInNewContext(planner+';TOOLS.map(t=>t[0])');
+ assert.ok(tools.length>=27);
+ let selected,photos=0;
+ c.window={MSDraw:{tool:id=>{selected=id},state:()=>({tool:selected})}};
+ c.picture=()=>photos++;
+ for(const id of [...tools,'']){
+  assert.equal(await driver.do({do:'tool',id}),'ok');
+  assert.equal(selected,id||null);
+ }
+ await driver.do({do:'tool',k:'picture'});
+ assert.equal(photos,1);
+ for(const a of [{id:'img'},{id:undefined},{id:'r',k:'picture'}])await assert.rejects(driver.do({do:'tool',...a}),/supported/);
+ c.window.MSDraw.tool=()=>{};
+ await assert.rejects(driver.do({do:'tool',id:'f'}),/did not switch/);
+});
