@@ -171,7 +171,7 @@ function drawingPreviewText(text){
  const body=receipt[2];
  const swing=/^(\d+ A highs?(?: and \d+ V lows?)?|\d+ V lows?) over \d+ completed candles$/.exec(body);
  if(swing)return chart+swing[1].replace(' and ',', ');
- const filter=/^(intact|broken|swept|retested|nearest) levels over \d+ completed candles\. Showing (all marked|\d+ of \d+) levels · [AV] [\d.]+(?:, [AV] [\d.]+)*$/.exec(body);
+ const filter=/^(intact|broken|swept|retested|nearest) levels over \d+ completed candles\. (?:Last completed close [\d.]+\. )?Showing (all marked|\d+ of \d+) levels · [AV] [\d.]+(?:, [AV] [\d.]+)*$/.exec(body);
  if(filter)return chart+'Showing '+filter[1]+' levels';
  const edge=/^\d+ candles • (high|low) at ([\d.]+)$/.exec(body);
  if(edge)return chart+'Marked '+edge[1]+' at '+edge[2];
@@ -537,7 +537,8 @@ async function start(){
   const bytes=new TextEncoder().encode(JSON.stringify([salt,who.u,material]));
   return Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  }
- let indexedLessons=false,lessonEpoch=0;
+ let indexedLessons=false,lessonEpoch=0,hasSwingDefault=false;
+ const autoSwing=element('input');autoSwing.type='checkbox';autoSwing.checked=true;
  const lessons=element('input');
  lessons.type='checkbox';lessons.checked=true;
  function clearLessons(){
@@ -547,6 +548,13 @@ async function start(){
  if(lengths&&readerAvailable()){
   const label=element('label','ac-local-mode');
   label.append(lessons,' Use Library for questions');conversationTools.append(label);
+  const swingLabel=element('label','ac-local-mode');
+  swingLabel.append(autoSwing,' Use Library swing defaults');conversationTools.append(swingLabel);
+  swingLabel.title='In a Library file, add a line like “Saturn swing levels: last 60 candles, unbroken only”.';
+  try{autoSwing.checked=localStorage.getItem('aureum.saturn.swingDefaults:owner')!=='off';}catch{}
+  autoSwing.onchange=()=>{
+   try{localStorage.setItem('aureum.saturn.swingDefaults:owner',autoSwing.checked?'on':'off');}catch{}
+  };
   try{lessons.checked=localStorage.getItem('aureum.saturn.lessons:owner')!=='off';}catch{}
   lessons.onchange=()=>{
    clearLessons();reader?.reset();
@@ -597,7 +605,9 @@ async function start(){
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
+  if(typeof response?.hasSwingDefault==='boolean')hasSwingDefault=response.hasSwingDefault;
   if(Array.isArray(response?.files))indexedLessons=response.files.some(f=>f.indexed===true);
+  else if(response?.file?.indexed===true)indexedLessons=true;
   if(body.action==='companionFileDelete'||body.action==='companionIndex'||body.action==='companionReindex'){
    clearLessons();
    if(typeof leaveStrategy==='function')leaveStrategy(true);
@@ -9675,12 +9685,14 @@ async function start(){
   const explicit=/^(.*?) (?:using|from|according to|based on|with) (?:my |the )?(?:library|playbook|notes)(?: (?:rules|settings))?[.!?]*$/i.exec(q);
   const prefix=/^(?:use|follow) my (?:library|playbook|notes)(?: (?:rules|settings))? (?:and |to )(.+)$/i.exec(q);
   const command=explicit?.[1]||prefix?.[1];
-  if(!command)return;
-  const intent=tools.swingChartRequest?.(command);
+  const automatic=!command;
+  if(automatic&&(!hasSwingDefault||!autoSwing.checked||localOnly.checked))return;
+  const intent=tools.swingChartRequest?.(command||q);
   if(!intent||intent.track)return;
-  return applyLibrarySwing(q,intent,tools,stale);
+  if(automatic&&((!chartPage&&!intent.market)||(intent.filter&&intent.drawing.includes(' over the last '))))return;
+  return applyLibrarySwing(q,intent,tools,stale,automatic);
  }
- async function applyLibrarySwing(q,intent,tools,stale){
+ async function applyLibrarySwing(q,intent,tools,stale,automatic){
   const stop=text=>{status.textContent=text;};
   if(localOnly.checked)return stop('Library lookup is off in page-only mode.');
   if(!chartPage&&!intent.market)return stop('Name a market or open the chart first.');
@@ -9690,7 +9702,7 @@ async function start(){
   let pref;
   working(true);
   try{
-   const response=await api({action:'companionEvidence',preference:'swingLevels',expectedUser:who.u},controller.signal);
+   const response=await api({action:'companionEvidence',preference:'swingLevels',expectedUser:who.u,automatic},controller.signal);
    pref=response?.swing;
   }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
   if(disposed||!identityReady||stale()||panel.hidden||document.hidden||localOnly.checked||epoch!==lessonEpoch||!petWorld.alertUserReady())return;
@@ -9699,7 +9711,12 @@ async function start(){
    const now=petWorld.chartState();
    if(!now||['market','frame','activeChart','layout','replay'].some(k=>now[k]!==before[k]))return stop('The chart changed. Ask again on the active chart.');
   }
+  if(automatic&&!autoSwing.checked)return stop('Library defaults turned off. Ask again to use the chart defaults.');
   if(!pref)return stop('I couldn’t verify your Library settings. Nothing drawn.');
+  if(automatic&&pref.state==='missing'){
+   hasSwingDefault=false;
+   return chartMarkupTurn(q,intent);
+  }
   if(pref.state==='conflict')return stop('Your Library has conflicting swing settings. Keep one rule and retry.');
   if(pref.state!=='matched'||!Number.isInteger(pref.count)||pref.count<10||pref.count>300||
      ![null,'unbroken','broken','swept','retested','nearest'].includes(pref.filter))
@@ -9709,7 +9726,7 @@ async function start(){
   const filter=intent.filter||pref.filter;
   const verified=tools.swingChartRequest(filter?'mark only '+filter+' '+drawing.slice(5):drawing);
   if(!verified||verified.drawing!==drawing)return stop('Couldn’t verify those swing settings. Nothing drawn.');
-  return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame});
+  return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame,librarySwing:true});
  }
  function swingTurn(q,api){
   const row=log.lastElementChild,link=swingTurn.links?.get(row);
@@ -10591,7 +10608,10 @@ async function start(){
   const compact=drawing&&length==='short'&&typeof drawingPreviewText==='function'&&drawingPreviewText(reply);
   const drawn=drawing&&length!=='detailed'&&!compact&&
    /^Added a temporary overlay\. ([^\n]+?) • (.+?) over (\d+) completed candles\. Say “undo Saturn drawing” to remove it\.$/.exec(reply);
-  const brief=drawn?(routineSource?.intent?.track?'':drawn[1].toUpperCase()+' · ')+drawn[2]+' · '+drawn[3]+' candles':reply;
+  const filtered=drawing&&length!=='detailed'&&!compact&&
+   /^Added a temporary overlay\. ([a-z0-9._/-]+ [a-z0-9]+) • (intact|broken|swept|retested|nearest) levels over (\d+) completed candles\. (?:Last completed close [\d.]+\. )?Showing (all marked|\d+ of \d+) levels · ([AV] [\d.]+(?:, [AV] [\d.]+)*)\. Say “undo Saturn drawing” to remove it\.$/i.exec(reply);
+  const brief=filtered?filtered[1].toUpperCase()+' · '+filtered[2]+' levels · '+filtered[3]+' candles\n'+filtered[5]:
+   drawn?(routineSource?.intent?.track?'':drawn[1].toUpperCase()+' · ')+drawn[2]+' · '+drawn[3]+' candles':reply;
   message('assistant',brief,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});
   const laid=log.lastElementChild?.querySelector('span');
   if(laid){
@@ -10599,6 +10619,7 @@ async function start(){
    if(compact)foldReply(log.lastElementChild,'',brief,true,length,compact);
   }
   if(chartPage&&single==='chartDrawing'&&laid){
+   if(done?.ok&&routineSource?.intent?.librarySwing)log.lastElementChild.append(element('small','ac-swing-origin','Library settings'));
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
    if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')
     captureChartRoutine(log.lastElementChild,routineSource.text,routineSource.intent,()=>window.AureumPetTasks?.routineDrawingCurrent?.(done,petWorld),done);
@@ -10791,7 +10812,7 @@ async function start(){
    try{
     if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
     const portable=intent.track?'track '+(intent.filter?'only '+intent.filter+' ':'')+drawing.slice(5)+' on '+market+(frame?' '+frame:'')+(intent.trigger?' and '+eventMarkPlan(intent):''):
-     api?.swingChartRequest?.(drawing)&&!api.swingChartRequest(q)?
+     api?.swingChartRequest?.(drawing)&&(intent.librarySwing||!api.swingChartRequest(q))?
      'open '+market+(frame?' '+frame:'')+' and '+(intent.filter?'mark only '+intent.filter+' '+drawing.slice(5):drawing):q;
     const task={do:'chartMarkup',text:portable};
     if(routine)task.routine=routine.signature;

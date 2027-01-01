@@ -1102,3 +1102,11 @@ html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
 @media(prefers-reduced-motion:reduce){.ac-saturn-shadow *{animation:none!important;transition:none!important}}
 
 .ac-message.ac-lesson .ac-lesson-source{display:block;margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;font-size:11px;color:inherit;background:transparent;border:1px solid #8886;padding:4px 9px;border-radius:12px;cursor:pointer}
+
+@media(min-width:900px){
+ #aureumCompanion[data-companion=saturn] #ac-console .ac-vault :is(small,.ac-vault-empty,.ac-swing-help){color:var(--w-ink2,inherit);font-size:12px;line-height:1.45}
+ #aureumCompanion #ac-console .ac-swing-help{width:100%}
+ #aureumCompanion #ac-console .ac-swing-help summary{cursor:pointer;font-weight:600}
+ #aureumCompanion #ac-console .ac-swing-help p{margin:5px 0}
+ #aureumCompanion #ac-console .ac-swing-help code{display:block;border-left:2px solid #668edb;padding:5px 8px;background:#668edb12;white-space:normal;user-select:all}
+}

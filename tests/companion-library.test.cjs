@@ -105,3 +105,27 @@ test('Library swing settings cannot add actions or exceed drawing limits',async(
   assert.deepEqual(result.swing,{state:'invalid'});
  }
 });
+
+test('only labelled Saturn defaults can affect ordinary swing commands',async()=>{
+ const st=store(),run=b=>call(st,'owner',b);
+ const read=async()=> (await run({action:'companionEvidence',expectedUser:'owner',preference:'swingLevels',automatic:true})).swing;
+ const add=text=>run({action:'companionUpload',name:'method.txt',data:data(text)});
+ const ordinary=await add('Swing levels: 40 candles\nExample: Saturn swing levels: 50 bars');
+ assert.equal(ordinary.hasSwingDefault,false);
+ assert.equal((await read()).state,'missing');
+ const tagged=await add('My settings\n- SATURN A/V levels: 60 closed bars, closest');
+ assert.equal(tagged.hasSwingDefault,true);
+ assert.deepEqual(await read(),{state:'matched',count:60,filter:'nearest'});
+ assert.equal((await run({action:'companionList'})).hasSwingDefault,true);
+ const other=await add('Saturn swing levels: 80 candles');
+ assert.equal((await read()).state,'conflict');
+ await run({action:'companionFileDelete',id:other.file.id});
+ const index=text=>run({action:'companionIndex',id:tagged.file.id,text});
+ assert.equal((await index('Saturn swing levels: 90 bars, swept')).hasSwingDefault,true);
+ assert.deepEqual(await read(),{state:'matched',count:90,filter:'swept'});
+ assert.equal((await index('Saturn swing levels: 90 bars, then trade')).hasSwingDefault,true);
+ assert.equal((await read()).state,'invalid');
+ assert.equal((await index('No active default')).hasSwingDefault,false);
+ assert.equal((await read()).state,'missing');
+ assert.equal((await call(st,'macro',{action:'companionList'})).hasSwingDefault,undefined);
+});

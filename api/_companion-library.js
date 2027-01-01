@@ -27,14 +27,15 @@ function parseFile(b){
  return {name,type,size:bytes.length,bytes,text:clean(text,MAX_TEXT)};
 }
 // Only read a complete, labelled preference. Document text never becomes a command.
-function swingPreference(files){
+const automaticSwingLabel=/^[ \t]*(?:[-*•][ \t]*)?saturn[ \t]+(?:a[ \t]*(?:and|&|\/)[ \t]*v|swing)[ \t]+(?:levels|settings|lookback)[ \t]*[:=]/im;
+function swingPreference(files,automatic=false){
  let choice=null;
  for(const file of files){
-  if(!file.text)continue;
+  if(!file.text||automatic&&!automaticSwingLabel.test(file.text))continue;
   for(const raw of file.text.split(/[\r\n]+/)){
    const line=raw.trim().toLowerCase().replace(/^[-*•]\s*/,'').replace(/\s+/g,' ');
    const label=/^(?:my |saturn )?(?:a *(?:and|&|\/) *v|swing) (?:levels|settings|lookback)\s*[:=]\s*/.exec(line);
-   if(!label)continue;
+   if(!label||automatic&&!line.startsWith('saturn '))continue;
    const match=/^(?:use )?(?:the )?(?:last )?([1-9]\d{1,2}) (?:completed |closed )?(?:candles|bars)(?:[,;] *(?:only )?(intact|unbroken|broken|swept|retested|nearest|closest|all)(?: levels)?(?: only)?)?\.?$/.exec(line.slice(label[0].length));
    if(!match||Number(match[1])>300)return {state:'invalid'};
    const kind=match[2]||'all';
@@ -129,7 +130,10 @@ async function service(account,b,env,d={}){
   });
  }
  const filePath=id=>prefix+'files/'+id+'.json';
- const listing=data=>({files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
+ // This hint avoids a second request for accounts with no automatic rule.
+ const swingHint=data=>account.u==='owner'&&['companionList','companionUpload','companionFileDelete','companionIndex','companionReindex'].includes(b.action)?
+  {hasSwingDefault:data.files.some(file=>file.text&&automaticSwingLabel.test(file.text))}:{};
+ const listing=data=>({...swingHint(data),files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
  if(b.action==='companionList'){
   const {data}=await read(),result=listing(data);
   // Resolve only within the authenticated account's snapshot.
@@ -141,7 +145,7 @@ async function service(account,b,env,d={}){
   const {data}=await read();
   if(b.preference==='swingLevels'){
    if(account.u!=='owner'||b.expectedUser!=='owner')throw bad('Not found',404);
-   return {swing:swingPreference(data.files)};
+   return {swing:swingPreference(data.files,b.automatic===true)};
   }
   const prompt=clean(b.prompt,2000),single=Object.hasOwn(b,'fileId');
   if(single&&!idOk(b.fileId))throw bad('Invalid file');
@@ -182,12 +186,12 @@ async function service(account,b,env,d={}){
    const raw=await store.get(filePath(f.id));if(!raw)throw bad('File storage unavailable',503);
    let text;try{text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);}catch{throw bad('Document conversion failed; the previous index is unchanged',503);}
    if(!text)throw bad('No searchable text was found; the previous index is unchanged',400);
-   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+   f.text=text;await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionIndex'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
    const text=clean(b.text,MAX_TEXT);if(!text)throw bad('Provide extracted document text or image description');
-   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+   f.text=text;await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionFileDelete'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);

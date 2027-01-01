@@ -1772,6 +1772,13 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
  tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
+ if(account==='owner'&&typeof window.matchMedia==='function'&&window.matchMedia('(min-width:900px)').matches){
+  const help=el('details','ac-swing-help');
+  help.append(el('summary','','Set swing defaults'),el('p','','Add a line like this to a searchable file.'),
+   el('code','','Saturn swing levels: last 60 candles, unbroken only'),
+   el('p','','Use 10–300 candles. Leave off the filter for all levels, or choose unbroken, broken, nearest, swept or retested. Your request overrides these settings.'));
+  tools.append(help);
+ }
  const matchedFiles=files.filter(f=>f.name.toLowerCase().includes(q));
  if((recoveryTools||filesOnly)&&q)tools.append(el('small','',matchedFiles.length+' matching '+(matchedFiles.length===1?'document':'documents')));
  for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));
