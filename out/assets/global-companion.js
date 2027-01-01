@@ -9054,14 +9054,28 @@ async function start(){
  }
  function routedChartRoutine(q,api,expected=null){
   if(typeof q!=='string'||!api?.chartRoutineDestination)return null;
-  const destination=api.chartRoutineDestination(q);
+  const destination=api.chartRoutinePanels?.(q)||api.chartRoutineDestination(q);
   if(!destination)return null;
   const {market,frame,name}=destination;
   const stored=chartRoutines.handle('run chart routine '+name,api.chartRoutineIntent);
   if(!stored?.intent)return {text:stored?.text||'I couldn’t verify that chart routine.'};
-  const signature=JSON.stringify([market,frame,stored.name,stored.command,stored.intent]);
-  if(expected!==null&&expected!==signature)return {text:'That routine changed. Review it again before running it.'};
-  return {intent:{...stored.intent,market,frame},signature,current:stored.current,name:stored.name};
+  let intent,signature;
+  if(destination.panels){
+   const count=destination.panels.length;
+   const drawings=stored.intent.steps.filter(step=>step.drawing).length*count;
+   if(drawings>8)return {text:'That routine needs '+drawings+' drawings across '+count+' charts. Choose fewer charts or reduce the routine to eight drawings in total.'};
+   intent=api.chartRoutinePanelIntent?.(q,stored.command);
+   if(!intent?.panelSteps?.length||!intent.panels||JSON.stringify(destination.panels)!==
+      JSON.stringify(intent.panels.map(({market,frame})=>({market,frame}))))
+    return {text:'I couldn’t verify all the routine steps for those charts. No panels changed.'};
+   // Bind the ordered destinations as well as the saved steps across navigation.
+   signature=JSON.stringify([destination.panels,stored.name,stored.command,intent.panelSteps]);
+  }else{
+   intent={...stored.intent,market,frame};
+   signature=JSON.stringify([market,frame,stored.name,stored.command,stored.intent]);
+  }
+  if(expected!==null&&expected!==signature)return {text:'The chart request or routine changed. Review it again before running it.'};
+  return {intent,signature,current:stored.current,name:stored.name};
  }
  function chartRoutineTurn(q,api){
   const previous=log.lastElementChild,link=chartRoutineTurn.links?.get(previous);
@@ -9678,7 +9692,7 @@ async function start(){
     const task={do:'chartMarkup',text:q};
     if(routine)task.routine=routine.signature;
     if(!petWorld.carry([task],[],targets?{panels:targets}:{market,frame}))throw Error();
-    say(targets?'Opening X Charts. I’ll load all '+targets.length+' panels first.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
+    say(routine&&targets?'Opening X Charts. I’ll check all '+targets.length+' panels before running '+routine.name+'.':targets?'Opening X Charts. I’ll load all '+targets.length+' panels first.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
     // A symbol query opens a restricted pop-out. Use the normal workspace.
     queueDeparture('/pro',location.href,carriedRequest,false,null,true);
    }catch{say('I couldn’t open X Charts with this drawing. Open the chart and repeat your request.');}
@@ -10064,7 +10078,7 @@ async function start(){
     if(!total&&!problem)for(const [i,panel] of panels.entries()){
      lines[i]=(i+1)+'. '+(window.CPC?.labelOf?.(panel.market)||panel.market.toUpperCase())+(panel.frame?' '+panel.frame:'');
     }
-    say([total?receipts.length+' of '+total+' drawings complete.':'',
+    say([routine?routine.name+' · '+panels.length+' charts':'',total?receipts.length+' of '+total+' drawings complete.':'',
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);

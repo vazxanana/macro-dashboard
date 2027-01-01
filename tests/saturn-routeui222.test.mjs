@@ -22,7 +22,7 @@ function fixture(){
  ask('save chart routine London: add EMA 20 then draw a blue box');
  const {signature}=routedChartRoutine(q,tasks);
  const handoff={at:Date.now(),steps:[{do:'chartMarkup',text:q,routine:signature}],target:{market:'xau',frame:'1h'}};
- return {ask,calls,db,env,handoff,carryOn,send:()=>{pending=JSON.stringify(handoff);return carryOn();}};
+ return {ask,calls,db,env,handoff,carryOn,route:text=>routedChartRoutine(text,tasks),send:()=>{pending=JSON.stringify(handoff);return carryOn();}};
 }
 test('a saved routine is revalidated at arrival and consumed once',async()=>{
  const p=fixture();
@@ -50,4 +50,40 @@ test('stale or redirected routine handoffs never begin execution',async()=>{
   await p.send();
   assert.equal(p.calls.length,0,mode);
  }
+});
+
+test('multi-chart routine handoff keeps both chart identities, order and shared study scope',async()=>{
+ const request='run chart routine London on Gold 1h and NQ 15m';
+ const panels=[{market:'xau',frame:'1h'},{market:'nq',frame:'15m'}];
+ for(const mode of ['run','swap','redirect','edit','forget','missing']){
+  const p=fixture(),route=p.route(request);
+  assert.ok(route.signature);
+  p.handoff.steps[0]={do:'chartMarkup',text:request,routine:route.signature};
+  p.handoff.target={panels:panels.slice()};
+  if(mode==='swap')p.handoff.target.panels.reverse();
+  if(mode==='redirect'){
+   p.handoff.steps[0].text=request.replace('15m','1h');
+   p.handoff.target.panels[1]={market:'nq',frame:'1h'};
+  }
+  if(mode==='edit')p.ask('update chart routine London: draw a red box');
+  if(mode==='forget')p.ask('forget chart routine London');
+  if(mode==='missing')delete p.handoff.steps[0].routine;
+  await p.send();
+  assert.equal(p.calls.length,mode==='run'?1:0,mode);
+  if(mode==='run'){
+   const intent=p.calls[0][1];
+   assert.deepEqual(JSON.parse(JSON.stringify(intent.panelSteps)),[
+    {indicators:[{t:'ema',n:20}]},{index:0,drawing:'draw a blue box'},{index:1,drawing:'draw a blue box'}
+   ]);
+   await p.carryOn();
+   assert.equal(p.calls.length,1);
+  }
+ }
+});
+test('expanded routines over the drawing limit return an explanation instead of a partial layout',()=>{
+ const p=fixture();
+ p.ask('update chart routine London: draw a box then draw Fibonacci then draw key levels');
+ const route=p.route('run chart routine London on Gold 1h, NQ 15m and Bitcoin 4h');
+ assert.equal(route.intent,undefined);
+ assert.match(route.text,/nine|9/);
 });
