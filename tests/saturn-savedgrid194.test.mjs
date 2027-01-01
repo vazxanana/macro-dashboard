@@ -632,3 +632,75 @@ test('a real Pine label disappears and returns on both markets without erasing t
  assert.ok(changed.undo());
  check(1);
 });
+
+test('two saved indicators offer ordered titles, switch focus without replaying and undo separately',async()=>{
+ const g=await grid();
+ g.P.inputs=()=>fields;
+ const first=g.view.studies([osc,ema,saved]);
+ assert.equal(first.adjustSaved,undefined);
+ const titles=result=>JSON.parse(JSON.stringify(result.savedChoices));
+ const labels=[{name:'Pulse'},{name:'London Lines'}];
+ assert.deepEqual(titles(first),labels);
+ assert.ok(g.view.refocus(1));
+ const before=g.settings();
+ const second=first.savedChoices[1].adjustSaved(adjustLength(16));
+ assert.ok(second.ok,second.text);
+ assert.match(second.text,/London Lines.*16/);
+ assert.deepEqual(titles(second),labels);
+ assert.deepEqual(g.settings(),[before[0],before[1],{...before[2],in:{period:16}}]);
+ assert.equal(first.savedChoices[0].adjustSaved(adjustLength(20)).ok,false);
+ const third=second.savedChoices[0].adjustSaved(adjustLength(20));
+ assert.ok(third.ok,third.text);
+ assert.match(third.text,/Pulse.*20/);
+ assert.deepEqual(titles(third),labels);
+ const fourth=third.adjustSaved(adjustLength(18));
+ assert.ok(fourth.ok,fourth.text);
+ assert.deepEqual(g.settings(),[{...before[0],in:{period:18}},before[1],{...before[2],in:{period:16}}]);
+ assert.equal(second.undo(),false);
+ assert.equal(fourth.undo(),true);
+ assert.equal(third.undo(),true);
+ assert.equal(second.undo(),true);
+ assert.deepEqual(g.settings(),before);
+ assert.equal(first.undo(),true);
+ assert.deepEqual(g.settings(),[]);
+ assert.ok(g.view.refocus(0));
+ assert.ok(g.view.studies([osc,ema,saved]).ok);
+ assert.equal(first.savedChoices[0].adjustSaved(adjustLength(18)).ok,false);
+});
+test('choices stay bound to every original script, account and chart after switching between edits',async()=>{
+ for(const change of [
+  g=>g.list[1].code+='\nplot(high)',g=>g.list[1].name='Different',g=>g.list[0].at=999,
+  g=>g.ctx.ACCT_U='another',g=>g.ctx.allowed=false,g=>g.CELLS[1].token++,g=>g.S.ind[1].w=3
+ ]){
+  const g=await grid();
+  g.P.inputs=()=>fields;
+  const first=g.view.studies([saved,osc]);
+  const second=first.savedChoices[0].adjustSaved(adjustLength(20));
+  assert.ok(second.ok,second.text);
+  change(g);
+  const before=g.settings();
+  for(const choice of second.savedChoices)assert.equal(choice.adjustSaved(adjustLength(18)).ok,false,String(change));
+  assert.equal(second.adjustSaved(adjustLength(18)).ok,false);
+  assert.equal(second.undo(),false);
+  assert.deepEqual(g.settings(),before);
+ }
+});
+test('editing a different study does not rerun Python and a stale sibling cancels a pending Python result',async()=>{
+ const g=await pythonGrid();
+ g.P.inputs=()=>fields;
+ const resolve=()=>{for(const c of g.calls.splice(0))c.resolve({osc:false});};
+ const pending=g.view.studies([saved,osc]);
+ resolve();
+ const first=await pending;
+ assert.ok(first.ok,first.text);
+ const second=first.savedChoices[1].adjustSaved(adjustLength(20));
+ assert.ok(second.ok,second.text);
+ assert.equal(g.calls.length,0);
+ const before=g.settings();
+ const edit=second.savedChoices[0].adjustSaved(adjustLength(16));
+ assert.equal(g.calls.length,2);
+ g.list[1].at=456;
+ resolve();
+ assert.equal((await edit).ok,false);
+ assert.deepEqual(g.settings(),before);
+});

@@ -127,7 +127,7 @@ test('the chart driver names exact grouped settings in progress and failure repl
  assert.deepEqual(p.drawn,[]);
 });
 
-async function savedChat(two=false,settings=""){
+async function savedChat(two=false,settings="",choices=false){
  const p=fixture(),e=p.env,calls=[],buttons=[];
  Object.assign(e,{chartPage:true,AbortController,nearLatest:()=>false,panel:{hidden:false},element:(tag,cls,textContent)=>{
   const el={textContent,append(){}};
@@ -143,7 +143,13 @@ async function savedChat(two=false,settings=""){
   calls.push(inputs[0].value);
   return inputs[0].value>50?{ok:false,text:'Maximum 50.'}:response();
  }});
- p.driver.chartBatchStudies=response;
+ const selections=[];
+ const multiple=()=>({ok:true,text:'London Lines + Pulse',undo:()=>true,
+  savedChoices:['London Lines','Pulse'].map(name=>({name,adjustSaved(inputs){
+   selections.push([name,inputs[0].value]);
+   return {...multiple(),adjustSaved:this.adjustSaved};
+  }}))});
+ p.driver.chartBatchStudies=choices?multiple:response;
  const text='add saved indicator London Lines'+settings+' and '+(two?'saved indicator Pulse':'EMA 20')+' then draw Fibonacci';
  await e.chartMarkupTurn(text,tasks.chartBatchIntent(text));
  const edit=async text=>{
@@ -151,7 +157,8 @@ async function savedChat(two=false,settings=""){
   if(next)await e.chartMarkupTurn(text,next);
   return next;
  };
- return {...p,edits:calls,buttons,edit};
+ e.ask=edit;
+ return {...p,edits:calls,buttons,edit,selections};
 }
 test('input corrections reuse only the last saved study without replaying navigation or a drawing',async()=>{
  const p=await savedChat();
@@ -213,4 +220,33 @@ test('conversational undo affects a single correction once and never the origina
  await original.edit('undo that setting');
  assert.ok(!original.buttons[0].disabled);
  assert.match(original.messages.at(-1)[1],/separate setting/);
+});
+
+test('a saved indicator question carries the input through selection, named switch and correction',async()=>{
+ const p=await savedChat(true,'',true);
+ await p.edit('change length to 20');
+ assert.equal(p.selections.length,0);
+ assert.match(p.messages.at(-1)[1],/Which saved indicator/);
+ assert.deepEqual(p.buttons.slice(1).map(b=>b.textContent),['1. London Lines','2. Pulse','Cancel']);
+ await p.edit('the second one');
+ assert.ok(p.buttons.slice(1,4).every(b=>b.disabled));
+ await p.edit('change the length to 16 on London Lines');
+ await p.edit('make that 18');
+ assert.deepEqual(p.selections,[['Pulse',20],['London Lines',16],['London Lines',18]]);
+ assert.equal(p.calls.length,1);
+ assert.deepEqual(p.drawn,['fib']);
+});
+test('cancel, new topics, expired prompts and stale buttons cannot execute a pending setting',async()=>{
+ for(const mode of ['cancel','expired','new topic','detached','draft']){
+  const p=await savedChat(true,'',true);
+  await p.edit('change the length to 20');
+  if(mode==='cancel')await p.edit('never mind');
+  if(mode==='expired')p.env.chartMarkupTurn.saved.expires=0;
+  if(mode==='new topic')await p.edit('what is the time?');
+  if(mode==='detached')p.env.log.lastElementChild.isConnected=false;
+  if(mode==='draft')p.env.input.value='unfinished';
+  p.buttons[2].onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(p.selections,[],mode);
+ }
 });

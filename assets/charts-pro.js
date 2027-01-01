@@ -4589,7 +4589,7 @@
             return {error:'The saved indicator needs different panes on these charts.'};
           pane=separate;
         }
-        Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},label:'Saved indicator '+name+spec.note});
+        Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},title:name,label:'Saved indicator '+name+spec.note});
       }
       return {jobs,current:()=>!!allowed()&&checks.every(check=>check())};
     }
@@ -4620,7 +4620,8 @@
     // Keep conversational input edits attached to the rendered script and
     // the original panels. Refocusing a panel is fine. Never reopen a
     // market, replay the original command, or carry script IDs into chat.
-    function savedAdjustment(name,after,library,targets,permitted,undone){
+    function savedAdjustment(name,after,group,targets,undone){
+      const {library,permitted}=group;
       const plans=targets.map(c=>S.cells[c.i]);
       const {sameGrid,loaded}=bindPanelGrid(plans,()=>!window.document?.hidden&&library.current()&&(!permitted||permitted()));
       const ready=()=>sameGrid()&&loaded();
@@ -4633,14 +4634,14 @@
           if(!next)return {ok:false,text:'Choose one to six distinct numeric or on/off inputs.'};
           const {k:market,tf:frame}=plans[S.act],layout=targets.length;
           const state={market,frame,layout,activeChart:S.act+1};
-          const pending=applyStudyGroup(next,state,current,targets,ready,signal,permitted);
+          const pending=applyStudyGroup(next,state,current,targets,ready,signal,group);
           const describe=result=>result.ok?{...result,text:'Showing '+next[0].label+
             (layout>1?' on all '+layout+' panels.':'.')}:result;
           return pending?.then?pending.then(describe):describe(pending);
         }catch{return stale;}
       };
     }
-    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,permitted=verifyCells&&undoReady){
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup){
       const reject=text=>({ok:false,text});
       try{
         const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
@@ -4725,7 +4726,14 @@
           // the exact post-edit list, including styles, before restoring it.
           if(undoReady){
             const receipt={ok:true},scripts=specs.filter(x=>x.sid);
-            if(scripts.length===1)receipt.adjustSaved=savedAdjustment(scripts[0].name,after,library,targets,permitted,()=>done);
+            if(scripts.length){
+              // Every edit gets new callbacks bound to the just-rendered state.
+              // Retain the original library guard even for unselected scripts.
+              const group=originalGroup||{titles:scripts.map(x=>x.title),library,permitted:verifyCells&&undoReady};
+              const adjust=name=>savedAdjustment(name,after,group,targets,()=>done);
+              if(group.titles.length>1)receipt.savedChoices=group.titles.map(name=>({name,adjustSaved:adjust(name)}));
+              if(scripts.length===1)receipt.adjustSaved=adjust(scripts[0].title);
+            }
             if(before!==after)receipt.undo=()=>{
               if(done)return false;
               try{done=swap(after,before,()=>true,undoReady);return done;}catch{return false;}

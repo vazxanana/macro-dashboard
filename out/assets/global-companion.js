@@ -9037,7 +9037,12 @@ async function start(){
   const previous=chartMarkupTurn.saved;
   chartMarkupTurn.saved=null;
   if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
-  let inputs=api?.chartSavedFollowup?.(q);
+  previous.controls?.forEach(b=>{b.disabled=true;});
+  const choices=previous.receipt?.savedChoices;
+  const target=choices&&api?.chartSavedTarget?.(q,choices.map(c=>c.name),!!previous.pending);
+  if(previous.pending&&/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
+   return {panelError:'Cancelled. No indicator settings changed.'};
+  let inputs=target?target.inputs||previous.pending:api?.chartSavedFollowup?.(q);
   const correction=!inputs&&api?.chartSavedCorrection?.(q);
   const restore=!inputs&&!correction&&/^(?:please )?(?:undo|revert) (?:that|the last|my last) (?:setting|input)(?: change)?[.!]?$/i.test(q.trim());
   if(!inputs&&!correction&&!restore)return null;
@@ -9045,12 +9050,20 @@ async function start(){
    return {panelError:'That indicator request expired or the chart changed. Name the saved indicator again.'};
   if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
   if(correction&&previous.field)inputs=[{field:previous.field,value:correction.value}];
-  return {adjustment:{previous,inputs,restore}};
+  const index=target?.index??previous.index;
+  if(index!=null&&!choices?.[index])return {panelError:'Check the saved indicator name and try again.'};
+  return {adjustment:{previous,inputs,restore,index}};
  }
  async function chartMarkupTurn(q,intent,arrival=null){
   chartMarkupTurn.saved=null;
   const api=window.AureumPetTasks;
-  const say=text=>{if(!disposed&&identityReady){status.textContent='Ready';message('assistant',text,false);}};
+  const say=(text,spoken=null)=>{
+   if(!disposed&&identityReady){
+    status.textContent='Ready';
+    if(spoken)message('assistant',text,false,true,true,false,null,spoken);
+    else message('assistant',text,false);
+   }
+  };
   if(!arrival){
    clearRecovery();clearPageRun();input.value='';message('user',q,false);
   }
@@ -9100,9 +9113,14 @@ async function start(){
   const savedStudies=(intent.panelSteps||batch||[]).flatMap(step=>step.indicators?.filter(x=>x.t==='saved')||[]);
   const savedCount=savedStudies.length;
   let latestStudy;
-  const rememberStudy=(driver,receipt,inputs=savedStudies[0]?.inputs,expires=Date.now()+300000)=>{
+  const rememberStudy=(driver,receipt,inputs=savedCount===1?savedStudies[0]?.inputs:null,expires=Date.now()+300000,index=null)=>{
    const row=log.lastElementChild,field=inputs?.length===1?inputs[0].field:null;
-   if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires,field};
+   if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires,field,index};
+  };
+  const rememberGroup=driver=>{
+   const unique=savedCount===1&&latestStudy?.adjustSaved;
+   const complete=savedCount>1&&latestStudy?.savedChoices?.length===savedCount;
+   rememberStudy(driver,unique||complete?latestStudy:null);
   };
   const showStudyUndo=(row,driver)=>{
    if(!row||!studyChanges.length)return;
@@ -9139,7 +9157,7 @@ async function start(){
    return cx?.visible?.()?{state:{...state},cx}:null;
   };
   if(intent.adjustment){
-   const {previous,inputs,restore}=intent.adjustment,{driver,receipt,row}=previous;
+   const {previous,inputs,restore,index}=intent.adjustment,{driver,receipt,row}=previous;
    const active=()=>alive()&&row.isConnected&&driver===onDesk();
    if(restore){
     if(!previous.restore)return say('There isn’t a separate setting change to undo in that reply.');
@@ -9149,21 +9167,48 @@ async function start(){
    }
    if(!inputs){
     say('Which input should I change? Try “change the length to 20”.');
-    if(active())rememberStudy(driver,receipt,[],previous.expires);
+    if(active())rememberStudy(driver,receipt,[],previous.expires,index);
     return;
    }
+   if(receipt.savedChoices&&index==null){
+    if(!active())return say('The original chart changed. Name the saved indicator again.');
+    const names=receipt.savedChoices.map(c=>c.name);
+    const prompt='Which saved indicator should I change?';
+    say(prompt,prompt+' '+names.map((name,i)=>(i+1)+'. '+name).join('. '));
+    rememberStudy(driver,receipt,inputs,previous.expires);
+    const question=chartMarkupTurn.saved;
+    if(!question)return;
+    question.pending=inputs;
+    const follow=nearLatest(),group=element('div','ac-shortcuts');
+    question.controls=[...names,'Cancel'].map((name,i)=>{
+     const button=element('button','',i===names.length?'Cancel':(i+1)+'. '+name);
+     button.type='button';
+     button.onclick=()=>{
+      if(busy||button.disabled||panel.hidden||disposed||!identityReady||chartMarkupTurn.saved!==question||
+         !question.row.isConnected||log.lastElementChild!==question.row)return;
+      if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+      ask(i===names.length?'Cancel':'Number '+(i+1));
+     };
+     group.append(button);
+     return button;
+    });
+    question.row.append(group);
+    if(follow)log.scrollTop=log.scrollHeight;
+    return;
+   }
+   const selected=index==null?receipt:receipt.savedChoices[index];
    working(true);status.textContent='Checking the indicator settings…';
    try{
     if(!active())return say('The original chart changed. Name the saved indicator again.');
-    const result=await applyStudies([{t:'saved'}],signal=>receipt.adjustSaved(inputs,signal,active));
+    const result=await applyStudies([{t:'saved'}],signal=>selected.adjustSaved(inputs,signal,active));
     if(!row.isConnected||disposed||!identityReady)return;
     finished=true;
     say(result?.text||'I couldn’t verify the indicator settings.');
     if(!result?.ok){
-     if(active())rememberStudy(driver,receipt,inputs,previous.expires);
+     if(active())rememberStudy(driver,receipt,inputs,previous.expires,index);
      return;
     }
-    if(typeof result.adjustSaved==='function')rememberStudy(driver,result,inputs);
+    if(typeof result.adjustSaved==='function')rememberStudy(driver,result,inputs,undefined,index);
     if(typeof result.undo==='function')studyChanges.push(result);
     showStudyUndo(log.lastElementChild,driver);
     context();
@@ -9271,7 +9316,7 @@ async function start(){
       ...applied,...lines,problem].filter(Boolean).join('\n'));
     const row=log.lastElementChild;
     for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus);
-    if(savedCount&&!problem)rememberStudy(driver,savedCount===1&&latestStudy?.adjustSaved?latestStudy:null);
+    if(savedCount&&!problem)rememberGroup(driver);
     showStudyUndo(row,driver);
     context();return;
    }
@@ -9320,7 +9365,7 @@ async function start(){
     say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
     const row=log.lastElementChild;
     for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
-    if(savedCount&&!reason)rememberStudy(driver,savedCount===1&&latestStudy?.adjustSaved?latestStudy:null);
+    if(savedCount&&!reason)rememberGroup(driver);
     showStudyUndo(row,driver);
     context();return;
    }
