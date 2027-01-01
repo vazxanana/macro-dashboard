@@ -104,11 +104,32 @@
         Math.abs(a.price-z.price)<prominence*.32&&Math.abs(l.price-r.price)<prominence*.4&&
         d*(a.price-l.price)>0&&d*(z.price-r.price)>0){
         const neck=i=>l.price+(r.price-l.price)*(i-l.i)/(r.i-l.i);
-        const neckline=price(neck(b.length-1)),broken=d*(last.close-neckline)<0;
+        const end=b.length-1,neckline=price(neck(end)),broken=d*(last.close-neck(end))<0;
         const label=(h.up?'Head and shoulders':'Inverse head and shoulders')+(broken?' · close beyond neckline':' · forming');
         notes.push(label+', neckline '+neckline);
         extra.paths.push({points:points.map(v=>[v.time,v.price]),label,color:blue},
           {points:[[l.time,l.price],[last.time,neckline]],label:'Neckline '+neckline,color:blue});
+        // Measure vertically at the head. Anchor a confirmed move at the first
+        // close through the sloping neckline, never at a later drifting value.
+        const height=d*(h.price-neck(h.i));
+        let crossing=null,invalid=false;
+        for(let i=z.i+1;i<=end;i++){
+          if(d*(b[i].close-h.price)>=0){invalid=true;break;}
+          if(d*(b[i].close-neck(i))<0)crossing??=i;
+          else if(crossing!=null){invalid=true;break;}
+        }
+        const anchor=crossing??end,base=neck(anchor),move=price(base-d*height);
+        if(!invalid&&height>0&&d*(z.price-neck(z.i))>0&&d*(z.price-base)>0&&
+           base>0&&move>0&&Number.isFinite(move)&&move!==price(base)){
+          const reached=crossing!=null&&b.slice(crossing).some(row=>d*(row.close-move)<=0);
+          const status=crossing==null?'conditional':reached?'reached on close':'projection';
+          const measure='Measured move '+move+' ('+status+')';
+          extra.paths.push({points:[[z.time,move],[b[anchor].time,move],[b[anchor].time,price(base)]],
+            label:measure,color:h.up?red:green,dashed:true});
+          notes.push(measure+' using head height '+price(height)+(crossing==null?
+            ' if a close breaks '+(h.up?'below ':'above ')+price(base):' from the neckline break at '+price(base))+
+            '. A geometric reference only');
+        }
       }
     }
     for(const level of utcReferenceLevels({closed:b,referenceBars,tz})){
@@ -334,9 +355,11 @@
       for(const path of g.extra.paths){
         const p=path.points.map(([t,v])=>[x(t),y(v)]);
         if(!p.flat().every(Number.isFinite))continue;
+        if(path.dashed)c.setLineDash?.([5,4]);
         c.strokeStyle=path.color;c.beginPath();c.moveTo(...p[0]);
         for(const point of p.slice(1))c.lineTo(...point);
-        c.stroke();c.fillStyle=path.color;caption(path.label,Math.max(4,p[0][0]),p[0][1]-4);
+        c.stroke();if(path.dashed)c.setLineDash?.([]);
+        c.fillStyle=path.color;caption(path.label,Math.max(4,p[0][0]),p[0][1]-4);
       }
     }finally{c.restore();}
   }
@@ -530,7 +553,7 @@
     }
     for(const path of g.extra.paths){
       const vertices=path.points.map(([t,v])=>[t-tz,v]);
-      put({type:'polyline',vertices},path.color);
+      put({type:'polyline',vertices,...(path.dashed?{ls:'dash'}:{})},path.color);
       label(path.label,...vertices[0],path.color);
     }
     return shapes;

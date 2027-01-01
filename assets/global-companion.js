@@ -8931,6 +8931,21 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
+ function showDrawingUndo(row,receipt){
+  const undo=window.AureumPetTasks?.drawingUndo?.(receipt,petWorld);
+  if(!row||!undo)return;
+  const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','','Undo drawing');
+  button.type='button';button.title='Remove only the drawing from this reply';
+  button.onclick=()=>{
+   if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
+   if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
+   const result=undo();
+   status.textContent=result.text;
+   if(result.ok){button.disabled=true;button.textContent='Drawing removed';button.title=result.text;}
+  };
+  group.append(button);row.append(group);
+  if(follow)log.scrollTop=log.scrollHeight;
+ }
  async function doSteps(steps,before='',voiceCheck=null){
   message.delivery?.stage('Task execution');
   clearTrendHelp();
@@ -8959,6 +8974,7 @@ async function start(){
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
   message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(chartPage&&single==='chartDrawing'&&laid){
+   if(done?.ok)showDrawingUndo(log.lastElementChild,done);
    if(done?.sampleOptions)showSampleChoices(log.lastElementChild,done);
    else if(['chartBrief','panelReading','briefWatch'].includes(steps[0].kind))showBriefChoices(log.lastElementChild,steps[0],done);
    else showTrendHelp(log.lastElementChild,steps[0],done);
