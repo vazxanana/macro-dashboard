@@ -245,7 +245,8 @@
   async function ask(action, body, signal) {
     if (offline) throw Error('Offline. Reconnect before using Trade.');
     let r, j; try { r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }), ...(signal ? {signal} : {}) }); j = await r.json(); } catch (e) { throw Error(action === 'chart-send' ? 'No answer came back. Look under Open before you send again.' : 'The site could not be reached. Try again.'); }
-    if (!r.ok) throw Error(j.error || 'That did not work. Try again.'); if (j.state === 'reconnect') throw Error('Reconnect cTrader on the Live page first, with trading access.'); return j;
+    if (!r.ok) throw Object.assign(Error(j?.error || 'That did not work. Try again.'),{status:r.status});
+    if (j.state === 'reconnect') throw Error('Reconnect cTrader on the Live page first, with trading access.'); return j;
   }
   // one request at a time; `what` names the button that waits
   async function run(what, fn) { if (busy) return; busy = what; err = ''; draw(); try { await fn(); } catch (e) { err = e.message; } finally { busy = ''; draw(); } }
@@ -869,12 +870,18 @@
             const verb=cancel?'Cancelled ':half?'Reduced ':move?'Moved the stop to entry on ':'Closed ';
             result=n===expectedKeys.length?verb+count+'.':
               'Confirmed '+count+'. Check Open and cTrader before retrying.';
+            if (half&&results.some(r=>r.why==='This size was already reviewed. Check Open before trying again.'))
+              result+=' A half-close at this size was already requested for at least one copy.';
             if (half&&results.some(r=>r.why==='Too small to close half'))
               result+=' A copy was too small to split at the permitted lot step.';
             if (move&&results.some(r=>r.why==='Not in profit yet, or the stop is already there'))
               result+=' A copy was not in profit or its stop was already at entry or better.';
           }
-        } catch { /* A lost response cannot establish whether the write completed. */ }
+        } catch (error) {
+          // A conflict can mean another request is still executing. Never infer its result.
+          if (error?.status===409)
+            result='This demo ticket may have changed or another request may still be in progress. Check Open and cTrader before requesting a fresh review.';
+        }
         if (net===networkEpoch && guard.reviewCurrent()) void readBook(true);
       });
       return result;

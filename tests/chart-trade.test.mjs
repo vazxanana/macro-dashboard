@@ -505,3 +505,134 @@ test('shared labels and limits stay per member and never switch on orders',async
   const after=await read();
   assert.equal(after.on,true);assert.equal(after.riskBps,50);assert.equal(after.dayBps,75);
 });
+
+// Load an independent manager and D1 wrapper for each request. Both instances
+// share only the injected SQLite store and fake broker, bypassing LINK's Set.
+function independentManage(x, request) {
+  const path = require.resolve('../api/_chart-trade.js'), previous = require.cache[path];
+  let worker;
+  delete require.cache[path];
+  try { worker = require(path); } finally { require.cache[path] = previous; }
+  return worker.manage({ ...x, db: { prepare: sql => x.db.prepare(sql) } }, structuredClone(request));
+}
+async function reviewedTicket(act) {
+  const B = broker(), x = await desk(B, [11]), expectedKeys = [K(11)];
+  const order = act === 'cancel' ? { ...BUY, kind: 'limit', entry: 3995 } : BUY;
+  const [result] = await CT.submit(x, order, TK, expectedKeys);
+  assert.equal(result.state, act === 'cancel' ? 'resting' : 'open');
+  B.bid = 4005; B.ask = 4005.2;
+  const request = { ticket: TK, act, expectedKeys };
+  if (act === 'half' || act === 'breakeven') request.expectedLots = { [K(11)]: 0.04 };
+  const writes = () => B.sent.filter(m => [T.close, T.cancel, T.amend].includes(m.type));
+  return { B, x, request, writes };
+}
+function denied(result) {
+  if (result.status === 'rejected') assert.equal(result.reason.chartConflict, true, result.reason.stack);
+  else {
+    assert.equal(result.value.length, 1);
+    assert.ok(result.value[0].why, JSON.stringify(result.value));
+  }
+}
+for (const [act, state] of [['half','part'],['breakeven','moved'],['cancel','cancelled'],['close-open','closed']]) {
+  test('independent managers cannot both submit a reviewed '+act+' on a shared ticket', async () => {
+    const { x, request, writes } = await reviewedTicket(act);
+    const results = await Promise.allSettled([independentManage(x, request), independentManage(x, request)]);
+    assert.equal(writes().length, 1);
+    const success = results.filter(r => r.status === 'fulfilled' && r.value[0]?.state === state && !r.value[0].why);
+    assert.equal(success.length, 1, JSON.stringify(results));
+    denied(results.find(r => r !== success[0]));
+  });
+}
+test('a lost half-close acknowledgement cannot repeat a write against an unchanged broker snapshot', async () => {
+  const { B, x, request, writes } = await reviewedTicket('half');
+  const send = B.WS.prototype.send;
+  B.WS.prototype.send = function(text) {
+    const m = JSON.parse(text);
+    if (m.payloadType === T.close) {
+      B.sent.push({ type: T.close, p: m.payload });
+      return; // Delivery unknown, broker still shows the pre-request size.
+    }
+    return send.call(this, text);
+  };
+  const [first] = await independentManage(x, request);
+  assert.ok(first.why);
+  assert.equal(writes().length, 1);
+  B.WS.prototype.send = send;
+  const [retry] = await Promise.allSettled([independentManage(x, request)]);
+  denied(retry);
+  assert.equal(writes().length, 1);
+});
+test('another reviewed half-close is possible only at the new smaller size', async () => {
+  const { B, x, request, writes } = await reviewedTicket('half');
+  assert.equal((await independentManage(x, request))[0].state, 'part');
+  const position = B.acc[11].positions[0];
+  assert.equal(position.tradeData.volume, 200);
+  position.tradeData.volume = 400; // Simulate an out-of-date broker replica.
+  const [replay] = await Promise.allSettled([independentManage(x, request)]);
+  denied(replay);
+  assert.equal(writes().length, 1);
+  position.tradeData.volume = 200;
+  const copy = (await CT.book(x)).trades[0].copies[0];
+  assert.equal(copy.lots, 0.02);
+  const next = { ...request, expectedLots: { [copy.key]: copy.lots } };
+  assert.equal((await independentManage(x, next))[0].state, 'part');
+  assert.equal(position.tradeData.volume, 100);
+  assert.deepEqual(writes().map(m => m.p.volume), [200, 100]);
+});
+
+test('a reviewed full close and a half-close cannot race on the same position', async () => {
+  const { x, request, writes } = await reviewedTicket('half');
+  const close = { ticket: TK, act: 'close-open', expectedKeys: request.expectedKeys };
+  const results = await Promise.allSettled([independentManage(x, request), independentManage(x, close)]);
+  assert.equal(writes().length, 1);
+  const success = results.filter(r => r.status === 'fulfilled' && ['part','closed'].includes(r.value[0]?.state));
+  assert.equal(success.length, 1);
+  denied(results.find(r => r !== success[0]));
+});
+test('distinct ticket confirmations can execute concurrently within one demo account', async () => {
+  const { x, request, writes } = await reviewedTicket('half');
+  const ticket = 'ticketticket0002';
+  const other = { ticket, act: 'cancel', expectedKeys: request.expectedKeys };
+  const order = { ...BUY, kind: 'limit', entry: 3995, px: 4005.1 };
+  assert.equal((await CT.submit(x, order, ticket, request.expectedKeys))[0].state, 'resting');
+  const [half, cancel] = await Promise.all([independentManage(x, request), independentManage(x, other)]);
+  assert.equal(half[0].state, 'part');
+  assert.equal(cancel[0].state, 'cancelled');
+  assert.equal(writes().length, 2);
+});
+
+test('a paused manager cannot write through a replacement lease or delete it on exit', async () => {
+  const { x, request, writes } = await reviewedTicket('breakeven');
+  const q = x.db.q, prepare = x.db.prepare;
+  let replace = true;
+  x.db.prepare = sql => {
+    if (replace && sql.startsWith('UPDATE chart_review_locks')) {
+      replace = false;
+      q.prepare("UPDATE chart_review_locks SET holder='replacement' WHERE ticket=?").run(TK);
+    }
+    return prepare(sql);
+  };
+  const [first] = await Promise.allSettled([independentManage(x,request)]);
+  denied(first);
+  assert.equal(q.prepare('SELECT holder FROM chart_review_locks WHERE ticket=?').get(TK).holder,'replacement');
+  await assert.rejects(independentManage(x,request),{chartConflict:true});
+  assert.equal(writes().length,0);
+  q.prepare('UPDATE chart_review_locks SET expires=unixepoch()-1 WHERE ticket=?').run(TK);
+  assert.equal((await independentManage(x,request))[0].state,'moved');
+  assert.equal(writes().length,1);
+  assert.equal(q.prepare('SELECT count(*) AS n FROM chart_review_locks').get().n,0);
+});
+
+test('storage failures before the half-close reservation leave the position untouched', async () => {
+  const { x, request, writes } = await reviewedTicket('half');
+  const prepare=x.db.prepare;
+  x.db.prepare = sql => {
+    if (sql.startsWith('INSERT INTO chart_half_claims')) throw Error('store offline');
+    return prepare(sql);
+  };
+  denied((await Promise.allSettled([independentManage(x,request)]))[0]);
+  assert.equal(writes().length,0);
+  x.db.prepare=prepare;
+  assert.equal((await independentManage(x,request))[0].state,'part');
+  assert.equal(writes().length,1);
+});

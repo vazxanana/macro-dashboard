@@ -99,3 +99,27 @@ test('explains known broker refusals without echoing arbitrary broker messages',
     assert.doesNotMatch(receipt,/untrusted test detail/);
   }
 });
+
+test('conflicts need a fresh review without echoing server details or retrying',async()=>{
+  for(const action of ['cancel','close','half','breakeven']){
+    for(const status of [409,502]){
+      const p=panel(),r=await p.review(action);
+      p.state.httpError=status;
+      const receipt=await r.review.execute(yes);
+      assert.match(receipt,status===409?/another request.*Check Open and cTrader.*fresh review/:/could not verify/);
+      assert.doesNotMatch(receipt,/untrusted|Nothing sent|Confirmed|Reduced|Cancelled|Closed|Moved/);
+      await r.review.execute(yes);
+      assert.equal(p.state.writes.length,1);
+      assert.equal(r.review.valid(),false);
+    }
+  }
+});
+
+test('a previous half-close request for one copy does not imply that copy changed',async()=>{
+  const p=position('half'),r=await p.review('half');
+  p.state.results[0].why='This size was already reviewed. Check Open before trying again.';
+  const receipt=await r.review.execute(yes);
+  assert.match(receipt,/Confirmed 1 of 2.*Check Open and cTrader.*already requested/);
+  assert.doesNotMatch(receipt,/Reduced 2 of 2/);
+  assert.equal(p.state.writes.length,1);
+});

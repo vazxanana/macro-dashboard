@@ -358,9 +358,32 @@ function reviewedVolume(p, spec, lots) {
   const volume = +p?.tradeData?.volume, lot = +spec?.lotSize;
   return Number.isSafeInteger(volume) && volume > 0 && Number.isSafeInteger(lot) && lot > 0 && volume / lot === lots;
 }
-async function manage(x, { ticket, act, price, key, entry, stop, target, expectedKeys, expectedLots }) {
+// All Trade-panel and Saturn actions on a ticket share a member-scoped D1 lease.
+// Use the database clock. A failed worker cannot indefinitely block another review.
+const reviewBusy = () => Object.assign(why('This ticket is already being updated. Check Open.'), { chartConflict: true });
+async function manage(x, request) {
+  const { ticket, act, key, expectedKeys, expectedLots } = request;
   if (!expectedKeysOk(expectedKeys, act, key, expectedLots)) throw why('Choose the reviewed copies of one ticket.');
-  await ensure(x.db);
+  const { db } = x;
+  await ensure(db);
+  await db.prepare('CREATE TABLE IF NOT EXISTS chart_review_locks (ticket TEXT PRIMARY KEY, holder TEXT NOT NULL, expires INTEGER NOT NULL)').run();
+  const holder = require('crypto').randomUUID();
+  const acquired = await db.prepare(`INSERT INTO chart_review_locks(ticket,holder,expires) VALUES(?,?,unixepoch()+90)
+    ON CONFLICT(ticket) DO UPDATE SET holder=excluded.holder, expires=excluded.expires
+    WHERE chart_review_locks.expires<=unixepoch()`).bind(ticket,holder).run();
+  if (acquired?.meta?.changes !== 1) throw reviewBusy();
+  try {
+    if (act === 'half' && expectedLots) {
+      await db.prepare('CREATE TABLE IF NOT EXISTS chart_half_claims (ticket TEXT NOT NULL, account_key TEXT NOT NULL, volume INTEGER NOT NULL, PRIMARY KEY(ticket,account_key))').run();
+    }
+    return await manageLocked(x, request, holder);
+  } finally {
+    // A delayed worker must never release a replacement lease.
+    try { await db.prepare('DELETE FROM chart_review_locks WHERE ticket=? AND holder=?').bind(ticket,holder).run(); }
+    catch { /* The lease expires without changing an already verified broker result. */ }
+  }
+}
+async function manageLocked(x, { ticket, act, price, key, entry, stop, target, expectedKeys, expectedLots }, holder) {
   const mine = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND ticket=?`, ticket)).filter((r) => !key || r.account_key === key);
   if (expectedKeys) {
     const keys = new Set(mine.map(r => r.account_key));
@@ -385,14 +408,22 @@ async function manage(x, { ticket, act, price, key, entry, stop, target, expecte
       });
       if (checks.some(v => !v.valid)) throw Object.assign(why('A demo position or its size could not be verified. Refresh Open and review again.'), { chartConflict: true });
     }
-    const go = l => each(l, async a => actOn(x, c, joined.get(a.key) ?? await join(c, granted, a.accountId, x.token),
-      mine.find(y => y.account_key === a.key), { act, price, entry, stop, target, expectedLot: expectedLots?.[a.key] }));
+    const guarded = { ...c, async send(type, ...args) {
+      if (WRITES.has(type)) {
+        const check = await x.db.prepare('UPDATE chart_review_locks SET expires=unixepoch()+90 WHERE ticket=? AND holder=? AND expires>unixepoch()')
+          .bind(ticket,holder).run();
+        if (check?.meta?.changes !== 1) throw reviewBusy();
+      }
+      return c.send(type, ...args);
+    }};
+    const go = l => each(l, async a => actOn(x, guarded, joined.get(a.key) ?? await join(c, granted, a.accountId, x.token),
+      mine.find(y => y.account_key === a.key), { act, price, entry, stop, target, holder, expectedLot: expectedLots?.[a.key] }));
     if (act !== 'half' || !x.master) return go(accs);
     return [...await go(accs.filter((a) => a.key !== x.master)), ...await go(accs.filter((a) => a.key === x.master))];   // the master last: the copier then finds the slaves already done, and halves nothing twice
   });
 }
 // one copy. The copier (api/_copy-master.js) also uses: target (price or null), part (close down to `leave`, a share of what was opened)
-async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target, expectedLot }) {
+async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target, holder, expectedLot }) {
   const f = { ctidTraderAccountId: ctid }, ticket = r.ticket, y = (await refresh(x, c, ctid, [r])).out[0];
   if (!y) return { state: 'gone' };
   if (y.state === 'unconfirmed') return { why: 'This copy is not confirmed yet: look in cTrader' };
@@ -421,6 +452,15 @@ async function actOn(x, c, ctid, r, { act, price, leave, entry, stop, target, ex
   if (act === 'half') {
     const now = +y.p.tradeData.volume, step = +spec.stepVolume, min = +spec.minVolume, off = Math.floor(now / 2 / step + 1e-9) * step;
     if (!(step > 0) || !(off >= min) || now - off < min || (expectedLot !== undefined && !(min > 0 && Number.isSafeInteger(off)))) return { why: 'Too small to close half' };
+    if (expectedLot !== undefined) {
+      // An ambiguous broker response must not allow the same volume to be
+      // reduced twice. Only a smaller, newly reviewed size can advance this row.
+      const claim = await x.db.prepare(`INSERT INTO chart_half_claims(ticket,account_key,volume)
+        SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM chart_review_locks WHERE ticket=? AND holder=? AND expires>unixepoch())
+        ON CONFLICT(ticket,account_key) DO UPDATE SET volume=excluded.volume
+        WHERE excluded.volume<chart_half_claims.volume`).bind(ticket,r.account_key,now,ticket,holder).run();
+      if (claim?.meta?.changes !== 1) return { why: 'This size was already reviewed. Check Open before trying again.' };
+    }
     await c.send(T.close, { ...f, positionId: +r.position_id, volume: off });
     for (let i = 0; i < 5; i++) {
       if (i) await wait(300);

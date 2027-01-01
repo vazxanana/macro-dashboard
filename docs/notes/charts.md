@@ -2182,6 +2182,12 @@ Tools), the owner only. Panel `assets/cp-trade.js`, server `api/_chart-trade.js`
   that account's balance, currency and own risk (0.05 % to 1 % a trade, 0.25 % at first), rounded down. Under the broker's smallest order the account is left out and told the balance it needs.
 - **Daily limit** (0.5 % to 10 %, 3 % at first): today's closed result + everything open on the account (bots too) + what chart trades still risk + this trade. Over it, or
   unreadable: nothing is sent. It never closes a trade. Commission is not in the size.
+- **Saturn and Trade panel concurrency**. Each chart-manage request takes a 90-second, member-specific ticket lease in
+  `chart_review_locks`. The server checks ownership and renews the lease before each broker write. A crashed worker's lease expires.
+  Separate tickets can run concurrently. These checks do not coordinate changes made in external trading software.
+- **Reviewed half-closes**. Before sending, the server reserves the broker volume in `chart_half_claims` for each ticket and account.
+  A lost response leaves the reservation in place even if the request never reached the broker. Check Open and cTrader.
+  Saturn accepts another half-close only after reviewing a smaller volume. The manual panel does not use this volume reservation.
 - **Demo only**: the module knows the demo server and no other. A live account is listed as not available and cannot be switched on.
 - **Stops**: on the order itself. A fill found without its stop is closed at once, a waiting order without one is cancelled. The page moves a stop closer only.
 - **The bots** know their trades by order type (`council/order-kind.mjs`). Chart orders are always limit orders ("now" = a limit at most a tenth of the stop's distance past the
