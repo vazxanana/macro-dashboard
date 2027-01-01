@@ -1,46 +1,6 @@
 {
- "at": "2027-01-01T05:28:18.786Z",
+ "at": "2027-01-01T05:58:06.105Z",
  "markets": {
-  "nq": {
-   "label": "Nasdaq 100",
-   "short": "NQ",
-   "src": "cnbc @ND.1",
-   "price": 27471,
-   "at": 1798754400,
-   "lastSignal": {
-    "side": "buy",
-    "at": 1798729200,
-    "entry": 27695.5,
-    "grade": "C"
-   },
-   "pdh": 27884,
-   "pdl": 27267,
-   "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 303.366
-   }
-  },
-  "es": {
-   "label": "S&P 500",
-   "short": "ES",
-   "src": "cnbc @SP.1",
-   "price": 7306,
-   "at": 1798754400,
-   "lastSignal": {
-    "side": "buy",
-    "at": 1798686000,
-    "entry": 7391.25,
-    "grade": "B+"
-   },
-   "pdh": 7393.5,
-   "pdl": 7272,
-   "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 68.08
-   }
-  },
   "ym": {
    "label": "Dow Jones",
    "short": "YM",
@@ -99,7 +59,10 @@
    "d1Roll": null
   }
  },
- "errors": {},
+ "errors": {
+  "nq": "Yahoo NQ=F 60m unreachable",
+  "es": "Yahoo ES=F 60m unreachable"
+ },
  "model": {
   "piv": 3,
   "look": 96,
