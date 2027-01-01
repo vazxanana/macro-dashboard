@@ -14060,8 +14060,9 @@ async function start(){
  const dictationLifetime=new AbortController();
  live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
    const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta|trace|connect|sketch|circle|point|pin|outline) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
-   const heard=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'&&chartPage?
-    window.AureumPetTasks?.spokenDrawing?.(spoken)??spoken:spoken;
+   const api=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'?window.AureumPetTasks:null;
+   const routed=api?.spokenChartRequest?.(spoken)??spoken;
+   const heard=routed===spoken&&api&&chartPage?api.spokenDrawing?.(spoken)??spoken:routed;
    return ask(heard,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();
  // Drawing requests already wait for a real chart and candle readiness.
