@@ -357,6 +357,29 @@ function breath(list,max=300){
 
 // ---- did the microphone only hear the pet itself? most of its words are the ones just said ----
 const words=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]+/g)||[];
+// Only hold unfinished openings. A complete question should never need
+// another silence timer merely because it starts with a polite request.
+function conversationOpening(text){
+ if(!text||text.length>180)return '';
+ const q=words(text).join(' ').replace(/^(?:(?:um+|uh+|er+m*|well|so|okay|hey|saturn) ){0,8}/,'');
+ const polite=/^(?:can|could|would) (?:you|ya)(?: please)?(?: (?:tell me|explain(?: to me)?|help me understand|walk me through)(?: (?:why|how|what|whether|if|the))?)?$/;
+ const question=/^(?:how (?:do|can|should|would) (?:i|we)|do you think (?:i|we) should|i (?:want|need) to (?:know|understand) (?:why|how|whether|if|what)|i was wondering(?: (?:why|how|whether|if|what))?|what i mean is|what i meant was|let me think|how do i put (?:it|this)|i m trying to say)$/;
+ return polite.test(q)||question.test(q)?q:'';
+}
+function continueConversation(start,tail){
+ const opening=conversationOpening(start);
+ if(!opening)return (start+' '+tail).trim();
+ const next=words(tail).join(' ');
+ // Restarted openings and overlapping question words are common at
+ // microphone boundaries. Never collapse arbitrary repeated numbers.
+ if(next===opening||next.startsWith(opening+' '))return tail.trim();
+ if(/^(?:no |sorry |actually )?i (?:mean|meant) (?:why|what|how|where|when|which|who) /.test(next))
+  return tail.trim();
+ const bridge=/\b(why|what|whether|if|how|the)$/.exec(opening)?.[1];
+ if(bridge&&next.startsWith(bridge+' ')&&new RegExp('^'+bridge+'\\s','i').test(tail))
+  tail=tail.slice(bridge.length).trimStart();
+ return start.replace(/[,.!?…]+$/,'').trim()+' '+tail.trim();
+}
 function interruptionLead(text){
  if(typeof text!=='string'||text.length>360)return null;
  const parts=text.split('. ');
@@ -20415,7 +20438,7 @@ function mount(H){
    {start:phraseStart,end:audioFrame-pause/FRAME,gaps}:null;
   const timing=(!pending&&!held&&!over&&!H.busy())?{submitted:paceClock(),pause,gaps}:null;
   const question=timing&&!missed&&!paused&&(pendingStudy||pendingEdit||pendingGoal);
-  let blank=false,recovery=null;
+  let blank=false,recovery=null,droppedOpening=false;
   const questionTurn=turn;
   const call=hearing,mine=++part,priorTranscript=halves,now=started||write(sound);pending++;set('writing');clearTimeout(idle);
   halves=(async()=>{
@@ -20646,11 +20669,15 @@ function mount(H){
       ? /\b(marker number|marker|number|i meant|i mean)$/i.exec(start)?.[1]?.toLowerCase()
       : /\b(within|of|for|and|the|to)$/i.exec(start)?.[1]?.toLowerCase();
      held=start+' '+(bridge&&tail.toLowerCase().startsWith(bridge+' ')?tail.slice(bridge.length+1):tail);
-    }else held=stem?continueSetup(stem,r.text):(held+' '+r.text).trim();
+    }else if(!stem&&!question&&!missed&&!gap&&conversationOpening(held)&&
+      /^(?:(?:actually|sorry|no) )?(?:cancel that|never mind|nevermind|forget it|forget that|scratch that|start over)$/.test(words(r.text).join(' '))){
+     held='';droppedOpening=true;clearTimeout(more);waitGeneration++;
+    }else held=stem?continueSetup(stem,r.text):continueConversation(held,r.text);
    }
   })();
   await halves;
   if(call!==hearing||!on()||!H.alive()||mine!==part||ear?.speaking())return;
+  if(droppedOpening){carry();return;}
   if(repair&&!missed)return;
   // Recover the question only. Never replay audio or join a partial transcript.
   if((blank||recovery)&&!held&&!pending&&!paused&&!H.busy()&&turn===questionTurn&&question===(pendingStudy||pendingEdit||pendingGoal)){
@@ -27162,8 +27189,8 @@ function mount(H){
    hearingNotice((kept?compose(kept):compose('','retryPrompt')).message);return;
   }
   // Let the speaker finish a conversational lead-in across a transcription boundary.
-  const lead=/^(?:(?:um+|uh+|er+m*|well|so|okay|saturn) )*(?:can you|could you|would you|can ya|could ya|i was wondering|what i mean is|what i meant was|let me think|how do i put (?:it|this)|i m trying to say)$/.test(words(text).join(' '));
-  if(lead){
+  const lead=conversationOpening(text);
+  if(lead&&!(sure&&/ (?:explain|tell me why|explain to me|explain why)$/.test(lead))){
    if(!sure){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,2300);return;}
    held='';carry();return;
   }
