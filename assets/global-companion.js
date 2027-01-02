@@ -715,10 +715,10 @@ async function start(){
     };
     card.append(source);
     if(who.u==='owner'&&window.matchMedia?.('(min-width:900px)').matches&&sourceId&&
-     pages?.length===1&&Number.isSafeInteger(ref.sourceRevision)){
-     const citation={id:sourceId,name:lesson.file,page:pages[0],revision:ref.sourceRevision,offset:lesson.offset,excerpt:lesson.excerpt};
+     (pages?.length===1||sheet&&ref.row)&&Number.isSafeInteger(ref.sourceRevision)){
+     const citation={id:sourceId,name:lesson.file,...(sheet?{row:ref.row,worksheet:ref.worksheet,setup:sheet.setup}:{page:pages[0]}),revision:ref.sourceRevision,offset:lesson.offset,excerpt:lesson.excerpt};
      card.routineCitation=citation;
-     const preview=element('button','ac-lesson-routine','Preview page '+citation.page+' as a chart routine');
+     const preview=element('button','ac-lesson-routine','Preview '+(sheet?'row '+citation.row:'page '+citation.page)+' as a chart routine');
      preview.type='button';
      preview.onclick=()=>{
       if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||log.lastElementChild!==card)return;
@@ -1072,6 +1072,16 @@ async function start(){
  function citedRoutineRequest(q){
   return /^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:(?:build|make|create|preview|prepare|compile) (?:a |the |my )?(?:chart )?routine (?:from|using|for) (?:that|this|the cited|the same) page|turn (?:that|this|the cited) page into (?:a |the )?(?:chart )?routine)[.!?]*$/i.test(q.trim());
  }
+ function citedRowRequest(q){
+  return /^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:preview (?:that|this|the cited) (?:setup|row)(?: as a (?:chart )?routine)?|(?:build|make|create|preview|prepare|compile) (?:a |the |my )?(?:chart )?routine (?:from|using|for) (?:that|this|the cited|the same) (?:row|setup)|turn (?:that|this|the cited) (?:row|setup) into (?:a |the )?(?:chart )?routine)[.!?]*$/i.test(q.trim());
+ }
+ function routineRowSection(citation,snapshot){
+  if(!snapshot||!citation?.worksheet||snapshot.worksheet!==citation.worksheet||snapshot.id!==citation.id||
+   !Number.isSafeInteger(citation.revision)||snapshot.revision!==citation.revision||typeof citation.setup!=='string'||snapshot.pageStarts?.length)return null;
+  const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup);
+  if(!hit||hit.row!==citation.row||hit.offset!==citation.offset||hit.excerpt!==citation.excerpt)return null;
+  return {label:'Row '+hit.row,text:snapshot.text.split('\n',1)[0]+'\n'+hit.excerpt};
+ }
  function verifiedRoutineCitation(citation,snapshot){
   if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
    !Number.isSafeInteger(citation.revision)||!Number.isInteger(citation.offset)||citation.offset<0||
@@ -1137,7 +1147,11 @@ async function start(){
    snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
-  if(file.citation){
+  let rowSection=null;
+  if(file.citation?.worksheet){
+   rowSection=routineRowSection(file.citation,snapshot);
+   if(!rowSection)return report('The cited row changed or is unavailable. Ask about the worksheet again.');
+  }else if(file.citation){
    if(!verifiedRoutineCitation(file.citation,snapshot))return report('The cited page changed or is unavailable. Ask about the document again.');
    requested={from:file.citation.page,to:file.citation.page};
   }
@@ -1156,10 +1170,10 @@ async function start(){
   };
   card.append(header,summary,draft,notice,controls);
   const markers=snapshot.pageStarts;
-  let section=requested?routinePageSection(markers,original,requested.from,requested.to):null;
+  let section=requested?routinePageSection(markers,original,requested.from,requested.to):rowSection;
   if(section?.error)return report(section.error);
   if(section)header.textContent+=' · '+section.label;
-  const pagesChanged=source=>section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
+  const sectionChanged=source=>rowSection?!routineRowSection(file.citation,source):section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
   if(markers?.length){
    const sources=element('details','ac-doc-original');
    sources.append(element('summary','','Check indexed PDF pages'));
@@ -1361,12 +1375,12 @@ async function start(){
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
    if(section){
-    summary.prepend(element('small','','Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+    summary.prepend(element('small','',rowSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
    if(edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
-    source.append(element('summary','',section?'Selected page text':'Original file text'),contents);
+    source.append(element('summary','',rowSection?'Selected worksheet row':section?'Selected page text':'Original file text'),contents);
     source.ontoggle=()=>{contents.textContent=source.open&&current()?(section?.text??original):'';};
     summary.append(source);
    }
@@ -1506,7 +1520,7 @@ async function start(){
     const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if(pagesChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    if(sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
@@ -1557,7 +1571,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if(pagesChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+   if(sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }
@@ -14769,11 +14783,12 @@ async function start(){
     }
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
-    if(typeof citedRoutineRequest==='function'&&citedRoutineRequest(q)){
+    const wantsRow=typeof citedRowRequest==='function'&&citedRowRequest(q);
+    if(wantsRow||typeof citedRoutineRequest==='function'&&citedRoutineRequest(q)){
      const citation=log.lastElementChild?.routineCitation;
      if(input.value.trim()===q)input.value='';
-     if(!citation){
-      status.textContent='Which PDF and page should I use?';
+     if(!citation||!!citation.worksheet!==wantsRow){
+      status.textContent=wantsRow?'Which workbook and setup should I use?':'Which PDF and page should I use?';
       return {routineNotice:status.textContent};
      }
      return buildDocumentRoutine({id:citation.id,name:citation.name,citation});
