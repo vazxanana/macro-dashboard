@@ -982,14 +982,39 @@ async function start(){
  function historyFocusRequest(q){
   const text=q.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
-  if(/^(?:clear|remove|hide) (?:the )?(?:candle |bar )?highlight$/.test(text))return 'clear';
+  if(/^(?:clear|remove|hide) (?:the )?(?:candle |bar )?highlights?$/.test(text))return 'clear';
+  const group=/^(?:show(?: me)?|highlight|mark|locate) (?:the )?(?:all (?:the )?|(?:last|latest|most recent) ([1-9]|[1-4]\d|50|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty) )?((?:lost |new |added |unchanged |revised )?(?:matches|signals)|misses|conflicts|changed candles|changes)(?: on (?:the |my )?chart)?$/.exec(text);
+  if(group){
+   const counts={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,fifty:50};
+   const filter=({lost:'lost',added:'added',new:'added',unchanged:'kept',revised:'revised',misses:'miss',conflicts:'conflict',changed:'changed',changes:'changed'})[group[2].split(' ')[0]]||'match';
+   return {filter,limit:counts[group[1]]||Number(group[1]||50)};
+  }
   return /^(?:show(?: me)?|highlight|locate|focus on|go to) (?:(?:that|this|the selected) (?:bar|candle|match|result|signal)(?: on (?:the |my )?chart)?|(?:it|that) on (?:the |my )?chart)$/.test(text)?'focus':null;
  }
- function verifiedHistoryBar(history,live,boundary){
+ function historyFocusRows(rows,action){
+  const comparison=!!rows[0]?.after;
+  const {filter,limit}=action;
+  if(!comparison&&['added','lost','kept','changed','revised'].includes(filter))return null;
+  return rows.filter(row=>{
+   if(filter==='changed')return row.status==='added'||row.status==='lost';
+   if(comparison&&['match','revised','miss','conflict'].includes(filter))
+    return row.after?.status===(filter==='revised'?'match':filter);
+   return row.status===filter;
+  }).slice(-limit);
+ }
+ function historyOffsets(bars){
+  const offsets=new Map();
+  for(let i=0;i<bars.length;i++){
+   const key=bars[i].time;
+   offsets.set(key,offsets.has(key)?-1:i);
+  }
+  return offsets;
+ }
+ function verifiedHistoryBar(history,live,boundary,sourceIndex,liveIndex){
   if(!Array.isArray(history)||!Array.isArray(live)||!Number.isSafeInteger(boundary))return null;
   // Decisions are stamped at the next opening, even after a market break.
-  const i=history.findIndex(b=>b.time===boundary),j=live.findIndex(b=>b.time===boundary);
-  if(i<1||j<1||history.findLastIndex(b=>b.time===boundary)!==i||live.findLastIndex(b=>b.time===boundary)!==j)return null;
+  const i=(sourceIndex||historyOffsets(history)).get(boundary),j=(liveIndex||historyOffsets(live)).get(boundary);
+  if(!(i>0&&j>0))return null;
   const expected=history[i-1],bar=live[j-1];
   if(!Number.isSafeInteger(bar.time)||bar.time>=boundary||bar.live===true||bar.complete===false||
      expected.live===true||expected.complete===false||!Number.isFinite(bar.close)||
@@ -2371,7 +2396,7 @@ async function start(){
    scrollLatest();
   };
   let clearHighlight=null;
-  function attachHistoryFocus(region,selected,market,frame,context,candles){
+  function attachHistoryFocus(region,selected,market,frame,context,candles,rows){
    const preview=routinePreviews.get(card);
    if(!preview)return;
    const controls=element('div','ac-shortcuts ac-drawing-controls');
@@ -2389,35 +2414,74 @@ async function start(){
     if(action==='clear'){
      clearHighlight?.();return say('Candle highlight cleared.');
     }
-    const boundary=selected()?.time;
+    const group=typeof action==='object';
+    const chosen=group?historyFocusRows(rows,action):[selected()];
+    if(!chosen)return say('Compare the original and draft first.');
+    if(!chosen.length)return say('No matching candles in this check.');
+    const boundary=chosen.at(-1)?.time;
     const stale='The candle data changed. Check the candles again.';
     try{
      const cx=panel();
      if(!cx)return say('Open the '+market.toUpperCase()+' '+frame+' chart and check again.');
-     const point=verifiedHistoryBar(candles,cx.bars(),boundary);
-     if(!point)return say(stale);
-     const scale=cx.chart.timeScale(),series=cx.series;
-     const x=scale.timeToCoordinate(point.time),width=scale.width();
-     if(!Number.isFinite(x)||!(width>0)||!series.attachPrimitive||!series.detachPrimitive)return say('That candle is unavailable on this chart.');
-     const center=scale.coordinateToLogical(x);
-     const matchesSeries=()=>{
-      if(!Number.isFinite(center)||typeof series.dataByIndex!=='function')return false;
-      const displayed=series.dataByIndex(Math.round(center));
-      return displayed?.time===point.time&&(displayed.close??displayed.value)===point.close;
-     };
+     const live=cx.bars();
+     const scale=cx.chart.timeScale(),series=cx.series,width=scale.width();
+     if(!(width>0)||!series.attachPrimitive||!series.detachPrimitive)return say('That candle is unavailable on this chart.');
+     const points=[];
+     const sourceIndex=historyOffsets(candles),offsets=historyOffsets(live);
+     for(const row of chosen){
+      const point=verifiedHistoryBar(candles,live,row.time,sourceIndex,offsets);
+      if(!point)return say(stale);
+      const x=scale.timeToCoordinate(point.time);
+      const logical=Number.isFinite(x)?scale.coordinateToLogical(x):null;
+      if(!Number.isFinite(logical))return say('That candle is unavailable on this chart.');
+      points.push({...point,x,logical:Math.round(logical),status:row.status,index:offsets.get(row.time),bar:{...live[offsets.get(row.time)-1]}});
+     }
+     const matchesSeries=()=>typeof series.dataByIndex==='function'&&points.every(p=>{
+      const displayed=series.dataByIndex(p.logical);
+      return displayed?.time===p.time&&(displayed.close??displayed.value)===p.close;
+     });
      if(!matchesSeries())return say('The displayed candle differs from the checked data. Check the chart type and refresh.');
      clearHighlight?.();
      const left=cx.el?.getBoundingClientRect().left,box=card.getBoundingClientRect();
-     if(x<12||x>width-12||left+x>=box.left&&left+x<=box.right){
+     const from=points[0].logical,to=points.at(-1).logical;
+     if(points.some(({x})=>x<12||x>width-12||left+x>=box.left&&left+x<=box.right)){
       const range=scale.getVisibleLogicalRange();
-      if(!Number.isFinite(center)||!range||!(range.to>range.from))return say('I couldn’t locate that candle.');
-      const half=(range.to-range.from)/2;
-      scale.setVisibleLogicalRange({from:center-half,to:center+half});
+      if(!range||!(range.to>range.from))return say('I couldn’t locate that candle.');
+      const span=Math.max(range.to-range.from,(to-from+3)*1.1);
+      let start=(from+to-span)/2;
+      if(group&&Number.isFinite(left)){
+       const freeLeft=Math.max(0,box.left-left),freeRight=Math.max(0,width+left-box.right);
+       const available=Math.min(width,Math.max(freeLeft,freeRight));
+       if(available>width*.35){
+        const visibleSpan=Math.max(span,(to-from+4)*width/available);
+        const middle=freeRight>=freeLeft?1-available/(2*width):available/(2*width);
+        start=(from+to)/2-visibleSpan*middle;
+        scale.setVisibleLogicalRange({from:start,to:start+visibleSpan});
+       }else scale.setVisibleLogicalRange({from:start,to:start+span});
+      }else scale.setVisibleLogicalRange({from:start,to:start+span});
      }
-     const time=new Date(point.time*1000).toISOString().slice(0,16).replace('T',' ');
+     const time=new Date(points.at(-1).time*1000).toISOString().slice(0,16).replace('T',' ');
      const renderer={draw(target){
       if(clearHighlight!==release)return;
       target.useMediaCoordinateSpace(({context:c,mediaSize:size})=>{
+       if(group){
+        c.save();
+        try{
+         const radius=Math.min(5,Math.max(2,scale.options().barSpacing*.32));
+         for(const p of points){
+          const x=scale.timeToCoordinate(p.time),y=series.priceToCoordinate(p.close);
+          if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>size.width)continue;
+          const lost=action.filter==='changed'?p.status==='lost':['lost','miss','conflict'].includes(action.filter);
+          c.fillStyle=lost?'#ffad57':'#5cf4d5';c.strokeStyle=lost?'#78370b':'#034a45';c.lineWidth=1.4;
+          c.beginPath();
+          if(lost){c.moveTo(x,y+radius);c.lineTo(x-radius,y-radius);c.lineTo(x+radius,y-radius);c.closePath();}
+          else c.arc(x,y,radius,0,Math.PI*2);
+          c.fill();c.stroke();
+         }
+        }finally{c.restore();}
+        return;
+       }
+       const point=points[0];
        const px=scale.timeToCoordinate(point.time),py=series.priceToCoordinate(point.close);
        if(!Number.isFinite(px)||px<0||px>size.width)return;
        c.save();
@@ -2446,12 +2510,28 @@ async function start(){
      const until=Date.now()+15000;
      timer=setInterval(()=>{
       try{
-       if(Date.now()>=until||!active()||!panel()||!matchesSeries()||selected()?.time!==boundary||!verifiedHistoryBar(candles,cx.bars(),boundary))release();
+       if(Date.now()>=until||!active()||!panel()||!matchesSeries()||!group&&selected()?.time!==boundary){release();return;}
+       const currentBars=cx.bars();
+       if(points.some(({index,bar},i)=>{
+        const current=currentBars[index-1];
+        return !current||currentBars[index]?.time!==chosen[i].time||current.live===true||current.complete===false||
+         ['time','open','high','low','close'].some(k=>current[k]!==bar[k]);
+       }))release();
       }catch{release();}
      },250);
+     if(group){
+      const label=({added:'new matches',lost:'lost matches',kept:'unchanged matches',changed:'changed closes',miss:'misses',conflict:'conflicts'})[action.filter]||(rows[0]?.after?'revised matches':'matches');
+      const name=points.length===1?label.replace(/matches$/,'match').replace(/^misses$/,'miss').replace(/(conflict|close)s$/,'$1'):label;
+      return say('Highlighted '+points.length+' '+name+' for 15 seconds.'+(action.filter==='changed'?' Teal circles are new. Orange triangles are lost.':''));
+     }
      return say('Highlighted the candle opened at '+time+' UTC for 15 seconds.');
     }catch{clearHighlight?.();return say('I couldn’t highlight this candle.');}
    };
+   const filter=rows[0]?.after?'changed':'match';
+   if(historyFocusRows(rows,{filter,limit:50})?.length){
+    const all=element('button','',filter==='changed'?'Show changes on chart':'Show matches');all.type='button';
+    all.onclick=()=>preview.focus({filter,limit:50});controls.insertBefore(all,clear);
+   }
    focus.onclick=()=>preview.focus('focus');
    clear.onclick=()=>preview.focus('clear');
   }
@@ -2496,7 +2576,7 @@ async function start(){
    display(null);
    region.append(totals,element('div','','UTC · Select a candle for details.'),events);
    summary.append(region);scrollLatest();
-   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles);
+   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles,rows);
    const preview=routinePreviews.get(card);
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
@@ -2555,7 +2635,7 @@ async function start(){
     region.append(toggle);
    }
    display(onlyChanged);region.append(events);summary.append(region);scrollLatest();
-   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles);
+   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles,rows);
    const preview=routinePreviews.get(card);
    if(preview){
     preview.impactQuery=impactQuestion;
