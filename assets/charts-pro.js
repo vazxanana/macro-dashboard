@@ -266,7 +266,7 @@
       }
     });
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
-    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.tpo || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
+    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.lvT || c.lpOwn || c.tpo) sessSoon(c); }, { passive: true });   // a background follows the price scale
     for (const ev of ['pointermove', 'pointerdown']) host.addEventListener(ev, (e) => { if (!c.pick) return; const t = chart.timeScale().coordinateToTime(e.clientX - host.getBoundingClientRect().left); if (t != null) { c.pickT = t - tzOf(c); shadePaint(c); } }, { passive: true });
     host.addEventListener('contextmenu', (e) => { let pw = 0; try { pw = chart.priceScale('right').width(); } catch (x) {} const r = host.getBoundingClientRect(); if (pw > 0 && e.clientX >= r.right - pw) { e.preventDefault(); e.stopImmediatePropagation(); scaleMenu(c, e); } }, true);
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
