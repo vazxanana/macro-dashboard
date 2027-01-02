@@ -18,7 +18,7 @@ const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith
 // handlers whose anonymous answer is public by design: they carry no account or trading data
 const PUBLIC = new Set(['me', 'status', 'battle', 'live-room', 'studio', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'push', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
 
-const PROTECTED = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools', 'suite-circle', 'suite-response', 'suite-ops', 'twin-pressure', 'account', 'saxo', 'tasty'];
+const PROTECTED = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools', 'suite-circle', 'suite-response', 'suite-ops', 'twin-pressure', 'account', 'saxo', 'tasty', 'oanda'];
 test('every handler file is known to this test (a new endpoint must be added to the lists on purpose)', () => {
   for (const n of names) assert.ok(PUBLIC.has(n) || PROTECTED.includes(n), `new endpoint "${n}": add it to PUBLIC or PROTECTED after checking its sign-in rule`);
 });

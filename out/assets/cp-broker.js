@@ -1,5 +1,5 @@
-/* The owner's practice accounts at brokers, on X Charts (1 Jan 2027): one small panel beside the chart, for Saxo's simulator and
-   tastytrade's sandbox. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
+/* The owner's practice accounts at brokers, on X Charts (1 Jan 2027): one small panel beside the chart, for Saxo's simulator,
+   tastytrade's sandbox and OANDA's practice account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
    window.CPBroker = { mount(host), toggle(broker) }. */
 (function (root) {
   'use strict';
@@ -8,6 +8,10 @@
       setup: 'Saxo is not set up yet. Add SAXO_APP_KEY, SAXO_APP_SECRET and SAXO_TOKEN_KEY to the site’s server.',
       connect: '<p class="ct-n">Sign in to your Saxo simulator account.</p><a class="ct-go" href="/api/saxo?connect=1">Connect Saxo</a>',
       send: 'Send to Saxo simulator', hint: 'A market order, now', off: true },
+    oanda: { name: 'OANDA', demo: 'Practice', api: '/api/oanda', on: ['xau', 'nas100'], only: 'OANDA takes gold and the Nasdaq 100 here. Open one of those charts.',
+      setup: 'OANDA is not set up yet. Add OANDA_PRACTICE_TOKEN to the site’s server.',
+      connect: '<p class="ct-n">OANDA refused the saved key. Make a new practice token and replace OANDA_PRACTICE_TOKEN.</p>',
+      send: 'Send to OANDA practice', hint: 'A market order, now', off: false },
     tasty: { name: 'tastytrade', demo: 'Sandbox', api: '/api/tasty', on: ['mgc', 'mnq'], only: 'tastytrade takes micro gold (MGC) and micro Nasdaq (MNQ) here. Open one of those charts.',
       setup: 'tastytrade is not set up yet. Add TASTY_CLIENT_SECRET and TASTY_REFRESH_TOKEN to the site’s server.',
       connect: '<p class="ct-n">tastytrade refused the saved key. Make a new sandbox grant and replace TASTY_REFRESH_TOKEN.</p>',
