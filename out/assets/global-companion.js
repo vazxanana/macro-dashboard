@@ -80,10 +80,17 @@ function libraryLesson(subject,references,follow=null){
  const keys=words(subject);
  if(!keys.length||!Array.isArray(references))return null;
  let best=null,score=0;
+ const sides=new Set();
+ const direction=text=>{
+  const bull=/\b(?:bullish|long (?:setup|position|entry|trade)|long-side)\b/i.test(text);
+  const bear=/\b(?:bearish|short (?:setup|position|entry|trade)|short-side)\b/i.test(text);
+  return bull===bear?'':bull?'bullish':'bearish';
+ };
+ const requested=follow?.side||direction(subject);
  for(const ref of references.slice(0,5)){
   if(typeof ref?.file!=='string'||typeof ref.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
   if(follow&&(ref.file!==follow.file||ref.fileId!==follow.fileId||!ref.excerpt.startsWith(follow.anchor,follow.offset-ref.offset)||ref.offset>follow.offset))continue;
-  let adjacent=false,nearby=0,headingEnd=-1;
+  let adjacent=false,nearby=0,headingEnd=-1,headingSide='';
   const rules={
    confirm:/\b(confirm\w*|require\w*|wait for|must|only after)\b/i,
    invalid:/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i,
@@ -97,12 +104,15 @@ function libraryLesson(subject,references,follow=null){
    const excerpt=match[0].trim();
    const next=adjacent&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index));
    const afterHeading=headingEnd>=0&&/^[ \t]*\r?\n[ \t]*$/.test(ref.excerpt.slice(headingEnd,match.index));
-   headingEnd=-1;
+   const explicit=direction(excerpt);
+   const side=explicit||(afterHeading?headingSide:'');
+   const mismatch=afterHeading&&headingSide&&explicit&&headingSide!==explicit;
+   headingEnd=-1;headingSide='';
    adjacent=!!follow&&((ref.offset+match.index===follow.offset&&excerpt===follow.anchor)||(next&&follow.seen.includes(excerpt)));
    if(adjacent){nearby=3;continue;}
    const related=nearby>0&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index))&&/\b(it|that|this|its|the setup|the pattern|the gap|for example|for instance)\b/i.test(excerpt);
    if(nearby>0)nearby--;
-   if(follow?.seen.includes(excerpt))continue;
+   if(mismatch||follow?.seen.includes(excerpt))continue;
    if(excerpt.length>360||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(excerpt))continue;
    const tokens=words(excerpt);
    const relevant=keys.every(k=>tokens.includes(k));
@@ -111,7 +121,7 @@ function libraryLesson(subject,references,follow=null){
    }
    if(follow&&relevant&&excerpt.length<=90&&!/[.!?]$/.test(excerpt)&&
     rules[follow.intent]?.test(excerpt)&&tokens.length<=keys.length+4){
-    headingEnd=match.index+match[0].length;continue;
+    headingEnd=match.index+match[0].length;headingSide=side;continue;
    }
    if(!follow&&(!relevant||tokens.length<keys.length+3))continue;
    if(follow){
@@ -120,11 +130,16 @@ function libraryLesson(subject,references,follow=null){
     if(!afterHeading&&rules[follow.intent]&&!rules[follow.intent].test(excerpt))continue;
     if(follow.intent==='confirm'&&(rules.invalid.test(excerpt)||rules.entry.test(excerpt)||rules.stop.test(excerpt)||rules.target.test(excerpt))&&!/\bconfirm\w*\b/i.test(excerpt))continue;
    }
+   if(follow&&side){
+    if(requested&&side!==requested)continue;
+    sides.add(side);
+   }
    const phrase=(' '+tokens.join(' ')+' ').includes(' '+keys.join(' ')+' ');
-   const rank=1+Number(next)*8+Number(afterHeading)*7+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
+   const rank=1+Number(!!follow&&!!side&&side===requested)*32+Number(next)*8+Number(afterHeading)*7+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
    if(rank>score){score=rank;best={file:ref.file,offset:ref.offset+match.index,excerpt};}
   }
  }
+ if(follow&&!requested&&sides.size===2)return {clarify:true};
  return best;
 }
 function swingMemoryRequest(text,tools){
@@ -603,8 +618,12 @@ async function start(){
  async function libraryTurn(q,stale){
   if(!lengths||!reader||!lessons.checked||localOnly.checked||panel.hidden||document.hidden)return false;
   const prior=log.lastElementChild?.privateLesson;
-  const intent=prior&&lessonFollowUp(q);
-  const follow=intent?{...prior,intent}:null;
+  const switchSide=prior?.side&&prior.lastIntent&&/^(?:what about|how about|and) (?:the )?(bullish|bearish|long|short)(?: (?:one|setup|side))?[.!?]*$/i.exec(q.trim());
+  const choice=switchSide||prior?.pendingIntent&&/^(?:the )?(bullish|bearish|long|short)(?: (?:one|setup|side))?(?: please)?[.!?]*$/i.exec(q.trim());
+  const side=choice?(/^(bullish|long)$/i.test(choice[1])?'bullish':'bearish'):prior?.side;
+  const intent=switchSide?prior.lastIntent:choice?prior.pendingIntent:prior&&lessonFollowUp(q);
+  const seen=switchSide&&side!==prior.side?[prior.anchor]:prior?.seen;
+  const follow=intent?{...prior,intent,side,seen,pendingIntent:null}:null;
   const request=follow?{topic:prior.topic,private:true}:libraryQuestion(q);
   if(!request||(!indexedLessons&&!request.private))return false;
   clearLessons();
@@ -632,13 +651,26 @@ async function start(){
    message('user',q,false,false,true,true);
    latestReply='';message.replayAllowed=false;copy.disabled=true;
    const card=element('div','ac-message ac-lesson');card.dataset.role='assistant';card.dataset.transient='true';
+   if(lesson?.clarify){
+    card.privateLesson={...prior,pendingIntent:intent};
+    card.append(element('small','',name),element('span','','Your document covers both setups. Which one do you mean?'));
+    const options=element('div','ac-shortcuts');
+    for(const label of ['Bullish','Bearish']){
+     const pick=element('button','',label);pick.type='button';
+     pick.onclick=()=>{
+      if(!busy&&identityReady&&!disposed&&!panel.hidden&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)ask(label);
+     };
+     options.append(pick);
+    }
+    card.append(options);log.append(card);scrollLatest();return true;
+   }
    const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.';
    card.append(element('small','',name),element('span','',lesson?.excerpt||fallback));
    if(!lesson&&follow&&result?.state==='matched')card.privateLesson=prior;
    if(lesson){
     // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
     const ref=result.references.find(r=>(!follow||r.fileId===follow.fileId)&&r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
-    card.privateLesson=follow?{...prior,seen:[...prior.seen,lesson.excerpt]}:
+    card.privateLesson=follow?{...prior,side,lastIntent:intent,pendingIntent:null,seen:[...seen,lesson.excerpt]}:
      {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
     const pages=ref?.pageStarts?.filter(([start],i,list)=>start<lesson.offset+lesson.excerpt.length&&
      (list[i+1]?.[0]??Infinity)>lesson.offset).map(pair=>pair[1]);
