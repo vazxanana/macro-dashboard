@@ -816,7 +816,7 @@ async function checkSetupBatch(sides,market,frame,bars,core,load,signal){
   const frames=await strategyFrames([{frame:tf}],frame,cache.get(frame),read);
   const candles=frames?.get(tf);
   if(!candles||signal?.aborted)return unknown('Missing aligned candles.');
-  const history=await strategyHistory(branch,tf,candles,core,read,1,signal);
+  const history=await strategyHistory(branch,tf,candles,core,read,1,signal,true);
   const row=history?.rows?.[0];
   return row?{...row,frame:tf}:unknown('Missing verified candle data.');
  }));
@@ -1103,7 +1103,7 @@ function matchStrategyBranches(branches,candles,core,frames,baseFrame){
 }
 // Replay predicates only. The last entry of every prefix is a decision
 // boundary, never an input price, even when it is now a historical bar.
-async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
+async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false){
  if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
     !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
     !Array.isArray(candles)||candles.length<3)return null;
@@ -1175,6 +1175,8 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
       c.results.filter(r=>!r.pass).map(explain).join(' · ')).join('\n');
     }
    }
+   if(evidence&&checks?.length===1&&['match','miss'].includes(row.status))
+    row.evidence=checks[0].results.map(r=>({pass:r.pass,detail:explain(r)}));
    rows.push(row);
   }
   return signal?.aborted?null:{rows};

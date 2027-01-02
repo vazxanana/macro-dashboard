@@ -1176,10 +1176,64 @@ async function start(){
   return !!a&&!!b&&a.id===b.id&&a.revision===b.revision&&a.text===b.text&&a.worksheet===b.worksheet&&
    JSON.stringify(a.sheetRows)===JSON.stringify(b.sheetRows)&&JSON.stringify(a.pageStarts)===JSON.stringify(b.pageStarts);
  }
- function enableMatchingSetup(card,items,ref,active,notice,check,output,rerun){
+ function setupReasonRequest(q){
+  const text=q.trim().toLowerCase().replace(/[.?!]+$/,'').replace(/’/g,"'");
+  const m=/^why (did not|didn't|did|does not|doesn't|does) (?:the )?(.+?) (match|pass|fail|miss|qualify|trigger|work)$/.exec(text);
+  const more=/^(?:what about|how about|why not) (?:the )?(.+)$/.exec(text);
+  if(!m&&!more)return null;
+  const subject=(m?m[2]:more[1]).replace(/ (?:setup|scenario|one)$/,'');
+  if(!/^[\p{L}\d][\p{L}\d _-]{0,63}$/u.test(subject)||/\b(?:and|then|execute|order|buy|sell|cancel)\b/.test(subject))return null;
+  const index=['first','second','third','fourth','fifth'].indexOf(subject);
+  const negative=m&&/not|n't/.test(m[1]);
+  const status=m&&(negative===/^(?:fail|miss)$/.test(m[3]))?'match':'miss';
+  return {subject,index,status,follow:!!more};
+ }
+ function setupReasonIndex(request,items,results,visible,last){
+  if(request.index>=0)return visible?results.indexOf(visible[request.index]):request.index<items.length?request.index:-1;
+  const word=request.subject;
+  const indirect=/^(?:it|this|that|one|this one|that one|setup)$/.test(word);
+  if(indirect&&last!==null)return last;
+  const matches=items.flatMap((item,i)=>{
+   const hit=indirect?results[i].status===request.status:
+    /^row \d+$/.test(word)?item.location===word:item.name.toLowerCase()===word;
+   return hit?[i]:[];
+  });
+  return matches.length===1?matches[0]:-1;
+ }
+ function enableMatchingSetup(card,items,ref,active,notice,check,output,rerun,read){
   let selected=null;
-  card.resetMatch=()=>{selected=null;};
+  card.resetMatch=()=>{selected=null;delete card.explainCheck;delete card.reasonShown;};
   card.rememberMatch=(result,same,source)=>{
+   let last=null;
+   card.explainCheck=async request=>{
+    if(!active())return;
+    const i=setupReasonIndex(request,items,result.results,card.visibleChecks,last);
+    if(i<0)return notice('Which setup? Use its name or its position on this page.');
+    const changed=()=>{
+     card.resetMatch();output.replaceChildren();
+     card.clearChecks?.();
+     return notice('The chart or document changed. Check the setups again.');
+    };
+    if(!same())return changed();
+    let latest;
+    working(true);
+    try{latest=await read();}finally{if(!disposed)working(false);}
+    if(!active())return;
+    if(!latest)return notice('I couldn’t verify the document. Ask again.');
+    if(!same()||!sameSetupSource(latest,source))return changed();
+    const item=items[i],row=result.results[i];
+    const verdict=({match:'Matched',miss:'Did not match',unknown:'Unverified',conflict:'Ambiguous'})[row.status];
+    const when=new Date((row.time||result.time)*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    const reason=element('div','ac-check-reason');
+    reason.append(element('strong','',item.name+' · '+verdict),
+     element('small','',ref.name+(ref.worksheet?' · '+ref.worksheet:'')+' · '+item.location+' · '+row.frame+' · '+when));
+    const facts=row.evidence?.length?row.evidence.map(r=>(r.pass?'Passed · ':'Failed · ')+r.detail):[row.reason];
+    for(const fact of facts)reason.append(element('div','',fact));
+    output.querySelector('.ac-check-reason')?.remove();
+    output.append(reason);last=i;card.reasonShown=true;scrollLatest();
+    status.textContent='Ready';
+    return {routineNotice:item.name+' · '+verdict+'. '+facts.join('. ')};
+   };
    const index=uniqueSetupMatch(result.results);
    const item=items[index];
    if(!item||item.duplicate||items.length!==result.results.length)return;
@@ -1331,7 +1385,7 @@ async function start(){
    };
    const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display});
    card.checkComparison=run;check.onclick=run;controls.append(check);
-   enableMatchingSetup(card,report.sides.map(s=>s.item),ref,active,notice,check,output,run);
+   enableMatchingSetup(card,report.sides.map(s=>s.item),ref,active,notice,check,output,run,read);
   }
   const dismiss=element('button','','Dismiss');dismiss.type='button';
   dismiss.onclick=()=>{if(active())card.remove();};controls.append(dismiss);
@@ -1406,6 +1460,7 @@ async function start(){
   const render=start=>{
    controls.replaceChildren();
    const visible=ordered.slice(start,start+5);
+   card.visibleChecks=visible.map(v=>v.check);
    if(items.length>5)title.textContent=summary+' · '+(start+1)+'–'+(start+visible.length);
    card.explainPosition=index=>{
     if(!active())return;
@@ -1463,9 +1518,10 @@ async function start(){
    };
    const timeout=Math.min(60000,9000+items.length*12);
    const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display,timeout});
+   card.clearChecks=()=>{ordered=items;render(0);};
    card.scanSetups=fresh=>{if(!active())return;ordered=items;render(0);return run(fresh);};
    check.onclick=card.scanSetups;
-   enableMatchingSetup(card,items,ref,active,notice,check,output,card.scanSetups);
+   enableMatchingSetup(card,items,ref,active,notice,check,output,card.scanSetups,read);
   }
   card.append(title,output,controls);render(0);
   log.append(card);scrollLatest();status.textContent='Choose a setup to preview.';
@@ -15230,6 +15286,11 @@ async function start(){
     if(menu?.previewExplained&&/^(?:preview (?:it|this setup|that setup)|build a (?:chart )?routine from (?:that|this) setup)[.?!]*$/i.test(q.trim())){
      if(input.value.trim()===q)input.value='';
      return menu.previewExplained();
+    }
+    const why=menu?.explainCheck&&typeof setupReasonRequest==='function'&&setupReasonRequest(q);
+    if(why&&(!why.follow||menu.reasonShown)){
+     if(input.value.trim()===q)input.value='';
+     return menu.explainCheck(why);
     }
     const explanation=typeof setupExplanationRequest==='function'&&setupExplanationRequest(q);
     if(explanation){
