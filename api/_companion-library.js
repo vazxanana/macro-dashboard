@@ -229,7 +229,7 @@ async function service(account,b,env,d={}){
  if(b.action==='companionText'){
   if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);if(b.routine===true&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
-  return {id:f.id,text:f.text||'',...(f.worksheet?{worksheet:f.worksheet}:{}),...(b.identifySources===true&&f.pageStarts?{sourceRevision:f.definitionRevision||0}:{}),...(f.pageStarts?{pageStarts:f.pageStarts}:{}),...(b.routine===true?vocabulary(f):{}),
+  return {id:f.id,text:f.text||'',...(f.sheetRows?{sheetRows:f.sheetRows}:{}),...(f.worksheet?{worksheet:f.worksheet}:{}),...(b.identifySources===true&&(f.pageStarts||f.worksheet)?{sourceRevision:f.definitionRevision||0}:{}),...(f.pageStarts?{pageStarts:f.pageStarts}:{}),...(b.routine===true?vocabulary(f):{}),
    ...(b.routine===true&&typeof f.routineDraft==='string'?{draft:f.routineDraft}:{})};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
@@ -306,7 +306,15 @@ async function service(account,b,env,d={}){
     if(b.expectedUser!==account.u||f.type!==workbookType||!clean(b.worksheet,31)||clean(b.worksheet,31)!==b.worksheet||
      b.text!==text)throw bad('Invalid worksheet selection');
    }
-   if(f.worksheet!==b.worksheet&&f.text===text)f.definitionRevision=(f.definitionRevision||0)+1;
+   if(b.sheetRows!==undefined){
+    if(!b.worksheet||!Array.isArray(b.sheetRows)||b.sheetRows.length>4000||
+     b.sheetRows.length!==text.split('\n').length||b.sheetRows.some((n,i)=>!Number.isInteger(n)||n<=0||n>1048576||i&&n<=b.sheetRows[i-1]))
+     throw bad('Invalid worksheet row references');
+   }
+   if((f.worksheet!==b.worksheet||JSON.stringify(f.sheetRows)!==JSON.stringify(b.sheetRows))&&f.text===text)
+    f.definitionRevision=(f.definitionRevision||0)+1;
+   if(b.sheetRows)f.sheetRows=b.sheetRows;
+   else delete f.sheetRows;
    if(b.worksheet)f.worksheet=b.worksheet;
    else delete f.worksheet;
    replaceIndex(f,text,checkedPages(f,text,b.pageStarts));await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};

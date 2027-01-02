@@ -617,6 +617,30 @@ function strategyCells(row,sep){
  cells.push(cell.trim());
  return cells;
 }
+function worksheetAnswer(doc,setup){
+ if(!doc?.worksheet||typeof doc.text!=='string'||doc.text.length>160000||!Array.isArray(doc.sheetRows))return null;
+ const lines=doc.text.split('\n');
+ if(lines.length!==doc.sheetRows.length||lines.length>4000)return null;
+ const header=strategyCells(lines[0],'\t');
+ if(!header||header.length<2||header.some(h=>!h||h.length>60)||new Set(header.map(h=>h.toLowerCase())).size!==header.length)return null;
+ const labels=header.flatMap((h,i)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h)?[i]:[]);
+ if(labels.length!==1)return null;
+ const key=setup.trim().toLowerCase();
+ let offset=lines[0].length+1,match=null;
+ for(let i=1;i<lines.length;i++){
+  const excerpt=lines[i],cells=strategyCells(excerpt,'\t');
+  if(!cells||cells.length!==header.length)return null;
+  if(cells[labels[0]].toLowerCase()===key){
+   if(match||excerpt.length>1200||!Number.isInteger(doc.sheetRows[i]))return null;
+   const fields=header.map((h,j)=>h+' — '+(cells[j]||'blank'));
+   const display=fields.join('\n');
+   if(display.length>1400||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(display))return null;
+   match={offset,excerpt,display,row:doc.sheetRows[i]};
+  }
+  offset+=excerpt.length+1;
+ }
+ return match;
+}
 function strategyTable(rows,vocabulary){
  const fields={
   label:/^(?:setup|scenario|case|name|setup name)$/,
@@ -1155,7 +1179,7 @@ async function readWorkbook(bytes){
  const shared=strings?Array.from(strings.getElementsByTagNameNS(ns,'si'),rich):[];
  const styles=await part('xl/styles.xml',true);
  const formats=Array.from(styles?.getElementsByTagNameNS(ns,'cellXfs')[0]?.children||[],x=>x.getAttribute('numFmtId')||'0');
- async function read(index){
+ async function read(index,includeRows=false){
   if(!sheets[index])invalid();
   const sheet=await part(sheets[index].path);
   if(sheet.documentElement.localName!=='worksheet'||sheet.documentElement.namespaceURI!==ns)invalid();
@@ -1163,7 +1187,7 @@ async function readWorkbook(bytes){
   if(all('f').length)throw Error('This sheet has formulas. Paste values into a new sheet before indexing.');
   if(all('mergeCell').length||[...all('col'),...all('row')].some(x=>/^(1|true)$/i.test(x.getAttribute('hidden'))))
    throw Error('Unmerge cells and show hidden rows and columns before indexing.');
-  const rows=[];let width=0,left=Infinity,prior=0,total=0;
+  const rows=[],sheetRows=[];let width=0,left=Infinity,prior=0,total=0;
   for(const row of all('row')){
    const n=Number(row.getAttribute('r'));
    if(!Number.isInteger(n)||n<=prior||n>1048576)invalid();
@@ -1195,7 +1219,7 @@ async function readWorkbook(bytes){
     if(total>160000||width-left>=64||rows.length>=4000)throw Error('Split this sheet into smaller tables.');
     values.set(col,value.trim());
    }
-   if(values.size)rows.push(values);
+   if(values.size){rows.push(values);sheetRows.push(n);}
   }
   if(!rows.length)throw Error('This sheet is empty.');
   const text=rows.map(row=>Array.from({length:width-left+1},(_,i)=>{
@@ -1203,7 +1227,7 @@ async function readWorkbook(bytes){
    return width!==left&&(!v||v.includes('"'))?'"'+v.replaceAll('"','""')+'"':v;
   }).join('\t')).join('\n');
   if(text.length>160000)throw Error('Split this sheet into smaller tables.');
-  return text;
+  return includeRows?{text,sheetRows}:text;
  }
  return {sheets,read};
 }
@@ -1276,12 +1300,12 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   text.readOnly=true;text.rows=7;text.wrap='off';
   for(const sheet of book.sheets)pick.append(el('option','',sheet.name));
   pick.selectedIndex=Math.max(0,book.sheets.findIndex(s=>s.name===file.worksheet));
-  let generation=0;
+  let generation=0,sheetRows;
   const save=button('Save worksheet to search index',()=>run(async()=>{
    if(!active()||save.disabled||!text.value)return;
    pick.disabled=true;
    try{
-    await api({action:'companionIndex',id:file.id,text:text.value,worksheet:pick.value,expectedUser:account});
+    await api({action:'companionIndex',id:file.id,text:text.value,worksheet:pick.value,sheetRows,expectedUser:account});
     if(!active())return;
     clearPDF();await refresh();if(allowed())say('Indexed '+file.name+' · '+pick.value);
    }finally{pick.disabled=false;}
@@ -1290,9 +1314,9 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    const token=++generation;
    save.disabled=true;text.value='';note.textContent='Reading worksheet…';
    try{
-    const value=await book.read(pick.selectedIndex);
+    const value=await book.read(pick.selectedIndex,true);
     if(!active()||token!==generation)return;
-    text.value=value;save.disabled=false;
+    text.value=value.text;sheetRows=value.sheetRows;save.disabled=false;
     note.textContent='Only this sheet will replace the searchable text. The full workbook stays in your Library.';
    }catch(e){if(active()&&token===generation)note.textContent=e.message;}
   };
@@ -2987,7 +3011,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   cancelSearch=()=>controller.abort();
   const timer=setTimeout(()=>controller.abort(),8000);
   let result;
-  try{result=await api({action:'companionText',id:file.id,expectedUser:account},controller.signal);}
+  try{result=await api({action:'companionText',id:file.id,expectedUser:account,...(citation?.row?{identifySources:true}:{})},controller.signal);}
   catch{}finally{clearTimeout(timer);}
   if(session!==readerSession||!allowed()||list.hidden||activeView()!=='files'||!files.includes(file))return;
   cancelSearch=null;
@@ -3000,16 +3024,17 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    const {offset,excerpt,pages}=citation;
    const end=offset+excerpt.length;
    const current=result.pageStarts?.filter(([start],i,list)=>start<end&&(list[i+1]?.[0]??Infinity)>offset).map(pair=>pair[1])||[];
-   if(citation.worksheet!==result.worksheet||!Number.isSafeInteger(offset)||offset<0||!excerpt||!text.startsWith(excerpt,offset)||
+   const row=citation.row?result.sheetRows?.[text.slice(0,offset).split('\n').length-1]:null;
+   if((citation.row&&(row!==citation.row||citation.revision!==result.sourceRevision))||citation.worksheet!==result.worksheet||!Number.isSafeInteger(offset)||offset<0||!excerpt||!text.startsWith(excerpt,offset)||
     (pages?.length&&pages.join(',')!==current.join(','))){
     sayFile('The indexed passage changed. Search the Library again for an updated citation.');return;
    }
-   const heading=result.worksheet|| (current.length?(current.length===1?'Page ':'Pages ')+current.join(', '):'Indexed text');
+   const heading=result.worksheet?result.worksheet+(row?' · row '+row:''): (current.length?(current.length===1?'Page ':'Pages ')+current.join(', '):'Indexed text');
    marker=el('article','ac-vault-file');
    marker.setAttribute('aria-label','Cited passage');marker.tabIndex=-1;
    const context=el('p','');
-   const pageStart=result.pageStarts?.findLast(([start])=>start<=offset)?.[0]??0;
-   const pageEnd=result.pageStarts?.find(([start])=>start>=end)?.[0]??text.length;
+   const pageStart=row?offset:result.pageStarts?.findLast(([start])=>start<=offset)?.[0]??0;
+   const pageEnd=row?end:result.pageStarts?.find(([start])=>start>=end)?.[0]??text.length;
    const before=text.slice(Math.max(pageStart,offset-220),offset);
    const after=text.slice(end,Math.min(pageEnd,end+220));
    const highlight=el('mark','',excerpt);
@@ -3429,5 +3454,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

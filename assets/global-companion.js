@@ -63,6 +63,13 @@ function lessonSearch(topic){
  }
  return topic;
 }
+function worksheetQuestion(text,prior){
+ const q=text.trim().replace(/[?!.]+$/,'');
+ const explicit=/^(?:show|read|explain|what (?:is|are)(?: the rules for)?) (?:me )?(?:the )?([\p{L}\d][\p{L}\d _-]{0,60}?) (?:setup|scenario|case) (?:in|from|of) (?:my )?([\p{L}\d][\p{L}\d ._-]{0,110}\.xlsx)$/iu.exec(q);
+ if(explicit)return {setup:explicit[1],file:explicit[2]};
+ const follow=prior&&/^(?:what about|how about|and) (?:the )?([\p{L}\d][\p{L}\d _-]{0,60}?) (?:setup|scenario|case|one)$/iu.exec(q);
+ return follow?{...prior,setup:follow[1]}:null;
+}
 function lessonFollowUp(text){
  const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
  if(/^(?:more|tell me more|show more|expand that|what else|go on|continue explaining|more detail|explain further)$/.test(q))return 'more';
@@ -617,14 +624,15 @@ async function start(){
  function readerAvailable(){return !!brain&&!!window.AureumPetTasks.sourceReader;}
  async function libraryTurn(q,stale){
   if(!lengths||!reader||!lessons.checked||localOnly.checked||panel.hidden||document.hidden)return false;
-  const prior=log.lastElementChild?.privateLesson;
+  const sheet=worksheetQuestion(q,log.lastElementChild?.sheetContext);
+  const prior=!sheet&&log.lastElementChild?.privateLesson;
   const switchSide=prior?.side&&prior.lastIntent&&/^(?:what about|how about|and) (?:the )?(bullish|bearish|long|short)(?: (?:one|setup|side))?[.!?]*$/i.exec(q.trim());
   const choice=switchSide||prior?.pendingIntent&&/^(?:the )?(bullish|bearish|long|short)(?: (?:one|setup|side))?(?: please)?[.!?]*$/i.exec(q.trim());
   const side=choice?(/^(bullish|long)$/i.test(choice[1])?'bullish':'bearish'):prior?.side;
   const intent=switchSide?prior.lastIntent:choice?prior.pendingIntent:prior&&lessonFollowUp(q);
   const seen=switchSide&&side!==prior.side?[prior.anchor]:prior?.seen;
   const follow=intent?{...prior,intent,side,seen,pendingIntent:null}:null;
-  const request=follow?{topic:prior.topic,private:true}:libraryQuestion(q);
+  const request=sheet?{topic:sheet.setup,private:true}:follow?{topic:prior.topic,private:true}:libraryQuestion(q);
   if(!request||(!indexedLessons&&!request.private))return false;
   clearLessons();
   const search=lessonSearch(request.topic);
@@ -634,7 +642,23 @@ async function start(){
    let result;
    try{
     // Follow-ups need the original sentence and distant rules, not just the top five excerpts.
-    if(follow&&/^[a-f0-9-]{36}$/.test(follow.fileId)){
+    if(sheet){
+     const listing=await api({action:'companionList',expectedUser:who.u},controller.signal);
+     const matches=listing?.files?.filter(f=>f.name.toLowerCase()===sheet.file.toLowerCase()&&(!sheet.id||f.id===sheet.id))||[];
+     const file=matches.length===1?matches[0]:null;
+     result={state:'no-match',references:[],hint:matches.length>1?'Several workbooks share that name. Use a unique filename.':'Choose a worksheet and save its search index in Library first.'};
+     if(file?.worksheet&&(!sheet.worksheet||file.worksheet===sheet.worksheet)){
+      const doc=await api({action:'companionText',id:file.id,expectedUser:who.u,identifySources:true},controller.signal);
+      const hit=doc?.id===file.id&&doc.worksheet===file.worksheet&&
+       (sheet.revision===undefined||doc.sourceRevision===sheet.revision)&&window.AureumCompanionLibrary.worksheetAnswer(doc,sheet.setup);
+      if(hit){
+       const ref={...hit,file:file.name,fileId:file.id,worksheet:file.worksheet,sourceRevision:doc.sourceRevision};
+       result={state:'matched',references:[ref],hit:ref};
+      }else result.hint=!doc?.sheetRows?'Read and save this worksheet again to enable row citations.':
+       sheet.revision!==undefined&&doc.sourceRevision!==sheet.revision?'This worksheet changed. Ask about the workbook again.':
+       'I couldn’t verify one matching setup row in that worksheet.';
+     }
+    }else if(follow&&/^[a-f0-9-]{36}$/.test(follow.fileId)){
      const doc=await api({action:'companionText',id:follow.fileId,expectedUser:who.u,identifySources:true},controller.signal);
      const valid=doc?.id===follow.fileId&&typeof doc.text==='string'&&doc.text.length<=160000&&
       doc.text.startsWith(follow.anchor,follow.offset)&&doc.worksheet===follow.worksheet;
@@ -644,7 +668,7 @@ async function start(){
    }
    catch{result={state:'unavailable'};}
    if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
-   const lesson=libraryLesson(request.topic,result?.references,follow);
+   const lesson=sheet?result.hit:libraryLesson(request.topic,result?.references,follow);
    if(!lesson&&!request.private&&['matched','no-match'].includes(result?.state))return false;
    clearRecovery();
    if(input.value.trim()===q.trim())input.value='';
@@ -664,17 +688,20 @@ async function start(){
     }
     card.append(options);log.append(card);scrollLatest();return true;
    }
-   const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.';
-   card.append(element('small','',name),element('span','',lesson?.excerpt||fallback));
+   const fallback=result?.hint|| (result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.');
+   card.append(element('small','',name),element('span','',lesson?.display||lesson?.excerpt||fallback));
    if(!lesson&&follow&&result?.state==='matched')card.privateLesson=prior;
    if(lesson){
     // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
     const ref=result.references.find(r=>(!follow||r.fileId===follow.fileId)&&r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
-    card.privateLesson=follow?{...prior,side,lastIntent:intent,pendingIntent:null,seen:[...seen,lesson.excerpt]}:
+    if(sheet){
+     card.sheetContext={file:ref.file,id:ref.fileId,worksheet:ref.worksheet,revision:ref.sourceRevision};
+     card.querySelector('span').style.whiteSpace='pre-wrap';
+    }else card.privateLesson=follow?{...prior,side,lastIntent:intent,pendingIntent:null,seen:[...seen,lesson.excerpt]}:
      {topic:request.topic,file:lesson.file,fileId:ref?.fileId,worksheet:ref?.worksheet,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
     const pages=ref?.pageStarts?.filter(([start],i,list)=>start<lesson.offset+lesson.excerpt.length&&
      (list[i+1]?.[0]??Infinity)>lesson.offset).map(pair=>pair[1]);
-    const citation=ref?.worksheet?' · '+ref.worksheet:pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
+    const citation=ref?.worksheet?' · '+ref.worksheet+(ref.row?' · row '+ref.row:''):pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
     const source=element('button','ac-lesson-source','Library · '+lesson.file+citation);
     const candidates=result.files?.filter(f=>f.name===lesson.file&&f.indexed)||[];
     const sourceId=ref?.fileId||(candidates.length===1?candidates[0].id:null);
@@ -682,7 +709,7 @@ async function start(){
     source.onclick=()=>{
      if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||panel.hidden)return;
      if(sourceId&&vault?.openCitation){
-      vault.openCitation({id:sourceId,file:lesson.file,worksheet:ref?.worksheet,offset:lesson.offset,excerpt:lesson.excerpt,pages,revision:ref?.sourceRevision});return;
+      vault.openCitation({id:sourceId,file:lesson.file,worksheet:ref?.worksheet,row:ref?.row,offset:lesson.offset,excerpt:lesson.excerpt,pages,revision:ref?.sourceRevision});return;
      }
      reader.handle('search my notes literally for '+search);
     };
