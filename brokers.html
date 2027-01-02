@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Broker setup · Aureum Desk</title>
+<meta name="description" content="How to connect a practice account at a broker to X Charts.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+<script>
+  (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
+</script>
+<link rel="stylesheet" href="assets/mx-page.css">
+<script src="assets/mx-nav.js" defer></script>
+<link rel="stylesheet" href="/assets/soft.css">
+<link rel="stylesheet" href="/assets/mx-hdr.css">
+<style>
+  main.lg { padding-bottom: 96px; } main.lg > * { max-width: 700px; margin-inline: auto !important; } .lg h1 { font: 700 34px/1.15 var(--sans) !important; letter-spacing: -.02em; margin: 32px 0 8px; }
+  .lg h2 { font: 700 19px/1.3 var(--sans) !important; margin: 34px 0 8px; color: var(--au-ink); } .lg :is(p, li) { font: 400 16px/1.65 var(--sans); color: var(--au-ink-2); }
+  .lg p { margin: 0 0 12px; } .lg ul { margin: 0 0 12px; padding-left: 20px; } .lg li { margin: 0 0 7px; } .lg b { color: var(--au-ink); font-weight: 600; }
+  .lg .when { font-size: 14px; } .lg a { color: var(--au-accent); text-decoration: underline; text-underline-offset: 3px; }
+  .lg code { font: 500 14px var(--mono, monospace); color: var(--au-ink); overflow-wrap: anywhere; } .lg ol { margin: 0 0 12px; padding-left: 22px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="X Charts"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-members hidden data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a data-mx-members hidden href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
+  </div>
+</header>
+<main class="wrap lg" id="main">
+  <h1>Broker setup</h1>
+  <p>Connect a practice account and send orders from <a href="/pro">X Charts</a>: More, then the broker's name. Only the site owner can send these orders. Every order carries a stop, and no real money is used.</p>
+  <p><a href="#oanda">OANDA</a> · <a href="#capital">Capital.com</a> · <a href="#deribit">Deribit</a> · <a href="#tasty">tastytrade</a> · <a href="#saxo">Saxo</a> · <a href="#mt">MetaTrader</a></p>
+  <h2 id="secrets">Adding a secret to the server</h2>
+  <ol><li>Open the Cloudflare dashboard, then Workers &amp; Pages, then this site's worker.</li><li>Settings, Variables and Secrets, Add.</li><li>Choose the type <b>Secret</b>, use the exact name below, paste the value and deploy.</li></ol>
+  <p>Never send a key in a message, and never put one in the site's code.</p>
+  <h2 id="oanda">OANDA practice</h2>
+  <p>Gold and Nasdaq 100. The quickest to set up.</p>
+  <ol><li>Open an OANDA practice account (fxTrade Practice).</li><li>In the account area, open Manage API Access and generate a token.</li><li>Add it as a secret.</li></ol>
+  <p>Secrets to add to the server: <code>OANDA_PRACTICE_TOKEN</code></p>
+  <p>Use the practice token, not a live one. OANDA does not offer the API in every country.</p>
+  <h2 id="capital">Capital.com demo</h2>
+  <p>Gold and Nasdaq 100.</p>
+  <ol><li>Open a Capital.com account and switch to the demo.</li><li>Turn on two-step sign-in.</li><li>Settings, API integrations: generate a key and give it its own password.</li><li>Add the three secrets.</li></ol>
+  <p>Secrets to add to the server: <code>CAPITAL_API_KEY</code>, <code>CAPITAL_IDENTIFIER</code> (your sign-in email), <code>CAPITAL_PASSWORD</code> (the key's password)</p>
+  <h2 id="deribit">Deribit test</h2>
+  <p>Bitcoin, Ether, Solana and XRP.</p>
+  <ol><li>Register at <a href="https://test.deribit.com" rel="noopener" target="_blank">test.deribit.com</a>. It is separate from a real Deribit account.</li><li>Make sure the test account holds USDC (test money).</li><li>Account, API: add a key with <code>account:read</code> and <code>trade:read_write</code>.</li><li>Add the two secrets.</li></ol>
+  <p>Secrets to add to the server: <code>DERIBIT_CLIENT_ID</code>, <code>DERIBIT_CLIENT_SECRET</code></p>
+  <p>A key stops working after six months unless you set another date.</p>
+  <h2 id="tasty">tastytrade sandbox</h2>
+  <p>Micro gold (MGC) and micro Nasdaq (MNQ) futures.</p>
+  <ol><li>Register at <a href="https://developer.tastytrade.com" rel="noopener" target="_blank">developer.tastytrade.com</a> and create a sandbox user.</li><li>Create an OAuth application for the sandbox, then a personal grant.</li><li>Copy the client secret and the refresh token into the two secrets.</li></ol>
+  <p>Secrets to add to the server: <code>TASTY_CLIENT_SECRET</code>, <code>TASTY_REFRESH_TOKEN</code></p>
+  <h2 id="saxo">Saxo simulator</h2>
+  <p>Gold and Nasdaq 100.</p>
+  <ol><li>Register at <a href="https://www.developer.saxo" rel="noopener" target="_blank">developer.saxo</a> and create a simulation app.</li><li>Grant type: Code. Redirect address: <code>https://aureumdesk.co.uk/api/saxo</code></li><li>Add the three secrets.</li><li>On X Charts choose More, Saxo simulator, Connect Saxo, and sign in.</li></ol>
+  <p>Secrets to add to the server: <code>SAXO_APP_KEY</code>, <code>SAXO_APP_SECRET</code> (from the app) and <code>SAXO_TOKEN_KEY</code> (any random text of 32 characters or more, made by you)</p>
+  <h2 id="mt">MetaTrader 4 or 5 demo</h2>
+  <p>Gold and Nasdaq 100. No secret is needed, but the program must be running on your computer.</p>
+  <ol><li>On X Charts choose More, MetaTrader demo, and copy your key.</li><li>Download the program: <a href="/mt/XChartsBridge.mq5" download>MetaTrader 5</a> or <a href="/mt/XChartsBridge.mq4" download>MetaTrader 4</a>.</li><li>In MetaTrader: File, Open Data Folder, then MQL5 (or MQL4), Experts. Put the file there, open it in MetaEditor and press Compile.</li><li>Tools, Options, Expert Advisors: allow WebRequest for <code>https://aureumdesk.co.uk</code></li><li>Drag the program onto one chart of a demo account, paste the key and allow algo trading.</li></ol>
+  <p>It refuses to run on a real-money account.</p>
+  <h2 id="check">Check it works</h2>
+  <p>Send one small trade with a stop, then look in the broker's own platform: the position and its stop should both be there. These connections are new and have not been tried with every broker, so if a trade closes at once, keep the message shown in the panel.</p>
+</main>
+</body>
+</html>

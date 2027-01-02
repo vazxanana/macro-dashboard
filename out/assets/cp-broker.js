@@ -1,5 +1,5 @@
 /* The owner's practice accounts at brokers, on X Charts (1 Jan 2027): one small panel beside the chart, for Saxo's simulator,
-   tastytrade's sandbox, OANDA's practice account, a Capital.com demo account and a MetaTrader demo account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
+   tastytrade's sandbox, OANDA's practice account, a Capital.com demo account, Deribit's test site and a MetaTrader demo account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
    window.CPBroker = { mount(host), toggle(broker) }. */
 (function (root) {
   'use strict';
@@ -16,6 +16,10 @@
       setup: 'Capital.com is not set up yet. Add CAPITAL_API_KEY, CAPITAL_IDENTIFIER and CAPITAL_PASSWORD to the site’s server.',
       connect: '<p class="ct-n">Capital.com refused the saved key. Make a new demo API key and replace the three CAPITAL_ values.</p>',
       send: 'Send to Capital.com demo', hint: 'A market order, now', off: false },
+    deribit: { name: 'Deribit', demo: 'Test', api: '/api/deribit', on: ['btc', 'eth', 'sol', 'xrp'], only: 'Deribit takes Bitcoin, Ether, Solana and XRP here. Open one of those charts.',
+      setup: 'Deribit is not set up yet. Add DERIBIT_CLIENT_ID and DERIBIT_CLIENT_SECRET to the site’s server.',
+      connect: '<p class="ct-n">Deribit refused the saved key. Make a new test key and replace DERIBIT_CLIENT_ID and DERIBIT_CLIENT_SECRET.</p>',
+      send: 'Send to Deribit test', hint: 'A market order, now', off: false },
     mt: { name: 'MetaTrader', demo: 'Demo', api: '/api/mt', on: ['xau', 'nas100'], only: 'MetaTrader takes gold and the Nasdaq 100 here. Open one of those charts.',
       setup: 'MetaTrader is not set up on the site’s server.',
       connect: (s) => `<p class="ct-n">Not connected. On your computer, once:</p><ol class="ct-n"><li>Download the program: <a href="/mt/XChartsBridge.mq5" download>MetaTrader 5</a> or <a href="/mt/XChartsBridge.mq4" download>MetaTrader 4</a>.</li><li>In MetaTrader: File, Open Data Folder, MQL5 (or MQL4), Experts. Put it there, open it in MetaEditor and press Compile.</li><li>Tools, Options, Expert Advisors: allow WebRequest for ${esc(location.origin)}</li><li>Drag it onto one chart of a demo account, paste the key, and allow algo trading.</li></ol><div class="ct-f"><label>Your key (keep it private)<input type="text" readonly value="${esc(s.key)}"></label></div><div class="ct-act"><button type="button" data-a="check">Check again</button><button type="button" data-a="newkey">New key</button></div>`,
@@ -65,15 +69,16 @@
   }
   function body() {
     if (!state) return `<p class="ct-n" role="status">Checking ${B.name}…</p>`;
-    if (state.state === 'setup') return `<p class="ct-n">${B.setup}</p>`;
-    if (state.state === 'connect') return typeof B.connect === 'function' ? B.connect(state) + trades() : B.connect;
+    const how = `<p class="ct-n"><a href="/brokers#${Object.keys(BROKERS).find((k) => BROKERS[k] === B)}" target="_blank" rel="noopener">How to set up ${B.name}</a></p>`;
+    if (state.state === 'setup') return `<p class="ct-n">${B.setup}</p>` + how;
+    if (state.state === 'connect') return (typeof B.connect === 'function' ? B.connect(state) + trades() : B.connect) + how;
     const k = mk(), px = last();
     const form = !B.on.includes(k) ? `<p class="ct-n">${B.only}</p>` : `
       <div class="ct-sides" role="group" aria-label="Side">${['buy', 'sell'].map((s) => `<button type="button" class="ct-${s}" data-side="${s}" aria-pressed="${D.side === s}">${s === 'buy' ? 'Buy' : 'Sell'}</button>`).join('')}</div>
       <div class="ct-f">${field('stop', 'Stop')}${field('target', 'Target (optional)')}${field('risk', 'Risk a trade, %')}${field('day', 'Daily loss limit, %')}</div>
       <p class="ct-hint">${B.hint}${px ? ', near ' + px : ''}. The stop goes with it.${B.more || ''}</p>
       <button type="button" class="ct-go ct-${D.side === 'sell' ? 'sell' : 'buy'}" data-a="send"${busy ? ' disabled' : ''}>${busy === 'send' ? 'Sending…' : B.send}</button>`;
-    return form + trades() + (B.off ? '<button type="button" class="ct-q" data-a="off">Disconnect Saxo</button>' : '');
+    return form + trades() + how + (B.off ? '<button type="button" class="ct-q" data-a="off">Disconnect Saxo</button>' : '');
   }
   function draw() {
     if (!el || el.hidden) return;

@@ -2636,6 +2636,10 @@ OANDA's practice account is the third ("OANDA practice", 2 Jan 2027): `api/oanda
 Capital.com's demo account ("Capital.com demo", 2 Jan 2027): `api/capital.js`, `api/_capital.js`, design in
 `docs/superpowers/specs/2027-01-02-capital-demo-design.md`, gold and NAS100, stop and target inside the order. Worker secrets
 `CAPITAL_API_KEY`, `CAPITAL_IDENTIFIER`, `CAPITAL_PASSWORD`. Not yet tried against Capital.com.
-MetaTrader 4 and 5 are the fifth ("MetaTrader demo", 2 Jan 2027): `api/mt.js`, `api/_mt.js`, the programs
+Deribit's test site ("Deribit test", 2 Jan 2027): `api/deribit.js`, `api/_deribit.js`, design in
+`docs/superpowers/specs/2027-01-02-deribit-test-design.md`, BTC, ETH, SOL and XRP (USDC perpetuals), stop and target in the
+same request. Worker secrets `DERIBIT_CLIENT_ID`, `DERIBIT_CLIENT_SECRET`. Not yet tried against Deribit.
+The setup steps for every broker are on the site at `/brokers` (`brokers.html`).
+MetaTrader 4 and 5 are the sixth ("MetaTrader demo", 2 Jan 2027): `api/mt.js`, `api/_mt.js`, the programs
 `mt5/XChartsBridge.mq5` and `mt4/XChartsBridge.mq4` (copied to `out/mt/` by the build), design in
 `docs/superpowers/specs/2027-01-02-metatrader-design.md`. The program must be running. Never compiled or run in MetaTrader yet.

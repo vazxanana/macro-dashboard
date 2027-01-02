@@ -53,6 +53,7 @@ import saxo from '../../api/saxo.js';
 import tasty from '../../api/tasty.js';
 import oanda from '../../api/oanda.js';
 import capital from '../../api/capital.js';
+import deribit from '../../api/deribit.js';
 import mt from '../../api/mt.js';
 import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
@@ -148,6 +149,7 @@ async function api(name, request, url, env, ctx) {
   if (name === 'tasty') return run((req, res) => tasty.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's tastytrade sandbox account
   if (name === 'oanda') return run((req, res) => oanda.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's OANDA practice account
   if (name === 'capital') return run((req, res) => capital.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's Capital.com demo account
+  if (name === 'deribit') return run((req, res) => deribit.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's Deribit test account
   if (name === 'mt') return run((req, res) => mt.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's MetaTrader demo account
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'account') return run((req, res) => account.handle(req, res, { db: env.STORE_DB, kv: env.BACKUP, earlier: earlierFiles(env) }), request, url, ctx);   // a member deletes their account
@@ -424,13 +426,15 @@ export default {
     const looking = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.OANDA_PRACTICE_TOKEN ? handle(new Request('https://cron.internal/api/oanda?job=watch', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('oanda', r.status); }, () => console.log('oanda: failed')) : null;
     // and for Capital.com's demo trades (api/_capital.js)
     const watching = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.CAPITAL_API_KEY ? handle(new Request('https://cron.internal/api/capital?job=watch', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('capital', r.status); }, () => console.log('capital: failed')) : null;
+    // and for Deribit's test trades (api/_deribit.js)
+    const minding = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.DERIBIT_CLIENT_ID ? handle(new Request('https://cron.internal/api/deribit?job=watch', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('deribit', r.status); }, () => console.log('deribit: failed')) : null;
     if (event.cron === EVERY_MINUTE) {
       if(env.STORE_DB)ctx.waitUntil(runSaturnJobs(env.STORE_DB).catch(()=>console.error('Saturn reviews unavailable')));
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
       const told = await push.runScripts(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // the members' own scripts, last
       if (told && (told.sent || told.error)) console.log('scripts', JSON.stringify(told));
-      await guarding; await keeping; await checking; await looking; await watching; await copying; return;
+      await guarding; await keeping; await checking; await looking; await watching; await minding; await copying; return;
     }
     const path = CRONS[event.cron];
     if (!path) return;
