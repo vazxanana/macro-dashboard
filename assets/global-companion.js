@@ -605,7 +605,7 @@ async function start(){
  function clearLessons(){
   lessonEpoch++;
   if(typeof dropRoutineChoice==='function')dropRoutineChoice();
-  log.querySelectorAll('.ac-lesson,.ac-doc-routine').forEach(row=>row.remove());
+  log.querySelectorAll('.ac-lesson,.ac-doc-routine').forEach(row=>{row.stopSetupWatch?.();row.remove();});
  }
  if(lengths&&readerAvailable()){
   const label=element('label','ac-local-mode');
@@ -784,7 +784,7 @@ async function start(){
  }
  function worksheetRoutineRequest(query){
   // “Setup A” is a section label, distinct from Excel row 1.
-  query=query.replace(/^(?:the )?(?:setup|scenario|case) ([a-f1-6])(?= (?:in|from|of) |$)/i,'$1 setup');
+  query=query.replace(/^(?:the )?(?:setup|scenario|case) ([a-f]|[1-9]\d{0,3})(?= (?:in|from|of) |$)/i,'$1 setup');
   const short=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case))$/iu.exec(query);
   if(short&&!/\b(?:and|then|run|execute|place|buy|sell|cancel|that|this|cited)\b/i.test(short[2]||''))return {setup:short[1]?Number(short[1]):short[2]};
   const m=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case)) (?:in|from|of) (?:my |the )?(?:workbook )?["“]?([\p{L}\d][\p{L}\d ._-]{0,119}?)["”]?$/iu.exec(query);
@@ -979,6 +979,355 @@ async function start(){
   return question.applyAnswer(condition);
  }
  const routinePreviews=new WeakMap();
+ // X Charts shifts displayed timestamps for its time axis. Rules, feeds
+ // and history explanations use UTC. Restore the offset only for drawing.
+ function routineBars(cx){
+  const zone=cx?.TZ??0,bars=cx?.bars?.();
+  if(!Array.isArray(bars)||!Number.isSafeInteger(zone)||Math.abs(zone)>86400)return null;
+  return bars.map(b=>({...b,time:Number.isSafeInteger(b.time)?b.time-zone:NaN}));
+ }
+ function routineDisplaySession(snapshot,zone){
+  return snapshot&&{...snapshot,from:snapshot.from+zone,to:snapshot.to+zone,
+   bars:snapshot.bars.map(([time,...values])=>[time+zone,...values])};
+ }
+ function historyMarkerHit(event,points,scale,series){
+  const point=event?.point;
+  if(!point||event.paneIndex>0||!Number.isFinite(point.x)||!Number.isFinite(point.y))return -1;
+  let index=-1,best=81;
+  for(const [i,p] of points.entries()){
+   const x=scale.timeToCoordinate(p.displayTime),y=series.priceToCoordinate(p.close);
+   if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+   const distance=(x-point.x)**2+(y-point.y)**2;
+   if(distance<best){best=distance;index=i;}
+   else if(distance===best)index=-1;
+  }
+  return index;
+ }
+ function historyFocusRequest(q){
+  const text=q.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
+  if(/^(?:clear|remove|hide) (?:the )?(?:candle |bar )?highlights?$/.test(text))return 'clear';
+  const group=/^(?:show(?: me)?|highlight|mark|locate) (?:the )?(?:all (?:the )?|(?:last|latest|most recent) ([1-9]|[1-4]\d|50|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty) )?((?:lost |new |added |unchanged |revised )?(?:matches|signals)|misses|conflicts|changed candles|changes)(?: on (?:the |my )?chart)?$/.exec(text);
+  if(group){
+   const counts={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,fifty:50};
+   const filter=({lost:'lost',added:'added',new:'added',unchanged:'kept',revised:'revised',misses:'miss',conflicts:'conflict',changed:'changed',changes:'changed'})[group[2].split(' ')[0]]||'match';
+   return {filter,limit:counts[group[1]]||Number(group[1]||50)};
+  }
+  return /^(?:show(?: me)?|highlight|locate|focus on|go to) (?:(?:that|this|the selected) (?:bar|candle|match|result|signal)(?: on (?:the |my )?chart)?|(?:it|that) on (?:the |my )?chart)$/.test(text)?'focus':null;
+ }
+ function documentDiagnosisRequest(q){
+  if(q.length>300||/[\r\n;]/.test(q))return null;
+  const text=q.trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/ on (?:the |my )?chart$/i,'')
+   .replace(/ dot (x ?l ?s ?x|p ?d ?f|d ?o ?c ?x|c ?s ?v|t ?s ?v|m ?d|t ?x ?t)$/i,(_,ext)=>'.'+ext.toLowerCase().replace(/ /g,''));
+  const file=/ (?:in|from|of) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(text);
+  if(!file)return null;
+  const request=text.slice(0,file.index);
+  const across=/ (?:across|for) (?:all|both) setups$/i.exec(request);
+  const failure=ruleFailureQuestion(across?request.slice(0,across.index):request);
+  if(!failure||['selected','pair','browse'].includes(failure.mode)||failure.move&&!['latest','closest'].includes(failure.move)||across&&failure.word)return null;
+  const {word,...details}=failure;
+  const target={query:file[1],action:{filter:'diagnose',failure:details}};
+  if(word)target.word=word;
+  if(across)target.coverage=/both/i.test(across[0])?'either':'any';
+  return target;
+ }
+ function documentHighlightRequest(q){
+  if(q.length>300||/[\r\n;]/.test(q))return null;
+  const text=q.trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/ on (?:the |my )?chart$/i,'');
+  const follow=/^(?:show(?: me)?|highlight|mark) (?:the )?(?:(last|latest) (\w+) )?(?:candles |bars )?where (both|either|only one|exactly one)(?: setups?)? matched$/i.exec(text);
+  if(follow){
+   const action=historyFocusRequest('show '+(follow[2]?'last '+follow[2]+' ':'')+'matches');
+   if(!action)return null;
+   return {action,coverage:/one/i.test(follow[3])?'one':follow[3].toLowerCase()};
+  }
+  const parts=/^(.+? (?:matches|signals|misses|conflicts|changed candles|changes)) (?:for|from|in) (.+)$/i.exec(text);
+  if(!parts)return null;
+  const action=historyFocusRequest(parts[1]);
+  if(!action||typeof action!=='object')return null;
+  parts[2]=parts[2].replace(/ dot (x ?l ?s ?x|p ?d ?f|d ?o ?c ?x|c ?s ?v|t ?s ?v|m ?d|t ?x ?t)$/i,(_,ext)=>'.'+ext.toLowerCase().replace(/ /g,''));
+  const scope=/^(both|either|exactly one of|only one of) (.+)$/i.exec(parts[2]);
+  if(scope&&action.filter==='match'){
+   const tail=scope[2].replace(/ (?:from|of) (?=["“]?[\p{L}\d][\p{L}\d ._-]*\.(?:pdf|docx|xlsx|md|csv|tsv|txt)["”]?$)/iu,' in ');
+   const file=/ in ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(tail);
+   const subject=file?tail.slice(0,file.index):tail;
+   const coverage=/one of/i.test(scope[1])?'one':scope[1].toLowerCase();
+   if(coverage==='one'&&/^(?:the )?(?:two )?setups$/i.test(subject))return {action,coverage,query:file?.[1]};
+   const sides=subject.replace(/^rows? (\d+) (and|or) (\d+)$/i,'row $1 $2 row $3').split(/ (?:and|or) /i);
+   if(sides.length===2){
+    const pair=sides.map(x=>x.replace(/^the /i,'').replace(/ (?:setups?|strategies|strategy|scenarios?)$/i,''));
+    if(pair.some(x=>!/^[\p{L}\d][\p{L}\d _-]{0,63}$/iu.test(x)||/\b(?:then|execute|buy|sell|cancel|place|order|run|draw|mark|open|close|and|or)\b/i.test(x)))return null;
+    if(pair[0].toLowerCase()===pair[1].toLowerCase())return null;
+    return {action,coverage,pair,query:file?.[1]};
+   }
+  }
+  const multi=/^(any|either|both|all)(?: of the)? setups?(?: (?:from|in|of) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?)?$/iu.exec(parts[2]);
+  if(multi&&['match','miss'].includes(action.filter))return {action,coverage:multi[1].toLowerCase(),query:multi[2]};
+  const target=setupExplanationRequest('Explain '+parts[2]);
+  if(target?.word)return {action,word:target.word,query:target.query};
+  const file=/^["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(parts[2]);
+  if(file&&!/\b(?:then|and|in|from|order|execute|sell|buy|cancel)\b/i.test(file[1]))return {action,query:file[1]};
+  return null;
+ }
+ function ruleFailures(rows,branches){
+  const stats=branches.map((branch,index)=>({
+   label:branch.label||'Setup '+(index+1),
+   rules:branch.conditions.map((rule,i)=>({label:rule.label||'Rule '+(i+1),failed:new Set(),alone:new Set()}))
+  }));
+  let verified=0;
+  for(const row of rows){
+   const list=row.failedRules;
+   if(!['match','miss'].includes(row.status)||!Array.isArray(list)||list.length!==stats.length||
+    !list.every((ids,i)=>Array.isArray(ids)&&new Set(ids).size===ids.length&&
+     ids.every(id=>Number.isInteger(id)&&id>=0&&id<stats[i].rules.length)))continue;
+   verified++;
+   list.forEach((ids,i)=>ids.forEach(id=>{
+    const rule=stats[i].rules[id];
+    rule.failed.add(row);
+    if(ids.length===1)rule.alone.add(row);
+   }));
+  }
+  return {verified,stats};
+ }
+ function nearMissOutcomes(rows,stats,scope,within,anchor){
+  const outcomes=[];
+  for(const setup of scope){
+   const branch=stats.indexOf(setup);
+   if(branch<0)continue;
+   for(let i=0;i<rows.length;i++){
+    if(anchor!==undefined&&anchor!==i||!setup.rules.some(rule=>rule.alone.has(rows[i])))continue;
+    const event={setup,origin:rows[i],state:'miss'};
+    for(let step=1;step<=within;step++){
+     const next=rows[i+step];
+     if(!next){if(event.state!=='unknown')event.state='pending';break;}
+     const ids=next.failedRules?.[branch];
+     if(!['match','miss'].includes(next.status)||next.failedRules?.length!==stats.length||
+      !Array.isArray(ids)||!ids.every(id=>Number.isInteger(id)&&id>=0&&id<setup.rules.length)){
+      event.state='unknown';continue;
+     }
+     if(!ids.length){event.state='match';event.step=step;event.hit=next;break;}
+    }
+    outcomes.push(event);
+   }
+  }
+  return outcomes;
+ }
+ function orderedNearPairs(rows,stats,scope,within){
+  return nearMissOutcomes(rows,stats,scope,within)
+   .filter(event=>event.hit&&nearMissPair(event,stats))
+   .sort((a,b)=>b.origin.time-a.origin.time||a.hit.time-b.hit.time||stats.indexOf(a.setup)-stats.indexOf(b.setup));
+ }
+ function nearMissPair(event,stats){
+  const branch=stats.indexOf(event.setup);
+  const {origin,hit,step}=event;
+  if(branch<0||!hit||hit.time<=origin.time||!Number.isInteger(step)||step<1||step>10)return null;
+  const failed=origin.failedRules?.[branch],passed=hit.failedRules?.[branch];
+  if(failed?.length!==1||passed?.length!==0)return null;
+  const rule=failed[0],before=origin.ruleDetails?.[branch]?.[rule],after=hit.ruleDetails?.[branch]?.[rule];
+  if(!before||!after)return null;
+  const stamp=r=>new Date(r.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  const title=event.setup.label+' matched '+step+' candle'+(step===1?'':'s')+' later.';
+  const miss='Orange triangle · '+stamp(origin)+' · Failed '+before;
+  const match='Teal circle · '+stamp(hit)+' · Passed '+after;
+  return {filter:'pair',chosen:new Set([origin,hit]),limit:2,title,miss,match};
+ }
+ function closestNearMiss(rows,stats,scope,unit,rank){
+  const groups=new Map();
+  rows.forEach((row,index)=>{
+   for(const setup of scope){
+    if(!setup.rules.some(r=>r.alone.has(row)))continue;
+    const e=row.nearEvidence?.[stats.indexOf(setup)];
+    if(!['price','RSI'].includes(e?.unit)||!Number.isFinite(e.distance)||e.distance<0||unit&&unit!==e.unit)continue;
+    if(!groups.has(e.unit))groups.set(e.unit,new Map());
+    const matches=groups.get(e.unit),existing=matches.get(index);
+    if(!existing||e.distance<existing.distance)matches.set(index,{index,distance:e.distance,setups:[setup]});
+    else if(existing.distance===e.distance)existing.setups.push(setup);
+   }
+  });
+  if(groups.size>1)return {text:'Choose the closest price near miss or the closest RSI near miss. They use different units.'};
+  if(!groups.size)return {text:'No verified '+(unit?unit+' ':'')+'near misses with a single measurable gap.'};
+  const [kind,matches]=groups.entries().next().value;
+  const sorted=[...matches.values()].sort((a,b)=>a.distance-b.distance||b.index-a.index);
+  const hit=sorted[rank];
+  if(!hit)return {text:'No more measurable near misses in this check.'};
+  const answer=nearMissAnswer(rows,stats,hit.setups,'current',hit.index);
+  const ties=sorted.filter(r=>r.distance===hit.distance).length;
+  return {...answer,scope:hit.setups,unit:kind,rank,text:(kind==='price'?'Price':'RSI')+' gap '+(rank+1)+' of '+sorted.length+
+   (ties>1?' ('+ties+' tied, newest first)':'')+'. '+answer.text};
+ }
+ function nearMissAnswer(rows,stats,scope,move,anchor){
+  const step=move==='next'?1:-1;
+  let index=move==='latest'?rows.length-1:move==='current'?anchor:anchor+step;
+  for(;index>=0&&index<rows.length;index+=step){
+   const row=rows[index],answers=[];
+   for(const setup of scope){
+    const rule=setup.rules.find(r=>r.alone.has(row));
+    if(!rule)continue;
+    const evidence=row.nearEvidence?.[stats.indexOf(setup)];
+    const prefix=stats.length>1?setup.label+' · ':'';
+    if(!evidence||evidence.detail){
+     answers.push(prefix+(evidence?.detail||rule.label)+' failed.');continue;
+    }
+    const {value,level,distance,op}=evidence;
+    const fmt=n=>String(Number(n.toPrecision(12)));
+    const gap=value===level?'Equal to the level. The rule requires a strictly '+(op==='above'||op==='>'?'higher':'lower')+' value.':
+     fmt(distance)+(value>level?' above ':' below ')+fmt(level)+'.';
+    answers.push(prefix+rule.label+' failed at '+fmt(value)+'. '+gap);
+   }
+   if(answers.length){
+    const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ');
+    return {index,text:stamp+' UTC. '+answers.slice(0,2).join(' ')+(answers.length>2?' See the other setups below.':'')};
+   }
+   if(move==='current')break;
+  }
+  return {text:move==='previous'?'No earlier near miss in this check.':move==='next'?'No later near miss in this check.':'No verified near miss for that selection.'};
+ }
+ function ruleFailureQuestion(q){
+  const text=q.trim().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
+  const pair=/^(?:(?:show|mark|highlight)(?: me)? (?:both candles|the pair|(?:the |this )?near miss and (?:the |its )?(?:later )?match)|what changed between (?:them|the two candles))$/i.test(text);
+  if(pair)return {mode:'pair'};
+  const browse=/^(?:(?:show|find|highlight)(?: me)? (?:the )?)?(previous|earlier|older|next|later|newer) (?:near[ -]miss )?pair$/i.exec(text);
+  if(browse)return {mode:'browse',delta:/^(previous|earlier|older)$/i.test(browse[1])?1:-1};
+  const latest=/^(?:show|find|highlight)(?: me)? (?:the )?(?:latest|last|most recent) near[ -]miss that (?:matched|triggered) (.+)$/i.exec(text);
+  if(latest){
+   const base=ruleFailureQuestion('Show near misses that matched '+latest[1]);
+   return base?.mode==='mark'?{...base,mode:'latestPair'}:null;
+  }
+  const outcome=/^(did (?:it|this setup|that setup|this near miss|that near miss) (?:then )?(?:match|trigger)|how many near misses (?:matched|triggered)|(?:show|highlight)(?: me)? (?:the )?near misses that (?:matched|triggered)) (?:within (?:the )?(?:next )?([1-9]|10|one|two|three|four|five|six|seven|eight|nine|ten) (?:closed )?(?:candles?|bars?)|on the next (?:candle|bar))(?: for (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(outcome&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(outcome[3]||'')){
+   const count=outcome[2]?.toLowerCase()||'1';
+   const within=Number(count)||'one two three four five six seven eight nine ten'.split(' ').indexOf(count)+1;
+   return {word:outcome[3]?.toLowerCase(),within,mode:/^did/i.test(text)?'selected':/^how/i.test(text)?'count':'mark'};
+  }
+  const closest=/^(?:(?:show|explain|find|highlight)(?: me)? |what was |which was )?(?:the )?(next )?closest(?: (price|rsi))? near[ -]miss(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(closest&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(closest[3]||'')){
+   const unit=closest[2]?.toLowerCase();
+   return {word:closest[3]?.toLowerCase(),near:true,move:closest[1]?'rankNext':'closest',unit:unit==='rsi'?'RSI':unit};
+  }
+  const nav=/^(?:(?:show|explain|find)(?: me)? )?(?:the )?(latest|last|previous|earlier|next|newer|this|that) near[ -]miss(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(nav&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(nav[2]||'')){
+   const move=({last:'latest',earlier:'previous',newer:'next',this:'current',that:'current'})[nav[1].toLowerCase()]||nav[1].toLowerCase();
+   return {word:nav[2]?.toLowerCase(),near:true,move};
+  }
+  const m=/^(?:(?:which|what) (?:rule|condition) (?:(?:failed|blocked (?:it|the setup)) (?:the )?most(?: often)?|blocked the most matches)|(?:show|highlight)(?: me)? (?:the )?(?:near misses|failed rules|rule breakdown))(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(!m||/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(m[1]||''))return null;
+  return {word:m[1]?.toLowerCase(),near:/near misses/i.test(text)};
+ }
+ function setupBreakdown(rows,branches){
+  const counts=branches.map(({label})=>({label,total:0,alone:0}));
+  let verified=0,all=0,none=0,one=0;
+  for(const row of rows){
+   const hits=row.setupHits;
+   if(!['match','miss'].includes(row.status)||!Array.isArray(hits)||hits.length!==counts.length||
+      hits.some(hit=>typeof hit!=='boolean'))continue;
+   verified++;
+   const n=hits.filter(Boolean).length;
+   if(!n)none++;
+   if(n===1)one++;
+   if(n===counts.length)all++;
+   hits.forEach((hit,i)=>{if(hit){counts[i].total++;if(n===1)counts[i].alone++;}});
+  }
+  const overlap=verified-none-one;
+  const scope=verified+' of '+rows.length+' candles verified.'+(verified<rows.length?' '+(rows.length-verified)+' excluded.':'');
+  const totals=(counts.length===2?'Both ':'All ')+all+' · '+(counts.length>2?'At least two '+overlap+' · ':'')+'Exactly one '+one+' · None '+none;
+  const best=Math.max(...counts.map(c=>c.total));
+  const leaders=counts.filter(c=>c.total===best).map(c=>c.label);
+  const leader=!verified?'No fully verified candles.':!best?'No setup matched.':
+   (leaders.length===1?leaders[0]+' matched most often':leaders.join(', ')+' tied')+' on '+best+' of '+verified+' verified candles.';
+  return {counts,verified,all,one,none,overlap,scope,totals,leader};
+ }
+ function setupBreakdownQuestion(q){
+  const text=q.trim().toLowerCase().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
+  if(/^(?:which (?:setup|one|strategy) (?:matched|triggered|fired) (?:the )?(?:most|more)(?: often)?|which had (?:the )?(?:most|more) matches)$/.test(text))return 'leader';
+  if(/^(?:how (?:many times|often) did (?:they overlap|both(?: setups)? match|all(?: setups)? match|neither(?: setup)? match|only one(?: setup)? match)|how many (?:overlaps|shared matches)(?: were there)?|show (?:me )?(?:the )?overlap)$/.test(text))return 'totals';
+  if(/^(?:how (?:many times|often) did each(?: setup| one| strategy)? match|how many matches (?:per setup|did each(?: setup| one)? have)|(?:show|give)(?: me)? (?:a |the )?(?:setup |match )?breakdown)$/.test(text))return 'counts';
+  return null;
+ }
+ function historyFocusRows(rows,action){
+  const comparison=!!rows[0]?.after;
+  const {filter,limit}=action;
+  if(!comparison&&['added','lost','kept','changed','revised'].includes(filter))return null;
+  return rows.filter(row=>{
+   if(filter==='failure'||filter==='near'||filter==='pair')return action.chosen?.has(row)===true;
+   if(filter==='setup'||filter==='alone'){
+    const hits=row.setupHits;
+    return ['match','miss'].includes(row.status)&&Array.isArray(hits)&&hits.length===action.size&&hits.every(hit=>typeof hit==='boolean')&&
+     hits[action.index]===true&&(filter==='setup'||hits.filter(Boolean).length===1);
+   }
+   if(filter==='changed')return row.status==='added'||row.status==='lost';
+   if(comparison&&['match','revised','miss','conflict'].includes(filter))
+    return row.after?.status===(filter==='revised'?'match':filter);
+   return row.status===filter;
+  }).slice(-limit);
+ }
+ function historyOffsets(bars){
+  const offsets=new Map();
+  for(let i=0;i<bars.length;i++){
+   const key=bars[i].time;
+   offsets.set(key,offsets.has(key)?-1:i);
+  }
+  return offsets;
+ }
+ function verifiedHistoryBar(history,live,boundary,sourceIndex,liveIndex){
+  if(!Array.isArray(history)||!Array.isArray(live)||!Number.isSafeInteger(boundary))return null;
+  // Decisions are stamped at the next opening, even after a market break.
+  const i=(sourceIndex||historyOffsets(history)).get(boundary),j=(liveIndex||historyOffsets(live)).get(boundary);
+  if(!(i>0&&j>0))return null;
+  const expected=history[i-1],bar=live[j-1];
+  if(!Number.isSafeInteger(bar.time)||bar.time>=boundary||bar.live===true||bar.complete===false||
+     expected.live===true||expected.complete===false||!Number.isFinite(bar.close)||
+     ['time','open','high','low','close'].some(k=>expected[k]!==bar[k]))return null;
+  return {time:bar.time,close:bar.close};
+ }
+ function impactQuestion(q){
+  const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
+  if(/^(?:(?:which|what) (?:rule|condition)s? changed|how did the rules change)$/.test(text))return {move:'rules'};
+  if(/^(?:why|why did (?:it|that|this) (?:change|appear|disappear)|what changed (?:here|on (?:that|this) candle)|explain (?:this|that) change)$/.test(text))return {move:'current'};
+  const why=/^why did (?:the )?(last |latest |previous |next |this |that )?(?:match|signal) (disappear|vanish|appear|change)$/.exec(text);
+  const pick=/^(?:(?:explain|show|show me|find|when was|what about|how about) )?(?:the )?(latest|last|earliest|first|previous|prior|earlier|next|following) (new match|added match|new signal|lost signal|lost match|removed match|changed candle|change|unchanged match|unverified candle|one|candle|result)$/.exec(text);
+  if(!why&&!pick){
+   const general=routineHistoryQuestion(q);
+   return general&&(!general.status||general.status==='unknown')?general:null;
+  }
+  const direction=why?(why[1]||'latest').trim():pick[1];
+  const move=/^(?:this|that)$/.test(direction)?'current':/^(?:latest|last)$/.test(direction)?'latest':
+   /^(?:first|earliest)$/.test(direction)?'first':/^(?:following|next)$/.test(direction)?'next':'previous';
+  const kind=why?why[2]:pick[2];
+  const status=/^(?:lost|removed|disappear|vanish)/.test(kind)?'lost':/^(?:new|added|appear)/.test(kind)?'added':
+   /^change/.test(kind)?'changed':kind==='unchanged match'?'kept':kind==='unverified candle'?'unknown':kind==='one'?'repeat':null;
+  return {move,status};
+ }
+ function impactAnswer(report,selected,query,prior){
+  const {rows,original}=report;
+  if(query.move==='rules'){
+   if(!original)return {text:'I couldn’t verify the original conditions.'};
+   if(!report.removed?.length&&!report.added?.length)return {text:'The conditions are unchanged. Check the draft for changes to chart steps.'};
+   const phrase=(rules,prefix)=>rules?.length?prefix+rules.slice(0,2).join(' and ')+(rules.length>2?' and more':'')+'.':'';
+   const answer=[phrase(report.removed,'Original only · '),phrase(report.added,'Revised only · ')].filter(Boolean).join(' ');
+   return {text:answer.length>225?answer.slice(0,210)+'… See the draft.':answer};
+  }
+  const filter=query.status==='repeat'?prior:query.status;
+  if(!original&&filter&&filter!=='unknown')return {text:'The original setup was unverified. I can only explain the revised checks.'};
+  const fits=row=>!filter||(filter==='changed'?['lost','added'].includes(row.status):row.status===filter);
+  const step=['previous','latest'].includes(query.move)?-1:1;
+  let i=query.move==='latest'?rows.length-1:query.move==='first'?0:query.move==='current'?selected:selected+step;
+  if(query.move!=='current')while(rows[i]&&!fits(rows[i]))i+=step;
+  const row=rows[i];
+  if(!row)return {text:'No '+({previous:'earlier ',next:'later '}[query.move]||'')+
+   ({lost:'lost match',added:'new match',kept:'unchanged match',unknown:'unverified candle',changed:'change'}[filter]||'candle')+' in this comparison.'};
+  const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC. ';
+  const fact=r=>{
+   if(!r||!['match','miss'].includes(r.status))return 'unverified';
+   if(r.status==='match')return 'matched';
+   const failed=r.evidence?.filter(e=>!e.pass)||[];
+   if(!failed.length)return 'missed';
+   const detail=failed[0].detail.replace(/ vs /g,' versus ').replace(/ · /g,', ');
+   return 'failed '+(detail.length>110?detail.slice(0,106)+'…':detail)+(failed.length>1?' and '+(failed.length-1)+' more':'');
+  };
+  const text=row.status==='kept'?'Both versions matched.':!original?'Original unverified. Revised setup '+fact(row.after)+'.':
+   'Original '+fact(row.before)+'. Revised setup '+fact(row.after)+'.';
+  return {index:i,filter:query.move==='current'?prior:filter,text:stamp+text};
+ }
  function routineHistoryQuestion(q){
   const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:tell me )?/,'').replace(/,? please$/,'');
@@ -1020,13 +1369,19 @@ async function start(){
  function sameRoutineChart(a,b){
   return !!a&&!!b&&a.key===b.key&&a.series===b.series&&a.cx===b.cx;
  }
- function routineStudyEdit(q){
+ function routineStudyEdit(q,allowCell=false){
   if(q.length>170||/[\r\n;]/.test(q))return null;
   const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'')
    .replace(/^in (?:this|the|my) (?:draft|routine|preview),? /,'')
    .replace(/ in (?:this|the|my) (?:draft|routine|preview)$/,'');
   if(/^(?:undo|revert) (?:that|the last|my last|last) (?:draft |routine )?(?:edit|change)$/.test(text))return {undo:true};
+  const cell=/^(?:set|change|replace|fix) (?:the )?(?:draft )?(condition|drawing|indicator|timeframe|time frame|session|exclusion) (?:to|with) (.+)$/.exec(text);
+  if(cell&&allowCell){
+   const field=cell[1].replace(' ','');
+   const value=['condition','exclusion','indicator'].includes(field)?routineDefinitionWords('it means '+cell[2],'')?.condition:cell[2];
+   return {field,value};
+  }
   const m=/^(?:change|replace|switch) (?:the )?(?:(first|second|both|all) )?([esw] ?m ?a|r ?s ?i) ?(.+?) (?:to|with) (.+)$/.exec(text);
   if(!m)return null;
   const family=m[2].replace(/ /g,'');
@@ -1057,10 +1412,20 @@ async function start(){
  }
  function requestRoutineAction(q,voice){
   const card=log.lastElementChild,preview=routinePreviews.get(card);
-  const query=preview?.explain&&routineHistoryQuestion(q);
-  const change=(preview||voice?.preview)&&routineStudyEdit(q);
+  // A spoken filename can look like a setup name in the previous report.
+  if(preview?.failures&&typeof documentDiagnosisRequest==='function'&&documentDiagnosisRequest(q))return null;
+  const group=(preview?.focus||preview?.highlight)&&historyFocusRequest(q);
+  const focus=preview?.focus&&group;
+  const initial=preview?.highlight&&!preview.focus&&typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q);
+  const diagnose=initial&&!['selected','pair','browse'].includes(initial.mode)&&!initial.word&&(!initial.move||['latest','closest'].includes(initial.move));
+  const highlight=!focus&&(diagnose||group&&typeof group==='object')&&preview?.highlight;
+  const breakdown=preview?.breakdown&&setupBreakdownQuestion(q);
+  const failure=preview?.failures&&ruleFailureQuestion(q);
+  const query=failure?{failure}:breakdown?{breakdown}:focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
+  const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
-  const kind=change||pick?'edit':query?'explain':routineAction(q);
+  const compare=(preview||voice?.preview)&&/^(?:please )?(?:compare (?:the )?(?:original (?:and|with|vs) (?:the )?(?:draft|correction|revised setup)|(?:this |the )?(?:draft|correction) (?:to|with) (?:the )?original)(?: (?:over|on) (?:the )?last (?:50|fifty) (?:closed )?(?:bars|candles))?|how many (?:matches|signals) changed)[.?!]*$/i.test(q.trim());
+  const kind=highlight?'highlight':compare?'impact':change||pick?'edit':query?'explain':routineAction(q);
   if(preview?.choice&&!pick)preview.choice=null;
   if(!kind)return null;
   if(!preview&&!voice?.preview&&kind==='history')return null;
@@ -1069,10 +1434,11 @@ async function start(){
   if(!preview||!preview.active()||voice&&voice.preview!==preview)
    return block('Open the routine preview again before continuing.');
   if(input.value.trim())return block('Send or clear your chat draft first.');
-  if(!preview[kind])return block(kind==='history'?'This routine has no candle check available.':'Finish the draft before running it.');
+  if(!preview[kind])return block(kind==='impact'?'Open one revised setup with verified conditions first.':kind==='history'?'This routine has no candle check available.':'Finish the draft before running it.');
   const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
    sameRoutineChart(preview.chart,routineContext());
   if(!valid())return block('The chart or preview changed. Reopen the routine.');
+  if(highlight)return highlight(diagnose?{filter:'diagnose',failure:initial}:group,valid);
   if(kind==='edit'){
    if(pick){
     const choice=preview.choice;preview.choice=null;
@@ -1084,7 +1450,7 @@ async function start(){
   }
   if(query){
    if(voice&&voice.report!==preview.explain)return block('The candle check changed. Ask again about the new results.');
-   return preview.explain(query);
+   return query.focus?preview.focus(query.focus):preview.explain(query);
   }
   return preview[kind](valid);
  }
@@ -1097,9 +1463,9 @@ async function start(){
  function routineRowSection(citation,snapshot){
   if(!snapshot||!citation?.worksheet||snapshot.worksheet!==citation.worksheet||snapshot.id!==citation.id||
    !Number.isSafeInteger(citation.revision)||snapshot.revision!==citation.revision||(typeof citation.setup!=='string'&&!Number.isInteger(citation.setup))||snapshot.pageStarts?.length)return null;
-  const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup);
+  const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup,true);
   if(!hit||hit.row!==citation.row||hit.offset!==citation.offset||hit.excerpt!==citation.excerpt)return null;
-  return {label:'Row '+hit.row,text:snapshot.text.split('\n',1)[0]+'\n'+hit.excerpt};
+  return {label:'Row '+hit.row,text:hit.source,index:hit.index,shared:hit.shared,numbered:hit.numbered};
  }
  function verifiedRoutineCitation(citation,snapshot){
   if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
@@ -1174,12 +1540,66 @@ async function start(){
  }
  function sameSetupSource(a,b){
   return !!a&&!!b&&a.id===b.id&&a.revision===b.revision&&a.text===b.text&&a.worksheet===b.worksheet&&
-   JSON.stringify(a.sheetRows)===JSON.stringify(b.sheetRows)&&JSON.stringify(a.pageStarts)===JSON.stringify(b.pageStarts);
+   JSON.stringify(a.rowDrafts)===JSON.stringify(b.rowDrafts)&&JSON.stringify(a.sheetRows)===JSON.stringify(b.sheetRows)&&JSON.stringify(a.pageStarts)===JSON.stringify(b.pageStarts);
  }
- function enableMatchingSetup(card,items,ref,active,notice,check,output,rerun){
+ function setupReasonRequest(q){
+  const text=q.trim().toLowerCase().replace(/[.?!]+$/,'').replace(/’/g,"'");
+  const m=/^why (did not|didn't|did|does not|doesn't|does) (?:the )?(.+?) (match|pass|fail|miss|qualify|trigger|work)$/.exec(text);
+  const more=/^(?:what about|how about|why not) (?:the )?(.+)$/.exec(text);
+  if(!m&&!more)return null;
+  const subject=(m?m[2]:more[1]).replace(/ (?:setup|scenario|one)$/,'');
+  if(!/^[\p{L}\d][\p{L}\d _-]{0,63}$/u.test(subject)||/\b(?:and|then|execute|order|buy|sell|cancel)\b/.test(subject))return null;
+  const index=['first','second','third','fourth','fifth'].indexOf(subject);
+  const negative=m&&/not|n't/.test(m[1]);
+  const status=m&&(negative===/^(?:fail|miss)$/.test(m[3]))?'match':'miss';
+  return {subject,index,status,follow:!!more};
+ }
+ function setupReasonIndex(request,items,results,visible,last){
+  if(request.index>=0)return visible?results.indexOf(visible[request.index]):request.index<items.length?request.index:-1;
+  const word=request.subject;
+  const indirect=/^(?:it|this|that|one|this one|that one|setup)$/.test(word);
+  if(indirect&&last!==null)return last;
+  const matches=items.flatMap((item,i)=>{
+   const hit=indirect?results[i].status===request.status:
+    /^row \d+$/.test(word)?item.location===word:item.name.toLowerCase()===word;
+   return hit?[i]:[];
+  });
+  return matches.length===1?matches[0]:-1;
+ }
+ function enableMatchingSetup(card,items,ref,active,notice,check,output,rerun,read){
   let selected=null;
-  card.resetMatch=()=>{selected=null;};
+  card.resetMatch=()=>{selected=null;delete card.explainCheck;delete card.reasonShown;};
   card.rememberMatch=(result,same,source)=>{
+   let last=null;
+   card.explainCheck=async request=>{
+    if(!active())return;
+    const i=setupReasonIndex(request,items,result.results,card.visibleChecks,last);
+    if(i<0)return notice('Which setup? Use its name or its position on this page.');
+    const changed=()=>{
+     card.resetMatch();output.replaceChildren();
+     card.clearChecks?.();
+     return notice('The chart or document changed. Check the setups again.');
+    };
+    if(!same())return changed();
+    let latest;
+    working(true);
+    try{latest=await read();}finally{if(!disposed)working(false);}
+    if(!active())return;
+    if(!latest)return notice('I couldn’t verify the document. Ask again.');
+    if(!same()||!sameSetupSource(latest,source))return changed();
+    const item=items[i],row=result.results[i];
+    const verdict=({match:'Matched',miss:'Did not match',unknown:'Unverified',conflict:'Ambiguous'})[row.status];
+    const when=new Date((row.time||result.time)*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    const reason=element('div','ac-check-reason');
+    reason.append(element('strong','',item.name+' · '+verdict),
+     element('small','',ref.name+(ref.worksheet?' · '+ref.worksheet:'')+' · '+item.location+(item.corrected?' · saved correction':'')+' · '+row.frame+' · '+when));
+    const facts=row.evidence?.length?row.evidence.map(r=>(r.pass?'Passed · ':'Failed · ')+r.detail):[row.reason];
+    for(const fact of facts)reason.append(element('div','',fact));
+    output.querySelector('.ac-check-reason')?.remove();
+    output.append(reason);last=i;card.reasonShown=true;scrollLatest();
+    status.textContent='Ready';
+    return {routineNotice:item.name+' · '+verdict+'. '+facts.join('. ')};
+   };
    const index=uniqueSetupMatch(result.results);
    const item=items[index];
    if(!item||item.duplicate||items.length!==result.results.length)return;
@@ -1222,11 +1642,11 @@ async function start(){
    const ctx=routineContext(),state=petWorld.chartState?.();
    if(!ctx||!state?.market||!state.frame||ctx.cx.interval&&ctx.cx.interval()!==state.frame)
     return notice('Wait for a visible chart outside replay.');
-   const bars=ctx.cx.bars()?.map(b=>({...b}));
+   const bars=routineBars(ctx.cx);
    if(!bars?.length)return notice('Wait for chart candles.');
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
    const same=()=>{
-    const now=routineContext(),latest=now?.cx.bars();
+    const now=routineContext(),latest=routineBars(now?.cx);
     return now?.key===ctx.key&&now.cx===ctx.cx&&now.series===ctx.series&&
      latest?.length===bars.length&&latest.at(-1)?.time===bars.at(-1).time&&
      bars.slice(0,-1).every((bar,i)=>['time','open','high','low','close','volume','live','complete'].every(k=>Object.is(bar[k],latest[i]?.[k])))&&
@@ -1242,7 +1662,7 @@ async function start(){
    };
    const original=check.textContent,action=check.onclick;
    let cancelled=false;
-   check.onclick=()=>{cancelled=true;controller.abort();};
+   card.cancelCheck=check.onclick=()=>{cancelled=true;controller.abort();};
    check.textContent='Stop check';
    const interrupted=()=>{
     output.replaceChildren();
@@ -1270,7 +1690,7 @@ async function start(){
     if(valid()&&controller.signal.aborted)return interrupted();
     if(valid()){output.replaceChildren();return notice('Check unavailable. Try again.');}
    }finally{
-    clearTimeout(timer);check.textContent=original;check.onclick=action;
+    clearTimeout(timer);delete card.cancelCheck;check.textContent=original;check.onclick=action;
     if(!disposed)working(false);
    }
   };
@@ -1287,7 +1707,7 @@ async function start(){
   try{report=window.AureumCompanionLibrary.compareDocumentSetups(snapshot,pair,window.AureumPetTasks);}catch{}
   const notice=text=>{status.textContent=text;return {routineNotice:text};};
   if(!report)return notice('Choose two distinct setup names or two Excel row numbers from the list.');
-  if(report.incomplete)return notice('I couldn’t verify all the rules for '+report.incomplete.slice(0,64)+'. Preview that setup to review it.');
+  if(report.incomplete)return notice(report.incomplete.slice(0,64)+' · '+report.location+' · '+report.repair);
   const card=element('section','ac-message ac-doc-routine ac-setup-comparison');
   card.dataset.role='assistant';card.dataset.transient='true';
   const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
@@ -1301,7 +1721,7 @@ async function start(){
   const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
   for(const side of report.sides){
    const {name,location,setup}=side.item;
-   summary.append(element('strong','',name+' · '+location),element('div','',describe(side)||'No additional rules or steps.'));
+   summary.append(element('strong','',name+' · '+location+(side.item.corrected?' · saved correction':'')),element('div','',describe(side)||'No additional rules or steps.'));
    const label=snapshot.worksheet?name+' · '+location:name;
    const b=element('button','','Preview '+label);b.type='button';
    b.onclick=()=>{if(active())buildDocumentRoutine({...ref,pick:setup});};
@@ -1324,14 +1744,25 @@ async function start(){
      result.results.forEach((r,i)=>{
       const item=report.sides[i].item;
       const status=({match:'Matched',miss:'Missed',unknown:'Unverified',conflict:'Ambiguous'})[r.status];
-      output.append(element('strong','',item.name+' · '+item.location+' · '+r.frame+' · '+status),
+      output.append(element('strong','',item.name+' · '+item.location+(item.corrected?' · saved correction':'')+' · '+r.frame+' · '+status),
        element('div','',(r.time&&r.time!==result.time?timestamp(r.time)+' · ':'')+r.reason));
      });
      scrollLatest();return notice(title+'. Last closed candles only. No chart changes.');
    };
    const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display});
    card.checkComparison=run;check.onclick=run;controls.append(check);
-   enableMatchingSetup(card,report.sides.map(s=>s.item),ref,active,notice,check,output,run);
+   card.historyPair=report.sides.map(({item})=>snapshot.worksheet?'row '+item.setup:item.name);
+   for(const [mode,label] of [['both','Where both matched'],['one','Where only one matched']]){
+    const b=element('button','',label);b.type='button';
+    b.onclick=()=>{
+     if(!active())return;
+     const context=routineContext();
+     if(!context)return notice('Open a visible chart outside replay first.');
+     return buildDocumentRoutine({...ref,listSetups:true,directHighlight:{context,action:{filter:'match',limit:50},coverage:mode,pair:card.historyPair}});
+    };
+    controls.append(b);
+   }
+   enableMatchingSetup(card,report.sides.map(s=>s.item),ref,active,notice,check,output,run,read);
   }
   const dismiss=element('button','','Dismiss');dismiss.type='button';
   dismiss.onclick=()=>{if(active())card.remove();};controls.append(dismiss);
@@ -1339,7 +1770,279 @@ async function start(){
   log.append(card);scrollLatest();
   return notice('Compared two setups. The chart is unchanged.');
  }
- function showDocumentSetups(file,snapshot,valid,read,scan){
+ function setupExplanationRequest(q){
+  const text=q.trim().replace(/[.?!]+$/,'').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
+  if(/^(?:(?:explain|describe|walk me through) (?:it|(?:this|that) (?:setup|one))|what does (?:it|(?:this|that) setup) (?:need|require|check|look for))$/i.test(text))return {current:true};
+  const normalized=text.replace(/^(what does .+?) ((?:in|from) .+\.(?:pdf|docx|md|csv|txt|tsv|xlsx)["”]?) (require|need|check|look for)$/i,'$1 $3 $2');
+  const file=/ (?:in|from|of) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(normalized);
+  const phrase=file?normalized.slice(0,file.index):normalized;
+  const ask=/^(?:explain|describe|walk me through|what are the rules for) (?:the )?(.+)$/i.exec(phrase);
+  const need=/^what does (?:the )?(.+?) (?:need|require|check|look for)$/i.exec(phrase);
+  const follow=!file&&/^(?:what about|how about|and) (?:the )?(.+?)$/i.exec(phrase);
+  const subject=(ask||need||follow)?.[1];
+  if(!subject||subject.length>75||/\b(?:then|and|execute|cancel|sell|buy|order)\b/i.test(subject))return null;
+  const position=/^(first|second|third|fourth|fifth) (?:one|setup|scenario)$/i.exec(subject);
+  if(position&&!file)return {index:['first','second','third','fourth','fifth'].indexOf(position[1].toLowerCase())};
+  const numbered=/^(?:setup|scenario|case) ([a-f]|[1-9]\d{0,3})$/i.exec(subject);
+  const row=/^row (\d{1,7})$/i.exec(subject);
+  const named=/^([\p{L}\d][\p{L}\d _-]{0,63}) (?:setup|scenario|case|one)$/iu.exec(subject);
+  if(!numbered&&!row&&!named)return null;
+  return {word:numbered?'Setup '+numbered[1]:row?'row '+row[1]:named[1],query:file?.[1],follow:!!follow,need:!!need};
+ }
+ function showSetupExplanation(file,snapshot,word,valid){
+  const notice=text=>{status.textContent=text;return {routineNotice:text};};
+  const info=window.AureumCompanionLibrary.explainDocumentSetup(snapshot,word,window.AureumPetTasks);
+  if(!info)return notice('I couldn’t identify a unique setup. Ask for the setup list.');
+  const card=element('section','ac-message ac-doc-routine ac-setup-explanation');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(snapshot.worksheet)card.sheetContext={...ref,file:file.name};
+  else card.tableContext=ref;
+  card.setupWord=word;
+  const where=file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')+' · '+info.location+(info.corrected?' · saved correction':'');
+  const description=info.incomplete?'Unverified · '+info.repair:
+   (info.destination?'Chart · '+info.destination+'\n':'')+'Required · '+info.rules.join(' and ')+'\nChart steps · '+info.steps.join(' → ');
+  const body=element('div','ac-doc-summary',description);body.style.whiteSpace='pre-line';
+  const source=element('details','ac-doc-original'),quote=element('pre','');
+  source.append(element('summary','',info.original?'Original document text':'Selected strategy text'),quote);
+  source.ontoggle=()=>{quote.textContent=source.open&&valid()?info.source:'';};
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
+  const preview=element('button','','Preview '+info.name);preview.type='button';
+  card.previewExplained=()=>{if(active())return buildDocumentRoutine({...ref,pick:info.setup});};
+  preview.onclick=card.previewExplained;
+  const list=element('button','','List setups');list.type='button';
+  list.onclick=()=>{if(active())buildDocumentRoutine({...ref,listSetups:true});};
+  controls.append(preview,list);
+  card.append(element('strong','',info.name),element('small','',where),body,source,controls);
+  log.append(card);scrollLatest();status.textContent='Ready';
+  return {routineNotice:info.name+'. '+description.replace(/\n/g,'. ')};
+ }
+ function setupWatchRequest(q){
+  const text=q.toLowerCase().trim().replace(/[.!?]+$/,'');
+  if(/^(?:please )?(?:stop watching|stop watching (?:these |the |all )?setups|stop (?:the )?setup watch|stop watching this (?:document|file))$/.test(text))return 'stop';
+  if(/^(?:please )?(?:watch|monitor) (?:these |the |all )?setups(?: on (?:this |the )?chart| on (?:each|every) (?:candle|bar) close)?$/.test(text))return 'start';
+  return null;
+ }
+ function namedSetupWatch(q){
+  const m=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:watch|monitor) (?:all )?(?:setups|strategies) (?:in|from) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:xlsx|pdf|docx|csv|tsv|txt|md))["”]?(?: on (?:each|every) (?:candle|bar) close)?[.?!]*$/iu.exec(q.trim());
+  return m&&!/\b(?:execute|buy|sell|cancel|then|order)\b/i.test(m[1])?m[1]:null;
+ }
+ function setupWatchChanges(previous,current){
+  if(!Array.isArray(previous)||!Array.isArray(current)||previous.length!==current.length)return null;
+  const matches=[],ended=[],unknown=[];
+  current.forEach(({status},i)=>{
+   if(status==='match'&&previous[i].status!=='match')matches.push(i);
+   if(status==='miss'&&previous[i].status==='match')ended.push(i);
+   if(!['match','miss'].includes(status))unknown.push(i);
+  });
+  return {matches,ended,unknown};
+ }
+ function watchHistoryRequest(q){
+  const text=q.toLowerCase().trim().replace(/[.?!]+$/,'');
+  if(/^(?:show (?:me )?)?(?:the )?(?:setup watch history|watch history|recent setup changes)$/.test(text))return 20;
+  const n=/^(?:what changed|show (?:me )?(?:the )?changes) (?:in|over|during) (?:the )?last (\d{1,2}|two|three|four|five|ten) (?:candle closes?|closes?|candles?|bars?)$/.exec(text);
+  if(n){
+   const count=Number(n[1])||({two:2,three:3,four:4,five:5,ten:10})[n[1]];
+   return count>=1&&count<=20?count:null;
+  }
+  if(/^what changed(?: (?:at|on|since) (?:the )?(?:last )?(?:candle close|close|bar|candle))?$/.test(text))return 1;
+  return null;
+ }
+ function watchHistoryEntry(items,previous,result){
+  if(!previous||previous.length!==result.results.length)return null;
+  const labels={match:'matched',miss:'missed',unknown:'unverified',conflict:'ambiguous'};
+  const facts=[];
+  let count=0;
+  for(const [i,row] of result.results.entries()){
+   const prior=previous[i];
+   if(row.status===prior.status)continue;
+   count++;
+   if(facts.length>=12)continue;
+   const item=items[i];
+   const title=item.name.slice(0,64)+' · '+item.location+(item.corrected?' · saved correction':'')+' · '+row.frame;
+   const reason=r=>String(r.reason||'').slice(0,400);
+   facts.push({title,change:labels[prior.status]+' → '+labels[row.status],before:reason(prior),after:reason(row)});
+  }
+  return {time:result.time,count,facts};
+ }
+ function attachSetupWatch(card,items,valid,notice,button,summary,history){
+  let session=null;
+  const live=()=>valid()&&card.isConnected&&log.lastElementChild===card;
+  let records=[],shown=20,scope='';
+  const renderHistory=()=>{
+   history.replaceChildren();history.hidden=!records.length;
+   const rows=records.slice(0,shown);
+   if(!rows.length)return;
+   history.append(element('summary','','Watch history · '+rows.length+' close'+(rows.length===1?'':'s')),
+    element('small','',scope+' · recorded results'));
+   for(const row of rows){
+    const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    history.append(element('div','',stamp+' · '+(row.count?row.count+' change'+(row.count===1?'':'s'):'No changes')));
+    for(const fact of row.facts){
+     const detail=element('details','ac-doc-setup');
+     detail.append(element('summary','',fact.title+' · '+fact.change),
+      element('div','','Before · '+fact.before),element('div','','After · '+fact.after));
+     history.append(detail);
+    }
+    if(row.count>row.facts.length)history.append(element('small','',String(row.count-row.facts.length)+' other changes'));
+   }
+  };
+  card.showWatchHistory=count=>{
+   if(!live())return;
+   if(!records.length)return notice('The watch needs another completed candle before it can show changes.');
+   shown=count;renderHistory();history.open=true;
+   history.scrollIntoView({block:'nearest'});
+   const rows=records.slice(0,count),total=rows.reduce((sum,r)=>sum+r.count,0);
+   const answer=total+' change'+(total===1?'':'s')+' across '+rows.length+' recorded close'+(rows.length===1?'':'s')+'.';
+   status.textContent='Ready';
+   return {routineNotice:answer+(count===1?rows[0].facts.slice(0,2).map(f=>' '+f.title+' · '+f.change+'.').join(''):'')};
+  };
+  const stop=(text='Setup watch stopped.')=>{
+   const prior=session;
+   if(!prior)return {routineNotice:'No active setup watch.'};
+   session=null;
+   if(text!=='Setup watch stopped.'){
+    records=[];renderHistory();history.open=false;
+   }
+   clearInterval(prior.timer);
+   document.removeEventListener('visibilitychange',prior.hidden);
+   window.removeEventListener('pagehide',prior.hidden);
+   if(prior.subscribed)try{prior.ctx.series.unsubscribeDataChanged(prior.wake);}catch{}
+   if(prior.pending)card.cancelCheck?.();
+   button.textContent='Watch candle closes';summary.textContent=text;
+   return {routineNotice:text};
+  };
+  const names=indices=>indices.slice(0,3).map(i=>items[i].name.slice(0,60)+' ('+items[i].location+')').join(', ')+
+   (indices.length>3?' and '+(indices.length-3)+' more':'');
+  const update=async(watch,fresh)=>{
+   if(session!==watch)return;
+   if(!live()||!sameRoutineChart(watch.ctx,routineContext()))return stop('Watch stopped. Reopen it on the active chart.');
+   if(watch.pending||busy||input.value.trim())return;
+   const bars=routineBars(watch.ctx.cx),time=bars?.at(-1)?.time;
+   if(!Number.isSafeInteger(time)||time<=0||time<watch.time)return stop('Watch stopped. Check the chart time.');
+   if(time===watch.time)return;
+   if(watch.time&&bars.at(-2)?.time!==watch.time)return stop('Candle history changed. Restart the watch.');
+   watch.pending=true;watch.next=null;
+   try{
+    await card.scanSetups(fresh);
+    if(session!==watch)return;
+    const result=watch.next;
+    if(!result||result.time!==time||!live()||!sameRoutineChart(watch.ctx,routineContext()))
+     return stop('Watch stopped. Recheck the document and chart.');
+    const changes=setupWatchChanges(watch.last,result.results);
+    const record=watchHistoryEntry(items,watch.last,result);
+    if(record){
+     records.unshift(record);
+     if(records.length>20)records.pop();
+     renderHistory();
+    }
+    watch.last=result.results;watch.time=time;
+    const parts=[];
+    if(changes?.matches.length)parts.push('Now matching · '+names(changes.matches));
+    if(changes?.ended.length)parts.push('No longer matching · '+names(changes.ended));
+    if(changes?.unknown.length)parts.push(changes.unknown.length+' unverified');
+    const label=parts.length?parts.join('\n'):changes?'No new matches.':'Watching candle closes while this list stays open.';
+    summary.textContent=label;
+    return {routineNotice:label};
+   }catch{return stop('Watch stopped. Check the setups again.');}
+   finally{watch.pending=false;}
+  };
+  card.watchingSetups=()=>!!session;
+  card.hasWatchHistory=()=>!!session||records.length>0;
+  card.watchResult=result=>{if(session?.pending)session.next=result;};
+  card.stopSetupWatch=stop;
+  card.startSetupWatch=fresh=>{
+   if(session)return notice('Already watching this list.');
+   const ctx=routineContext();
+   if(!ctx||!live()||busy||input.value.trim())return notice('Open the chart and clear your draft first.');
+   const state=petWorld.chartState();
+   scope=state.market+' · '+state.frame;
+   records=[];shown=20;renderHistory();history.open=false;
+   const watch=session={ctx,time:0,pending:false,last:null};
+   watch.hidden=()=>stop('Watch stopped when you left the chart.');
+   watch.wake=()=>{if(!watch.pending&&ctx.cx.bars()?.at(-1)?.time-(ctx.cx.TZ??0)!==watch.time)void update(watch);};
+   document.addEventListener('visibilitychange',watch.hidden);
+   window.addEventListener('pagehide',watch.hidden);
+   if(ctx.series?.subscribeDataChanged&&ctx.series.unsubscribeDataChanged){
+    try{ctx.series.subscribeDataChanged(watch.wake);watch.subscribed=true;}catch{}
+   }
+   button.textContent='Stop watching';summary.textContent='Checking the current candle…';
+   watch.timer=setInterval(()=>void update(watch),1000);
+   return update(watch,fresh);
+  };
+  button.onclick=()=>session?stop():card.startSetupWatch();
+ }
+ function correctionRequest(q){
+  const text=q.trim().replace(/[.!?]+$/,'');
+  if(/^(?:what (?:changed|did (?:you|i) change)(?: in (?:this|the) (?:setup|draft|row))?|show (?:me )?(?:the )?(?:draft changes|changes to this setup))$/i.test(text))return {current:true};
+  const m=/^(?:please )?(?:show|list|review|explain) (?:me )?(?:(?:my|the) )?(?:saved )?corrections(?: (?:in|for|from) (?:my )?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|xlsx|csv|tsv|txt|md)))?$/iu.exec(text);
+  const which=/^(?:what changed (?:in|for)|show (?:me )?(?:the )?(?:saved )?corrections (?:in|for)) (.+)$/i.exec(text);
+  const subject=which&&setupExplanationRequest('Explain '+which[1]);
+  return subject?.word?{query:subject.query,word:subject.word}:m?{query:m[1]}:null;
+ }
+ function correctionFields(parent,fields){
+  if(!fields.length)parent.append(element('small','','Only formatting changed.'));
+  for(const f of fields){
+   const line=element('div','');
+   line.style.cssText='overflow-wrap:anywhere;margin:6px 0;white-space:pre-wrap';
+   line.append(element('strong','',f.field+' · column '+f.column),element('div','','Original · '+(f.before||'blank')),element('div','','Revised · '+(f.after||'blank')));
+   parent.append(line);
+  }
+ }
+ function showCorrections(file,snapshot,valid,review){
+  const library=window.AureumCompanionLibrary;
+  const copy=library.correctedDocument(snapshot);
+  if(copy&&review.word){
+   const item=library.findDocumentSetup(library.documentSetups(snapshot,false,window.AureumPetTasks),review.word,snapshot.worksheet);
+   if(!item||!item.corrected){
+    const reply=item?'No saved corrections for this setup.':'Choose one setup name or an Excel row number from the setup list.';
+    status.textContent=reply;return {routineNotice:reply};
+   }
+   copy.changes=copy.changes.filter(c=>c.setup===item.setup);
+  }
+  if(!copy||!copy.changes.length){
+   const reply=copy?'No saved row corrections in this file.':'I couldn’t verify the saved rows. Open the setup list to check them.';
+   status.textContent=reply;return {routineNotice:reply};
+  }
+  const card=element('section','ac-message ac-doc-routine ac-corrections');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(snapshot.worksheet)card.sheetContext={...ref,file:file.name};
+  else card.tableContext=ref;
+  const count=copy.changes.reduce((n,c)=>n+c.fields.length,0);
+  const reply=count+' changed cell'+(count===1?'':'s')+' across '+copy.changes.length+' saved setup'+(copy.changes.length===1?'':'s')+'.';
+  card.append(element('strong','',reply),element('small','',file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')));
+  const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
+  for(const c of copy.changes){
+   const row=element('details','ac-doc-setup');
+   row.append(element('summary','',c.name+' · '+c.location));
+   correctionFields(row,c.fields);
+   const controls=element('div','ac-shortcuts ac-drawing-controls');
+   const preview=element('button','','Preview '+c.name);preview.type='button';
+   preview.onclick=()=>{if(active())buildDocumentRoutine({...ref,pick:c.setup});};
+   controls.append(preview);row.append(controls);
+   row.open=copy.changes.length===1;card.append(row);
+  }
+  log.append(card);scrollLatest();status.textContent='Ready';
+  return {routineNotice:reply};
+ }
+ function highlightSetupReply(q,items,worksheet,library){
+  if(q.length>100||/[\r\n;]/.test(q))return null;
+  const text=q.trim().replace(/[.?!]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:(?:use|choose|pick|highlight|go with) )?(?:the )?/i,'').replace(/,? please$/i,'');
+  if(/^(?:cancel|never mind|nevermind|forget it|cancel highlights)$/i.test(text))return {cancel:true};
+  const position=/^(first|second|third|fourth|fifth|[1-5](?:st|nd|rd|th)?)(?: one| setup| strategy)?$/i.exec(text);
+  if(/^(?:any|all|both|either)(?: setups?)?$/i.test(text))return {coverage:text.split(' ')[0].toLowerCase()};
+  if(position)return {index:/^\d/.test(position[1])?Number(position[1][0])-1:['first','second','third','fourth','fifth'].indexOf(position[1].toLowerCase())};
+  if(!/^[\p{L}\d][\p{L}\d _-]{0,74}$/u.test(text)||/\b(?:and|then|draw|mark|explain|buy|sell|order|place|run|execute|open|preview|show|compare|cancel|watch|check)\b/i.test(text))return null;
+  const word=text.replace(/ (?:one|setup|strategy|scenario)$/i,'');
+  const item=library.findDocumentSetup(items,word,worksheet);
+  if(item)return {item};
+  if(/^row \d+$/i.test(word)||items.some(i=>i.name.toLowerCase()===word.toLowerCase())||word!==text)return {retry:true};
+  return null;
+ }
+ function showDocumentSetups(file,snapshot,valid,read,scan,watchContext,pending){
   const items=window.AureumCompanionLibrary.documentSetups(snapshot,false,window.AureumPetTasks);
   if(!items.length)return null;
   const card=element('section','ac-message ac-doc-routine ac-setup-list');
@@ -1353,13 +2056,47 @@ async function start(){
   const title=element('strong','',summary);
   const output=element('div','ac-setup-results');output.setAttribute('role','status');
   const check=element('button','','Check all on chart');check.type='button';
+  const watchButton=element('button','','Watch candle closes');watchButton.type='button';
+  const watchHistory=element('details','ac-watch-history ac-doc-original');watchHistory.hidden=true;
+  const watchStatus=element('div','ac-watch-results');watchStatus.setAttribute('role','status');watchStatus.style.whiteSpace='pre-line';
   const notice=text=>{status.textContent=text;return {routineNotice:text};};
   let ordered=items;
+  const started=Date.now();
+  if(pending){
+   const {limit,filter}=pending.action;
+   const kind={match:'matches',miss:'misses',conflict:'conflicts',changed:'changes',added:'new matches',lost:'lost matches',kept:'unchanged matches',revised:'revised matches'}[filter];
+   output.textContent=filter==='diagnose'?'Which setup should I check over the last 50 closed candles?':'Which setup? I’ll highlight up to '+limit+' '+kind+' from the last 50 closed candles.';
+  }
+  const select=(item,coverage)=>{
+   if(!active())return;
+   if(!coverage&&(!item||item.duplicate))return notice('Choose a unique setup on this page.');
+   if(!pending)return buildDocumentRoutine({...ref,pick:item.setup});
+   const age=Date.now()-started;
+   if(age<0||age>120000||!sameRoutineChart(pending.context,routineContext())){
+    card.remove();return notice('The request expired or the chart changed. Ask for highlights again.');
+   }
+   if(input.value.trim())return notice('Send or clear your draft first.');
+   if(coverage){
+    if(pending.action.failure){
+     if(coverage==='both'&&items.length!==2)return notice('Choose two setups or ask for all setups.');
+     coverage='any';
+    }
+    return buildDocumentRoutine({...ref,listSetups:true,directHighlight:{...pending,coverage}});
+   }
+   return buildDocumentRoutine({...ref,pick:item.setup,directHighlight:pending});
+  };
   const render=start=>{
    controls.replaceChildren();
    const visible=ordered.slice(start,start+5);
+   card.visibleChecks=visible.map(v=>v.check);
    if(items.length>5)title.textContent=summary+' · '+(start+1)+'–'+(start+visible.length);
-   card.chooseSetup=choice=>{
+   card.explainPosition=index=>{
+    if(!active())return;
+    const item=visible[index];
+    if(!item||item.duplicate)return notice('Choose a unique setup on this page.');
+    return buildDocumentRoutine({...ref,listSetups:true,explain:snapshot.worksheet?item.location:item.name});
+   };
+   card.chooseSetup=(choice,previewOnly=false)=>{
     if(!active())return;
     const say=text=>{status.textContent=text;return {routineNotice:text};};
     if(choice==='next'||choice==='previous'){
@@ -1368,15 +2105,23 @@ async function start(){
      render(next);return say(title.textContent);
     }
     const item=visible[choice];
-    if(!item||item.duplicate)return say('Choose a unique setup on this page.');
-    return buildDocumentRoutine({...ref,pick:item.setup});
+    if(previewOnly&&item&&!item.duplicate)return buildDocumentRoutine({...ref,pick:item.setup});
+    return select(item);
+   };
+   if(pending)card.highlightReply=q=>{
+    const choice=highlightSetupReply(q,items,snapshot.worksheet,window.AureumCompanionLibrary);
+    if(!choice||!active())return null;
+    if(input.value.trim()===q)input.value='';
+    if(choice.cancel){card.remove();return notice('Highlight request cancelled.');}
+    if(choice.retry)return notice('Choose a unique setup by name, position or Excel row.');
+    return select(choice.item||visible[choice.index],choice.coverage);
    };
    const add=(label,fn)=>{
     const b=element('button','',label);b.type='button';b.disabled=!fn;
     b.onclick=()=>{if(active()&&fn)fn();};controls.append(b);
    };
    for(const item of visible){
-    const label=item.name.slice(0,64)+' · '+item.location;
+    const label=item.name.slice(0,64)+' · '+item.location+(item.corrected?' · saved correction':'');
     if(item.check){
      const r=item.check;
      const details=element('details','ac-doc-setup');
@@ -1385,21 +2130,27 @@ async function start(){
      details.append(element('summary','',state+' · '+label+' · '+r.frame),element('div','',r.reason));
      controls.append(details);
     }
-    add(item.duplicate?label+' · duplicate':'Preview '+label,item.duplicate?null:()=>buildDocumentRoutine({...ref,pick:item.setup}));
+    add(item.duplicate?label+' · duplicate':(pending?.action.failure?'Check ':pending?'Highlight ':'Preview ')+label,item.duplicate?null:()=>select(item));
    }
-   if(chartPage)controls.append(check);
+   if(pending?.action.failure&&items.length>=2&&items.length<=6)add('Check all setups',()=>select(null,'any'));
+   if(pending&&items.length>=2&&items.length<=6&&['match','miss'].includes(pending.action.filter)){
+    add('Any setup',()=>select(null,'any'));
+    add(items.length===2?'Both setups':'All setups together',()=>select(null,'all'));
+   }
+   if(chartPage&&!pending)controls.append(check,watchButton);
    if(items.length===2&&!items.some(i=>i.duplicate))
     add('Compare both',()=>buildDocumentRoutine({...ref,listSetups:true,compare:[]}));
    if(start)add('Previous',()=>render(start-5));
    if(start+5<items.length)add('Next',()=>render(start+5));
-   add('Dismiss',()=>card.remove());
+   add('Dismiss',()=>{card.stopSetupWatch?.();card.remove();});
   };
-  if(chartPage){
+  if(chartPage&&!pending){
    const evaluate=(state,bars,load,signal,visible)=>{
     return window.AureumCompanionLibrary.scanDocumentSetups(snapshot,window.AureumPetTasks,documentPlan,
      state.market,state.frame,bars,window.CPC,load,signal,(n,total)=>{if(!visible())return false;output.textContent='Checked '+n+' of '+total+'…';});
    };
    const display=(result,state)=>{
+    card.watchResult?.(result);
     const priority={match:0,unknown:1,conflict:1,miss:2};
     ordered=items.map((item,i)=>({...item,check:result.results[i]})).sort((a,b)=>priority[a.check.status]-priority[b.check.status]);
     const stamp=new Date(result.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
@@ -1409,12 +2160,20 @@ async function start(){
    };
    const timeout=Math.min(60000,9000+items.length*12);
    const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display,timeout});
+   card.clearChecks=()=>{ordered=items;render(0);};
    card.scanSetups=fresh=>{if(!active())return;ordered=items;render(0);return run(fresh);};
    check.onclick=card.scanSetups;
-   enableMatchingSetup(card,items,ref,active,notice,check,output,card.scanSetups);
+   attachSetupWatch(card,items,valid,notice,watchButton,watchStatus,watchHistory);
+   enableMatchingSetup(card,items,ref,active,notice,check,output,card.scanSetups,read);
   }
-  card.append(title,output,controls);render(0);
-  log.append(card);scrollLatest();status.textContent='Choose a setup to preview.';
+  card.append(title,watchStatus,watchHistory,output,controls);render(0);
+  log.append(card);scrollLatest();
+  if(pending)return notice(output.textContent);
+  status.textContent='Choose a setup to preview.';
+  if(watchContext){
+   if(!card.startSetupWatch||!sameRoutineChart(watchContext,routineContext()))return notice('The chart changed. Ask to watch again.');
+   return card.startSetupWatch(snapshot);
+  }
   if(typeof scan==='function')return card.scanAndDraw?card.scanAndDraw(scan,snapshot):notice('Open X Charts to draw the matching setup.');
   if(scan)return card.scanSetups?card.scanSetups():notice('Open X Charts to check the setups.');
   return {routineNotice:summary+'. Choose a setup to preview.'};
@@ -1425,7 +2184,7 @@ async function start(){
    if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
-  const {listSetups,compare,scan,pick,matchGuard,revision:expectedRevision}=file;
+  const {listSetups,compare,scan,watchContext,explain,pick,matchGuard,directHighlight,reviewCorrections,revision:expectedRevision}=file;
   const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
   const priorTable=!file.selected&&log.lastElementChild?.tableContext;
   clearLessons();reader?.reset();clearRecovery();
@@ -1440,7 +2199,7 @@ async function start(){
     return result?.id===file.id&&typeof result.text==='string'?result:null;
    }catch{return null;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   };
-  let snapshot,requested=null,worksheetRequest=null,tableSection=null;
+  let snapshot,requested=null,worksheetRequest=null,tableSection=null,coverage=null;
   working(true);
   try{
    if(file.query){
@@ -1460,12 +2219,12 @@ async function start(){
      matches=routineSelection(candidates,priorTable);
      if(matches.length!==1)return report('The document changed. Ask again with its file name.');
     }else if(contextual)matches=candidates.filter(f=>f.indexed&&f.worksheet);
-    else if(typeof scan==='function'){
+    else if(watchContext||typeof scan==='function'){
      const exact=name=>candidates.filter(f=>f.name.toLowerCase()===name.toLowerCase());
      matches=exact(file.query);
      if(!matches.length&&/^my /i.test(file.query))matches=exact(file.query.slice(3));
     }else matches=routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
-    if((compare||scan===true)&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
+    if((compare||explain||scan===true)&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
     if(contextual&&!file.selected&&!priorTable){
      if(priorSheet){
       matches=matches.filter(f=>f.id===priorSheet.id&&f.name===priorSheet.file&&f.worksheet===priorSheet.worksheet);
@@ -1495,9 +2254,49 @@ async function start(){
    if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.worksheet!==file.worksheet||
       (expectedRevision!==undefined&&expectedRevision!==snapshot.revision))
     return report('The document changed. Ask for its setups again.');
+   if(reviewCorrections)return showCorrections(file,snapshot,valid,reviewCorrections);
+   if(explain)return showSetupExplanation(file,snapshot,explain,valid);
    if(compare)return showSetupComparison(file,snapshot,compare,valid,read);
-   if(listSetups)return showDocumentSetups(file,snapshot,valid,read,scan)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
-   worksheetRequest={name:file.name,setup:pick};
+   if(directHighlight?.coverage){
+    const mode=directHighlight.coverage;
+    if(!['match','miss','diagnose'].includes(directHighlight.action.filter))return report('Choose one setup for correction comparisons.');
+    const library=window.AureumCompanionLibrary;
+    let items=library.documentSetups(snapshot,true,window.AureumPetTasks);
+    if(directHighlight.pair){
+     const selected=directHighlight.pair.map(word=>library.findDocumentSetup(items,word,snapshot.worksheet));
+     if(selected.length!==2||selected.some(item=>!item)||selected[0]===selected[1])
+      return report('Choose two distinct setup names or Excel rows from this file.');
+     items=selected;
+    }
+    if(['both','either','one'].includes(mode)&&items.length!==2)return report('That request needs exactly two setups. Ask for any setup or all setups.');
+    if(items.length<2||items.length>6)return report('Choose a file with two to six setups for a combined history.');
+    const state=petWorld.chartState?.(),branches=[];
+    for(const item of items){
+     const label=item.name+(snapshot.worksheet?' ('+item.location+')':'');
+     try{
+      const result=window.AureumCompanionLibrary.compileStrategyDocument(item.source(),window.AureumPetTasks,item.numbered);
+      const intent=documentExecution(result);
+      if(item.duplicate||!intent||result.missingTerms?.length||result.branches?.length!==1)
+       return report('Review '+label+' before checking the whole file.');
+      if(!state||intent.market&&intent.market!==state.market||intent.frame&&intent.frame!==state.frame)
+       return report('All setups must use the active chart market and timeframe. Check '+label+'.');
+      branches.push({...result.branches[0],label});
+     }catch{return report('I couldn’t verify '+label+'. Check its rules first.');}
+    }
+    coverage={mode:mode==='one'?'one':['both','all'].includes(mode)?'all':'any',branches,
+     corrected:items.some(item=>item.corrected),pair:items.length===2?items.map(item=>snapshot.worksheet?'row '+item.setup:item.name):null};
+   }else if(directHighlight&&pick===undefined){
+    const library=window.AureumCompanionLibrary;
+    const items=library.documentSetups(snapshot,false,window.AureumPetTasks);
+    const item=directHighlight.word?library.findDocumentSetup(items,directHighlight.word,snapshot.worksheet):
+     items.length===1?items[0]:null;
+    if(!item||item.duplicate){
+     if(items.length)return showDocumentSetups(file,snapshot,valid,read,null,null,directHighlight);
+     return report('I couldn’t identify a setup to highlight.');
+    }
+    worksheetRequest={name:file.name,setup:item.setup};
+   }else if(listSetups)return showDocumentSetups(file,snapshot,valid,read,scan,watchContext)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
+   else worksheetRequest={name:file.name,setup:pick};
   }
   if(worksheetRequest&&/\.(?:docx|csv|tsv|md|pdf|txt)$/i.test(file.name)){
    if(!worksheetRequest.name&&(!Number.isSafeInteger(priorTable?.revision)||snapshot?.revision!==priorTable.revision))
@@ -1532,6 +2331,8 @@ async function start(){
   card.dataset.role='assistant';card.dataset.transient='true';
   if(!snapshot.worksheet)card.tableContext={id:file.id,name:file.name,revision:snapshot.revision};
   else card.sheetContext={file:file.name,id:file.id,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(rowSection)card.setupWord='row '+file.citation.row;
+  else if(tableSection)card.setupWord=worksheetRequest.setup;
   const header=element('strong','','Chart routine · '+file.name+(snapshot.worksheet?' · '+snapshot.worksheet:''));
   const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
   notice.setAttribute('role','status');
@@ -1546,8 +2347,13 @@ async function start(){
   let section=requested?routinePageSection(markers,original,requested.from,requested.to):rowSection||tableSection;
   if(section?.error)return report(section.error);
   if(section)header.textContent+=' · '+section.label;
+  const workingCopy=!rowSection&&!tableSection&&snapshot.rowDrafts?window.AureumCompanionLibrary.correctedDocument(snapshot):null;
+  if(!rowSection&&!tableSection&&snapshot.rowDrafts&&!workingCopy)return report('I couldn’t verify the saved corrections. Review the individual setups in Library.');
+  const corrections=workingCopy?.changes||[];
+  let pageRange=requested;
+  const applied=()=>section?corrections.filter(c=>c.page>=pageRange?.from&&c.page<=pageRange?.to):corrections;
   const sectionChanged=source=>rowSection?!routineRowSection(file.citation,source):section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
-  if(!tableSection&&markers?.length){
+  if(!coverage&&!tableSection&&markers?.length){
    const sources=element('details','ac-doc-original');
    sources.append(element('summary','','Check indexed PDF pages'));
    const pick=element('select','ac-vault-filter');
@@ -1570,12 +2376,12 @@ async function start(){
     if(requested.to!==requested.from)last.selectedIndex=1+markers.findIndex(pair=>pair[1]===requested.to);
    }
    const feedback=element('small','');feedback.setAttribute('role','status');
-   const showSection=next=>{
+   const showSection=(next,range=null)=>{
     if(!current()||busy)return;
     if(!draft.hidden||edited){
      feedback.textContent='Reset your draft before switching pages.';return;
     }
-    section=next;back.hidden=!section;
+    section=next;pageRange=range;back.hidden=!section;
     header.textContent='Chart routine · '+file.name+(section?' · '+section.label:'');
     pending=saved;feedback.textContent='';sources.open=false;restore();
    };
@@ -1585,7 +2391,7 @@ async function start(){
     const from=markers[first][1],to=markers[end][1];
     const next=routinePageSection(markers,original,from,to);
     if(next.error){feedback.textContent=next.error;return;}
-    showSection(next);
+    showSection(next,{from,to});
    };
    back.onclick=()=>showSection(null);
    const display=()=>{
@@ -1602,14 +2408,56 @@ async function start(){
   const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
   let saved=supportsMemory?snapshot.definitions:[],pending=saved;
   let savedDraft=supportsMemory&&typeof snapshot.draft==='string'?snapshot.draft:null;
-  const initialText=()=>section?.text??savedDraft??withDefinitions(saved);
+  const record=rowSection||tableSection;
+  const rowIndex=record?.index;
+  const rowMemory=supportsMemory&&Number.isInteger(rowIndex)&&rowIndex>0&&
+   !record.heading&&!record.plain&&original.split(/\r?\n/)[rowIndex]===record.text.split('\n').at(-1);
+  let correction=rowMemory?snapshot.rowDrafts?.[rowIndex]??null:null;
+  const corrected=()=>correction===null?null:window.AureumCompanionLibrary.correctedSetup(record.text,correction);
+  let version=null;
+  const conflict=()=>!section&&corrections.length&&savedDraft!==null;
+  const usesSaved=()=>!section&&savedDraft!==null&&(!conflict()||version==='saved');
+  const initialText=()=>{
+   if(rowMemory&&correction!==null)return corrected();
+   if(section&&applied().length)return routinePageSection(workingCopy.pageStarts,workingCopy.text,pageRange.from,pageRange.to).text;
+   if(section)return section.text;
+   return usesSaved()?savedDraft:withDefinitions(saved);
+  };
+  async function saveRow(text){
+   if(!rowMemory||busy||!current())return;
+   const removing=text===null,line=removing?null:text.split('\n').at(-1);
+   if(!removing&&(!plan||!edited||window.AureumCompanionLibrary.correctedSetup(record.text,line)!==text))return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+   let result;
+   working(true);
+   try{
+    result=await api({action:'companionRoutineDraft',expectedUser:account,id:file.id,revision:snapshot.revision,
+     operation:removing?'forgetRow':'saveRow',index:rowIndex,sourceLine:record.text.split('\n').at(-1),
+     ...(removing?{}:{text:line})},controller.signal);
+   }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+   if(!current())return;
+   if(result?.id!==file.id||result.index!==rowIndex||result.revision!==snapshot.revision+1||result.rowDraft!==line){
+    routinePreviews.delete(card);routineQuestions.delete(card);controls.replaceChildren();
+    if(!removing){draft.value=text;draft.hidden=false;draft.readOnly=true;}
+    notice.textContent='Couldn’t verify the correction. Reopen the setup before running it.';
+    button('Dismiss',()=>card.remove());return;
+   }
+   const rows={...snapshot.rowDrafts};
+   if(removing)delete rows[rowIndex];else rows[rowIndex]=line;
+   if(Object.keys(rows).length)snapshot.rowDrafts=rows;else delete snapshot.rowDrafts;
+   correction=line;snapshot.revision=result.revision;
+   if(rowSection)file.citation.revision=result.revision;
+   (card.sheetContext||card.tableContext).revision=result.revision;
+   edited=false;restore();
+  }
   // Stored strings are never chart commands. Re-validate the names and predicates
   // against the current compiler before adding them to the preview.
   function withDefinitions(items){
-   if(!items.length)return original;
+   const base=workingCopy?.text??original;
+   if(!items.length)return base;
    if(items.length>16||items.some(item=>typeof item?.name!=='string'||!/^[a-z][a-z0-9 -]{0,47}$/.test(item.name)||
       !window.AureumCompanionLibrary.definitionRules(item.condition)))return null;
-   const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+original;
+   const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+base;
    return text.length<=32000?text:null;
   }
   async function storeDraft(text){
@@ -1633,16 +2481,31 @@ async function start(){
     notice.textContent='Couldn’t verify the change. '+(removing?'':'Copy your edits, then ')+'reopen this file in Library.';
     button('Dismiss',()=>{if(!busy)card.remove();});return;
    }
-   snapshot.revision=result.revision;savedDraft=text;pending=saved;edited=false;
+   snapshot.revision=result.revision;savedDraft=text;version=text===null?null:'saved';pending=saved;edited=false;
    restore();
   }
   function restore(){
-   priorDraft=null;
+   draftHistory.length=0;
+   if(conflict()&&!version){
+    routinePreviews.delete(card);routineQuestions.delete(card);
+    plan=compiled=null;controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
+    const question='Choose which version to preview. Setup scans use saved row corrections.';
+    previewReply=notice.textContent=question;
+    for(const [id,label] of [['rows','Use corrected setups'],['saved','Use saved routine']])
+     button(label,()=>{if(current()&&!busy){version=id;restore();}});
+    button('Dismiss',()=>card.remove());
+    return;
+   }
    const restored=initialText();
    if(restored){render(restored);return;}
    controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
+   if(section&&applied().length){
+    previewReply=notice.textContent='The corrected section is too long. Choose fewer pages.';
+    button('Dismiss',()=>card.remove());return;
+   }
    notice.textContent='Saved settings are invalid. Forget them to start over.';
-   if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
+   if(rowMemory&&correction!==null)button('Forget correction',()=>saveRow(null));
+   else if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
    else button('Forget definitions',()=>remember([]));
    button('Dismiss',()=>{if(!busy)card.remove();});
   }
@@ -1664,11 +2527,16 @@ async function start(){
    render(withDefinitions(saved));
   }
   const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
-  let previewReply='',priorDraft=null;
+  let previewReply='';
+  const draftHistory=[];
+  const rememberDraft=text=>{
+   if(draftHistory.length>=16)draftHistory.shift();
+   draftHistory.push(text);
+  };
   const render=text=>{
    routineQuestions.delete(card);routinePreviews.delete(card);
    let result;
-   try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
+   try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks,section?.numbered);}
    catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
    compiled=result;plan=documentExecution(result);
    summary.replaceChildren();controls.replaceChildren();draft.hidden=true;
@@ -1692,10 +2560,14 @@ async function start(){
    for(const line of result.lines.slice(0,12))list.append(element('li','',line));
    if(list.children.length)summary.append(list);
    if(result.unresolved.length){
+    if(result.repair)summary.append(element('div','',result.repair));
     const issues=element('details','');issues.open=true;
     issues.append(element('summary','',result.unresolved.length+' unresolved · nothing will run'));
     const notes=element('ul','');
-    for(const line of result.unresolved.slice(0,8))notes.append(element('li','',String(line).slice(0,180)));
+    for(const line of result.unresolved.slice(0,8)){
+     const note=(rowSection||tableSection)&&!edited?String(line).replace(/^Strategy table · Row \d+ · /,''):String(line);
+     notes.append(element('li','',note.slice(0,180)));
+    }
     issues.append(notes);summary.append(issues);
    }
    const runnable=plan&&(chartPage||plan.market&&!result.conditions?.length&&!result.branches)&&!(plan.track&&result.conditions?.length);
@@ -1703,6 +2575,9 @@ async function start(){
     result.branches&&!result.unresolved.length?(!plan?'Use one market and timeframe across setups, without trackers.':'Open X Charts to check the setups.'):
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
+   const fixField=!runnable&&chartPage&&(rowSection||tableSection&&!tableSection.heading&&!tableSection.plain)&&
+    window.AureumCompanionLibrary.setupEditField(result.cell);
+   if(fixField)notice.textContent='Say “Set the '+fixField+' to …” to correct this draft.';
    previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
    if(section)previewReply=section.label+' · '+previewReply;
    if(chartPage){
@@ -1718,38 +2593,69 @@ async function start(){
     const expectsAverage=()=>active()&&!!routineQuestions.get(card)?.repair?.period;
     const edit=change=>{
      const say=msg=>{notice.textContent=msg;return {routineNotice:msg};};
-     if(!active()||busy||!plan)return say('Finish the current draft first.');
+     if(!active()||busy)return say('Finish the current draft first.');
      if(change.error)return say(change.error);
      if(change.undo){
-      if(!priorDraft)return say('There’s no draft edit to undo.');
-      const old=priorDraft;priorDraft=null;
+      if(!draftHistory.length)return say('There’s no draft edit to undo.');
+      const old=draftHistory.pop();
       draft.value=old;edited=old!==initialText();render(old);
-      return say('I undid the draft edit. The chart stayed unchanged.');
+      return say('I undid the draft edit. '+(routinePreviews.get(card)?.fixField?notice.textContent:'The chart stayed unchanged.'));
      }
+     if(change.field){
+      if(!fixField||change.field!==fixField)return say(fixField?'Set the '+fixField+' first.':'Select a setup with a flagged cell first.');
+      const library=window.AureumCompanionLibrary;
+      const revision=library.checkSetupEdit(text,result.cell,fixField,change.value,window.AureumPetTasks,section?.numbered);
+      if(!revision||!revision.partial&&!documentExecution(revision.check))
+       return say('I couldn’t verify that edit. The draft stayed unchanged. '+result.repair);
+      const {next,partial,check}=revision;
+      rememberDraft(text);draft.value=next;edited=true;render(next);
+      if(partial)return say('Updated the '+fixField+' in this draft. '+check.repair+' '+notice.textContent);
+      return say('Updated the '+fixField+' in this draft. Review it before running. The chart and file are unchanged.');
+     }
+     if(!plan)return say('Finish the current draft first.');
      const revision=reviseRoutineStudy(text,change);
      if(revision.choose)routinePreviews.get(card).choice={at:Date.now(),edit:change};
      if(revision.error)return say(revision.error);
      let checked,nextResult;
      try{
-      nextResult=window.AureumCompanionLibrary.compileStrategyDocument(revision.next,window.AureumPetTasks);
+      nextResult=window.AureumCompanionLibrary.compileStrategyDocument(revision.next,window.AureumPetTasks,section?.numbered);
       checked=documentExecution(nextResult);
      }catch{}
      if(!checked||revision.next.length>32000||
         JSON.stringify([checked,nextResult.conditions])===JSON.stringify([plan,compiled.conditions]))
       return say('I couldn’t verify that edit. The draft stayed unchanged.');
-     priorDraft=text;
+     rememberDraft(text);
      draft.value=revision.next;edited=revision.next!==initialText();render(revision.next);
      return say(revision.message);
     };
-    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage,edit});
-    if(priorDraft)button('Undo draft edit',()=>edit({undo:true}));
+    const impact=history&&rowMemory&&text!==record.text&&result.branches?.length===1?async valid=>{
+     const report=await checkHistory(valid,true);
+     if(active()&&(!valid||valid()))return {routineNotice:report||notice.textContent};
+    }:null;
+    const highlight=history?async(action,valid)=>{
+     const compare=['added','lost','changed','revised','kept'].includes(action.filter);
+     const say=text=>{notice.textContent=text;return {routineNotice:text};};
+     if(compare&&!impact)return say('Open a revised setup to compare its highlights.');
+     const state=petWorld.chartState?.();
+     if(!state||plan.market&&plan.market!==state.market||plan.frame&&plan.frame!==state.frame)
+      return say('Open the setup’s market and timeframe first.');
+     const preview=routinePreviews.get(card);
+     const report=await checkHistory(valid,compare);
+     if(!active()||!valid()||preview!==routinePreviews.get(card))return;
+     if(!report||!preview.focus)return {routineNotice:notice.textContent};
+     if(action.failure)return preview.failures?preview.explain({failure:action.failure}):say('No verified rule checks for this setup.');
+     return preview.focus(action);
+    }:null;
+    routinePreviews.set(card,{active,chart:routineContext(),run,history,impact,highlight,expectsAverage,edit,fixField});
+    if(impact)button('Compare last 50 candles',()=>impact());
+    if(draftHistory.length)button('Undo draft edit',()=>edit({undo:true}));
    }
    if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
    if(section){
-    const headingNote=tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
-    summary.prepend(element('small','',tableSection?.heading?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+    const headingNote=rowSection?.shared||tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
+    summary.prepend(element('small','',(rowSection?.shared||tableSection?.heading||tableSection?.shared)?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
    if(tableSection?.plain){
     const raw=element('details','ac-doc-original'),quote=element('pre','');
@@ -1757,7 +2663,56 @@ async function start(){
     raw.ontoggle=()=>{quote.textContent=raw.open&&current()?original:'';};
     summary.append(raw);
    }
-   if(tableSection||edited||(!section&&savedDraft!==null)){
+   if(rowMemory){
+    if(correction!==null){
+     if(!edited)summary.prepend(element('strong','','Saved correction · original row unchanged'));
+     button('Forget correction',()=>saveRow(null));
+    }
+    const line=text.split('\n').at(-1);
+    if(edited&&plan&&result.branches?.length===1&&line!==correction&&line!==record.text.split('\n').at(-1)&&
+       window.AureumCompanionLibrary.correctedSetup(record.text,line)===text)
+    {
+     summary.append(element('small','','Saved corrections apply to this setup in previews, scans and chart routines.'));
+     button(correction===null?'Save correction':'Update correction',()=>saveRow(text));
+    }
+   }
+   delete card.showChanges;
+   const changesForRow=rowMemory&&(edited||correction!==null)?window.AureumCompanionLibrary.setupDifferences(record.text,text):null;
+   const updates=usesSaved()||edited?[]:applied();
+   if(updates.length){
+    const count=updates.length+' saved row correction'+(updates.length===1?'':'s');
+    const details=element('details','ac-doc-original');
+    details.append(element('summary','',count));
+    for(const c of updates){
+     details.append(element('strong','',c.name+' · '+c.location));
+     correctionFields(details,c.fields);
+    }
+    card.showChanges=()=>{if(current()&&draft.hidden&&!busy){details.open=true;scrollLatest();return {routineNotice:count+'. I’ve shown the original and revised values.'};}};
+    summary.prepend(details);
+    previewReply=count+'. '+previewReply;
+   }
+   if(changesForRow){
+    const changes=element('details','ac-doc-original');
+    const label=changesForRow.length+' changed cell'+(changesForRow.length===1?'':'s')+' since the original';
+    changes.append(element('summary','',label));
+    correctionFields(changes,changesForRow);
+    summary.append(changes);
+    card.showChanges=()=>{if(current()&&draft.hidden&&!busy){changes.open=true;scrollLatest();return {routineNotice:label+'. I’ve shown the values.'};}};
+   }
+   if(conflict()&&!edited){
+    if(usesSaved())summary.prepend(element('small','','This separate routine does not apply saved row corrections.'));
+    button(usesSaved()?'Use corrected setups':'Use saved routine',()=>{
+     if(current()&&!busy&&draft.hidden){version=usesSaved()?'rows':'saved';pending=saved;restore();}
+    });
+   }
+   if(((edited||correction!==null)&&section)||updates.length){
+    const changes=element('details','ac-doc-original');
+    const copy=element('pre','');
+    changes.append(element('summary','','Current draft'),copy);
+    changes.ontoggle=()=>{copy.textContent=changes.open&&current()?text:'';};
+    summary.append(changes);
+   }
+   if(tableSection||edited||updates.length||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
     source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?.plain?'Compiled setup text':tableSection?.heading?'Selected strategy text':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
@@ -1765,12 +2720,12 @@ async function start(){
     summary.append(source);
    }
    if(!section){
-    if(savedDraft!==null&&text===savedDraft){
+    if(usesSaved()&&text===savedDraft){
      summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
      button('Forget routine',()=>storeDraft(null));
     }
     const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
-    if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
+    if(supportsMemory&&(!conflict()||usesSaved())&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
      button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
     if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
      summary.prepend(element('strong','','Using saved definitions for this file.'));
@@ -1813,7 +2768,7 @@ async function start(){
    }
    button('Edit draft',()=>{
     if(!current()||busy)return;
-    priorDraft=null;draft.value=text;
+    draftHistory.length=0;draft.value=text;
     summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
     notice.textContent='One chart instruction per line. This edits the draft only.';
     button('Check draft',()=>{if(current()&&!busy){edited=draft.value!==initialText();render(draft.value);}});
@@ -1823,7 +2778,189 @@ async function start(){
    button('Dismiss',()=>{if(!busy)card.remove();});
    scrollLatest();
   };
-  function showHistory(rows,market,frame){
+  let clearHighlight=null;
+  function attachHistoryFocus(region,selected,market,frame,context,candles,rows){
+   const preview=routinePreviews.get(card);
+   if(!preview)return;
+   const controls=element('div','ac-shortcuts ac-drawing-controls');
+   const focus=element('button','','Show candle'),clear=element('button','','Clear highlight');
+   focus.type=clear.type='button';clear.style.display='none';
+   const pairButtons=element('div','ac-shortcuts ac-drawing-controls');
+   controls.append(focus,clear);region.insertBefore(controls,region.querySelector('ol'));
+   region.insertBefore(pairButtons,controls);
+   const active=()=>current()&&!busy&&region.isConnected&&preview===routinePreviews.get(card)&&preview.active();
+   const say=text=>{notice.textContent=text;return {routineNotice:text};};
+   const panel=()=>{
+    const now=routineContext(),state=petWorld.chartState?.();
+    return sameRoutineChart(now,context)&&state?.market===market&&state?.frame===frame?now.cx:null;
+   };
+   preview.focus=action=>{
+    if(!active())return {routineNotice:'Check the candles again first.'};
+    if(action.filter!=='pair')preview.resetPairs?.();
+    if(action==='clear'){
+     clearHighlight?.();return say('Candle highlight cleared.');
+    }
+    const group=typeof action==='object';
+    const chosen=group?historyFocusRows(rows,action):[selected()];
+    if(!chosen)return say('Compare the original and draft first.');
+    if(!chosen.length)return say('No matching candles in this check.');
+    const boundary=chosen.at(-1)?.time;
+    const stale='The candle data changed. Check the candles again.';
+    try{
+     const cx=panel();
+     if(!cx)return say('Open the '+market.toUpperCase()+' '+frame+' chart and check again.');
+     const live=routineBars(cx),zone=cx.TZ??0;
+     if(!live)return say(stale);
+     const scale=cx.chart.timeScale(),series=cx.series,width=scale.width();
+     if(!(width>0)||!series.attachPrimitive||!series.detachPrimitive)return say('That candle is unavailable on this chart.');
+     const points=[];
+     const sourceIndex=historyOffsets(candles),offsets=historyOffsets(live);
+     for(const row of chosen){
+      const point=verifiedHistoryBar(candles,live,row.time,sourceIndex,offsets);
+      if(!point)return say(stale);
+      const displayTime=point.time+zone,x=scale.timeToCoordinate(displayTime);
+      const logical=Number.isFinite(x)?scale.coordinateToLogical(x):null;
+      if(!Number.isFinite(logical))return say('That candle is unavailable on this chart.');
+      points.push({...point,displayTime,x,logical:Math.round(logical),status:row.status,index:offsets.get(row.time),bar:{...live[offsets.get(row.time)-1]}});
+     }
+     const matchesSeries=()=>typeof series.dataByIndex==='function'&&points.every(p=>{
+      const displayed=series.dataByIndex(p.logical);
+      return displayed?.time===p.displayTime&&(displayed.close??displayed.value)===p.close;
+     });
+     if(!matchesSeries())return say('The displayed candle differs from the checked data. Check the chart type and refresh.');
+     clearHighlight?.();
+     const left=cx.el?.getBoundingClientRect().left,box=card.getBoundingClientRect();
+     const from=points[0].logical,to=points.at(-1).logical;
+     if(points.some(({x})=>x<12||x>width-12||left+x>=box.left&&left+x<=box.right)){
+      const range=scale.getVisibleLogicalRange();
+      if(!range||!(range.to>range.from))return say('I couldn’t locate that candle.');
+      const span=Math.max(range.to-range.from,(to-from+3)*1.1);
+      let start=(from+to-span)/2;
+      if(group&&Number.isFinite(left)){
+       const freeLeft=Math.max(0,box.left-left),freeRight=Math.max(0,width+left-box.right);
+       const available=Math.min(width,Math.max(freeLeft,freeRight));
+       if(available>width*.35){
+        const visibleSpan=Math.max(span,(to-from+4)*width/available);
+        const middle=freeRight>=freeLeft?1-available/(2*width):available/(2*width);
+        start=(from+to)/2-visibleSpan*middle;
+        scale.setVisibleLogicalRange({from:start,to:start+visibleSpan});
+       }else scale.setVisibleLogicalRange({from:start,to:start+span});
+      }else scale.setVisibleLogicalRange({from:start,to:start+span});
+     }
+     const time=new Date(points.at(-1).time*1000).toISOString().slice(0,16).replace('T',' ');
+     let picked=null,redraw=null;
+     const renderer={draw(target){
+      if(clearHighlight!==release)return;
+      target.useMediaCoordinateSpace(({context:c,mediaSize:size})=>{
+       if(group){
+        c.save();
+        try{
+         const radius=Math.min(5,Math.max(2,scale.options().barSpacing*.32));
+         for(const p of points){
+          const x=scale.timeToCoordinate(p.displayTime),y=series.priceToCoordinate(p.close);
+          if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>size.width)continue;
+          if(p===picked){
+           c.strokeStyle='#1766d1';c.lineWidth=2;
+           c.beginPath();c.arc(x,y,radius+4,0,Math.PI*2);c.stroke();
+          }
+          const lost=action.filter==='pair'?p===points[0]:action.filter==='changed'?p.status==='lost':['lost','miss','conflict'].includes(action.filter);
+          c.fillStyle=lost?'#ffad57':'#5cf4d5';c.strokeStyle=lost?'#78370b':'#034a45';c.lineWidth=1.4;
+          c.beginPath();
+          if(lost){c.moveTo(x,y+radius);c.lineTo(x-radius,y-radius);c.lineTo(x+radius,y-radius);c.closePath();}
+          else c.arc(x,y,radius,0,Math.PI*2);
+          c.fill();c.stroke();
+         }
+        }finally{c.restore();}
+        return;
+       }
+       const point=points[0];
+       const px=scale.timeToCoordinate(point.displayTime),py=series.priceToCoordinate(point.close);
+       if(!Number.isFinite(px)||px<0||px>size.width)return;
+       c.save();
+       try{
+        c.fillStyle='rgba(13,171,159,.18)';c.fillRect(px-6,0,12,size.height);
+        c.strokeStyle='#008e86';c.lineWidth=1.5;c.setLineDash([4,4]);
+        c.beginPath();c.moveTo(px,0);c.lineTo(px,size.height);c.stroke();c.setLineDash([]);
+        if(Number.isFinite(py)){c.beginPath();c.arc(px,py,5,0,Math.PI*2);c.fillStyle='#69ffe0';c.fill();c.strokeStyle='#063f42';c.stroke();}
+        const label=time.slice(11)+' UTC',left=Math.max(2,Math.min(size.width-76,px-37));
+        c.fillStyle='#064d4b';c.beginPath();c.roundRect(left,10,74,21,6);c.fill();
+        c.fillStyle='#e4fffa';c.font='bold 11px sans-serif';c.textAlign='center';c.fillText(label,left+37,24);
+       }finally{c.restore();}
+      });
+     }};
+     const view={zOrder:()=>'top',renderer:()=>renderer};
+     const marker={paneViews:()=>[view],attached(params){redraw=params.requestUpdate;},detached(){redraw=null;}};
+     const until=Date.now()+15000;
+     let timer,subscribed=false;
+     const verified=()=>{
+      if(Date.now()>=until||!active()||!panel()||(cx.TZ??0)!==zone||!matchesSeries()||!group&&selected()?.time!==boundary)return false;
+      const bars=cx.bars();
+      return points.every(({index,bar},i)=>{
+       const current=bars[index-1];
+       return current&&bars[index]?.time===chosen[i].time+zone&&current.time===bar.time+zone&&
+        current.live!==true&&current.complete!==false&&['open','high','low','close'].every(k=>current[k]===bar[k]);
+      });
+     };
+     const inspect=index=>{
+      try{
+       if(clearHighlight!==release)return;
+       if(!verified()){release();return;}
+       if(index<0)return;
+       picked=points[index];redraw?.();
+       preview.explain?.({move:'current',markerIndex:rows.indexOf(chosen[index]),markerFilter:group?action.filter:null});
+       if(action.filter==='pair')say(index===0?action.miss:action.match);
+      }catch{release();}
+     };
+     const click=event=>{
+      try{inspect(historyMarkerHit(event,points,scale,series));}catch{release();}
+     };
+     const release=()=>{
+      clearInterval(timer);
+      pairButtons.replaceChildren();
+      if(subscribed){subscribed=false;try{cx.chart.unsubscribeClick(click);}catch{}}
+      if(clearHighlight===release)clearHighlight=null;
+      clear.style.display='none';
+      try{series.detachPrimitive(marker);}catch{}
+     };
+     clearHighlight=release;
+     series.attachPrimitive(marker);clear.style.display='';
+     if(cx.chart.subscribeClick&&cx.chart.unsubscribeClick){
+      cx.chart.subscribeClick(click);subscribed=true;
+     }
+     timer=setInterval(()=>{try{if(!verified())release();}catch{release();}},250);
+     if(group){
+      if(action.filter==='pair'){
+       for(const [index,label] of ['Inspect near miss','Inspect later match'].entries()){
+        const b=element('button','',label);b.type='button';b.onclick=()=>inspect(index);
+        pairButtons.append(b);
+       }
+       if(action.position!==undefined){
+        for(const [delta,label] of [[1,'Previous pair'],[-1,'Next pair']]){
+         const b=element('button','',label);b.type='button';
+         b.disabled=action.position+delta<0||action.position+delta>=action.total;
+         b.onclick=()=>{if(active()&&clearHighlight===release)preview.explain({failure:{mode:'browse',delta}});};
+         pairButtons.append(b);
+        }
+       }
+       pairButtons.scrollIntoView({block:'nearest'});
+       return say(action.title+' '+action.miss+'. '+action.match+'.');
+      }
+      const label=({failure:'failed checks',near:'near misses',added:'new matches',lost:'lost matches',kept:'unchanged matches',changed:'changed closes',miss:'misses',conflict:'conflicts'})[action.filter]||(rows[0]?.after?'revised matches':'matches');
+      const name=points.length===1?label.replace(/matches$/,'match').replace(/^misses$/,'miss').replace(/(conflict|close|check)s$/,'$1').replace(/near misses$/,'near miss'):label;
+      return say('Highlighted '+points.length+' '+name+' for 15 seconds.'+(subscribed?' Click a marker for details.':'')+(action.filter==='changed'?' Teal circles are new. Orange triangles are lost.':''));
+     }
+     return say('Highlighted the candle opened at '+time+' UTC for 15 seconds.');
+    }catch{clearHighlight?.();return say('I couldn’t highlight this candle.');}
+   };
+   const filter=rows[0]?.after?'changed':'match';
+   if(historyFocusRows(rows,{filter,limit:50})?.length){
+    const all=element('button','',filter==='changed'?'Show changes on chart':'Show matches');all.type='button';
+    all.onclick=()=>preview.focus({filter,limit:50});controls.insertBefore(all,clear);
+   }
+   focus.onclick=()=>preview.focus('focus');
+   clear.onclick=()=>preview.focus('clear');
+  }
+  function showHistory(rows,market,frame,context,candles){
    const region=element('section','ac-doc-history');
    region.setAttribute('aria-label','Historical rule checks');
    region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+rows.length+' closed candles'));
@@ -1864,9 +3001,187 @@ async function start(){
    display(null);
    region.append(totals,element('div','','UTC · Select a candle for details.'),events);
    summary.append(region);scrollLatest();
+   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles,rows);
    const preview=routinePreviews.get(card);
+   if(preview&&rows.some(r=>r.failedRules)){
+    const {verified,stats}=ruleFailures(rows,compiled.branches||[compiled]);
+    const box=element('details','ac-doc-original ac-rule-failures');
+    box.append(element('summary','','Rule breakdown · '+verified+' verified'),
+     element('div','','A near miss failed just one rule in that setup.'));
+    let nearScope=stats,ranking=null,rankedSelection=null,lastOutcome=null;
+    const moves=element('div','ac-shortcuts ac-drawing-controls');
+    for(const [move,label] of [['latest','Latest near miss'],['previous','Previous'],['next','Next'],['closest','Closest near miss'],['rankNext','Next closest']]){
+     const b=element('button','',label);b.type='button';
+     b.onclick=()=>{if(current()&&!busy&&region.isConnected)preview.explain({failure:{near:true,move}});};
+     moves.append(b);
+    }
+    for(const [mode,label] of [['selected','Matched within 3 bars?'],['pair','Show both candles'],['mark','Show near misses that matched within 3 bars']]){
+     const b=element('button','',label);b.type='button';
+     b.onclick=()=>{if(current()&&!busy&&region.isConnected)preview.explain({failure:{within:mode==='pair'?undefined:3,mode}});};
+     moves.append(b);
+    }
+    box.append(moves);
+    for(const setup of stats){
+     if(stats.length>1)box.append(element('strong','',setup.label));
+     for(const rule of setup.rules){
+      const line=element('div','ac-shortcuts ac-drawing-controls');
+      for(const [filter,label,chosen] of [['failure',rule.label+' · failed '+rule.failed.size,rule.failed],['near','Only failure · '+rule.alone.size,rule.alone]]){
+       const b=element('button','',label);b.type='button';b.disabled=!chosen.size;
+       b.onclick=()=>{if(filter==='near'){nearScope=[setup];ranking=rankedSelection=lastOutcome=null;}preview.focus({filter,chosen,limit:50});};line.append(b);
+      }
+      box.append(line);
+     }
+    }
+    region.insertBefore(box,totals);
+    let pairList=null;
+    preview.resetPairs=()=>{pairList=null;};
+    const showPair=(list,position)=>{
+     const say=text=>{notice.textContent=text;return {routineNotice:text};};
+     if(!list)return say('Ask for a near miss and its later match first.');
+     const event=list.events[position];
+     if(!event)return say(position<0?'Already at the newest pair.':'No earlier pair in this check.');
+     const action=nearMissPair(event,stats);
+     if(!action)return say('Recheck the setup before comparing these candles.');
+     action.position=position;action.total=list.events.length;
+     action.title='Pair '+(position+1)+' of '+action.total+' · '+action.title;
+     const result=preview.focus(action);
+     if(result?.routineNotice?.startsWith(action.title)){
+      const index=rows.indexOf(event.origin);
+      selected=index;
+      pairList={...list,position};
+      lastOutcome={index,scope:[event.setup],within:list.within};
+      nearScope=[event.setup];ranking=rankedSelection=null;
+     }
+     return result;
+    };
+    preview.failures=({word,near,move,unit,within,mode,delta},anchor)=>{
+     if(mode==='browse')return showPair(pairList,(pairList?.position||0)+delta);
+     const pair=mode==='pair';
+     if(!pair&&pairList){pairList=null;clearHighlight?.();}
+     const prior=pair&&lastOutcome&&lastOutcome.index===anchor?lastOutcome:null;
+     if(pair)within=prior?.within||3;
+     const scope=prior?.scope||((mode==='selected'||pair)&&rankedSelection?.index===anchor?rankedSelection.scope:(move||within)&&!word?nearScope:stats);
+     const say=text=>{notice.textContent=text;return {routineNotice:text};};
+     const selected=word?stats.filter(s=>{
+      const name=s.label.toLowerCase();
+      return name===word||name.replace(/ \(row \d+\)$/,'')===word||name.endsWith(' ('+word+')');
+     }):scope;
+     if(word&&selected.length!==1)return say('Choose one setup name or row from this check.');
+     box.open=true;box.scrollIntoView({block:'nearest'});
+     if(within){
+      const single=mode==='selected'||pair;
+      const events=nearMissOutcomes(rows,stats,selected,within,single?anchor:undefined);
+      if(!events.length)return say(single?'Select a verified near miss first.':'No verified near misses in this selection.');
+      const span=within===1?'the next closed candle':'the next '+within+' closed candles';
+      if(mode==='latestPair'){
+       const pairs=orderedNearPairs(rows,stats,selected,within);
+       if(!pairs.length){
+        pairList=null;clearHighlight?.();
+        return say('No verified near miss followed by a match within '+span+'.');
+       }
+       return showPair({events:pairs,within},0);
+      }
+      if(single){
+       lastOutcome={index:anchor,scope:selected,within};
+       if(pair){
+        const matched=events.filter(e=>e.hit);
+        if(matched.length>1)return say('Several setups matched. Ask about one setup by name or row first.');
+        if(matched.length===1){
+         const pairs=orderedNearPairs(rows,stats,selected,within);
+         const position=pairs.findIndex(e=>e.setup===matched[0].setup&&e.origin===matched[0].origin);
+         if(position<0)return say('I couldn’t verify both rule checks. Check the candles again.');
+         return showPair({events:pairs,within},position);
+        }
+       }
+       const answers=events.map(e=>{
+        const prefix=stats.length>1?e.setup.label+' · ':'';
+        if(e.hit)return prefix+'Matched '+e.step+' candle'+(e.step===1?'':'s')+' later at '+new Date(e.hit.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC.';
+        return prefix+(e.state==='pending'?'Too few later candles in this check.':e.state==='unknown'?'A later candle was unverified.':'No match in '+span+'.');
+       });
+       return say(answers.join(' '));
+      }
+      const count=state=>events.filter(e=>e.state===state).length;
+      const matched=count('match'),resolved=matched+count('miss');
+      const summary=(resolved?matched+' of '+resolved+' resolved near misses matched within '+span+'.':'No near misses resolved within '+span+'.')+
+       (count('pending')?' '+count('pending')+' pending.':'')+(count('unknown')?' '+count('unknown')+' unverified.':'')+
+       (selected.length>1?' Counted separately per setup.':'');
+      if(mode==='mark'){
+       const chosen=new Set(events.filter(e=>e.hit).map(e=>e.origin));
+       if(!chosen.size){clearHighlight?.();return say(summary);}
+       nearScope=selected;ranking=rankedSelection=lastOutcome=null;
+       const result=preview.focus({filter:'near',chosen,limit:50});
+       if(!result?.routineNotice?.startsWith('Highlighted'))return result;
+       return say(summary+' '+result.routineNotice);
+      }
+      return say(summary);
+     }
+     if(near){
+      rankedSelection=lastOutcome=null;
+      if(move==='rankNext'&&(!ranking||unit&&unit!==ranking.unit||selected.length!==ranking.scope.length||selected.some((s,i)=>s!==ranking.scope[i])))
+       return say('Ask for the closest near miss in this selection first.');
+      nearScope=selected;
+      if(move!=='rankNext')ranking=null;
+      if(move){
+       const ranked=move==='closest'||move==='rankNext';
+       const answer=ranked?closestNearMiss(rows,stats,selected,unit||ranking?.unit,ranking?ranking.rank+1:0):
+        nearMissAnswer(rows,stats,selected,move,anchor);
+       if(answer.index!==undefined){
+        preview.explain({markerIndex:answer.index,move:'current'});
+        if(move!=='current'){
+         const mark=preview.focus('focus');
+         if(!mark?.routineNotice?.startsWith('Highlighted'))return mark;
+         if(ranked){
+          ranking={unit:answer.unit,rank:answer.rank,scope:selected};
+          rankedSelection={index:answer.index,scope:answer.scope};
+         }
+        }
+       }
+       return say(answer.text);
+      }
+      const chosen=new Set(selected.flatMap(s=>s.rules.flatMap(rule=>[...rule.alone])));
+      if(!chosen.size){clearHighlight?.();return say('No verified near misses for this selection.');}
+      return preview.focus({filter:'near',chosen,limit:50});
+     }
+     const answers=selected.map(s=>{
+      const n=Math.max(0,...s.rules.map(r=>r.failed.size));
+      const top=s.rules.filter(r=>r.failed.size===n);
+      const prefix=stats.length>1?s.label+' · ':'';
+      if(!n)return prefix+'No failed rules.';
+      return prefix+top.map(r=>r.label).join(' and ')+(top.length>1?' each failed ':' failed ')+n+' of '+verified+' checks.'+
+       (top.length===1?' It was the only failed rule on '+top[0].alone.size+'.':'');
+     });
+     return say(answers.slice(0,2).join(' ')+(answers.length>2?' See the full breakdown.':''));
+    };
+   }
+   if(preview&&coverage){
+    const stats=setupBreakdown(rows,coverage.branches);
+    const box=element('details','ac-doc-original ac-setup-breakdown');
+    box.append(element('summary','','Setup breakdown · '+stats.verified+' verified'),
+     element('div','',stats.totals),element('div','',stats.scope));
+    for(const [index,c] of stats.counts.entries()){
+     const line=element('div','ac-shortcuts ac-drawing-controls');
+     for(const [filter,label,count] of [['setup',c.label+' · '+c.total,c.total],['alone','Only this setup · '+c.alone,c.alone]]){
+      const b=element('button','',label);b.type='button';b.disabled=!count;
+      b.onclick=()=>preview.focus({filter,index,size:stats.counts.length,limit:50});
+      line.append(b);
+     }
+     box.append(line);
+    }
+    region.insertBefore(box,totals);
+    preview.breakdown=kind=>{
+     box.open=true;
+     const text=kind==='leader'?stats.leader:kind==='totals'?stats.totals+'. '+stats.scope:
+      stats.counts.map(c=>c.label+' · '+c.total+' matches, '+c.alone+' alone').join('. ')+'. '+stats.scope;
+     notice.textContent=text;box.scrollIntoView({block:'nearest'});
+     return {routineNotice:text};
+    };
+   }
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
+    if(query.failure&&preview.failures)return preview.failures(query.failure,selected);
+    if(query.markerFilter==='near'&&preview.failures)return preview.failures({near:true,move:'current'},query.markerIndex);
+    if(query.breakdown&&preview.breakdown)return preview.breakdown(query.breakdown);
+    if(Number.isInteger(query.markerIndex))selected=query.markerIndex;
     const answer=routineHistoryAnswer(rows,selected,query);
     if(!answer)return {routineNotice:'No candles to explain.'};
     if(answer.index!==undefined){
@@ -1881,16 +3196,96 @@ async function start(){
     return {routineNotice:answer.text};
    };
   }
-  async function checkHistory(still=null){
+  function showImpact(report,market,frame,context,candles){
+   const region=element('section','ac-doc-history ac-setup-impact');
+   const {rows,totals:t}=report,n=rows.length;
+   const count=(key,label)=>t[key]+' '+label;
+   const overview=report.original?
+    [count('added','added'),count('lost','lost'),count('kept','matched both'),count('neither','missed both'),count('unknown','unverified')].join(' · '):
+    'Original setup unverified. Revised setup matched '+report.revisedMatches+' of '+n+' closes.';
+   region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+n+' closed candles'),element('div','',overview));
+   const events=element('ol','ac-doc-events');
+   const labels={added:'New match',lost:'Lost match',kept:'Both matched',neither:'Neither matched',unknown:'Unverified'};
+   const details=new Map();
+   let selected=rows.length-1,prior=null,toggle=null;
+   const display=onlyChanged=>{
+    details.clear();
+    events.replaceChildren();
+    for(const row of [...rows].reverse()){
+     if(onlyChanged&&!['added','lost'].includes(row.status))continue;
+     const entry=element('li',''),detail=element('details','');
+     const time=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+     detail.append(element('summary','',time+' · '+(report.original?labels[row.status]:'Revised · '+row.after.status)));
+     for(const [name,r] of [['Original',row.before],['Revised',row.after]]){
+      if(r)detail.append(element('div','',name+' · '+r.reason));
+     }
+     details.set(row,detail);
+     detail.ontoggle=()=>{if(detail.open&&detail.isConnected&&selected!==rows.indexOf(row)){selected=rows.indexOf(row);prior=null;}};
+     entry.append(detail);events.append(entry);
+    }
+    events.scrollTop=0;
+   };
+   let onlyChanged=!!(t.added+t.lost);
+   if(onlyChanged){selected=rows.findLastIndex(r=>['added','lost'].includes(r.status));prior='changed';}
+   if(onlyChanged&&t.added+t.lost<n){
+    toggle=element('button','','Show all closes');toggle.type='button';
+    toggle.onclick=()=>{
+     onlyChanged=!onlyChanged;prior=onlyChanged?'changed':null;
+     toggle.textContent=onlyChanged?'Show all closes':'Show changed closes';
+     display(onlyChanged);
+    };
+    region.append(toggle);
+   }
+   display(onlyChanged);region.append(events);summary.append(region);scrollLatest();
+   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles,rows);
+   const preview=routinePreviews.get(card);
+   if(preview){
+    preview.impactQuery=impactQuestion;
+    preview.explain=query=>{
+     if(!current()||!region.isConnected||busy)return {routineNotice:'Compare the drafts again first.'};
+     if(Number.isInteger(query.markerIndex)){
+      selected=query.markerIndex;
+      prior=['added','kept','lost','changed'].includes(query.markerFilter)?query.markerFilter:null;
+     }
+     const answer=impactAnswer(report,selected,query,prior);
+     if(answer.index!==undefined){
+      selected=answer.index;prior=answer.filter;
+      const row=rows[selected];
+      if(!details.has(row)){
+       onlyChanged=false;display(false);
+       if(toggle)toggle.textContent='Show changed closes';
+      }
+      const target=details.get(row);
+      for(const detail of details.values())detail.open=detail===target;
+      target.scrollIntoView({block:'nearest'});
+     }
+     notice.textContent=answer.text;return {routineNotice:answer.text};
+    };
+   }
+   return report.original?n+' closes. '+overview+'.':overview;
+  }
+  async function checkHistory(still=null,compare=false){
    if(!current()||busy||!plan)return;
    const context=routineContext(),state=petWorld.chartState?.();
    if(!context||!state?.market||!state.frame||context.cx.interval&&context.cx.interval()!==state.frame){
     notice.textContent='Wait for a visible chart outside replay.';return;
    }
    const market=plan.market||state.market,frame=plan.frame||state.frame;
+   let before=null;
+   if(compare){
+    const originalSetup=window.AureumCompanionLibrary.compileStrategyDocument(record.text,window.AureumPetTasks,section?.numbered);
+    const prior=documentExecution(originalSetup);
+    if(prior&&originalSetup.branches?.length===1){
+     if((prior.market||state.market)!==market||(prior.frame||state.frame)!==frame){
+      notice.textContent='Compare setups on the same market and timeframe.';return;
+     }
+     before=originalSetup;
+    }
+   }
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
-   if(preview)delete preview.explain;
+   clearHighlight?.();
+   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;delete preview.breakdown;delete preview.failures;delete preview.resetPairs;}
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';
@@ -1900,12 +3295,12 @@ async function start(){
     const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if(sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    if(((coverage||rowMemory||corrections.length)&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
     const cache=new Map();
-    if(state.market===market)cache.set(state.frame,context.cx.bars()?.map(c=>({...c})));
+    if(state.market===market)cache.set(state.frame,routineBars(context.cx));
     const load=async tf=>{
      if(!active())return null;
      if(!cache.has(tf)){
@@ -1920,15 +3315,21 @@ async function start(){
     };
     const candles=await load(frame);
     if(!active())return;
-    const report=await window.AureumCompanionLibrary.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal);
+    const library=window.AureumCompanionLibrary;
+    const report=compare?await library.compareSetupHistory(before,compiled,frame,candles,window.CPC,load,controller.signal):
+     await library.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal,false,coverage?.mode,true);
     if(!active())return;
     const latest=routineContext();
     if(latest?.key!==context.key||latest.cx!==context.cx||latest.series!==context.series||
-       state.market===market&&cache.get(state.frame)?.at(-1)?.time!==latest.cx.bars()?.at(-1)?.time){
+       state.market===market&&cache.get(state.frame)?.at(-1)?.time!==routineBars(latest.cx)?.at(-1)?.time){
      notice.textContent='The chart changed. Check again for current results.';return;
     }
     if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
-    showHistory(report.rows,market,frame);
+    if(compare){
+     notice.textContent='Rule matches only. No chart changes or orders.';
+     return showImpact(report,market,frame,context,candles);
+    }
+    showHistory(report.rows,market,frame,context,candles);
     notice.textContent='Rule matches only. No chart changes or orders.';
     const count=key=>report.rows.filter(row=>row.status===key).length;
     return count('match')+(count('match')===1?' match in ':' matches in ')+report.rows.length+' closed candles.'+
@@ -1951,7 +3352,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if((matchGuard&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+   if(((matchGuard||rowMemory||corrections.length)&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }
@@ -1965,7 +3366,37 @@ async function start(){
    card.remove();
    await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
+  if(coverage){
+   header.textContent='Setup history · '+file.name;
+   card.historyPair=coverage.pair;
+   summary.append(element('strong','',coverage.mode==='one'?'Exactly one setup must match':coverage.mode==='all'?'All setups must match':'At least one setup must match'),
+    element('div','',coverage.branches.map(b=>b.label).join(' · ')),
+    element('div','',coverage.corrected?'Using saved row corrections.':'Using indexed rules.'));
+   compiled={branches:coverage.branches,unresolved:[]};
+   plan={};
+   const history=async valid=>{
+    const result=await checkHistory(valid);
+    if(current()&&valid())return {routineNotice:result||notice.textContent};
+   };
+   const preview={active:current,chart:directHighlight.context,history};
+   routinePreviews.set(card,preview);
+   button('Dismiss',()=>{clearHighlight?.();card.remove();});
+   const guard=()=>current()&&!input.value.trim()&&sameRoutineChart(preview.chart,routineContext());
+   if(!guard())return report('The chart or chat changed. Ask for highlights again.');
+   const result=await history(guard);
+   if(!result||!guard()||!preview.focus)return result;
+   const failure=directHighlight.action.failure;
+   if(failure)return preview.failures?preview.explain({failure}):report('No verified rule checks for these setups.');
+   return preview.focus(directHighlight.action);
+  }
   restore();
+  if(directHighlight&&current()){
+   const preview=routinePreviews.get(card);
+   const guard=()=>current()&&preview===routinePreviews.get(card)&&!input.value.trim()&&sameRoutineChart(directHighlight.context,routineContext());
+   if(!guard())return report('The chart or chat changed. Ask for highlights again.');
+   if(!preview?.highlight)return report('This setup needs a verifiable candle condition first.');
+   return preview.highlight(directHighlight.action,guard);
+  }
   if(matchGuard&&current()){
    const run=routinePreviews.get(card)?.run;
    if(!run||!section||!plan?.branches||plan.branches.length!==1||!matchGuard())
@@ -10002,7 +11433,7 @@ async function start(){
   if(open||soon){const x=open||soon;list.push(chip(x[1],open?'open':'opens in '+x[2].trim(),[open?'ac-live':'',open?x[2].trim()+' left':''],'when does London open'));}
   glance.replaceChildren(...list);glance.hidden=!list.length;if(!list.length)glanced=0;
  }
- function toggle(on){if(disposed||!identityReady)return;if(!on){live?.stopDictation?.();reader?.reset();}panel.hidden=!on;swingTurn.watch?.dock?.(!on);pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
+ function toggle(on){if(disposed||!identityReady)return;if(!on){log.lastElementChild?.stopSetupWatch?.();live?.stopDictation?.();reader?.reset();}panel.hidden=!on;swingTurn.watch?.dock?.(!on);pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(!on&&!asking)careMute=false;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
@@ -12698,7 +14129,9 @@ async function start(){
    const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
    if(checks.length&&verified.cx.interval&&verified.cx.interval()!==verified.state.frame)
     return say('The chart interval is changing. Run the routine again.');
-   const chartBars=checks.length?verified.cx.bars():null;
+   const chartZone=verified.cx.TZ??0;
+   const chartBars=checks.length?routineBars(verified.cx):null;
+   if(checks.length&&!chartBars)return say('Check the chart time settings. No chart changes.');
    let frames;
    if(checks.length&&window.AureumCompanionLibrary.conditionLeaves(checks).some(rule=>rule.frame)){
     const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
@@ -12718,7 +14151,7 @@ async function start(){
     const latest=ready();
     if(!alive()||localOnly.checked||!petWorld.alertUserReady()||latest?.cx!==verified.cx||latest.cx.replay()||
        latest.state.market!==market||latest.state.frame!==verified.state.frame||latest.state.layout!==verified.state.layout||
-       latest.state.activeChart!==verified.state.activeChart||latest.cx.bars()?.at(-1)?.time!==cutoff||
+       latest.state.activeChart!==verified.state.activeChart||(latest.cx.TZ??0)!==chartZone||routineBars(latest.cx)?.at(-1)?.time!==cutoff||
        latest.cx.interval&&latest.cx.interval()!==latest.state.frame)
      return say('The chart or candle changed during the check. Run the routine again.');
    }
@@ -12746,14 +14179,16 @@ async function start(){
    }
    if(batch){
     const needsSession=batch.some(task=>task.sessionKind);
-    const sessionSnapshot=needsSession?window.AureumCompanionLibrary.strategySessionSnapshot(conditions,chartBars,verified.state.frame):null;
+    const swingKind=batch.find(task=>['swingHigh','swingLow','sweptHigh','sweptLow'].includes(task.sessionKind))?.sessionKind;
+    const sessionSnapshot=needsSession?window.AureumCompanionLibrary.strategySessionSnapshot(conditions,chartBars,verified.state.frame,swingKind):null;
+    if(swingKind&&!sessionSnapshot)return say('Check the swing on its own timeframe. Nothing added.');
     if(needsSession&&!sessionSnapshot)return say('I need one verified session range on the drawing timeframe. Nothing added.');
     if(sessionSnapshot&&batch.some(task=>task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind].kind==='fib')){
      const candles=sessionSnapshot.bars.filter(b=>b[0]<sessionSnapshot.to);
      if(candles.findLastIndex(b=>b[1]===sessionSnapshot.high)===candles.findLastIndex(b=>b[2]===sessionSnapshot.low))
       return say('The session high and low are on the same candle. Use a smaller timeframe to separate the anchors. Nothing added.');
     }
-    const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars):null;
+    const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars)?.map(([time,h,l])=>[time+chartZone,h,l]):null;
     const receipts=[],completed=[],driver=onDesk();
     const same=()=>{
      const active=ready();
@@ -12778,11 +14213,11 @@ async function start(){
       }else{
        if(task.triggerGap&&!triggerSnapshot){reason='Missing gap candles.';break;}
        const sessionTool=task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind];
-       const target=sessionTool?{...sessionSnapshot,...sessionTool.options}:null;
+       const target=sessionTool?{...routineDisplaySession(sessionSnapshot,chartZone),...sessionTool.options}:null;
        const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,target);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
        if(task.sessionKind&&(plan[0].kind!==(sessionTool.kind||task.sessionKind)||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(target))){
-        reason='Couldn’t verify the session range.';break;
+        reason=swingKind?'Couldn’t verify the swing level.':'Couldn’t verify the session range.';break;
        }
        if(task.triggerGap){
         if(plan[0].kind!=='markGaps'||plan[0].triggerSnapshot!==triggerSnapshot){reason='Couldn’t verify the triggering gap.';break;}
@@ -15170,6 +16605,84 @@ async function start(){
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
     const menu=log.lastElementChild;
+    const highlights=typeof documentDiagnosisRequest==='function'&&documentDiagnosisRequest(q)||
+     typeof documentHighlightRequest==='function'&&documentHighlightRequest(q);
+    if(highlights){
+     const ref=menu?.tableContext||menu?.sheetContext;
+     if(input.value.trim()===q)input.value='';
+     const context=routineContext();
+     if(!context||!highlights.query&&!ref){
+      status.textContent=context?'Include the Library file name for this setup.':'Open a visible X Chart outside replay first.';
+      return {routineNotice:status.textContent};
+     }
+     const target=highlights.query?{query:highlights.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
+     const pair=highlights.pair||(!highlights.query&&['both','either','one'].includes(highlights.coverage)?menu?.historyPair:null);
+     return buildDocumentRoutine({...target,listSetups:true,directHighlight:{...highlights,pair,context}});
+    }
+    const selection=menu?.highlightReply?.(q);
+    if(selection)return selection;
+    const historyCount=menu?.hasWatchHistory?.()&&typeof watchHistoryRequest==='function'&&watchHistoryRequest(q);
+    if(historyCount){
+     if(input.value.trim()===q)input.value='';
+     return menu.showWatchHistory(historyCount);
+    }
+    const review=typeof correctionRequest==='function'&&correctionRequest(q);
+    if(review){
+     if(review.current&&menu?.showChanges){
+      if(input.value.trim()===q)input.value='';
+      return menu.showChanges();
+     }
+     const ref=menu?.tableContext||menu?.sheetContext;
+     if(!review.current&&(review.query||ref)){
+      if(input.value.trim()===q)input.value='';
+      const target=review.query?{query:review.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
+      return buildDocumentRoutine({...target,listSetups:true,reviewCorrections:review});
+     }
+    }
+    const namedWatch=typeof namedSetupWatch==='function'&&namedSetupWatch(q);
+    if(namedWatch){
+     if(input.value.trim()===q)input.value='';
+     const watchContext=routineContext();
+     if(!watchContext){
+      status.textContent='Open a visible X Chart outside replay to watch setups.';
+      return {routineNotice:status.textContent};
+     }
+     return buildDocumentRoutine({query:namedWatch,fileOnly:true,listSetups:true,watchContext});
+    }
+    const watchSetup=menu?.startSetupWatch&&typeof setupWatchRequest==='function'&&setupWatchRequest(q);
+    if(watchSetup&&(watchSetup!=='stop'||menu.watchingSetups()||!/^\s*(?:please )?stop watching[.!?]*\s*$/i.test(q))){
+     if(input.value.trim()===q)input.value='';
+     return watchSetup==='stop'?menu.stopSetupWatch():menu.startSetupWatch();
+    }
+    if(menu?.previewExplained&&/^(?:preview (?:it|this setup|that setup)|build a (?:chart )?routine from (?:that|this) setup)[.?!]*$/i.test(q.trim())){
+     if(input.value.trim()===q)input.value='';
+     return menu.previewExplained();
+    }
+    const why=menu?.explainCheck&&typeof setupReasonRequest==='function'&&setupReasonRequest(q);
+    if(why&&(!why.follow||menu.reasonShown)){
+     if(input.value.trim()===q)input.value='';
+     return menu.explainCheck(why);
+    }
+    const explanation=typeof setupExplanationRequest==='function'&&setupExplanationRequest(q);
+    if(explanation){
+     const ref=menu?.tableContext||menu?.sheetContext;
+     if(explanation.current&&menu?.setupWord&&ref){
+      if(input.value.trim()===q)input.value='';
+      return buildDocumentRoutine({...ref,name:ref.name||ref.file,listSetups:true,explain:String(menu.setupWord)});
+     }
+     if(explanation.index!==undefined&&menu?.explainPosition){
+      if(input.value.trim()===q)input.value='';
+      return menu.explainPosition(explanation.index);
+     }
+     const workbook=explanation.query?/\.xlsx$/i.test(explanation.query):!!menu?.sheetContext;
+     const explainSetup=/^explain (?!row \d+\b)/i.test(q.trim())||explanation.follow&&menu?.classList?.contains('ac-setup-explanation');
+     const existing=workbook&&!explainSetup&&!explanation.need&&worksheetQuestion(q,menu?.sheetContext);
+     if(!existing&&explanation.word&&(explanation.query||ref)){
+      if(input.value.trim()===q)input.value='';
+      const target=explanation.query?{query:explanation.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
+      return buildDocumentRoutine({...target,listSetups:true,explain:explanation.word});
+     }
+    }
     const combined=typeof scanAndDrawRequest==='function'&&scanAndDrawRequest(q);
     if(combined){
      if(input.value.trim()===q)input.value='';
@@ -15211,7 +16724,7 @@ async function start(){
     }
     if(menu?.chooseSetup&&typeof setupListChoice==='function'){
      const choice=setupListChoice(q);
-     if(choice!==null){if(input.value.trim()===q)input.value='';return menu.chooseSetup(choice);}
+     if(choice!==null){if(input.value.trim()===q)input.value='';return menu.chooseSetup(choice,/^(?:please )?(?:preview|open) /i.test(q.trim()));}
     }
     const comparison=typeof setupComparisonRequest==='function'&&setupComparisonRequest(q);
     const context=menu?.tableContext||menu?.sheetContext;
@@ -16029,6 +17542,10 @@ async function start(){
    }
    const missQuestion=/^(?:(?:show|find|explain|which was|what was|when was|why was|were there|list) )?(?:the |any |a )?(?:(?:first|last|latest|newest|oldest|earliest|previous|older|newer|next|closest) )?(?:checklist )?near[ -]miss(?:es)?(?: by rule| breakdown| for rule #?\d+)?$/.test(question)||
     /^(?:why did (?:this|that|it|(?:checklist )?bar \d+) (?:fail|miss)|why was (?:this|that|it|(?:checklist )?bar \d+) a near miss|what failed (?:here|on (?:checklist )?bar \d+)|which rules? failed(?: (?:here|on (?:checklist )?bar \d+|most often))?|which rule (?:caused|had) (?:the )?most near misses|(?:compare|show|what changed (?:on|in)) (?:the |with the )?(?:prior|previous|earlier|later|following|next|adjacent|neighboring|neighbouring|prior and later) (?:closed )?(?:bars?|candles?))$/.test(question);
+   // Keep an open private checklist local. Otherwise let the visible routine answer.
+   if(missQuestion&&!(crossSession?.depth&&reading.contains(crossSession.box))&&
+      typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q)&&typeof routinePreviews!=='undefined'&&
+      (routinePreviews.get(log.lastElementChild)?.failures||routinePreviews.get(log.lastElementChild)?.highlight))return false;
    if(missQuestion&&(crossSession?.depth&&reading.contains(crossSession.box)||/\b(?:near[ -]miss(?:es)?|checklist bar)\b/.test(question))){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
     input.value='';live?.stopDictation?.();

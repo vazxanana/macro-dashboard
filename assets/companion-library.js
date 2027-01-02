@@ -61,7 +61,11 @@ function scopedConditions(text,vocabulary,ask=false,defaultFrame=null){
   return {...condition,frame:scope,label:scope+' · '+condition.label};
  };
  // Group AND before OR. Keep indicator parameters distinct from logical groups.
- const source=text.replace(/\bbetween (\d{1,2}:\d\d) and (\d{1,2}:\d\d)/gi,'from $1 to $2')
+ const source=text.replace(/\b((?:first )?(?:liquidity )?sweeps? (?:of )?(?:the )?(?:(?:last|latest|most recent|previous) )?(?:confirmed )?(?:[av](?:-shaped)? (?:level|(?:swing )?(?:high|low))|swing (?:high|low))(?: (?:over|in) (?:the )?(?:last |previous )?[1-9]\d{1,2} (?:bars|candles))?) and closes? back (above|below) (?:it|the level)\b/gi,
+  (whole,phrase,side)=>{
+   const rule=swingSweepRule(phrase);
+   return rule&&(rule.swing.side==='high'?'below':'above')===side.toLowerCase()?phrase:whole;
+  }).replace(/\bbetween (\d{1,2}:\d\d) and (\d{1,2}:\d\d)/gi,'from $1 to $2')
   .replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2')
   .replace(/\b((?:previous )?(?:open|high|low|close|price)|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:is not|isn't) (above|below)\b/gi,'not $1 $2')
   .replace(/\b(close|price|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:does not|doesn't) cross (above|below)\b/gi,'not $1 crosses $2')
@@ -371,6 +375,10 @@ function sessionRangeResult(range,candles,frame){
 const sessionLevels='mark highs and lows over the last 50 candles';
 const sessionFib='draw fibonacci over the last 50 candles';
 const sessionTools={
+ sweptHigh:{command:sessionLevels,label:'Mark the swept A high',kind:'range',options:{edge:'high',sweep:true}},
+ sweptLow:{command:sessionLevels,label:'Mark the swept V low',kind:'range',options:{edge:'low',sweep:true}},
+ swingHigh:{command:sessionLevels,label:'Mark the broken A high',kind:'range',options:{edge:'high'}},
+ swingLow:{command:sessionLevels,label:'Mark the broken V low',kind:'range',options:{edge:'low'}},
  high:{command:sessionLevels,label:'Mark the session high',kind:'range',options:{edge:'high'}},
  low:{command:sessionLevels,label:'Mark the session low',kind:'range',options:{edge:'low'}},
  fibUp:{command:sessionFib,label:'Draw session Fibonacci from low to high',kind:'fib',options:{direction:'up'}},
@@ -418,7 +426,29 @@ function sessionSource(conditions){
  const ranges=conditions.filter(c=>c.range);
  return ranges.length===1?ranges[0]:null;
 }
-function strategySessionSnapshot(conditions,candles,frame){
+function swingDrawingKind(rule){
+ return (rule.swing.sweep?'swept':'swing')+(rule.swing.side==='high'?'High':'Low');
+}
+function swingDrawingSource(conditions){
+ const swings=conditions.filter(c=>c.swing);
+ return swings.length===1&&conditionLeaves(conditions).filter(c=>c.swing||c.range||c.pattern?.kind==='gap').length===1?swings[0]:null;
+}
+function strategySessionSnapshot(conditions,candles,frame,swingKind=null){
+ if(swingKind){
+  const rule=swingDrawingSource(conditions);
+  if(!rule||rule.frame&&rule.frame!==frame||!Array.isArray(candles)||
+   swingKind!==swingDrawingKind(rule))return null;
+  const total=rule.swing.count+1+(rule.swing.confirm||0);
+  const bars=candles.slice(-total-1,-1),to=candles.at(-1)?.time;
+  if(bars.length<rule.swing.count+1||!Number.isSafeInteger(to)||to<=bars.at(-1).time||
+   !bars.every((b,i)=>Number.isSafeInteger(b.time)&&(!i||b.time>bars[i-1].time)&&b.live!==true&&b.complete!==false))return null;
+  const match=swingCloseResult(rule,bars);
+  if(!match?.pass)return null;
+  const pivot=bars.findIndex(b=>b.time===match.pivotTime);
+  if(pivot<2)return null;
+  const {high,low}=bars[pivot];
+  return {from:bars[0].time,to,high,low,bars:bars.map(b=>[b.time,b.high,b.low,b.open,b.close]),pivot,...(match.delay?{delay:match.delay}:{})};
+ }
  const source=sessionSource(conditions);
  if(!source||source.frame&&source.frame!==frame||!Array.isArray(candles)||candles.length<3)return null;
  const match=sessionRangeResult(source.range,candles,frame);
@@ -437,7 +467,148 @@ function candleWindow(text){
  if(length<2||required<1||required>length)return null;
  return {mode:m[1].toLowerCase(),required,length,rest:m[4]};
 }
+function swingCloseRule(text){
+ const m=/^(?:the )?(first )?(?:(?:price|(?:the )?candle) )?closes? (above|below) (?:the )?(?:(?:last|latest|most recent|previous) )?(?:confirmed )?(a(?:-shaped)? (?:level|(?:swing )?high)|v(?:-shaped)? (?:level|(?:swing )?low)|swing (?:high|low))(?: (?:over|in) (?:the )?(?:last |previous )?([1-9]\d{1,2}) (?:bars|candles))?$/i.exec(text.trim());
+ if(!m)return null;
+ const side=/^(?:a |a-|swing high)/i.test(m[3])?'high':'low';
+ const count=Number(m[4]||100),op=m[2].toLowerCase(),first=!!m[1];
+ if(count>300||(side==='high')!==(op==='above'))return null;
+ return {swing:{side,count,first},op,label:(first?'first close ':'close ')+op+' last confirmed '+
+  (side==='high'?'A high':'V low')+' · '+count+' prior bars'};
+}
+function swingSweepRule(text){
+ const follow=/^(.+?) (?:then|followed by) (?:a |the first |first |price )?closes? (above|below) (?:the )?sweep (?:candle|bar)(?:['’]s)? (high|low) (?:within (?:the next )?([1-9]|10|one|two|three|four|five|six|seven|eight|nine|ten) (?:bars?|candles?)|on the next (?:bar|candle))$/i.exec(text.trim());
+ if(follow){
+  if(/\b(?:then|followed by)\b/i.test(follow[1]))return null;
+  const source=swingSweepRule(follow[1]);
+  if(!source)return null;
+  const above=source.swing.side==='low';
+  if(follow[2].toLowerCase()!==(above?'above':'below')||follow[3].toLowerCase()!==(above?'high':'low'))return null;
+  const count=follow[4]?.toLowerCase()||'1';
+  const confirm=Number(count)||'one two three four five six seven eight nine ten'.split(' ').indexOf(count)+1;
+  return {...source,swing:{...source.swing,confirm},label:source.label+' then first close '+
+   (above?'above sweep high':'below sweep low')+' within '+confirm+' bar'+(confirm===1?'':'s')};
+ }
+ const m=/^(?:the )?(first )?(?:(?:price|the candle) )?(?:liquidity )?sweeps? (?:of )?(.+)$/i.exec(text.trim());
+ if(!m)return null;
+ const target=swingCloseRule('close above '+m[2])||swingCloseRule('close below '+m[2]);
+ if(!target)return null;
+ const {side,count}=target.swing,first=!!m[1];
+ return {swing:{side,count,first,sweep:true},op:target.op,label:(first?'first ':'')+
+  'sweep of last confirmed '+(side==='high'?'A high · close back below':'V low · close back above')+' · '+count+' prior bars'};
+}
+function swingRetestRule(text){
+ const m=/^(?:(?:the|a) )?(first )?retest of (?:the )?(?:broken )?(.+?)(?: within ([1-9]|[1-9]\d) (?:candles?|bars?) (?:of|after) (?:the )?breakout| after (?:the |a )?breakout)?$/i.exec(text.trim());
+ if(!m)return null;
+ const target=swingCloseRule('close above '+m[2])||swingCloseRule('close below '+m[2]);
+ if(!target)return null;
+ const {side,count}=target.swing,first=!!m[1],within=Number(m[3]||0);
+ if(within>count)return null;
+ const label=(first?'first ':'')+'retest of broken '+(side==='high'?'A high':'V low')+' · '+count+' prior bars'+
+  (within?' · within '+within+' bars of breakout':'');
+ return {swing:{side,count,first,retest:true,within},op:target.op,label};
+}
+function swingRetestResult(rule,bars){
+ const {side,count,first,within}=rule.swing,upper=side==='high';
+ const outside=(bar,level)=>upper?bar.close>level:bar.close<level;
+ const touches=(bar,level)=>bar.low<=level&&bar.high>=level;
+ let pivot=null,broken=null;
+ // Confirm each pivot before testing a later close. A new pivot alone cannot
+ // replace the last broken level or bring back an already consumed first touch.
+ for(let j=5;j<count;j++){
+  const i=j-3,level=bars[i][side];
+  if([-2,-1,1,2].every(k=>upper?level>bars[i+k].high:level<bars[i+k].low))
+   pivot={index:i,level,broke:false};
+  if(!pivot)continue;
+  const bar=bars[j];
+  if(broken&&(touches(bar,broken.level)||!outside(bar,broken.level)))broken.consumed=true;
+  if(!pivot.broke&&outside(bar,pivot.level)){
+   pivot.broke=true;
+   broken={...pivot,at:j,consumed:false};
+  }
+ }
+ if(!pivot){
+  const i=count-3,level=bars[i][side];
+  if(![-2,-1,1,2].every(k=>upper?level>bars[i+k].high:level<bars[i+k].low))return null;
+ }
+ if(!broken)return {label:rule.label,pass:false,excluded:'no earlier breakout close'};
+ const {level,index,at,consumed}=broken,trigger=bars[count];
+ const excluded=within&&count-at>within?'breakout window expired':
+  first&&consumed?'first retest already used':
+  !outside(bars[count-1],level)?'prior close back inside':
+  !touches(trigger,level)?'no touch of '+level:
+  !outside(trigger,level)?'close did not hold beyond '+level:null;
+ const stamp=i=>new Date(bars[i].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+ const label=rule.label+' · pivot '+stamp(index)+' · breakout '+stamp(at)+' · level '+level+
+  ' · '+(upper?'low ':'high ')+(upper?trigger.low:trigger.high)+' · close '+trigger.close;
+ return {label,pass:!excluded,pivotTime:bars[index].time,confirmedTime:bars[index+2].time,
+  breakoutTime:bars[at].time,level,...(excluded?{excluded}: {})};
+}
+function swingCloseResult(rule,closed){
+ const {side,count,first}=rule.swing;
+ if(!Number.isInteger(count)||count<10||count>300||closed.length<=count||
+    !['high','low'].includes(side)||rule.op!==(side==='high'?'above':'below'))return null;
+ if(rule.swing.confirm!==undefined){
+  const {confirm,...swing}=rule.swing;
+  if(!swing.sweep||!Number.isInteger(confirm)||confirm<1||confirm>10)return null;
+  const threshold=side==='high'?'low':'high',now=closed.at(-1);
+  if(![now.open,now.high,now.low,now.close].every(Number.isFinite)||
+     now.low>Math.min(now.open,now.close)||now.high<Math.max(now.open,now.close))return null;
+  let evaluated=false;
+  for(let delay=1;delay<=confirm;delay++){
+   const previous=closed.slice(-count-1-delay,-delay);
+   const signal=swingCloseResult({...rule,swing},previous);
+   if(!signal){
+    // A pivot can roll out of a later window while an earlier sweep is still eligible.
+    if(previous.length!==count+1||!previous.every(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&
+       c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+    continue;
+   }
+   evaluated=true;
+   if(!signal.pass)continue;
+   const trigger=previous.at(-1),level=trigger[threshold];
+   const qualifies=b=>side==='high'?b.close<level:b.close>level;
+   const intervening=closed.slice(-delay,-1);
+   const expired=intervening.some(qualifies);
+   const invalid=intervening.some(b=>side==='high'?b.close>signal.level:b.close<signal.level);
+   const reason=expired?'already confirmed':invalid?'swept level broken before confirmation':
+    !qualifies(now)?'waiting for confirmation':'confirmed';
+   const stamp=new Date(trigger.time*1000).toISOString().slice(0,16).replace('T',' ');
+   return {...signal,delay,pass:!expired&&!invalid&&qualifies(now),
+    label:signal.label+' · sweep '+stamp+' UTC · '+threshold+' '+level+' · later close '+now.close+' · '+reason};
+  }
+  return evaluated?{pass:false,label:rule.label+' · no qualifying sweep in the prior window'}:null;
+ }
+ const bars=closed.slice(-count-1);
+ if(!bars.every(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&
+  c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ if(rule.swing.retest)return swingRetestResult(rule,bars);
+ // Same strict two-neighbour pivot as X Charts. Confirmation must predate the trigger.
+ for(let i=count-3;i>=2;i--){
+  const level=bars[i][side],above=side==='high';
+  if(![-2,-1,1,2].every(j=>above?level>bars[i+j].high:level<bars[i+j].low))continue;
+  const beyond=bar=>above?bar.close>level:bar.close<level;
+  const earlier=first&&bars.slice(i+3,count).some(beyond);
+  const label=rule.label+' · pivot '+new Date(bars[i].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  if(rule.swing.sweep){
+   const trigger=bars[count],prior=bars.slice(i+3,count);
+   const pierces=b=>above?b.high>level:b.low<level;
+   const excluded=prior.some(beyond)?'level already broken':
+    first&&prior.some(pierces)?'level already swept':
+    (above?trigger.open>level:trigger.open<level)?'opened beyond the level':
+    !pierces(trigger)?'wick did not pass the level':
+    (above?trigger.close>=level:trigger.close<=level)?'no close back inside':null;
+   return {pass:!excluded,level,pivotTime:bars[i].time,confirmedTime:bars[i+2].time,
+    label:label+' · level '+level+' · '+side+' '+trigger[side]+' · close '+trigger.close+(excluded?' · '+excluded:'')};
+  }
+  return {label,pass:!earlier&&beyond(bars[count]),observed:[bars[count].close,level],
+   pivotTime:bars[i].time,confirmedTime:bars[i+2].time,...(earlier?{excluded:'an earlier close beyond '+level}: {})};
+ }
+ return null;
+}
 function strategyCondition(text){
+ const swing=swingCloseRule(text)||swingRetestRule(text)||swingSweepRule(text);
+ if(swing)return swing;
  const windowRule=candleWindow(text);
  if(windowRule){
   const {mode,required,length,rest}=windowRule;
@@ -524,6 +695,11 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
  const results=[];
  for(const rule of rules){
   const {left,op,right,label}=rule;
+  if(rule.swing){
+   const result=swingCloseResult(rule,closed);
+   if(!result)return null;
+   results.push(result);continue;
+  }
   if(rule.range){
    const range=sessionRangeResult(rule.range,candles,baseFrame);
    if(!range)return null;
@@ -574,11 +750,42 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
  return {pass:results.every(r=>r.pass),results};
 }
 // Headings define alternatives. Unlabelled conditions inside one setup remain conjunctive.
-function compileStrategyDocument(text,tools){
+// Excel pads short rows to the sheet width. Unwrap only leading single-cell or labelled
+// instructions, never a missing value inside the setup table.
+function worksheetPrefix(lines){
+ const rules=[];
+ let width;
+ for(const line of lines){
+  if(!line.includes('\t'))return null;
+  const cells=strategyCells(line,'\t');
+  if(!cells||cells.length<2||cells.length>16||width&&width!==cells.length)return null;
+  width=cells.length;
+  if(numberedTable(cells))return rules.length&&strategySections(rules).groups?.length!==0?null:rules;
+  if(cells[1]&&!cells.slice(2).some(Boolean)&&
+   /^(?:time ?frame|market|symbol|instrument|session|condition|filter|bias|trigger|confirmation|unless|skip if):?$/i.test(cells[0])&&
+   !/^(?:setup|scenario|case|name|setup name)$/i.test(cells[1])){
+   rules.push(cells[0].replace(/:$/,'')+': '+cells[1]);
+   continue;
+  }
+  if(cells.slice(1).some(Boolean)){
+   if(!cells.some(c=>/^(?:setup|scenario|case|name|setup name)$/i.test(c)))return null;
+   if(rules.length&&strategySections(rules).groups?.length!==0)return null;
+   return rules;
+  }
+  if(!cells[0]||/^(?:setup|scenario|case|name|setup name)$/i.test(cells[0]))return null;
+  rules.push(cells[0]);
+ }
+ return null;
+}
+function validSheetRows(rows,n){
+ return Array.isArray(rows)&&rows.length===n&&rows.every((r,i)=>Number.isInteger(r)&&r>0&&r<=1048576&&(!i||rows[i-1]<r));
+}
+function compileStrategyDocument(text,tools,numbered){
  if(typeof text!=='string'||text.length>32000)return compileSingleStrategy(text,tools);
  const vocabulary={terms:new Map(),missing:new Set(),used:new Set()},body=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
- for(const row of text.split(/\r\n?|\n/)){
+ const input=text.split(/\r\n?|\n/),rules=worksheetPrefix(input);
+ for(const row of rules?.length?[...rules,...input.slice(rules.length)]:input){
   const match=/^\s*define\s+(.{1,48}?)\s*(?:=|:|means )\s*(.+?)\.?\s*$/i.exec(row);
   if(!match){body.push(row);continue;}
   const name=termName(match[1]),rules=definitionRules(match[2]);
@@ -588,6 +795,9 @@ function compileStrategyDocument(text,tools){
   vocabulary.terms.set(name,rules);
  }
  const result=compileStrategyBody(wrappedCandleRules(body.join('\n')),tools,vocabulary);
+ // An isolated unnamed table row keeps its position in the original document.
+ if(/^Setup [1-9]\d{0,3}$/.test(numbered)&&result.branches?.length===1&&result.branches[0].label==='Setup 1')
+  result.branches[0].label=numbered;
  const unused=[...vocabulary.terms.keys()].filter(key=>!vocabulary.used.has(key));
  if(unused.length){
   result.command=null;
@@ -623,38 +833,51 @@ function strategyRecords(text,markers){
  const lines=text.split(/\r?\n/);
  if(lines.length>4000)return null;
  const records=[];
- let header,sep,label,count,start=0;
+ let header,headerIndex,sep,label,count,start=0;
  for(const [i,line] of lines.entries()){
   const offset=start;start+=line.length+1;
   if(!line.trim())continue;
   if(!header){
    sep=['|','\t',';',','].find(c=>line.includes(c));
-   if(!sep)return null;
+   if(!sep)continue;
    const fields=strategyCells(line,sep);
    if(!fields||fields.length<2||fields.length>16||fields.some(h=>!h))return null;
    const labels=fields.flatMap((h,k)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h.replace(/\*\*/g,'').trim())?[k]:[]);
-   if(labels.length!==1)return null;
+   if(!labels.length&&!numberedTable(fields)){
+    if(!/[|\t]/.test(line))continue;
+    return null;
+   }
+   if(labels.length>1)return null;
+   headerIndex=i;
    header=line;label=labels[0];count=fields.length;
    continue;
   }
-  if(line===header&&markers?.length&&i>1&&!lines[i-1].trim())continue;
+  if(line.trim()===header.trim()){
+   if(line===header&&markers?.length&&records.length&&!lines[i-1].trim()&&lines[i+1]?.trim())continue;
+   return null;
+  }
   const cells=strategyCells(line,sep);
-  if(!cells||cells.length!==count||!cells[label])return null;
-  if(sep==='|'&&i===1&&cells.every(v=>/^:?-{2,}:?$/.test(v)))continue;
+  if(!cells||cells.length!==count||(label!==undefined&&!cells[label]))return null;
+  if(sep==='|'&&i===headerIndex+1&&cells.every(v=>/^:?-{2,}:?$/.test(v)))continue;
   const page=markers?.find((pair,k)=>pair[0]<=offset&&offset+line.length<=(markers[k+1]?.[0]??text.length))?.[1];
   if(markers?.length&&(!Number.isInteger(page)||text.includes('\r')))return null;
-  records.push({name:cells[label],index:i,location:page?'page '+page:'line '+(i+1),line});
+  records.push({name:label===undefined?'Setup '+(records.length+1):cells[label],index:i,location:page?'page '+page:'line '+(i+1),line});
  }
- return {header,records};
+ if(!header)return null;
+ const prefix=lines.slice(0,headerIndex);
+ if(strategySections(prefix).groups?.length!==0)return null;
+ // Every consumer must recompile the same complete preamble with the chosen row.
+ const shared=prefix.some(row=>row.trim());
+ return {header:shared?[...prefix,header].join('\n'):header,records,shared,numbered:label===undefined};
 }
 function documentTableSetup(text,setup,markers){
  if(typeof setup!=='string'||!setup.trim())return null;
  const table=strategyRecords(text,markers);
  if(!table)return null;
- const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key);
- if(matches.length!==1||matches[0].line.length+table.header.length>32000)return null;
+ const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key||table.numbered&&r.name==='Setup '+key);
+ if(matches.length!==1||matches[0].line.length+1+table.header.length>32000)return null;
  const {line,name,location}=matches[0];
- return {text:table.header+'\n'+line,label:name+' · '+location};
+ return {index:matches[0].index,text:table.header+'\n'+line,label:name+' · '+location,...(table.shared?{shared:true}:{}),...(table.numbered?{numbered:name}:{})};
 }
 function inlineRules(text){
   const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
@@ -707,17 +930,47 @@ function plainDocumentSection(doc,setup,tools){
  const item=plainDocumentSetups(doc,tools).find(v=>v.setup===key);
  return item?{text:item.source(),label:item.name+' · '+item.location,heading:true,shared:item.shared,plain:true}:null;
 }
+// A saved correction can change only the selected table record. Keep the
+// source separate so row citations and original document excerpts stay exact.
+function correctedSetup(source,line,differences){
+ if(typeof line!=='string'||!line.trim()||line.length>8000||/[\r\n]/.test(line))return null;
+ const rows=source.split('\n'),header=rows.at(-2);
+ const sep=['|','\t',';',','].find(c=>header?.includes(c));
+ if(!sep)return null;
+ const fields=strategyCells(header,sep),before=strategyCells(rows.at(-1),sep),after=strategyCells(line,sep);
+ if(!fields||!before||!after||fields.length!==before.length||before.length!==after.length)return null;
+ const columns=strategyColumns(fields);
+ if(columns.some(({kind},i)=>!kind||kind==='label'&&before[i]!==after[i]))return null;
+ rows[rows.length-1]=line;
+ const text=rows.join('\n');
+ if(text.length>32000)return null;
+ if(differences)fields.forEach((field,j)=>{
+  if(before[j]!==after[j])differences.push({column:j+1,field:field.replace(/\*\*/g,'').trim(),before:before[j],after:after[j]});
+ });
+ return text;
+}
+function setupDifferences(source,draft){
+ if(typeof source!=='string'||typeof draft!=='string'||draft.length>32000)return null;
+ const differences=[];
+ return correctedSetup(source,draft.split('\n').at(-1),differences)===draft?differences:null;
+}
 function documentSetups(doc,withSource=false,tools){
  if(typeof doc?.text!=='string'||doc.text.length>160000)return [];
- const table=strategyRecords(doc.text,doc.pageStarts);
+ const lines=doc.worksheet?doc.text.split('\n'):null;
+ const sheetPrefix=lines?worksheetPrefix(lines):null;
+ if(lines&&(!sheetPrefix||lines.length>4000||!validSheetRows(doc.sheetRows,lines.length)))return [];
+ const skip=sheetPrefix?.length||0;
+ const table=strategyRecords(skip?lines.slice(skip).join('\n'):doc.text,doc.pageStarts);
  if(table?.records.length){
-  if(doc.worksheet&&(!Array.isArray(doc.sheetRows)||doc.sheetRows.length!==doc.text.split('\n').length))return [];
+  if(lines&&table.shared)return [];
+  const heading=skip?lines.slice(0,skip+1).join('\n'):table.header;
   const counts=new Map();
   for(const {name} of table.records)counts.set(name.toLowerCase(),(counts.get(name.toLowerCase())||0)+1);
   return table.records.map(({name,index,location,line})=>{
-   const row=doc.worksheet?doc.sheetRows[index]:null;
-   const source=withSource?()=>table.header+'\n'+line:null;
-   return {...(source?{source}:{}),name,location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
+   const row=doc.worksheet?doc.sheetRows[index+skip]:null;
+   const changed=doc.rowDrafts?.[index+skip];
+   const source=withSource?()=>changed===undefined?heading+'\n'+line:correctedSetup(heading+'\n'+line,changed)||'':null;
+   return {...(source?{source}:{}),...(changed!==undefined?{corrected:true,correctionIndex:index+skip}:{}),name,...(table.numbered?{numbered:name}:{}),location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
   });
  }
  if(doc.worksheet||doc.text.includes('\t'))return [];
@@ -735,13 +988,76 @@ function documentSetups(doc,withSource=false,tools){
   return {...(source?{source}:{}),name:name[0].toUpperCase()+name.slice(1),location:page?'page '+page:'line '+(index+1),setup:key};
  });
 }
+// Build a working copy from the exact rows used for individual previews.
+// PDF markers refer to the original text, so shift only the copy's offsets.
+function correctedDocument(doc){
+ if(typeof doc?.text!=='string'||doc.text.length>160000)return null;
+ const drafts=doc.rowDrafts;
+ if(!drafts||!Object.keys(drafts).length)return {text:doc.text,pageStarts:doc.pageStarts,changes:[]};
+ if(typeof drafts!=='object'||Array.isArray(drafts)||Object.keys(drafts).length>32)return null;
+ const selected=documentSetups(doc,true).filter(item=>item.corrected);
+ if(selected.length!==Object.keys(drafts).length)return null;
+ const lines=doc.text.split(/(\r?\n)/),changes=[];
+ let cursor=0;
+ const starts=lines.map(line=>{const at=cursor;cursor+=line.length;return at;});
+ for(const item of selected){
+  const index=item.correctionIndex,line=drafts[index],at=starts[index*2];
+  const draft=item.source();
+  if(!Number.isInteger(at)||!draft||line===lines[index*2])return null;
+  const original=draft.slice(0,draft.lastIndexOf('\n')+1)+lines[index*2];
+  const fields=setupDifferences(original,draft);
+  if(!fields)return null;
+  const end=at+lines[index*2].length;
+  const page=doc.pageStarts?.find(([n],i)=>n<=at&&end<=(doc.pageStarts[i+1]?.[0]??doc.text.length))?.[1];
+  if(doc.pageStarts?.length&&!page)return null;
+  changes.push({name:item.name,location:item.location,setup:item.setup,fields,page,end,delta:line.length-lines[index*2].length});
+  lines[index*2]=line;
+ }
+ const text=lines.join('');
+ if(text.length>160000)return null;
+ const pageStarts=doc.pageStarts?.map(([at,n])=>[changes.reduce((pos,c)=>pos+(c.end<=at?c.delta:0),at),n]);
+ return {text,pageStarts,changes};
+}
+function findDocumentSetup(items,word,worksheet){
+ if(typeof word!=='string')return null;
+ const row=worksheet&&/^row (\d+)$/i.exec(word);
+ const matches=items.filter(item=>row?item.setup===Number(row[1]):(item.name.toLowerCase()===word.toLowerCase()||item.name.toLowerCase()==='setup '+word.toLowerCase()&&(item.numbered||item.setup===word.toLowerCase())));
+ return matches.length===1&&!matches[0].duplicate?matches[0]:null;
+}
+// Only authored guidance goes into chat and speech. Raw document fragments
+// remain in the source viewer, never in a spoken repair suggestion.
+function setupRepair(result){
+ if(result.repair)return result.repair;
+ if(result.missingTerms?.length)return 'Define the custom condition using a measurable rule before the setup.';
+ if(result.unresolved.some(r=>/needs its own condition/.test(r)))return 'Give this setup its own condition and a chart action.';
+ if(result.unresolved.some(r=>/definition/i.test(r)))return 'Check that every definition is valid, unique and used by this setup.';
+ if(result.unresolved.some(r=>/too long/i.test(r)))return 'Split this setup into shorter routines.';
+ return 'Check the source for unsupported rules. Use one condition or chart step per line.';
+}
+function fieldRepair(kind,index,blank=false){
+ const field={frame:'Timeframe',market:'Market',gate:'Condition',exclude:'Exclusion',session:'Session',study:'Indicator',drawing:'Drawing',action:'Action'}[kind];
+ const hint={frame:'Use a chart interval such as M15.',market:'Use a supported chart symbol.',gate:'Use a measurable rule such as close above EMA 20.',exclude:'Specify a measurable condition to skip.',session:'Include hours and a zone, for example 08:00-11:00 London.',study:'Give the indicator and its settings, for example EMA 20.',drawing:'Name a supported drawing such as Fibonacci.',action:'Use a chart action such as draw Fibonacci.'}[kind];
+ return field+' · column '+(index+1)+(blank?' is blank. ':'. ')+hint;
+}
+function explainDocumentSetup(doc,word,tools){
+ const items=documentSetups(doc,true,tools);
+ const item=findDocumentSetup(items,word,doc.worksheet);
+ if(!item)return null;
+ if(doc.worksheet&&!worksheetAnswer(doc,item.setup))return null;
+ const text=item.source(),result=compileStrategyDocument(text,tools,item.numbered);
+ const incomplete=result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1;
+ const branch=incomplete?null:result.branches[0];
+ const steps=branch?.lines.slice()||[];
+ const destination=/^(?:open |switch to )/i.test(steps[0])?steps.shift():'';
+ const synthetic=!doc.worksheet&&!strategyRecords(doc.text,doc.pageStarts)?.records.length&&
+  !strategySections(doc.text.split(/\r\n?|\n/)).groups?.length;
+ return {name:item.name,location:item.location,setup:item.setup,destination,...(item.corrected?{corrected:true}:{}),
+  rules:branch?.conditions.map(r=>r.label)||[],steps,incomplete:!!incomplete,...(incomplete?{repair:setupRepair(result)}:{}),
+  source:synthetic?doc.text:text,original:synthetic};
+}
 function compareDocumentSetups(doc,pair,tools){
  const items=documentSetups(doc,true,tools);
- const choose=word=>{
-  const row=doc.worksheet&&/^row (\d+)$/i.exec(word);
-  const matches=items.filter(item=>row?item.setup===Number(row[1]):(item.name.toLowerCase()===word.toLowerCase()||item.name==='Setup '+word&&item.setup===word));
-  return matches.length===1&&!matches[0].duplicate?matches[0]:null;
- };
+ const choose=word=>findDocumentSetup(items,word,doc.worksheet);
  if(!Array.isArray(pair)||![0,2].includes(pair.length)||pair.some(v=>typeof v!=='string'))return null;
  const picks=pair.length?pair.map(choose):items;
  if(picks.length!==2||picks.some(v=>!v||v.duplicate)||picks[0]===picks[1])return null;
@@ -750,11 +1066,11 @@ function compareDocumentSetups(doc,pair,tools){
   let text;
   if(doc.worksheet){
    const hit=worksheetAnswer(doc,item.setup);
-   if(hit)text=doc.text.split('\n',1)[0]+'\n'+hit.excerpt;
+   if(hit)text=item.source();
   }else text=item.source();
   if(!text)return null;
-  const result=compileStrategyDocument(text,tools);
-  if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)return {incomplete:item.name};
+  const result=compileStrategyDocument(text,tools,item.numbered);
+  if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)return {incomplete:item.name,location:item.location,repair:setupRepair(result)};
   const branch=result.branches[0];
   const destination=/^(?:open |switch to )/i.test(branch.lines[0])?branch.lines[0]:'';
   const rules=branch.conditions.map(c=>({key:JSON.stringify([destination,c]),label:c.label}));
@@ -798,7 +1114,7 @@ async function checkSetupBatch(sides,market,frame,bars,core,load,signal){
   const frames=await strategyFrames([{frame:tf}],frame,cache.get(frame),read);
   const candles=frames?.get(tf);
   if(!candles||signal?.aborted)return unknown('Missing aligned candles.');
-  const history=await strategyHistory(branch,tf,candles,core,read,1,signal);
+  const history=await strategyHistory(branch,tf,candles,core,read,1,signal,true);
   const row=history?.rows?.[0];
   return row?{...row,frame:tf}:unknown('Missing verified candle data.');
  }));
@@ -815,15 +1131,16 @@ async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load
   if(!feeds.has(tf))feeds.set(tf,Promise.resolve().then(()=>load(tf)).then(data=>data?.map(c=>({...c}))));
   return feeds.get(tf);
  };
+ const headerRows=doc.worksheet?doc.sheetRows.slice(0,1+worksheetPrefix(doc.text.split('\n')).length):null;
  const compile=item=>{
   if(item.duplicate)return {error:'Duplicate setup name.'};
   try{
    const text=item.source();
-   if(doc.worksheet&&!worksheetAnswer({text,worksheet:doc.worksheet,sheetRows:[doc.sheetRows[0],item.setup]},item.setup))
+   if(doc.worksheet&&!worksheetAnswer({text,worksheet:doc.worksheet,sheetRows:[...headerRows,item.setup]},item.setup))
     return {error:'Check the worksheet row.'};
-   const result=compileStrategyDocument(text,tools);
+   const result=compileStrategyDocument(text,tools,item.numbered);
    if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)
-    return {error:'Review the setup rules.'};
+    return {error:setupRepair(result)};
    const branch=result.branches[0];
    return {branch,plan:makePlan(branch.command,branch.triggerGap,branch.sessionDrawings)};
   }catch{return {error:'Check the setup format.'};}
@@ -841,34 +1158,47 @@ async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load
  const misses=results.filter(r=>r.status==='miss').length;
  return {results,matches,misses,unknown:results.length-matches-misses,time:bars.at(-1).time};
 }
-function worksheetAnswer(doc,setup){
+function worksheetAnswer(doc,setup,includeSource=false){
  if(!doc?.worksheet||typeof doc.text!=='string'||doc.text.length>160000||!Array.isArray(doc.sheetRows))return null;
  const lines=doc.text.split('\n');
- if(lines.length!==doc.sheetRows.length||lines.length>4000)return null;
- const header=strategyCells(lines[0],'\t');
+ if(!validSheetRows(doc.sheetRows,lines.length)||lines.length>4000)return null;
+ const rules=worksheetPrefix(lines);
+ if(!rules)return null;
+ const first=rules.length;
+ const header=strategyCells(lines[first],'\t');
  if(!header||header.length<2||header.some(h=>!h||h.length>60)||new Set(header.map(h=>h.toLowerCase())).size!==header.length)return null;
  const labels=header.flatMap((h,i)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h)?[i]:[]);
- if(labels.length!==1)return null;
+ const numbered=!labels.length&&numberedTable(header);
+ if(!numbered&&labels.length!==1)return null;
  const byRow=Number.isInteger(setup)&&setup>0&&setup<=1048576;
  const key=typeof setup==='string'?setup.trim().toLowerCase():'';
  if(!byRow&&!key)return null;
- let offset=lines[0].length+1,match=null;
- for(let i=1;i<lines.length;i++){
+ const heading=lines.slice(0,first+1).join('\n');
+ let offset=heading.length+1,match=null;
+ for(let i=first+1;i<lines.length;i++){
   const excerpt=lines[i],cells=strategyCells(excerpt,'\t');
   if(!cells||cells.length!==header.length)return null;
-  if(byRow?doc.sheetRows[i]===setup:cells[labels[0]].toLowerCase()===key){
-   if(!cells[labels[0]])return null;
+  const name=numbered?'Setup '+(i-first):cells[labels[0]];
+  if(numbered&&excerpt.trim()===lines[first].trim())return null;
+  if(byRow?doc.sheetRows[i]===setup:name.toLowerCase()===key||numbered&&name==='Setup '+key){
+   if(!name)return null;
    if(match||excerpt.length>1200||!Number.isInteger(doc.sheetRows[i]))return null;
    const fields=header.map((h,j)=>h+' — '+(cells[j]||'blank'));
-   const display=fields.join('\n');
+   const display=[...rules.map((v,k)=>'Row '+doc.sheetRows[k]+' — '+v),...fields].join('\n');
    if(display.length>1400||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(display))return null;
    match={offset,excerpt,display,row:doc.sheetRows[i]};
+   if(includeSource){
+    match.index=i;
+    match.source=heading+'\n'+excerpt;
+    match.shared=first>0;
+    if(numbered)match.numbered=name;
+   }
   }
   offset+=excerpt.length+1;
  }
  return match;
 }
-function strategyTable(rows,vocabulary){
+function strategyColumns(headings){
  const fields={
   label:/^(?:setup|scenario|case|name|setup name)$/,
   market:/^(?:market|symbol|instrument|pair|ticker)$/,
@@ -886,16 +1216,76 @@ function strategyTable(rows,vocabulary){
   if(scoped)return {kind:'gate',scope:cell.replace(/\*\*/g,'').trim().split(' ')[0]};
   return {kind:Object.keys(fields).find(k=>fields[k].test(title))};
  };
+ return headings.map(column);
+}
+// The preview supplies a single verified table record. Keep the shared
+// rules and headings intact and require a round trip for all cell values.
+function reviseSetupCell(text,cell,field,value){
+ const kind=({condition:'gate',drawing:'drawing',indicator:'study',timeframe:'frame',session:'session',exclusion:'exclude'})[field];
+ if(!kind||kind!==cell?.kind||!Number.isInteger(cell.j)||typeof text!=='string'||text.length>32000||
+    typeof value!=='string'||value.length>120||!value.trim()||/[\x00-\x1f;"|•▪]|\b(?:then|also|execute|order|trade|buy|sell|cancel|run|delete|remove|clear|switch|open|send|save)\b|[.!?](?:\s|$)/i.test(value))return null;
+ if(['drawing','study'].includes(kind)&&/[,+:]|\b(?:and|or|unless|when|if|instead|change|set|market|timeframe)\b/i.test(value))return null;
+ const lines=text.split('\n'),header=lines.at(-2);
+ const sep=['|','\t',';',','].find(c=>header?.includes(c));
+ if(!sep||value.includes(sep))return null;
+ const fields=strategyCells(header,sep),values=strategyCells(lines.at(-1),sep);
+ if(!fields||!values||values.length!==fields.length||strategyColumns(fields)[cell.j]?.kind!==kind)return null;
+ values[cell.j]=value.trim();
+ const row=values.map(v=>sep==='|'?v:!v||v.includes('"')||v.includes(sep)?'"'+v.replaceAll('"','""')+'"':v).join(sep);
+ if(JSON.stringify(strategyCells(row,sep))!==JSON.stringify(values))return null;
+ lines[lines.length-1]=row;
+ const next=lines.join('\n');
+ return next!==text&&next.length<=32000?next:null;
+}
+const editableSetupFields={gate:'condition',drawing:'drawing',study:'indicator',frame:'timeframe',session:'session',exclude:'exclusion'};
+function setupEditField(cell){
+ return Object.hasOwn(editableSetupFields,cell?.kind)?editableSetupFields[cell.kind]:null;
+}
+// Another bad column can stop the table parser before it reaches the new
+// value. Independently validate that value before retaining a partial draft.
+function checkSetupEdit(text,cell,field,value,tools,numbered){
+ const next=reviseSetupCell(text,cell,field,value);
+ if(!next||!tools?.chartBatchIntent)return null;
+ const check=compileStrategyDocument(next,tools,numbered);
+ if(check.missingTerms?.length)return null;
+ const complete=!check.unresolved.length&&check.branches?.length===1;
+ if(complete&&cell.kind!=='study')return {next,check,partial:false};
+ if(!complete&&(!setupEditField(check.cell)||check.cell.j===cell.j||check.branches?.length))return null;
+ let valid=false;
+ if(cell.kind==='gate'||cell.kind==='exclude'){
+  const rules=scopedConditions(value.replace(/^(?:if|when|only if)\s+/i,''));
+  valid=rules.length>0&&rules.every(Boolean);
+ }else if(cell.kind==='session')valid=!!sessionRule(value);
+ else{
+  const prefix=cell.kind==='frame'?'Timeframe: '+value+'\nIndicators: EMA 20':
+   cell.kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value)?'Draw: '+value:value;
+  const single=compileSingleStrategy(prefix,tools);
+  if(!single.command||single.unresolved.length)return null;
+  const parsed=tools.chartBatchIntent(single.command,{nativeEdits:true,routine:true});
+  if(cell.kind==='frame')valid=!!parsed?.frame&&!parsed.market;
+  else if(parsed&&!parsed.frame&&!parsed.market&&parsed.steps?.length===1){
+   const step=parsed.steps[0];
+   valid=cell.kind==='drawing'?!!step.drawing:!!step.indicators?.length;
+  }
+ }
+ return valid?{next,check,partial:!complete}:null;
+}
+function numberedTable(fields){
+ const kinds=strategyColumns(fields).map(c=>c.kind);
+ return kinds.every(Boolean)&&!kinds.includes('label')&&
+  kinds.some(k=>['gate','exclude','session'].includes(k))&&kinds.some(k=>['study','drawing','action'].includes(k));
+}
+function strategyTable(rows,vocabulary){
  for(let start=0;start<rows.length;start++){
   const header=rows[start].trim();
   if(!/[|,;\t]/.test(header))continue;
   const sep=['|','\t',';',','].find(c=>header.includes(c));
   const headings=strategyCells(header,sep);
   if(!headings)continue;
-  const columns=headings.map(column),kinds=columns.map(c=>c.kind);
+  const columns=strategyColumns(headings),kinds=columns.map(c=>c.kind);
   if(!kinds.some(k=>k==='gate'||k==='exclude'||k==='session')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
-  const fail=error=>({error:'Strategy table · '+error});
-  if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
+  const fail=(error,repair)=>({error:'Strategy table · '+error,repair});
+  if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.','Unknown heading in column '+(kinds.indexOf(undefined)+1)+'. Use a supported strategy column.');
   if(columns.length>16||['label','market','frame'].some(k=>kinds.filter(v=>v===k).length>1))
    return fail('Check duplicate columns or reduce the table to 16 columns.');
   const groups=[],names=new Set();
@@ -912,31 +1302,41 @@ function strategyTable(rows,vocabulary){
    const name=kinds.includes('label')?values[kinds.indexOf('label')]:'Setup '+(groups.length+1);
    if(!name||name.length>64||names.has(name.toLowerCase()))return fail(where+'Use a unique setup name.');
    names.add(name.toLowerCase());
-   const context=[],checks=[],actions=[];
+   const context=[],checks=[],actions=[],fields=new Map();
    for(const [j,{kind,scope}] of columns.entries()){
     const value=values[j];
+    const problem=message=>({...fail(where+message,fieldRepair(kind,j,!value)),cell:{kind,j}});
     if(kind==='label')continue;
     if(!value&&['study','drawing','action'].includes(kind))continue;
     if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
-     return fail(where+'Check the '+headings[j]+' cell.');
+     return problem('Check the '+headings[j]+' cell.');
     if(kind==='session'){
-     if(!sessionRule(value))return fail(where+'Give a time range and zone, e.g. 08:00-11:00 London.');
+     if(!sessionRule(value))return problem('Give a time range and zone, e.g. 08:00-11:00 London.');
      checks.push('Condition: '+value);
     }else if(kind==='gate'||kind==='exclude'){
      const rule=(scope?scope+' ':'')+value.replace(/^(?:if|when|only if)\s+/i,'').replace(/[.!]$/,'');
      if(!scopedConditions(rule,vocabulary,true).every(Boolean))
-      return fail(where+'Check the '+headings[j]+' condition. Put chart actions in a separate column.');
+      return problem('Check the '+headings[j]+' condition. Put chart actions in a separate column.');
      checks.push((kind==='exclude'?'Unless: ':'Condition: ')+rule);
     }else if(kind==='frame'||kind==='market')context.push((kind==='frame'?'Timeframe: ':'Market: ')+value);
     else if(kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value))actions.push('Draw: '+value);
     else actions.push(value);
+    const line=['market','frame'].includes(kind)?context.at(-1):['gate','exclude','session'].includes(kind)?checks.at(-1):actions.at(-1);
+    fields.set(line,fields.has(line)?null:{kind,j});
    }
-   if(!actions.length)return fail(where+'Add a chart action.');
+   if(!actions.length){
+    const error=fail(where+'Add a chart action.','The action cells are blank. Add an indicator or drawing.');
+    const targets=kinds.flatMap((kind,j)=>['drawing','study','action'].includes(kind)?[{kind,j}]:[]);
+    if(targets.length===1&&setupEditField(targets[0]))error.cell=targets[0];
+    return error;
+   }
    if(groups.length>=6)return fail('Use up to six alternative setups per routine.');
-   groups.push({name,rows:[...context,...checks,...actions],table:true});
+   groups.push({name,rows:[...context,...checks,...actions],table:true,fields});
   }
   if(!groups.length)return fail('Add a setup row.');
-  return {shared:rows.slice(0,start),groups};
+  const prefix=strategySections(rows.slice(0,start));
+  if(prefix.groups?.length!==0)return fail('Separate named sections from the table.');
+  return {shared:prefix.shared,groups};
  }
 }
 // Recognize complete candle-close sentences before separating alternative setups.
@@ -1042,7 +1442,7 @@ function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
  const table=strategyTable(rows,vocabulary);
- if(table?.error)return invalid(table.error);
+ if(table?.error)return {...invalid(table.error),...(table.repair?{repair:table.repair}:{}),...(table.cell?{cell:table.cell}:{})};
  if(table){shared.push(...table.shared);groups.push(...table.groups);}
  else{
   const sections=strategySections(rows);
@@ -1059,11 +1459,24 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  if(groups.length>6)return invalid('Use up to six alternative setups per routine.');
  const branches=[],unresolved=[];
+ let repair,cell;
  for(const group of groups){
   const label=group.table?group.name:group.name[0].toUpperCase()+group.name.slice(1);
   const own=group.rows.join('\n');
   const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools,vocabulary);
   if(result.unresolved.length){
+   if(groups.length===1){
+    for(const raw of result.unresolved){
+     const field=group.fields?.get(raw);
+     const common=shared.some(line=>line.trim()===raw);
+     if(common&&group.rows.some(line=>line.trim()===raw))continue;
+     if(common)repair='Check the shared rules above the setup. Use one measurable condition per line.';
+     else if(field){repair=fieldRepair(field.kind,field.j);cell=field;}
+     else if(/^(?:buy|sell|place|cancel|execute|order)\b/i.test(raw))repair='This routine supports indicators and drawings. Remove order instructions from the chart steps.';
+     else if(/^(?:if|when|condition|unless|filter|trigger)\b/i.test(raw))repair='Use a measurable condition such as close above EMA 20.';
+     if(repair)break;
+    }
+   }
    unresolved.push(...result.unresolved.map(reason=>label+' · '+reason));continue;
   }
   if(!result.conditions?.length||!compileSingleStrategy(own,tools,vocabulary).conditions?.length){
@@ -1071,7 +1484,7 @@ function compileStrategyBody(text,tools,vocabulary){
   }
   branches.push({label,...result});
  }
- return {command:null,lines:[],branches,unresolved};
+ return {command:null,lines:[],branches,unresolved,...(repair?{repair}:{}),...(cell?{cell}:{})};
 }
 function matchStrategyBranches(branches,candles,core,frames,baseFrame){
  const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames,baseFrame));
@@ -1085,7 +1498,37 @@ function matchStrategyBranches(branches,candles,core,frames,baseFrame){
 }
 // Replay predicates only. The last entry of every prefix is a decision
 // boundary, never an input price, even when it is now a historical bar.
-async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
+// Pair decisions by close time. An unverifiable original never counts as
+// a missed signal, even if the revised conditions would have matched.
+async function compareSetupHistory(before,after,frame,candles,core,load,signal){
+ if(signal?.aborted||!Array.isArray(candles)||after?.branches?.length!==1||before&&before.branches?.length!==1)return null;
+ const feeds=new Map();
+ const read=tf=>{
+  if(!feeds.has(tf))feeds.set(tf,Promise.resolve().then(()=>signal?.aborted?null:load?.(tf))
+   .then(rows=>Array.isArray(rows)?rows.map(c=>({...c})):null).catch(()=>null));
+  return feeds.get(tf);
+ };
+ const history=doc=>strategyHistory(doc,frame,candles,core,read,50,signal,true);
+ const [a,b]=await Promise.all([before?history(before):null,history(after)]);
+ if(signal?.aborted||!b?.rows?.length||before&&a?.rows?.length!==b.rows.length)return null;
+ const totals={added:0,lost:0,kept:0,neither:0,unknown:0};
+ const rows=[];
+ const known=r=>r?.status==='match'||r?.status==='miss';
+ for(const [i,next] of b.rows.entries()){
+  const old=a?.rows[i];
+  if(before&&old?.time!==next.time)return null;
+  const status=!known(old)||!known(next)?'unknown':old.status==='match'?
+   next.status==='match'?'kept':'lost':next.status==='match'?'added':'neither';
+  totals[status]++;
+  rows.push({time:next.time,status,before:old||null,after:next});
+ }
+ const labels=doc=>doc?.branches[0].conditions.map(c=>c.label)||[];
+ const oldRules=labels(before),newRules=labels(after);
+ const removed=oldRules.filter(label=>!newRules.includes(label));
+ const added=newRules.filter(label=>!oldRules.includes(label));
+ return {rows,totals,removed,added,original:!!a,revisedMatches:b.rows.filter(r=>r.status==='match').length};
+}
+async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false,coverage=null,diagnostics=false){
  if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
     !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
     !Array.isArray(candles)||candles.length<3)return null;
@@ -1099,6 +1542,7 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
  const rows=[],cache=new Map(),rules=setups.flatMap(s=>s.conditions);
  const values=pair=>pair.map(x=>Number(x.toPrecision(8))).join(' vs ');
  const explain=result=>{
+  if(result.excluded&&result.breakoutTime)return result.label+' · '+result.excluded;
   if(result.excluded)return 'Excluded by '+result.excluded;
   if(result.qualified)return result.label+' ('+result.hits+' of '+result.qualified.length+' met, oldest first: '+
    result.observations.map((pair,i)=>(result.qualified[i]?'✓ ':'× ')+values(pair)).join(' → ')+')';
@@ -1144,6 +1588,14 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
      row.status='conflict';
      row.label=setups[ambiguous].label||'Setup';
      row.reason=checks[ambiguous].reason;
+    }else if(coverage==='any'||coverage==='all'||coverage==='one'){
+     // Read-only coverage counts each candle once, including simultaneous hits.
+     const complete=coverage==='one'?matches.length===1:coverage==='all'?matches.length===setups.length:matches.length>0;
+     row.setupHits=checks.map(check=>!!check.pass);
+     row.status=complete?'match':'miss';
+     row.label=complete?matches.map(s=>s.label).join(' + '):'Miss';
+     row.reason=checks.map((check,j)=>setups[j].label+' · '+(check.pass?'matched':'missed')+' · '+
+      check.results.filter(r=>check.pass||!r.pass).map(explain).join(' · ')).join('\n');
     }else if(matches.length>1){
      row.status='conflict';
      row.reason='More than one setup matched: '+matches.map(s=>s.label).join(', ')+'.';
@@ -1157,6 +1609,33 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
       c.results.filter(r=>!r.pass).map(explain).join(' · ')).join('\n');
     }
    }
+   if(diagnostics&&['match','miss'].includes(row.status)){
+    row.failedRules=checks.map(check=>check.results.flatMap((result,index)=>result.pass?[]:[index]));
+    row.ruleDetails=checks.map(check=>check.results.map(explain));
+    row.nearEvidence=row.failedRules.map((ids,j)=>{
+     if(ids.length!==1)return null;
+     const result=checks[j].results[ids[0]],rule=setups[j].conditions[ids[0]];
+     // Only a direct comparison has a single, meaningful distance to its threshold.
+     if(result.observed&&!result.excluded&&!result.observations&&!result.prior&&['above','below','>','<','>=','<='].includes(rule.op)){
+      const [value,level]=result.observed;
+      // Subtract short decimal quotes as integers to preserve equal gaps on either side.
+      const places=n=>{
+       const [base,exponent]=String(n).split('e');
+       return Math.max(0,(base.split('.')[1]?.length||0)-Number(exponent||0));
+      };
+      const scale=10**Math.max(places(value),places(level));
+      const a=Math.round(value*scale),b=Math.round(level*scale);
+      const distance=Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&Number.isSafeInteger(a-b)&&
+       a/scale===value&&b/scale===level?Math.abs(a-b)/scale:Math.abs(value-level);
+      const unit=rule.left?.kind==='rsi'?'RSI':'price';
+      const compatible=!!rule.swing||rule.right.kind==='constant'||(rule.right.kind==='rsi')===(unit==='RSI');
+      if(Number.isFinite(distance)&&compatible)return {value,level,distance,unit,op:rule.op};
+     }
+     return {detail:explain(result)};
+    });
+   }
+   if(evidence&&checks?.length===1&&['match','miss'].includes(row.status))
+    row.evidence=checks[0].results.map(r=>({pass:r.pass,detail:explain(r)}));
    rows.push(row);
   }
   return signal?.aborted?null:{rows};
@@ -1233,11 +1712,17 @@ function compileSingleStrategy(text,tools,vocabulary){
   const timed=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?((?:between|from) \d{1,2}:\d\d .+)$/i.exec(raw);
   if(timed&&sessionRule(timed[2]))raw='If '+timed[2]+', '+timed[1];
   const breakout=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:the )?first .+)$/i.exec(raw);
-  if(breakout&&sessionRangeRule(breakout[2]))raw='If '+breakout[2]+', '+breakout[1];
+  if(breakout&&(swingCloseRule(breakout[2])||swingRetestRule(breakout[2])||sessionRangeRule(breakout[2])))raw='If '+breakout[2]+', '+breakout[1];
+  const onRetest=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:(?:the|a) )?retest of .+)$/i.exec(raw);
+  if(onRetest&&swingRetestRule(onRetest[2]))raw='If '+onRetest[2]+', '+onRetest[1];
+  const onSweep=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on (?:a )?((?:the )?(?:first )?(?:liquidity )?sweep of .+)$/i.exec(raw);
+  if(onSweep&&swingSweepRule(onSweep[2]))raw='If '+onSweep[2]+', '+onSweep[1];
+  const directSweep=raw.length<=400&&/^(?:mark|draw|plot|highlight) ((?:the )?(?:first )?(?:liquidity )?sweep of .+)$/i.exec(raw);
+  if(directSweep&&swingSweepRule(directSweep[1]))raw='If '+directSweep[1]+', mark the swept level';
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
-  if(sessionRetest&&sessionRangeRule(sessionRetest[1]))raw='If '+sessionRetest[1]+', mark it';
+  if(sessionRetest&&(sessionRangeRule(sessionRetest[1])||swingRetestRule(sessionRetest[1])))raw='If '+sessionRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
   if(described){
    if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
@@ -1257,7 +1742,15 @@ function compileSingleStrategy(text,tools,vocabulary){
    raw=gate[2];
   }
   const reference=/^(?:draw|mark|plot|highlight) (?:it|that level|the broken level|the swept level)$/i.exec(raw);
+  let swingAction=null;
   if(reference){
+   const swing=swingDrawingSource(conditions);
+   if(conditionLeaves(conditions).some(c=>c.swing)){
+    if(!swing||(/swept level$/i.test(raw)&&!swing.swing.sweep)||(/broken level$/i.test(raw)&&swing.swing.sweep)){
+     unresolved.push(raw);continue;
+    }
+    swingAction={kind:swingDrawingKind(swing)};
+   }
    const target=sessionSource(conditions);
    if(target?.range.edge){
     if(conditions.some(c=>conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'))||
@@ -1266,7 +1759,7 @@ function compileSingleStrategy(text,tools,vocabulary){
     raw='mark the session '+target.range.edge;
    }
   }
-  const sessionAction=sessionDrawing(raw);
+  const sessionAction=swingAction||sessionDrawing(raw);
   if(sessionAction){
    const {kind,rule}=sessionAction;
    if(rule&&!conditions.some(c=>sameSession(c.range,rule.range))){
@@ -1328,7 +1821,9 @@ function compileSingleStrategy(text,tools,vocabulary){
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
  if(sessionDrawings.length){
-  if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
+  if(sessionDrawings.some(k=>['swingHigh','swingLow','sweptHigh','sweptLow'].includes(k))){
+   if(sessionDrawings.length!==1||!swingDrawingSource(conditions))return stop('Choose one confirmed swing level to mark.');
+  }else if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
   const steps=parse(command)?.steps||[];
   for(const kind of sessionDrawings){
    const tool=sessionTools[kind];
@@ -1595,7 +2090,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   pdfAbort=new AbortController();const flight=pdfAbort;
   const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
   if(file.type==='application/pdf'&&!window.AureumSaturnPDF){
-   try{await import('/assets/saturn-pdf.js?v=45e642f304');}catch{}
+   try{await import('/assets/saturn-pdf.js?v=0cce6877d2');}catch{}
   }
   if(scan&&active()&&!window.AureumSaturnOCR){
    try{await import('/assets/saturn-ocr.js?v=1889ae3726');}catch{}
@@ -3725,5 +4220,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={compareSetupHistory,findDocumentSetup,setupDifferences,correctedDocument,correctedSetup,checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

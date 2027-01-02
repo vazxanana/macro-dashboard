@@ -34,13 +34,16 @@ export function strategyGrid(items){
   }
   lines.push(cells);
  }
- const header=lines[0];
+ // Preserve all single-column instructions before the first grid row.
+ const start=lines.findIndex(line=>line.length>1);
+ if(start<0||start===lines.length-1)return null;
+ const header=lines[start];
  if(header.length<2||header.length>16)return null;
  const labels=header.map(c=>c.text.trim().toLowerCase());
  if(!labels.some(t=>/^(?:(?:[mhdw]\d+|daily|weekly) )?(?:conditions?|filter|bias|trigger|confirmation|if|when|rules?|session|unless|invalidation)$/.test(t))||
   !labels.some(t=>/^(?:indicators?|studies|study|draw|drawings?|markup|annotations?|(?:chart )?actions?|then|steps?)$/.test(t)))return null;
- const output=[];
- for(const line of lines){
+ const output=lines.slice(0,start).map(line=>line[0].text.trim());
+ for(const line of lines.slice(start)){
   const fields=Array(header.length).fill('');
   for(const cell of line){
    const at=header.findIndex(col=>Math.abs(col.x-cell.x)<=2);

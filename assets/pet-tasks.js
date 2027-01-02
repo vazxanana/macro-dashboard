@@ -36098,7 +36098,7 @@
       }else if(request.sessionSnapshot!=null){
         if(part||count!==50||!['range','box','fib'].includes(kind)||cx.visible?.()===false||
            !(g=sessionDrawingGeometry(request.sessionSnapshot,bars,state.frame,kind)))
-          return reply(false,'The session candles changed or are incomplete. Check the session again.');
+          return reply(false,request.sessionSnapshot.pivot!==undefined?'The swing candles changed or are incomplete. Check the setup again.':'The session candles changed or are incomplete. Check the session again.');
         if(kind==='range')request.edge=request.sessionSnapshot.edge;
         crossSummary=kind==='fib'?'Session Fibonacci • '+g.levels.at(-1)+' to '+g.levels[0]:
           (kind==='box'?'Session box':'Session high and low')+' • '+g.high+' and '+g.low;
@@ -36107,7 +36107,7 @@
         if(!approve&&!request.sessionSnapshot&&['high','low'].includes(steps[0].edge))request.edge=steps[0].edge;
         if(request.edge){
           g.edge=request.edge;
-          crossSummary=(request.sessionSnapshot?'Session ':count+' candles • ')+g.edge+' at '+Number(g[g.edge].toPrecision(10));
+          crossSummary=(request.sessionSnapshot?.sweep?'Swept swing ':request.sessionSnapshot?.pivot!==undefined?'Broken swing ':request.sessionSnapshot?'Session ':count+' candles • ')+g.edge+' at '+Number(g[g.edge].toPrecision(10));
         }
       }
       if(request.watchPlan&&(!g||kind==='zones'&&(!g.supply||!g.demand))&&Array.isArray(bars)&&
@@ -36237,7 +36237,7 @@
         }catch{
           active=false;
           try{cx.series.detachPrimitive(layer);}catch{}
-          return reply(false,'The chart changed while drawing the session range. Check the session again.');
+          return reply(false,request.sessionSnapshot.pivot!==undefined?'The chart changed while marking the swing. Check the setup again.':'The chart changed while drawing the session range. Check the session again.');
         }
       }else if(staged){
         let attached=false;
@@ -57186,7 +57186,28 @@
   // The range ends at an exclusive boundary. Later candles prove the trigger
   // is still current, but must never contribute to the range's extremes.
   function sessionDrawingGeometry(snapshot,bars,frame,kind){
-    const {from,to,high,low,bars:rows,direction,edge}=snapshot;
+    const {from,to,high,low,bars:rows,direction,edge,pivot}=snapshot;
+    if(pivot!==undefined){
+      const delay=snapshot.delay??0;
+      if(!Number.isInteger(delay)||delay<0||delay>10||delay&&snapshot.sweep!==true||
+         kind!=='range'||direction!==undefined||!['high','low'].includes(edge)||!Array.isArray(rows)||
+         rows.length<11+delay||rows.length>311||(!delay&&rows.length>301)||!Number.isInteger(pivot)||pivot<2||pivot>rows.length-4-delay||
+         !Array.isArray(bars)||bars.length<=rows.length||bars.at(-1).time!==to||rows[0]?.[0]!==from)return null;
+      const sample=bars.slice(-rows.length-1,-1);
+      if(!sample.every((c,i)=>validDrawingCandle(c,i?sample[i-1].time:0)&&c.live!==true&&c.complete!==false&&
+        Array.isArray(rows[i])&&rows[i].length===5&&[c.time,c.high,c.low,c.open,c.close].every((v,j)=>rows[i][j]===v)))return null;
+      const anchor=sample[pivot],last=sample.at(-1),trigger=sample.at(-1-delay);
+      if(delay){
+        const confirmed=c=>edge==='high'?c.close<trigger.low:c.close>trigger.high;
+        if(!confirmed(last)||sample.slice(-delay,-1).some(c=>confirmed(c)||(edge==='high'?c.close>high:c.close<low)))return null;
+      }
+      if(anchor.high!==high||anchor.low!==low||!Number.isSafeInteger(to)||to<=last.time||
+         ![-2,-1,1,2].every(k=>edge==='high'?high>sample[pivot+k].high:low<sample[pivot+k].low)||
+         (snapshot.sweep===true?
+          !(edge==='high'?trigger.open<=high&&trigger.high>high&&trigger.close<high:trigger.open>=low&&trigger.low<low&&trigger.close>low):
+          !(edge==='high'?last.close>high:last.close<low)))return null;
+      return {from:anchor.time,to:last.time,high,low,edge};
+    }
     if(kind==='fib'?!['up','down'].includes(direction):direction!==undefined)return null;
     if(edge!==undefined&&(kind!=='range'||!['high','low'].includes(edge)))return null;
     const step=scanIntervalSeconds(frame);
@@ -57299,9 +57320,9 @@
     if(sessionSnapshot!==null){
       if(!['range','box','fib'].includes(step.kind)||step.count!==50||
          !sessionDrawingGeometry(sessionSnapshot,cx.bars(),state.frame,step.kind))return;
-      const {from,to,high,low,bars,direction,edge}=sessionSnapshot;
+      const {from,to,high,low,bars,direction,edge,pivot}=sessionSnapshot;
       step.sessionSnapshot=Object.freeze({from,to,high,low,bars:Object.freeze(bars.map(row=>Object.freeze([...row]))),
-        ...(direction?{direction}:{}),...(edge?{edge}:{})});
+        ...(pivot!==undefined?{pivot}:{}),...(sessionSnapshot.delay?{delay:sessionSnapshot.delay}:{}),...(direction?{direction}:{}),...(edge?{edge}:{}),...(sessionSnapshot.sweep===true?{sweep:true}:{})});
     }
     if(triggerSnapshot!==null){
       if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length<3||triggerSnapshot.length>53)return;
