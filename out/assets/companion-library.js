@@ -1439,8 +1439,19 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
      const result=checks[j].results[ids[0]],rule=setups[j].conditions[ids[0]];
      // Only a direct comparison has a single, meaningful distance to its threshold.
      if(result.observed&&!result.observations&&!result.prior&&['above','below','>','<','>=','<='].includes(rule.op)){
-      const [value,level]=result.observed,distance=Math.abs(value-level);
-      if(Number.isFinite(distance))return {value,level,distance,op:rule.op};
+      const [value,level]=result.observed;
+      // Subtract short decimal quotes as integers to preserve equal gaps on either side.
+      const places=n=>{
+       const [base,exponent]=String(n).split('e');
+       return Math.max(0,(base.split('.')[1]?.length||0)-Number(exponent||0));
+      };
+      const scale=10**Math.max(places(value),places(level));
+      const a=Math.round(value*scale),b=Math.round(level*scale);
+      const distance=Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&Number.isSafeInteger(a-b)&&
+       a/scale===value&&b/scale===level?Math.abs(a-b)/scale:Math.abs(value-level);
+      const unit=rule.left.kind==='rsi'?'RSI':'price';
+      const compatible=rule.right.kind==='constant'||(rule.right.kind==='rsi')===(unit==='RSI');
+      if(Number.isFinite(distance)&&compatible)return {value,level,distance,unit,op:rule.op};
      }
      return {detail:explain(result)};
     });
