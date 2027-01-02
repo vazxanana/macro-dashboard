@@ -179,3 +179,22 @@ test('two closes at once send one order: a second would open a trade with no sto
   assert.equal(book.positions.length, 0);
   assert.deepEqual(both.map((q) => q.status).sort(), ['fulfilled', 'rejected']);
 });
+
+test('a stop moved while the account is being checked does not close the trade', async () => {
+  const { x, book, r } = await open();
+  assert.equal(r.status, 'open', r.note);
+  let moved = false;   // the move lands after the check has read its rows and before it reads the orders
+  const during = { ...x, fetch: async (url, init) => { if (!moved && String(url).includes('/orders/live')) { moved = true; await T.move(x, ticket, { stop: 1995, px: 2000 }); } return x.fetch(url, init); } };
+  const b = await T.book(during);
+  assert.deepEqual([b.trades[0].status, b.trades[0].stop, book.positions.length, stops(book).length], ['open', 1995, 1, 1]);
+});
+test('nor does a check that lands before the new stop’s number is saved; a stop further away does not count', async () => {
+  const { x, book } = await open();
+  let seen;
+  const during = { ...x, fetch: async (url, init) => { const res = await x.fetch(url, init); if (init.method === 'PUT') seen = (await T.book(x)).trades[0].status; return res; } };
+  await T.move(during, ticket, { stop: 1995, px: 2000 });
+  assert.deepEqual([seen, book.positions.length, stops(book).length], ['open', 1, 1]);
+  stops(book)[0]['stop-trigger'] = '1900'; stops(book)[0].id += 1000;   // ours gone, only a wider one is there
+  assert.equal((await T.book(x)).trades[0].status, 'closed');
+  assert.equal(book.positions.length, 0);
+});

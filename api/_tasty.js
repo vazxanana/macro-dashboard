@@ -89,6 +89,10 @@ const legs = (t, action) => [{ 'instrument-type': 'Future', symbol: t.symbol, qu
 const out = (t) => (t.side === 'buy' ? 'Sell' : 'Buy');
 const stopOrder = (t, price) => ({ 'order-type': 'Stop', 'time-in-force': 'GTC', 'stop-trigger': price, legs: legs(t, out(t)) });
 const targetOrder = (t, price) => ({ 'order-type': 'Limit', 'time-in-force': 'GTC', price, 'price-effect': t.side === 'buy' ? 'Credit' : 'Debit', legs: legs(t, out(t)) });
+const covers = (o, t) => {
+  const l = (o.legs || [])[0] || {};
+  return WORKING(o) && o['order-type'] === 'Stop' && l.symbol === t.symbol && l.action === out(t) && +l.quantity >= t.amount && (+o['stop-trigger'] - t.stop) * (t.side === 'buy' ? 1 : -1) >= 0;
+};
 // cancels the bracket and reads it back: a stop left working with no position would open a new trade when touched
 async function clear(x, acc, t) {
   if (t.complex_id) await call(x, 'DELETE', `${acc}/complex-orders/${t.complex_id}`).catch(() => {});
@@ -230,7 +234,12 @@ async function book(x) {
     for (const t of live) try {
       if (t.status === 'open') {
         if ((await held(x, acc, t)) <= 0) { await clear(x, acc, t); await patch(x.db, t.ticket, { status: 'closed', note: 'Closed at tastytrade' }); }
-        else if (!all.some((o) => String(o.id) === t.stop_id && WORKING(o))) await flatten(x, acc, t, 'Closed: its stop was gone');
+        else if (!all.some((o) => String(o.id) === t.stop_id && WORKING(o))) {
+          // a moved stop is a new order, maybe not saved here yet: a working stop no further away than ours still covers the trade
+          const s = all.find((o) => covers(o, t));
+          if (s) await patch(x.db, t.ticket, { stop_id: String(s.id), stop: +s['stop-trigger'] });
+          else await flatten(x, acc, t, 'Closed: its stop was gone');
+        }
       } else if (x.now() - t.at > 60e3) {   // an unknown outcome, looked at a minute later
         const f = find(all, t.ticket), row = { ...t, ...(f.entry ? ids(f) : {}) };
         if (!t.symbol || (await held(x, acc, t)) <= 0) { await clear(x, acc, row); await patch(x.db, t.ticket, { status: 'closed', note: 'Nothing of it is on the account' }); }
