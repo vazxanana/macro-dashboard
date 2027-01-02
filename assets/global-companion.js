@@ -759,9 +759,16 @@ async function start(){
    .replace(/\b(?:our si|our s i|are si|our sigh|are sigh|rsi)[ -](\d{1,3})(?= (?:is |crosses )?(?:above|below|over|under|greater than|less than) )/g,'rsi $1')
    .replace(/^(?:the )?(?:price )?closes? (above|below) (?:the )?(\d{1,3}) (ema|sma|wma)$/,'close $1 $3 $2')
    .replace(/^(ema|rsi|sma|wma)(?=\d{1,3} )/,'$1 ');
-  if(/^(?:the |i['’]m )?(?:mh?\d+|emeem\d+c?|mma ?\d+) (?:crosses|as) (?:above|below) ema ?\d+$/.test(q)||
-     /^(?:price )?closes? (?:above|below) (?:the )?\d+ dma$/.test(q))
-   return {unclear:true};
+  const cross=/^(?:the |i['’]m )?(?:mh?\d+|emeem\d+c?|mma ?\d+|moving average) (crosses|as) (above|below) (ema|sma|wma) ?([1-9]\d{0,2})$/.exec(q);
+  if(cross){
+   if(cross[1]!=='crosses'||+cross[4]<2||+cross[4]>300)return {unclear:true};
+   return {unclear:true,repair:{side:'left',direction:cross[2],target:cross[3]+' '+cross[4]}};
+  }
+  const close=/^(?:price )?closes? (above|below) (?:the )?(?:([1-9]\d{0,2})(?:[ -]period)? )?(?:dma|moving average)$/.exec(q);
+  if(close){
+   if(close[2]&&(+close[2]<2||+close[2]>300))return {unclear:true};
+   return {unclear:true,repair:{side:'right',direction:close[1],period:close[2]}};
+  }
   if(!lead&&!/^(?:rsi|r s i|ema|e m a|sma|s m a|wma|w m a|close|price|previous|bullish|bearish|a bullish|a bearish|[mhdw]\d{1,2})\b/.test(q))return null;
   const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
   const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
@@ -784,16 +791,44 @@ async function start(){
   }
   return {condition:out.join(' '),explicit:!!lead};
  }
- function answerRoutineQuestion(q){
+ function routineAveragePrompt(part){
+  const average=part.period?part.period+'-period moving average':'moving average';
+  if(part.family)return 'Which period should I use for the '+part.family.toUpperCase()+'?';
+  if(part.side==='left')return 'Which '+average+' crosses '+(part.direction==='above'?'up':'down')+' through '+part.target.toUpperCase()+'?';
+  return 'The candle must close '+part.direction+' which '+average+'?';
+ }
+ function completeRoutineAverage(raw,part){
+  if(!part||typeof raw!=='string'||raw.length>100||/[\r\n;?]/.test(raw))return null;
+  const spoken=raw.trim().toLowerCase().replace(/[.!]$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:no|sorry|actually),? )?(?:(?:i mean|i meant|it is|use) )?(?:the )?/,'')
+   .replace(/\b(exponential|simple|weighted)(?: moving average| one)?$/,(m,name)=>({exponential:'ema',simple:'sma',weighted:'wma'})[name])
+   .replace(/[ -]period /,' ').replace(/\b([esw]ma)(?=\d)/,'$1 ');
+  const normalized=routineDefinitionWords('it means '+spoken,'')?.condition;
+  if(!normalized)return null;
+  const name=/^(ema|sma|wma)(?: ([1-9]\d{0,2}))?$/.exec(normalized);
+  const reversed=/^([1-9]\d{0,2}) (ema|sma|wma)$/.exec(normalized);
+  const number=/^[1-9]\d{0,2}$/.test(normalized)?normalized:null;
+  if(!name&&!reversed&&!number)return null;
+  const family=name?.[1]||reversed?.[2]||part.family;
+  const period=name?.[2]||reversed?.[1]||number||part.period;
+  if(period&&(+period<2||+period>300))return {unclear:true,repair:part};
+  if(!family||!period)return {unclear:true,repair:{...part,family,period}};
+  const ma=family+' '+period;
+  return {explicit:true,condition:part.side==='left'?ma+' crosses '+part.direction+' '+part.target:'close '+part.direction+' '+ma};
+ }
+ function answerRoutineQuestion(q,voice=null){
   const card=log.lastElementChild,question=routineQuestions.get(card);
   if(!question)return null;
   const age=Date.now()-question.at;
   if(age<0||age>45000||!question.active()){routineQuestions.delete(card);return null;}
-  const parsed=routineDefinitionWords(q,question.term);
+  if(voice&&(voice.preview!==routinePreviews.get(card)||!voice.current()))return {routineNotice:'The preview changed. Please repeat your answer.'};
+  const parsed=completeRoutineAverage(q,question.repair)||routineDefinitionWords(q,question.term);
+  question.repair=null;
   if(!parsed){routineQuestions.delete(card);return null;}
   if(parsed.unclear){
    if(input.value.trim()===q)input.value='';
-   const hint='Which moving average and period? Please repeat the full condition, like close above EMA 20.';
+   question.repair=parsed.repair;
+   const hint=parsed.repair?routineAveragePrompt(parsed.repair):'I missed part of the comparison. Please repeat the full condition.';
    question.notice.textContent=hint;return {routineNotice:hint};
   }
   const {condition,explicit}=parsed;
@@ -1008,7 +1043,8 @@ async function start(){
      const report=await checkHistory(valid);
      if(active()&&valid())return {routineNotice:report||notice.textContent};
     }:null;
-    routinePreviews.set(card,{active,chart:routineContext(),run,history});
+    const expectsAverage=()=>active()&&!!routineQuestions.get(card)?.repair?.period;
+    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage});
    }
    if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
@@ -14329,7 +14365,7 @@ async function start(){
    if(action)return action;
   }
   if(!voiceCheck&&!trendToken&&typeof answerRoutineQuestion==='function'&&typeof lengths!=='undefined'&&lengths){
-   const definition=answerRoutineQuestion(q);
+   const definition=answerRoutineQuestion(q,routineVoice);
    if(definition)return definition;
   }
   if(!voiceCheck&&!trendToken&&typeof chooseRoutineFile==='function'&&routineChoice){

@@ -27247,7 +27247,8 @@ function mount(H){
   // After a retest, “then” can refer to its time instead of joining two commands.
   const retestQuestion=/^what happened then[.!?]?$/i.test(normalized)&&!over&&!pendingStudy&&!pendingGoal&&!pendingEdit&&
    answerLines.some(line=>/\bretests?\b/i.test(line));
-  if(!sure&&!possibleEighty&&!completeReversed&&!spelledChoice&&!retestQuestion&&!spokenStudyChoice(text)&&!command(text)&&open(text)&&!root.AureumSaturnVoice?.complete(normalized)&&!completeConversation(normalized)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
+  const namedAverage=/^(?:the )?[esw] ?m ?a[.!]?$/i.test(normalized)&&speechRoutine?.expectsAverage?.();
+  if(!sure&&!namedAverage&&!possibleEighty&&!completeReversed&&!spelledChoice&&!retestQuestion&&!spokenStudyChoice(text)&&!command(text)&&open(text)&&!root.AureumSaturnVoice?.complete(normalized)&&!completeConversation(normalized)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
   if(sure&&setup&&!over&&heldSetup){
    const prompt=holdStudyList(normalized.toLowerCase(),heldSetup);
    if(prompt){
