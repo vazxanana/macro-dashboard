@@ -979,6 +979,30 @@ async function start(){
   return question.applyAnswer(condition);
  }
  const routinePreviews=new WeakMap();
+ // X Charts shifts displayed timestamps for its time axis. Rules, feeds
+ // and history explanations use UTC. Restore the offset only for drawing.
+ function routineBars(cx){
+  const zone=cx?.TZ??0,bars=cx?.bars?.();
+  if(!Array.isArray(bars)||!Number.isSafeInteger(zone)||Math.abs(zone)>86400)return null;
+  return bars.map(b=>({...b,time:Number.isSafeInteger(b.time)?b.time-zone:NaN}));
+ }
+ function routineDisplaySession(snapshot,zone){
+  return snapshot&&{...snapshot,from:snapshot.from+zone,to:snapshot.to+zone,
+   bars:snapshot.bars.map(([time,...values])=>[time+zone,...values])};
+ }
+ function historyMarkerHit(event,points,scale,series){
+  const point=event?.point;
+  if(!point||event.paneIndex>0||!Number.isFinite(point.x)||!Number.isFinite(point.y))return -1;
+  let index=-1,best=81;
+  for(const [i,p] of points.entries()){
+   const x=scale.timeToCoordinate(p.displayTime),y=series.priceToCoordinate(p.close);
+   if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+   const distance=(x-point.x)**2+(y-point.y)**2;
+   if(distance<best){best=distance;index=i;}
+   else if(distance===best)index=-1;
+  }
+  return index;
+ }
  function historyFocusRequest(q){
   const text=q.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
@@ -1376,11 +1400,11 @@ async function start(){
    const ctx=routineContext(),state=petWorld.chartState?.();
    if(!ctx||!state?.market||!state.frame||ctx.cx.interval&&ctx.cx.interval()!==state.frame)
     return notice('Wait for a visible chart outside replay.');
-   const bars=ctx.cx.bars()?.map(b=>({...b}));
+   const bars=routineBars(ctx.cx);
    if(!bars?.length)return notice('Wait for chart candles.');
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
    const same=()=>{
-    const now=routineContext(),latest=now?.cx.bars();
+    const now=routineContext(),latest=routineBars(now?.cx);
     return now?.key===ctx.key&&now.cx===ctx.cx&&now.series===ctx.series&&
      latest?.length===bars.length&&latest.at(-1)?.time===bars.at(-1).time&&
      bars.slice(0,-1).every((bar,i)=>['time','open','high','low','close','volume','live','complete'].every(k=>Object.is(bar[k],latest[i]?.[k])))&&
@@ -1642,7 +1666,7 @@ async function start(){
    if(session!==watch)return;
    if(!live()||!sameRoutineChart(watch.ctx,routineContext()))return stop('Watch stopped. Reopen it on the active chart.');
    if(watch.pending||busy||input.value.trim())return;
-   const bars=watch.ctx.cx.bars(),time=bars?.at(-1)?.time;
+   const bars=routineBars(watch.ctx.cx),time=bars?.at(-1)?.time;
    if(!Number.isSafeInteger(time)||time<=0||time<watch.time)return stop('Watch stopped. Check the chart time.');
    if(time===watch.time)return;
    if(watch.time&&bars.at(-2)?.time!==watch.time)return stop('Candle history changed. Restart the watch.');
@@ -1684,7 +1708,7 @@ async function start(){
    records=[];shown=20;renderHistory();history.open=false;
    const watch=session={ctx,time:0,pending:false,last:null};
    watch.hidden=()=>stop('Watch stopped when you left the chart.');
-   watch.wake=()=>{if(!watch.pending&&ctx.cx.bars()?.at(-1)?.time!==watch.time)void update(watch);};
+   watch.wake=()=>{if(!watch.pending&&ctx.cx.bars()?.at(-1)?.time-(ctx.cx.TZ??0)!==watch.time)void update(watch);};
    document.addEventListener('visibilitychange',watch.hidden);
    window.addEventListener('pagehide',watch.hidden);
    if(ctx.series?.subscribeDataChanged&&ctx.series.unsubscribeDataChanged){
@@ -2423,7 +2447,8 @@ async function start(){
     try{
      const cx=panel();
      if(!cx)return say('Open the '+market.toUpperCase()+' '+frame+' chart and check again.');
-     const live=cx.bars();
+     const live=routineBars(cx),zone=cx.TZ??0;
+     if(!live)return say(stale);
      const scale=cx.chart.timeScale(),series=cx.series,width=scale.width();
      if(!(width>0)||!series.attachPrimitive||!series.detachPrimitive)return say('That candle is unavailable on this chart.');
      const points=[];
@@ -2431,14 +2456,14 @@ async function start(){
      for(const row of chosen){
       const point=verifiedHistoryBar(candles,live,row.time,sourceIndex,offsets);
       if(!point)return say(stale);
-      const x=scale.timeToCoordinate(point.time);
+      const displayTime=point.time+zone,x=scale.timeToCoordinate(displayTime);
       const logical=Number.isFinite(x)?scale.coordinateToLogical(x):null;
       if(!Number.isFinite(logical))return say('That candle is unavailable on this chart.');
-      points.push({...point,x,logical:Math.round(logical),status:row.status,index:offsets.get(row.time),bar:{...live[offsets.get(row.time)-1]}});
+      points.push({...point,displayTime,x,logical:Math.round(logical),status:row.status,index:offsets.get(row.time),bar:{...live[offsets.get(row.time)-1]}});
      }
      const matchesSeries=()=>typeof series.dataByIndex==='function'&&points.every(p=>{
       const displayed=series.dataByIndex(p.logical);
-      return displayed?.time===p.time&&(displayed.close??displayed.value)===p.close;
+      return displayed?.time===p.displayTime&&(displayed.close??displayed.value)===p.close;
      });
      if(!matchesSeries())return say('The displayed candle differs from the checked data. Check the chart type and refresh.');
      clearHighlight?.();
@@ -2461,6 +2486,7 @@ async function start(){
       }else scale.setVisibleLogicalRange({from:start,to:start+span});
      }
      const time=new Date(points.at(-1).time*1000).toISOString().slice(0,16).replace('T',' ');
+     let picked=null,redraw=null;
      const renderer={draw(target){
       if(clearHighlight!==release)return;
       target.useMediaCoordinateSpace(({context:c,mediaSize:size})=>{
@@ -2469,8 +2495,12 @@ async function start(){
         try{
          const radius=Math.min(5,Math.max(2,scale.options().barSpacing*.32));
          for(const p of points){
-          const x=scale.timeToCoordinate(p.time),y=series.priceToCoordinate(p.close);
+          const x=scale.timeToCoordinate(p.displayTime),y=series.priceToCoordinate(p.close);
           if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>size.width)continue;
+          if(p===picked){
+           c.strokeStyle='#1766d1';c.lineWidth=2;
+           c.beginPath();c.arc(x,y,radius+4,0,Math.PI*2);c.stroke();
+          }
           const lost=action.filter==='changed'?p.status==='lost':['lost','miss','conflict'].includes(action.filter);
           c.fillStyle=lost?'#ffad57':'#5cf4d5';c.strokeStyle=lost?'#78370b':'#034a45';c.lineWidth=1.4;
           c.beginPath();
@@ -2482,7 +2512,7 @@ async function start(){
         return;
        }
        const point=points[0];
-       const px=scale.timeToCoordinate(point.time),py=series.priceToCoordinate(point.close);
+       const px=scale.timeToCoordinate(point.displayTime),py=series.priceToCoordinate(point.close);
        if(!Number.isFinite(px)||px<0||px>size.width)return;
        c.save();
        try{
@@ -2497,32 +2527,45 @@ async function start(){
       });
      }};
      const view={zOrder:()=>'top',renderer:()=>renderer};
-     const marker={paneViews:()=>[view]};
-     let timer;
+     const marker={paneViews:()=>[view],attached(params){redraw=params.requestUpdate;},detached(){redraw=null;}};
+     const until=Date.now()+15000;
+     let timer,subscribed=false;
+     const verified=()=>{
+      if(Date.now()>=until||!active()||!panel()||(cx.TZ??0)!==zone||!matchesSeries()||!group&&selected()?.time!==boundary)return false;
+      const bars=cx.bars();
+      return points.every(({index,bar},i)=>{
+       const current=bars[index-1];
+       return current&&bars[index]?.time===chosen[i].time+zone&&current.time===bar.time+zone&&
+        current.live!==true&&current.complete!==false&&['open','high','low','close'].every(k=>current[k]===bar[k]);
+      });
+     };
+     const click=event=>{
+      try{
+       if(clearHighlight!==release)return;
+       if(!verified()){release();return;}
+       const index=historyMarkerHit(event,points,scale,series);
+       if(index<0)return;
+       picked=points[index];redraw?.();
+       preview.explain?.({move:'current',markerIndex:rows.indexOf(chosen[index]),markerFilter:group?action.filter:null});
+      }catch{release();}
+     };
      const release=()=>{
       clearInterval(timer);
+      if(subscribed){subscribed=false;try{cx.chart.unsubscribeClick(click);}catch{}}
       if(clearHighlight===release)clearHighlight=null;
       clear.style.display='none';
       try{series.detachPrimitive(marker);}catch{}
      };
      clearHighlight=release;
      series.attachPrimitive(marker);clear.style.display='';
-     const until=Date.now()+15000;
-     timer=setInterval(()=>{
-      try{
-       if(Date.now()>=until||!active()||!panel()||!matchesSeries()||!group&&selected()?.time!==boundary){release();return;}
-       const currentBars=cx.bars();
-       if(points.some(({index,bar},i)=>{
-        const current=currentBars[index-1];
-        return !current||currentBars[index]?.time!==chosen[i].time||current.live===true||current.complete===false||
-         ['time','open','high','low','close'].some(k=>current[k]!==bar[k]);
-       }))release();
-      }catch{release();}
-     },250);
+     if(cx.chart.subscribeClick&&cx.chart.unsubscribeClick){
+      cx.chart.subscribeClick(click);subscribed=true;
+     }
+     timer=setInterval(()=>{try{if(!verified())release();}catch{release();}},250);
      if(group){
       const label=({added:'new matches',lost:'lost matches',kept:'unchanged matches',changed:'changed closes',miss:'misses',conflict:'conflicts'})[action.filter]||(rows[0]?.after?'revised matches':'matches');
       const name=points.length===1?label.replace(/matches$/,'match').replace(/^misses$/,'miss').replace(/(conflict|close)s$/,'$1'):label;
-      return say('Highlighted '+points.length+' '+name+' for 15 seconds.'+(action.filter==='changed'?' Teal circles are new. Orange triangles are lost.':''));
+      return say('Highlighted '+points.length+' '+name+' for 15 seconds.'+(subscribed?' Click a marker for details.':'')+(action.filter==='changed'?' Teal circles are new. Orange triangles are lost.':''));
      }
      return say('Highlighted the candle opened at '+time+' UTC for 15 seconds.');
     }catch{clearHighlight?.();return say('I couldn’t highlight this candle.');}
@@ -2580,6 +2623,7 @@ async function start(){
    const preview=routinePreviews.get(card);
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
+    if(Number.isInteger(query.markerIndex))selected=query.markerIndex;
     const answer=routineHistoryAnswer(rows,selected,query);
     if(!answer)return {routineNotice:'No candles to explain.'};
     if(answer.index!==undefined){
@@ -2641,6 +2685,10 @@ async function start(){
     preview.impactQuery=impactQuestion;
     preview.explain=query=>{
      if(!current()||!region.isConnected||busy)return {routineNotice:'Compare the drafts again first.'};
+     if(Number.isInteger(query.markerIndex)){
+      selected=query.markerIndex;
+      prior=['added','kept','lost','changed'].includes(query.markerFilter)?query.markerFilter:null;
+     }
      const answer=impactAnswer(report,selected,query,prior);
      if(answer.index!==undefined){
       selected=answer.index;prior=answer.filter;
@@ -2694,7 +2742,7 @@ async function start(){
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
     const cache=new Map();
-    if(state.market===market)cache.set(state.frame,context.cx.bars()?.map(c=>({...c})));
+    if(state.market===market)cache.set(state.frame,routineBars(context.cx));
     const load=async tf=>{
      if(!active())return null;
      if(!cache.has(tf)){
@@ -2715,7 +2763,7 @@ async function start(){
     if(!active())return;
     const latest=routineContext();
     if(latest?.key!==context.key||latest.cx!==context.cx||latest.series!==context.series||
-       state.market===market&&cache.get(state.frame)?.at(-1)?.time!==latest.cx.bars()?.at(-1)?.time){
+       state.market===market&&cache.get(state.frame)?.at(-1)?.time!==routineBars(latest.cx)?.at(-1)?.time){
      notice.textContent='The chart changed. Check again for current results.';return;
     }
     if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
@@ -13493,7 +13541,9 @@ async function start(){
    const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
    if(checks.length&&verified.cx.interval&&verified.cx.interval()!==verified.state.frame)
     return say('The chart interval is changing. Run the routine again.');
-   const chartBars=checks.length?verified.cx.bars():null;
+   const chartZone=verified.cx.TZ??0;
+   const chartBars=checks.length?routineBars(verified.cx):null;
+   if(checks.length&&!chartBars)return say('Check the chart time settings. No chart changes.');
    let frames;
    if(checks.length&&window.AureumCompanionLibrary.conditionLeaves(checks).some(rule=>rule.frame)){
     const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
@@ -13513,7 +13563,7 @@ async function start(){
     const latest=ready();
     if(!alive()||localOnly.checked||!petWorld.alertUserReady()||latest?.cx!==verified.cx||latest.cx.replay()||
        latest.state.market!==market||latest.state.frame!==verified.state.frame||latest.state.layout!==verified.state.layout||
-       latest.state.activeChart!==verified.state.activeChart||latest.cx.bars()?.at(-1)?.time!==cutoff||
+       latest.state.activeChart!==verified.state.activeChart||(latest.cx.TZ??0)!==chartZone||routineBars(latest.cx)?.at(-1)?.time!==cutoff||
        latest.cx.interval&&latest.cx.interval()!==latest.state.frame)
      return say('The chart or candle changed during the check. Run the routine again.');
    }
@@ -13548,7 +13598,7 @@ async function start(){
      if(candles.findLastIndex(b=>b[1]===sessionSnapshot.high)===candles.findLastIndex(b=>b[2]===sessionSnapshot.low))
       return say('The session high and low are on the same candle. Use a smaller timeframe to separate the anchors. Nothing added.');
     }
-    const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars):null;
+    const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars)?.map(([time,h,l])=>[time+chartZone,h,l]):null;
     const receipts=[],completed=[],driver=onDesk();
     const same=()=>{
      const active=ready();
@@ -13573,7 +13623,7 @@ async function start(){
       }else{
        if(task.triggerGap&&!triggerSnapshot){reason='Missing gap candles.';break;}
        const sessionTool=task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind];
-       const target=sessionTool?{...sessionSnapshot,...sessionTool.options}:null;
+       const target=sessionTool?{...routineDisplaySession(sessionSnapshot,chartZone),...sessionTool.options}:null;
        const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,target);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
        if(task.sessionKind&&(plan[0].kind!==(sessionTool.kind||task.sessionKind)||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(target))){
