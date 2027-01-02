@@ -656,7 +656,58 @@ function documentTableSetup(text,setup,markers){
  const {line,name,location}=matches[0];
  return {text:table.header+'\n'+line,label:name+' · '+location};
 }
-function documentSetups(doc,withSource=false){
+function inlineRules(text){
+  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
+  const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
+  const start=parts.findIndex(conditional);
+  const alternatives=parts.filter(conditional);
+  return {parts,conditional,start,alternatives};
+}
+// Accept an unlabelled strategy only when compiling each isolated rule
+// preserves the complete document's verified conditions and chart actions.
+function plainDocumentSetups(doc,tools){
+ const text=doc?.text;
+ if(!tools?.chartBatchIntent||doc.worksheet||typeof text!=='string'||!text.trim()||text.length>32000||text.includes('\t'))return [];
+ const rows=text.split(/\r\n?|\n/);
+ if(strategySections(rows).groups?.length!==0||strategyRecords(text,doc.pageStarts)?.records.length)return [];
+ const full=compileStrategyDocument(text,tools);
+ if(full.unresolved.length||full.missingTerms?.length)return [];
+ const branches=full.branches||[full];
+ if(!branches.length||branches.some(b=>!b.command||!b.conditions?.length))return [];
+ const definitions=rows.filter(r=>/^\s*define\s/i.test(r));
+ const body=wrappedCandleRules(rows.filter(r=>!/^\s*define\s/i.test(r)).join('\n'));
+ const {parts,start,alternatives}=inlineRules(body);
+ if(full.branches&&alternatives.length!==branches.length)return [];
+ const shared=full.branches?[...definitions,...parts.slice(0,start)]:[];
+ const items=[];
+ for(const [i,branch] of branches.entries()){
+  const name='Setup '+(i+1),key=String(i+1);
+  const isolated=full.branches?[...shared,name,alternatives[i]].join('\n'):name+'\n'+text;
+  const parsed=compileStrategyDocument(isolated,tools);
+  const check=parsed.branches?.[0];
+  if(parsed.unresolved.length||parsed.missingTerms?.length||parsed.branches?.length!==1||!check)return [];
+  const {label,...result}=check;
+  const {label:originalLabel,...original}=branch;
+  if(JSON.stringify(original)!==JSON.stringify(result))return [];
+  let location=full.branches?'rule '+key:'whole document';
+  if(doc.pageStarts?.length&&full.branches){
+   const rule=alternatives[i],offset=text.indexOf(rule);
+   if(offset>=0&&text.indexOf(rule,offset+1)<0){
+    const page=doc.pageStarts.find((pair,k)=>pair[0]<=offset&&offset+rule.length<=(doc.pageStarts[k+1]?.[0]??text.length))?.[1];
+    if(Number.isSafeInteger(page)&&page>0)location+=' · page '+page;
+   }
+  }
+  items.push({name,setup:key,location,source:()=>isolated,shared:shared.length>0});
+ }
+ return items;
+}
+function plainDocumentSection(doc,setup,tools){
+ const key=String(setup).toLowerCase().replace(/^setup /,'');
+ if(!/^[1-6]$/.test(key))return null;
+ const item=plainDocumentSetups(doc,tools).find(v=>v.setup===key);
+ return item?{text:item.source(),label:item.name+' · '+item.location,heading:true,shared:item.shared,plain:true}:null;
+}
+function documentSetups(doc,withSource=false,tools){
  if(typeof doc?.text!=='string'||doc.text.length>160000)return [];
  const table=strategyRecords(doc.text,doc.pageStarts);
  if(table?.records.length){
@@ -674,6 +725,7 @@ function documentSetups(doc,withSource=false){
  if(rows.length>8000)return [];
  const {groups,shared}=strategySections(rows);
  if(!groups)return [];
+ if(!groups.length)return plainDocumentSetups(doc,tools).map(({source,...item})=>withSource?{...item,source}:item);
  let offset=0;
  const starts=rows.map(line=>{const start=offset;offset+=line.length+1;return start;});
  const prefix=withSource?shared.join('\n'):'';
@@ -684,10 +736,10 @@ function documentSetups(doc,withSource=false){
  });
 }
 function compareDocumentSetups(doc,pair,tools){
- const items=documentSetups(doc);
+ const items=documentSetups(doc,true,tools);
  const choose=word=>{
   const row=doc.worksheet&&/^row (\d+)$/i.exec(word);
-  const matches=items.filter(item=>row?item.setup===Number(row[1]):item.name.toLowerCase()===word.toLowerCase());
+  const matches=items.filter(item=>row?item.setup===Number(row[1]):(item.name.toLowerCase()===word.toLowerCase()||item.name==='Setup '+word&&item.setup===word));
   return matches.length===1&&!matches[0].duplicate?matches[0]:null;
  };
  if(!Array.isArray(pair)||![0,2].includes(pair.length)||pair.some(v=>typeof v!=='string'))return null;
@@ -699,7 +751,7 @@ function compareDocumentSetups(doc,pair,tools){
   if(doc.worksheet){
    const hit=worksheetAnswer(doc,item.setup);
    if(hit)text=doc.text.split('\n',1)[0]+'\n'+hit.excerpt;
-  }else text=(documentTableSetup(doc.text,item.setup,doc.pageStarts)||documentHeadingSetup(doc.text,item.setup,doc.pageStarts))?.text;
+  }else text=item.source();
   if(!text)return null;
   const result=compileStrategyDocument(text,tools);
   if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)return {incomplete:item.name};
@@ -756,7 +808,7 @@ async function checkSetupBatch(sides,market,frame,bars,core,load,signal){
  return {outcome,results,time:bars.at(-1).time};
 }
 async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load,signal,progress){
- const items=documentSetups(doc,true);
+ const items=documentSetups(doc,true,tools);
  if(!items.length||signal?.aborted)return null;
  const feeds=new Map(),results=[];
  const read=tf=>{
@@ -999,10 +1051,7 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  if(!groups.length){
   // Separate inline if/then actions are alternatives, not a combined list of prerequisites.
-  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
-  const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
-  const start=parts.findIndex(conditional);
-  const alternatives=parts.filter(conditional);
+  const {parts,start,alternatives,conditional}=inlineRules(text);
   if(alternatives.length<2)return compileSingleStrategy(text,tools,vocabulary);
   if(!parts.slice(start).every(conditional))return invalid('Separate the actions under setup headings so I can match each rule.');
   shared.length=0;shared.push(...parts.slice(0,start));
@@ -3676,5 +3725,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

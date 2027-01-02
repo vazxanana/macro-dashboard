@@ -1340,7 +1340,7 @@ async function start(){
   return notice('Compared two setups. The chart is unchanged.');
  }
  function showDocumentSetups(file,snapshot,valid,read,scan){
-  const items=window.AureumCompanionLibrary.documentSetups(snapshot);
+  const items=window.AureumCompanionLibrary.documentSetups(snapshot,false,window.AureumPetTasks);
   if(!items.length)return null;
   const card=element('section','ac-message ac-doc-routine ac-setup-list');
   card.dataset.role='assistant';card.dataset.transient='true';
@@ -1504,7 +1504,8 @@ async function start(){
     return report('The document changed. Ask again with its file name.');
    tableSection=window.AureumCompanionLibrary.documentTableSetup(snapshot?.text,worksheetRequest.setup,snapshot?.pageStarts);
    if(!tableSection&&/\.(?:docx|md|pdf|txt)$/i.test(file.name))
-    tableSection=window.AureumCompanionLibrary.documentHeadingSetup(snapshot?.text,worksheetRequest.setup,snapshot?.pageStarts);
+    tableSection=window.AureumCompanionLibrary.documentHeadingSetup(snapshot?.text,worksheetRequest.setup,snapshot?.pageStarts)||
+     window.AureumCompanionLibrary.plainDocumentSection(snapshot,worksheetRequest.setup,window.AureumPetTasks);
    if(!tableSection)return report('I couldn’t find a unique setup. Check the section headings or table columns in Library.');
   }else if(worksheetRequest){
    if(!snapshot?.sheetRows||!snapshot.worksheet||snapshot.worksheet!==file.worksheet)
@@ -1750,10 +1751,16 @@ async function start(){
     const headingNote=tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
     summary.prepend(element('small','',tableSection?.heading?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
+   if(tableSection?.plain){
+    const raw=element('details','ac-doc-original'),quote=element('pre','');
+    raw.append(element('summary','','Original document text'),quote);
+    raw.ontoggle=()=>{quote.textContent=raw.open&&current()?original:'';};
+    summary.append(raw);
+   }
    if(tableSection||edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
-    source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?.heading?'Selected strategy text':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
+    source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?.plain?'Compiled setup text':tableSection?.heading?'Selected strategy text':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
     source.ontoggle=()=>{contents.textContent=source.open&&current()?(section?.text??original):'';};
     summary.append(source);
    }
