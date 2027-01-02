@@ -68,6 +68,10 @@ function lessonFollowUp(text){
  if(/^(?:more|tell me more|show more|expand that|what else|go on|continue explaining|more detail|explain further)$/.test(q))return 'more';
  if(/^(?:how (?:do i|can i|to) confirm (?:it|that|this)|what confirms (?:it|that|this)|and confirmation)$/.test(q))return 'confirm';
  if(/^(?:what invalidates (?:it|that|this)|when (?:is it invalid|does it fail)|and invalidation)$/.test(q))return 'invalid';
+ if(/^(?:what(?:'s| is) (?:the |its )?(?:entry|entry rule|entry trigger)|when do i enter|and (?:the )?entry)$/.test(q))return 'entry';
+ if(/^(?:where (?:does (?:the |my )?stop go|is (?:the |my )?stop(?: loss)?)|what(?:'s| is) (?:the |its )?stop(?: loss)?(?: rule)?|and (?:the )?stop loss)$/.test(q))return 'stop';
+ if(/^(?:what(?:'s| is) (?:the |its )?(?:target|take profit|exit rule)|where do i take profit|and (?:the )?target)$/.test(q))return 'target';
+ if(/^(?:(?:which|what) time ?frame(?: (?:does it use|for that|for this))?|and (?:the )?time ?frame)$/.test(q))return 'timeframe';
  if(/^(?:give me an example|an example|for example|any examples)$/.test(q))return 'example';
  return null;
 }
@@ -79,10 +83,21 @@ function libraryLesson(subject,references,follow=null){
  for(const ref of references.slice(0,5)){
   if(typeof ref?.file!=='string'||typeof ref.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
   if(follow&&(ref.file!==follow.file||ref.fileId!==follow.fileId||!ref.excerpt.startsWith(follow.anchor,follow.offset-ref.offset)||ref.offset>follow.offset))continue;
-  let adjacent=false,nearby=0;
+  let adjacent=false,nearby=0,headingEnd=-1;
+  const rules={
+   confirm:/\b(confirm\w*|require\w*|wait for|must|only after)\b/i,
+   invalid:/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i,
+   example:/\b(example|for instance|suppose|imagine)\b/i,
+   entry:/\b(entr(?:y|ies)|enter\w*|trigger\w*)\b/i,
+   stop:/\b(stop(?:[ -]?loss)?|sl)\b/i,
+   target:/\b(target\w*|take[ -]?profit|tp\d*|exit\w*)\b/i,
+   timeframe:/\b(time ?frame|[mhdw]\d{1,2}|\d{1,2}[mhdw]|\d{1,2}[ -](?:minute|hour|day)s?|daily|weekly)\b/i
+  };
   for(const match of ref.excerpt.matchAll(/\S[^\n]*?(?:[.!?](?=\s|$)|(?=\n|$))/g)){
    const excerpt=match[0].trim();
-   const next=adjacent;
+   const next=adjacent&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index));
+   const afterHeading=headingEnd>=0&&/^[ \t]*\r?\n[ \t]*$/.test(ref.excerpt.slice(headingEnd,match.index));
+   headingEnd=-1;
    adjacent=!!follow&&((ref.offset+match.index===follow.offset&&excerpt===follow.anchor)||(next&&follow.seen.includes(excerpt)));
    if(adjacent){nearby=3;continue;}
    const related=nearby>0&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index))&&/\b(it|that|this|its|the setup|the pattern|the gap|for example|for instance)\b/i.test(excerpt);
@@ -91,15 +106,22 @@ function libraryLesson(subject,references,follow=null){
    if(excerpt.length>360||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(excerpt))continue;
    const tokens=words(excerpt);
    const relevant=keys.every(k=>tokens.includes(k));
+   if(follow&&!relevant&&/\b(?:fvg|fair value gap|order block|ob|bos|break of structure|choch|change of character|liquidity sweep|double top|double bottom)s?\b/i.test(excerpt)){
+    nearby=0;continue;
+   }
+   if(follow&&relevant&&excerpt.length<=90&&!/[.!?]$/.test(excerpt)&&
+    rules[follow.intent]?.test(excerpt)&&tokens.length<=keys.length+4){
+    headingEnd=match.index+match[0].length;continue;
+   }
    if(!follow&&(!relevant||tokens.length<keys.length+3))continue;
    if(follow){
-    if(tokens.length<4||(!next&&!related&&!relevant)||!/[.!?]$/.test(excerpt))continue;
-    if(follow.intent==='confirm'&&!/\b(confirm\w*|require\w*|wait for|must|only after)\b/i.test(excerpt))continue;
-    if(follow.intent==='invalid'&&!/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i.test(excerpt))continue;
-    if(follow.intent==='example'&&!/\b(example|for instance|suppose|imagine)\b/i.test(excerpt))continue;
+    if(follow.intent==='stop'&&/\bstop (?:trading|reading|looking|using|checking|entering)\b/i.test(excerpt))continue;
+    if(tokens.length<4||(!next&&!related&&!relevant&&!afterHeading)||!/[.!?]$/.test(excerpt))continue;
+    if(!afterHeading&&rules[follow.intent]&&!rules[follow.intent].test(excerpt))continue;
+    if(follow.intent==='confirm'&&(rules.invalid.test(excerpt)||rules.entry.test(excerpt)||rules.stop.test(excerpt)||rules.target.test(excerpt))&&!/\bconfirm\w*\b/i.test(excerpt))continue;
    }
    const phrase=(' '+tokens.join(' ')+' ').includes(' '+keys.join(' ')+' ');
-   const rank=1+Number(next)*8+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
+   const rank=1+Number(next)*8+Number(afterHeading)*7+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
    if(rank>score){score=rank;best={file:ref.file,offset:ref.offset+match.index,excerpt};}
   }
  }
@@ -591,7 +613,16 @@ async function start(){
   working(true);
   try{
    let result;
-   try{result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u,identifySources:true},controller.signal);}
+   try{
+    // Follow-ups need the original sentence and distant rules, not just the top five excerpts.
+    if(follow&&/^[a-f0-9-]{36}$/.test(follow.fileId)){
+     const doc=await api({action:'companionText',id:follow.fileId,expectedUser:who.u},controller.signal);
+     const valid=doc?.id===follow.fileId&&typeof doc.text==='string'&&doc.text.length<=160000&&
+      doc.text.startsWith(follow.anchor,follow.offset);
+     result=valid?{state:'matched',references:[{file:follow.file,fileId:doc.id,excerpt:doc.text,offset:0,pageStarts:doc.pageStarts}]}:
+      {state:'no-match',references:[]};
+    }else result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u,identifySources:true},controller.signal);
+   }
    catch{result={state:'unavailable'};}
    if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
    const lesson=libraryLesson(request.topic,result?.references,follow);
