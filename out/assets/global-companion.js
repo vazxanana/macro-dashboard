@@ -1153,7 +1153,7 @@ async function start(){
   }
   return {query,pair};
  }
- function showSetupComparison(file,snapshot,pair,valid){
+ function showSetupComparison(file,snapshot,pair,valid,read){
   let report;
   try{report=window.AureumCompanionLibrary.compareDocumentSetups(snapshot,pair,window.AureumPetTasks);}catch{}
   const notice=text=>{status.textContent=text;return {routineNotice:text};};
@@ -1177,6 +1177,68 @@ async function start(){
    const b=element('button','','Preview '+label);b.type='button';
    b.onclick=()=>{if(active())buildDocumentRoutine({...ref,pick:setup});};
    controls.append(b);
+  }
+  if(chartPage){
+   const check=element('button','','Check both on chart');check.type='button';
+   const output=element('div','ac-comparison-result');output.setAttribute('role','status');
+   summary.append(output);
+   const run=async()=>{
+    if(!active())return;
+    output.replaceChildren();
+    const ctx=routineContext(),state=petWorld.chartState?.();
+    if(!ctx||!state?.market||!state.frame||ctx.cx.interval&&ctx.cx.interval()!==state.frame)
+     return notice('Wait for a visible chart outside replay.');
+    const bars=ctx.cx.bars()?.map(b=>({...b}));
+    if(!bars?.length)return notice('Wait for chart candles.');
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+    const same=()=>{
+     const now=routineContext(),latest=now?.cx.bars();
+     return now?.key===ctx.key&&now.cx===ctx.cx&&now.series===ctx.series&&
+      latest?.length===bars.length&&latest.at(-1)?.time===bars.at(-1).time&&
+      bars.slice(0,-1).every((bar,i)=>['time','open','high','low','close','volume','live','complete'].every(k=>Object.is(bar[k],latest[i]?.[k])))&&
+      petWorld.allowMarketHistory?.()!==false;
+    };
+    const load=async tf=>{
+     if(!valid()||!same()||controller.signal.aborted)return null;
+     const query=new URLSearchParams({sym:state.market,tf,n:'500'});
+     const response=await fetch('/md/bars?'+query,{credentials:'same-origin',signal:controller.signal});
+     if(!response.ok)return null;
+     const data=await response.json();
+     return data?.tf===tf&&(!data.sym||data.sym===state.market)?data.bars:null;
+    };
+    working(true);check.disabled=true;output.textContent='Checking closed candles…';
+    try{
+     const source=await read(controller.signal);
+     if(!valid())return;
+     if(!source||source.text!==snapshot.text||source.revision!==ref.revision||source.worksheet!==ref.worksheet||
+       JSON.stringify(source.sheetRows)!==JSON.stringify(snapshot.sheetRows)||JSON.stringify(source.pageStarts)!==JSON.stringify(snapshot.pageStarts)){
+      output.replaceChildren();return notice('I couldn’t verify the document. Compare the setups again.');
+     }
+     const sides=report.sides.map(({branch})=>({branch,plan:documentPlan(branch.command,branch.triggerGap,branch.sessionDrawings)}));
+     const result=await window.AureumCompanionLibrary.checkComparedSetups(sides,state.market,state.frame,bars,window.CPC,load,controller.signal);
+     if(!valid()||!card.isConnected||log.lastElementChild!==card)return;
+     output.replaceChildren();
+     if(!same())return notice('The chart changed. Check again.');
+     if(!result)return notice('I couldn’t verify the candles. Check again.');
+     const winner=report.sides[result.results.findIndex(r=>r.status==='match')]?.item;
+     const label=winner&&report.sides.every(s=>s.item.name===winner.name)?winner.name+' · '+winner.location:winner?.name;
+     const title=({unknown:'Incomplete check',both:'Both setups match',neither:'Neither setup matches',one:label+' matches'})[result.outcome];
+     const timestamp=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+     output.append(element('strong','',title),element('div','',state.market+' · as of '+timestamp(result.time)));
+     result.results.forEach((r,i)=>{
+      const item=report.sides[i].item;
+      const status=({match:'Matched',miss:'Missed',unknown:'Unverified',conflict:'Ambiguous'})[r.status];
+      output.append(element('strong','',item.name+' · '+item.location+' · '+r.frame+' · '+status),
+       element('div','',(r.time&&r.time!==result.time?timestamp(r.time)+' · ':'')+r.reason));
+     });
+     scrollLatest();return notice(title+'. Last closed candles only. No chart changes.');
+    }catch{
+     if(valid()){output.replaceChildren();return notice('Check unavailable. Try again.');}
+    }finally{
+     clearTimeout(timer);check.disabled=false;if(!disposed)working(false);
+    }
+   };
+   card.checkComparison=run;check.onclick=run;controls.append(check);
   }
   const dismiss=element('button','','Dismiss');dismiss.type='button';
   dismiss.onclick=()=>{if(active())card.remove();};controls.append(dismiss);
@@ -1299,7 +1361,7 @@ async function start(){
    if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.worksheet!==file.worksheet||
       (expectedRevision!==undefined&&expectedRevision!==snapshot.revision))
     return report('The document changed. Ask for its setups again.');
-   if(compare)return showSetupComparison(file,snapshot,compare,valid);
+   if(compare)return showSetupComparison(file,snapshot,compare,valid,read);
    if(listSetups)return showDocumentSetups(file,snapshot,valid)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
    worksheetRequest={name:file.name,setup:pick};
   }
@@ -14961,6 +15023,10 @@ async function start(){
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
     const menu=log.lastElementChild;
+    if(menu?.checkComparison&&/^(?:which (?:one|setup|strategy)(?: of (?:these|them))? (?:matches|fits|applies)(?: (?:now|here|right now|on (?:this|the) chart))?|check (?:them )?both(?: on (?:the |this )?chart)?|check both setups|check again)[.?!]*$/i.test(q.trim())){
+     if(input.value.trim()===q)input.value='';
+     return menu.checkComparison();
+    }
     if(menu?.chooseSetup&&typeof setupListChoice==='function'){
      const choice=setupListChoice(q);
      if(choice!==null){if(input.value.trim()===q)input.value='';return menu.chooseSetup(choice);}

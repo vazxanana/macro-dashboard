@@ -705,7 +705,7 @@ function compareDocumentSetups(doc,pair,tools){
   const rules=branch.conditions.map(c=>({key:JSON.stringify([destination,c]),label:c.label}));
   // Preserve step order. A common final drawing is not necessarily the same
   // action when the preceding chart switches differ.
-  sides.push({item,rules,actions:branch.lines.slice()});
+  sides.push({item,rules,actions:branch.lines.slice(),branch});
  }
  const [a,b]=sides;
  const common=[];
@@ -720,6 +720,33 @@ function compareDocumentSetups(doc,pair,tools){
  }
  for(const side of sides)side.rules=side.rules.map(r=>r.label);
  return {shared:{rules:common.map(r=>r.label),actions:steps},sides};
+}
+// Both sides use a single chart boundary and a shared, read-only snapshot per interval.
+async function checkComparedSetups(sides,market,frame,bars,core,load,signal){
+ if(signal?.aborted||sides?.length!==2||!market||!Object.hasOwn(strategySeconds,frame)||!Array.isArray(bars)||bars.length<3)return null;
+ const cache=new Map([[frame,bars.map(b=>({...b}))]]);
+ const read=tf=>{
+  if(signal?.aborted)return null;
+  if(!cache.has(tf))cache.set(tf,Promise.resolve().then(()=>load(tf))
+   .then(data=>Array.isArray(data)?data.map(c=>({...c})):null).catch(()=>null));
+  return cache.get(tf);
+ };
+ const results=await Promise.all(sides.map(async({branch,plan})=>{
+  const tf=plan?.frame||frame;
+  const unknown=reason=>({status:'unknown',reason,frame:tf});
+  if(!plan||!branch?.conditions?.length)return unknown('Check the chart instructions.');
+  if(plan.market&&plan.market!==market)return unknown('Requires '+plan.market+'.');
+  const frames=await strategyFrames([{frame:tf}],frame,cache.get(frame),read);
+  const candles=frames?.get(tf);
+  if(!candles||signal?.aborted)return unknown('Missing aligned candles.');
+  const history=await strategyHistory(branch,tf,candles,core,read,1,signal);
+  const row=history?.rows?.[0];
+  return row?{...row,frame:tf}:unknown('Missing verified candle data.');
+ }));
+ if(signal?.aborted)return null;
+ const matches=results.filter(r=>r.status==='match').length;
+ const outcome=results.some(r=>!['match','miss'].includes(r.status))?'unknown':matches===2?'both':matches===1?'one':'neither';
+ return {outcome,results,time:bars.at(-1).time};
 }
 function worksheetAnswer(doc,setup){
  if(!doc?.worksheet||typeof doc.text!=='string'||doc.text.length>160000||!Array.isArray(doc.sheetRows))return null;
@@ -3608,5 +3635,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();
