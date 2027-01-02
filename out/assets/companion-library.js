@@ -437,7 +437,37 @@ function candleWindow(text){
  if(length<2||required<1||required>length)return null;
  return {mode:m[1].toLowerCase(),required,length,rest:m[4]};
 }
+function swingCloseRule(text){
+ const m=/^(?:the )?(first )?(?:(?:price|(?:the )?candle) )?closes? (above|below) (?:the )?(?:(?:last|latest|most recent|previous) )?(?:confirmed )?(a(?:-shaped)? (?:level|(?:swing )?high)|v(?:-shaped)? (?:level|(?:swing )?low)|swing (?:high|low))(?: (?:over|in) (?:the )?(?:last |previous )?([1-9]\d{1,2}) (?:bars|candles))?$/i.exec(text.trim());
+ if(!m)return null;
+ const side=/^(?:a |a-|swing high)/i.test(m[3])?'high':'low';
+ const count=Number(m[4]||100),op=m[2].toLowerCase(),first=!!m[1];
+ if(count>300||(side==='high')!==(op==='above'))return null;
+ return {swing:{side,count,first},op,label:(first?'first close ':'close ')+op+' last confirmed '+
+  (side==='high'?'A high':'V low')+' · '+count+' prior bars'};
+}
+function swingCloseResult(rule,closed){
+ const {side,count,first}=rule.swing;
+ if(!Number.isInteger(count)||count<10||count>300||closed.length<=count||
+    !['high','low'].includes(side)||rule.op!==(side==='high'?'above':'below'))return null;
+ const bars=closed.slice(-count-1);
+ if(!bars.every(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&
+  c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ // Same strict two-neighbour pivot as X Charts. Confirmation must predate the trigger.
+ for(let i=count-3;i>=2;i--){
+  const level=bars[i][side],above=side==='high';
+  if(![-2,-1,1,2].every(j=>above?level>bars[i+j].high:level<bars[i+j].low))continue;
+  const beyond=bar=>above?bar.close>level:bar.close<level;
+  const earlier=first&&bars.slice(i+3,count).some(beyond);
+  const label=rule.label+' · pivot '+new Date(bars[i].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  return {label,pass:!earlier&&beyond(bars[count]),observed:[bars[count].close,level],
+   pivotTime:bars[i].time,confirmedTime:bars[i+2].time,...(earlier?{excluded:'an earlier close beyond '+level}: {})};
+ }
+ return null;
+}
 function strategyCondition(text){
+ const swing=swingCloseRule(text);
+ if(swing)return swing;
  const windowRule=candleWindow(text);
  if(windowRule){
   const {mode,required,length,rest}=windowRule;
@@ -524,6 +554,11 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
  const results=[];
  for(const rule of rules){
   const {left,op,right,label}=rule;
+  if(rule.swing){
+   const result=swingCloseResult(rule,closed);
+   if(!result)return null;
+   results.push(result);continue;
+  }
   if(rule.range){
    const range=sessionRangeResult(rule.range,candles,baseFrame);
    if(!range)return null;
@@ -1439,7 +1474,7 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
      if(ids.length!==1)return null;
      const result=checks[j].results[ids[0]],rule=setups[j].conditions[ids[0]];
      // Only a direct comparison has a single, meaningful distance to its threshold.
-     if(result.observed&&!result.observations&&!result.prior&&['above','below','>','<','>=','<='].includes(rule.op)){
+     if(result.observed&&!result.excluded&&!result.observations&&!result.prior&&['above','below','>','<','>=','<='].includes(rule.op)){
       const [value,level]=result.observed;
       // Subtract short decimal quotes as integers to preserve equal gaps on either side.
       const places=n=>{
@@ -1450,8 +1485,8 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
       const a=Math.round(value*scale),b=Math.round(level*scale);
       const distance=Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&Number.isSafeInteger(a-b)&&
        a/scale===value&&b/scale===level?Math.abs(a-b)/scale:Math.abs(value-level);
-      const unit=rule.left.kind==='rsi'?'RSI':'price';
-      const compatible=rule.right.kind==='constant'||(rule.right.kind==='rsi')===(unit==='RSI');
+      const unit=rule.left?.kind==='rsi'?'RSI':'price';
+      const compatible=!!rule.swing||rule.right.kind==='constant'||(rule.right.kind==='rsi')===(unit==='RSI');
       if(Number.isFinite(distance)&&compatible)return {value,level,distance,unit,op:rule.op};
      }
      return {detail:explain(result)};
@@ -1535,7 +1570,7 @@ function compileSingleStrategy(text,tools,vocabulary){
   const timed=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?((?:between|from) \d{1,2}:\d\d .+)$/i.exec(raw);
   if(timed&&sessionRule(timed[2]))raw='If '+timed[2]+', '+timed[1];
   const breakout=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:the )?first .+)$/i.exec(raw);
-  if(breakout&&sessionRangeRule(breakout[2]))raw='If '+breakout[2]+', '+breakout[1];
+  if(breakout&&(swingCloseRule(breakout[2])||sessionRangeRule(breakout[2])))raw='If '+breakout[2]+', '+breakout[1];
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
