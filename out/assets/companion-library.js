@@ -625,12 +625,15 @@ function worksheetAnswer(doc,setup){
  if(!header||header.length<2||header.some(h=>!h||h.length>60)||new Set(header.map(h=>h.toLowerCase())).size!==header.length)return null;
  const labels=header.flatMap((h,i)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h)?[i]:[]);
  if(labels.length!==1)return null;
- const key=setup.trim().toLowerCase();
+ const byRow=Number.isInteger(setup)&&setup>0&&setup<=1048576;
+ const key=typeof setup==='string'?setup.trim().toLowerCase():'';
+ if(!byRow&&!key)return null;
  let offset=lines[0].length+1,match=null;
  for(let i=1;i<lines.length;i++){
   const excerpt=lines[i],cells=strategyCells(excerpt,'\t');
   if(!cells||cells.length!==header.length)return null;
-  if(cells[labels[0]].toLowerCase()===key){
+  if(byRow?doc.sheetRows[i]===setup:cells[labels[0]].toLowerCase()===key){
+   if(!cells[labels[0]])return null;
    if(match||excerpt.length>1200||!Number.isInteger(doc.sheetRows[i]))return null;
    const fields=header.map((h,j)=>h+' — '+(cells[j]||'blank'));
    const display=fields.join('\n');
