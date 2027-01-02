@@ -1029,6 +1029,22 @@ async function start(){
   }
   return preview[kind](valid);
  }
+ function routinePageRequest(query){
+  const m=/^pages?\s+(\d{1,3})(?:\s*(?:[-–]|to|through)\s*(\d{1,3}))?\s+(?:of|from|in)\s+(.+)$/i.exec(query);
+  if(!m)return null;
+  const from=Number(m[1]),to=Number(m[2]||m[1]);
+  const name=m[3].replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim();
+  return {from,to,name};
+ }
+ function routinePageSection(markers,original,from,to){
+  if(!markers?.length)return {error:'Read the PDF in Library and save its searchable text first.'};
+  if(from<1||to>50||to<from)return {error:'Choose a page or ascending range between 1 and 50.'};
+  const first=markers.findIndex(pair=>pair[1]===from),end=markers.findIndex(pair=>pair[1]===to);
+  if(first<0||end<0||to-from!==end-first)return {error:'Some pages in this range have no indexed text. Check the PDF in Library.'};
+  const text=original.slice(markers[first][0],markers[end+1]?.[0]).trim();
+  if(!text||text.length>32000)return {error:'Select a shorter section of up to 32,000 characters.'};
+  return {text,label:from===to?'Page '+from:'Pages '+from+'–'+to};
+ }
  async function buildDocumentRoutine(file){
   const report=text=>{status.textContent=text;return {routineNotice:text};};
   if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
@@ -1047,7 +1063,7 @@ async function start(){
     return result?.id===file.id&&typeof result.text==='string'?result:null;
    }catch{return null;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   };
-  let snapshot;
+  let snapshot,requested=null;
   working(true);
   try{
    if(file.query){
@@ -1056,7 +1072,8 @@ async function start(){
     try{listing=await api({action:'companionList',expectedUser:who.u},controller.signal);}catch{}finally{clearTimeout(timeout);}
     if(!valid())return;
     if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
-    let matches=routineFiles(listing.files,file.query);
+    requested=routinePageRequest(file.query);
+    let matches=routineFiles(listing.files,requested?.name??file.query);
     if(file.selected){
      matches=routineSelection(matches,file.selected);
      if(matches.length!==1)return report('That file changed. Ask me to open the routine again.');
@@ -1082,28 +1099,67 @@ async function start(){
    const b=element('button','',label);b.type='button';b.onclick=handler;controls.append(b);return b;
   };
   card.append(header,summary,draft,notice,controls);
-  if(snapshot.pageStarts?.length){
+  const markers=snapshot.pageStarts;
+  let section=requested?routinePageSection(markers,original,requested.from,requested.to):null;
+  if(section?.error)return report(section.error);
+  if(section)header.textContent+=' · '+section.label;
+  const pagesChanged=source=>section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
+  if(markers?.length){
    const sources=element('details','ac-doc-original');
    sources.append(element('summary','','Check indexed PDF pages'));
    const pick=element('select','ac-vault-filter');
    pick.setAttribute('aria-label','Indexed PDF page');
    const passage=element('pre','');
    passage.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font:inherit;user-select:text';
-   const markers=snapshot.pageStarts;
-   for(const [,n] of markers)pick.append(element('option','','Page '+n));
+   const last=element('select','ac-vault-filter');
+   last.setAttribute('aria-label','Last page for chart routine');
+   last.append(element('option','','This page only'));
+   for(const [,n] of markers){
+    pick.append(element('option','','Page '+n));
+    last.append(element('option','','Through page '+n));
+   }
+   const choose=element('button','','Preview selected pages');
+   choose.type='button';
+   const back=element('button','','Restore full routine');
+   back.type='button';back.hidden=!section;
+   if(section){
+    pick.selectedIndex=markers.findIndex(pair=>pair[1]===requested.from);
+    if(requested.to!==requested.from)last.selectedIndex=1+markers.findIndex(pair=>pair[1]===requested.to);
+   }
+   const feedback=element('small','');feedback.setAttribute('role','status');
+   const showSection=next=>{
+    if(!current()||busy)return;
+    if(!draft.hidden||edited){
+     feedback.textContent='Reset your draft before switching pages.';return;
+    }
+    section=next;back.hidden=!section;
+    header.textContent='Chart routine · '+file.name+(section?' · '+section.label:'');
+    pending=saved;feedback.textContent='';sources.open=false;restore();
+   };
+   choose.onclick=()=>{
+    const first=pick.selectedIndex,end=last.selectedIndex?last.selectedIndex-1:first;
+    if(first<0||end<first){feedback.textContent='Choose an ending page at or after the first page.';return;}
+    const from=markers[first][1],to=markers[end][1];
+    const next=routinePageSection(markers,original,from,to);
+    if(next.error){feedback.textContent=next.error;return;}
+    showSection(next);
+   };
+   back.onclick=()=>showSection(null);
    const display=()=>{
     const i=Math.max(0,pick.selectedIndex);
     passage.textContent=original.slice(markers[i][0],markers[i+1]?.[0]).trim();
    };
-   pick.onchange=display;sources.ontoggle=()=>{if(sources.open)display();};
-   sources.append(pick,passage);card.append(sources);
+   pick.onchange=()=>{last.selectedIndex=0;feedback.textContent='';display();};
+   sources.ontoggle=()=>{if(sources.open)display();};
+   const actions=element('div','ac-shortcuts');actions.append(choose,back);
+   sources.append(pick,passage,last,actions,feedback);card.append(sources);
   }
   log.append(card);latestReply='';copy.disabled=true;message.replayAllowed=false;
   let compiled=null,plan=null,edited=false;
   const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
   let saved=supportsMemory?snapshot.definitions:[],pending=saved;
   let savedDraft=supportsMemory&&typeof snapshot.draft==='string'?snapshot.draft:null;
-  const initialText=()=>savedDraft??withDefinitions(saved);
+  const initialText=()=>section?.text??savedDraft??withDefinitions(saved);
   // Stored strings are never chart commands. Re-validate the names and predicates
   // against the current compiler before adding them to the preview.
   function withDefinitions(items){
@@ -1114,7 +1170,7 @@ async function start(){
    return text.length<=32000?text:null;
   }
   async function storeDraft(text){
-   if(!current()||busy||!supportsMemory)return;
+   if(!current()||busy||!supportsMemory||section)return;
    const removing=text===null;
    if(!removing&&(!plan||!edited||!text.trim()||text.length>32000))return;
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
@@ -1148,7 +1204,7 @@ async function start(){
    button('Dismiss',()=>{if(!busy)card.remove();});
   }
   async function remember(items){
-   if(!current()||busy||!supportsMemory)return;
+   if(!current()||busy||!supportsMemory||section)return;
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
    let result;
    working(true);
@@ -1205,6 +1261,7 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
+   if(section)previewReply=section.label+' · '+previewReply;
    if(chartPage){
     const active=()=>current()&&draft.hidden;
     const run=runnable&&!plan.track?async valid=>{
@@ -1247,25 +1304,30 @@ async function start(){
    if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
-   if(edited||savedDraft!==null){
+   if(section){
+    summary.prepend(element('small','','Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+   }
+   if(edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
-    source.append(element('summary','','Original file text'),contents);
-    source.ontoggle=()=>{contents.textContent=source.open&&current()?original:'';};
+    source.append(element('summary','',section?'Selected page text':'Original file text'),contents);
+    source.ontoggle=()=>{contents.textContent=source.open&&current()?(section?.text??original):'';};
     summary.append(source);
    }
-   if(savedDraft!==null&&text===savedDraft){
-    summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
-    button('Forget routine',()=>storeDraft(null));
+   if(!section){
+    if(savedDraft!==null&&text===savedDraft){
+     summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
+     button('Forget routine',()=>storeDraft(null));
+    }
+    const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
+    if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
+     button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
+    if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
+     summary.prepend(element('strong','','Using saved definitions for this file.'));
+    if(supportsMemory&&pending.length&&defining&&plan)
+     button('Remember definitions',()=>remember(pending));
+    if(savedDraft===null&&saved.length&&!edited)button('Forget definitions',()=>remember([]));
    }
-   const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
-   if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
-    button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
-   if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
-    summary.prepend(element('strong','','Using saved definitions for this file.'));
-   if(supportsMemory&&pending.length&&defining&&plan)
-    button('Remember definitions',()=>remember(pending));
-   if(savedDraft===null&&saved.length&&!edited)button('Forget definitions',()=>remember([]));
    const term=result.missingTerms?.[0];
    if(!runnable&&term&&result.unresolved.length){
     const field=element('input','ac-doc-definition');
@@ -1388,7 +1450,7 @@ async function start(){
     const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    if(pagesChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
@@ -1439,7 +1501,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+   if(pagesChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }
