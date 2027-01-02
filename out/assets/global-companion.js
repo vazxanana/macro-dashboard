@@ -979,6 +979,23 @@ async function start(){
   return question.applyAnswer(condition);
  }
  const routinePreviews=new WeakMap();
+ function historyFocusRequest(q){
+  const text=q.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
+  if(/^(?:clear|remove|hide) (?:the )?(?:candle |bar )?highlight$/.test(text))return 'clear';
+  return /^(?:show(?: me)?|highlight|locate|focus on|go to) (?:(?:that|this|the selected) (?:bar|candle|match|result|signal)(?: on (?:the |my )?chart)?|(?:it|that) on (?:the |my )?chart)$/.test(text)?'focus':null;
+ }
+ function verifiedHistoryBar(history,live,boundary){
+  if(!Array.isArray(history)||!Array.isArray(live)||!Number.isSafeInteger(boundary))return null;
+  // Decisions are stamped at the next opening, even after a market break.
+  const i=history.findIndex(b=>b.time===boundary),j=live.findIndex(b=>b.time===boundary);
+  if(i<1||j<1||history.findLastIndex(b=>b.time===boundary)!==i||live.findLastIndex(b=>b.time===boundary)!==j)return null;
+  const expected=history[i-1],bar=live[j-1];
+  if(!Number.isSafeInteger(bar.time)||bar.time>=boundary||bar.live===true||bar.complete===false||
+     expected.live===true||expected.complete===false||!Number.isFinite(bar.close)||
+     ['time','open','high','low','close'].some(k=>expected[k]!==bar[k]))return null;
+  return {time:bar.time,close:bar.close};
+ }
  function impactQuestion(q){
   const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
@@ -1113,7 +1130,8 @@ async function start(){
  }
  function requestRoutineAction(q,voice){
   const card=log.lastElementChild,preview=routinePreviews.get(card);
-  const query=preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
+  const focus=preview?.focus&&historyFocusRequest(q);
+  const query=focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
   const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
   const compare=(preview||voice?.preview)&&/^(?:please )?(?:compare (?:the )?(?:original (?:and|with|vs) (?:the )?(?:draft|correction|revised setup)|(?:this |the )?(?:draft|correction) (?:to|with) (?:the )?original)(?: (?:over|on) (?:the )?last (?:50|fifty) (?:closed )?(?:bars|candles))?|how many (?:matches|signals) changed)[.?!]*$/i.test(q.trim());
@@ -1141,7 +1159,7 @@ async function start(){
   }
   if(query){
    if(voice&&voice.report!==preview.explain)return block('The candle check changed. Ask again about the new results.');
-   return preview.explain(query);
+   return query.focus?preview.focus(query.focus):preview.explain(query);
   }
   return preview[kind](valid);
  }
@@ -2352,7 +2370,92 @@ async function start(){
    button('Dismiss',()=>{if(!busy)card.remove();});
    scrollLatest();
   };
-  function showHistory(rows,market,frame){
+  let clearHighlight=null;
+  function attachHistoryFocus(region,selected,market,frame,context,candles){
+   const preview=routinePreviews.get(card);
+   if(!preview)return;
+   const controls=element('div','ac-shortcuts ac-drawing-controls');
+   const focus=element('button','','Show candle'),clear=element('button','','Clear highlight');
+   focus.type=clear.type='button';clear.style.display='none';
+   controls.append(focus,clear);region.insertBefore(controls,region.querySelector('ol'));
+   const active=()=>current()&&!busy&&region.isConnected&&preview===routinePreviews.get(card)&&preview.active();
+   const say=text=>{notice.textContent=text;return {routineNotice:text};};
+   const panel=()=>{
+    const now=routineContext(),state=petWorld.chartState?.();
+    return sameRoutineChart(now,context)&&state?.market===market&&state?.frame===frame?now.cx:null;
+   };
+   preview.focus=action=>{
+    if(!active())return {routineNotice:'Check the candles again first.'};
+    if(action==='clear'){
+     clearHighlight?.();return say('Candle highlight cleared.');
+    }
+    const boundary=selected()?.time;
+    const stale='The candle data changed. Check the candles again.';
+    try{
+     const cx=panel();
+     if(!cx)return say('Open the '+market.toUpperCase()+' '+frame+' chart and check again.');
+     const point=verifiedHistoryBar(candles,cx.bars(),boundary);
+     if(!point)return say(stale);
+     const scale=cx.chart.timeScale(),series=cx.series;
+     const x=scale.timeToCoordinate(point.time),width=scale.width();
+     if(!Number.isFinite(x)||!(width>0)||!series.attachPrimitive||!series.detachPrimitive)return say('That candle is unavailable on this chart.');
+     const center=scale.coordinateToLogical(x);
+     const matchesSeries=()=>{
+      if(!Number.isFinite(center)||typeof series.dataByIndex!=='function')return false;
+      const displayed=series.dataByIndex(Math.round(center));
+      return displayed?.time===point.time&&(displayed.close??displayed.value)===point.close;
+     };
+     if(!matchesSeries())return say('The displayed candle differs from the checked data. Check the chart type and refresh.');
+     clearHighlight?.();
+     const left=cx.el?.getBoundingClientRect().left,box=card.getBoundingClientRect();
+     if(x<12||x>width-12||left+x>=box.left&&left+x<=box.right){
+      const range=scale.getVisibleLogicalRange();
+      if(!Number.isFinite(center)||!range||!(range.to>range.from))return say('I couldn’t locate that candle.');
+      const half=(range.to-range.from)/2;
+      scale.setVisibleLogicalRange({from:center-half,to:center+half});
+     }
+     const time=new Date(point.time*1000).toISOString().slice(0,16).replace('T',' ');
+     const renderer={draw(target){
+      if(clearHighlight!==release)return;
+      target.useMediaCoordinateSpace(({context:c,mediaSize:size})=>{
+       const px=scale.timeToCoordinate(point.time),py=series.priceToCoordinate(point.close);
+       if(!Number.isFinite(px)||px<0||px>size.width)return;
+       c.save();
+       try{
+        c.fillStyle='rgba(13,171,159,.18)';c.fillRect(px-6,0,12,size.height);
+        c.strokeStyle='#008e86';c.lineWidth=1.5;c.setLineDash([4,4]);
+        c.beginPath();c.moveTo(px,0);c.lineTo(px,size.height);c.stroke();c.setLineDash([]);
+        if(Number.isFinite(py)){c.beginPath();c.arc(px,py,5,0,Math.PI*2);c.fillStyle='#69ffe0';c.fill();c.strokeStyle='#063f42';c.stroke();}
+        const label=time.slice(11)+' UTC',left=Math.max(2,Math.min(size.width-76,px-37));
+        c.fillStyle='#064d4b';c.beginPath();c.roundRect(left,10,74,21,6);c.fill();
+        c.fillStyle='#e4fffa';c.font='bold 11px sans-serif';c.textAlign='center';c.fillText(label,left+37,24);
+       }finally{c.restore();}
+      });
+     }};
+     const view={zOrder:()=>'top',renderer:()=>renderer};
+     const marker={paneViews:()=>[view]};
+     let timer;
+     const release=()=>{
+      clearInterval(timer);
+      if(clearHighlight===release)clearHighlight=null;
+      clear.style.display='none';
+      try{series.detachPrimitive(marker);}catch{}
+     };
+     clearHighlight=release;
+     series.attachPrimitive(marker);clear.style.display='';
+     const until=Date.now()+15000;
+     timer=setInterval(()=>{
+      try{
+       if(Date.now()>=until||!active()||!panel()||!matchesSeries()||selected()?.time!==boundary||!verifiedHistoryBar(candles,cx.bars(),boundary))release();
+      }catch{release();}
+     },250);
+     return say('Highlighted the candle opened at '+time+' UTC for 15 seconds.');
+    }catch{clearHighlight?.();return say('I couldn’t highlight this candle.');}
+   };
+   focus.onclick=()=>preview.focus('focus');
+   clear.onclick=()=>preview.focus('clear');
+  }
+  function showHistory(rows,market,frame,context,candles){
    const region=element('section','ac-doc-history');
    region.setAttribute('aria-label','Historical rule checks');
    region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+rows.length+' closed candles'));
@@ -2393,6 +2496,7 @@ async function start(){
    display(null);
    region.append(totals,element('div','','UTC · Select a candle for details.'),events);
    summary.append(region);scrollLatest();
+   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles);
    const preview=routinePreviews.get(card);
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
@@ -2410,7 +2514,7 @@ async function start(){
     return {routineNotice:answer.text};
    };
   }
-  function showImpact(report,market,frame){
+  function showImpact(report,market,frame,context,candles){
    const region=element('section','ac-doc-history ac-setup-impact');
    const {rows,totals:t}=report,n=rows.length;
    const count=(key,label)=>t[key]+' '+label;
@@ -2451,6 +2555,7 @@ async function start(){
     region.append(toggle);
    }
    display(onlyChanged);region.append(events);summary.append(region);scrollLatest();
+   attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles);
    const preview=routinePreviews.get(card);
    if(preview){
     preview.impactQuery=impactQuestion;
@@ -2493,7 +2598,8 @@ async function start(){
    }
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
-   if(preview){delete preview.explain;delete preview.impactQuery;}
+   clearHighlight?.();
+   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;}
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';
@@ -2535,9 +2641,9 @@ async function start(){
     if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
     if(compare){
      notice.textContent='Rule matches only. No chart changes or orders.';
-     return showImpact(report,market,frame);
+     return showImpact(report,market,frame,context,candles);
     }
-    showHistory(report.rows,market,frame);
+    showHistory(report.rows,market,frame,context,candles);
     notice.textContent='Rule matches only. No chart changes or orders.';
     const count=key=>report.rows.filter(row=>row.status===key).length;
     return count('match')+(count('match')===1?' match in ':' matches in ')+report.rows.length+' closed candles.'+
