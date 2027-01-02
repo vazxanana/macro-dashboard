@@ -889,10 +889,48 @@ async function start(){
  function sameRoutineChart(a,b){
   return !!a&&!!b&&a.key===b.key&&a.series===b.series&&a.cx===b.cx;
  }
+ function routineStudyEdit(q){
+  if(q.length>170||/[\r\n;]/.test(q))return null;
+  const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'')
+   .replace(/^in (?:this|the|my) (?:draft|routine|preview),? /,'')
+   .replace(/ in (?:this|the|my) (?:draft|routine|preview)$/,'');
+  if(/^(?:undo|revert) (?:that|the last|my last|last) (?:draft |routine )?(?:edit|change)$/.test(text))return {undo:true};
+  const m=/^(?:change|replace|switch) (?:the )?(?:(first|second|both|all) )?([esw] ?m ?a|r ?s ?i) ?(.+?) (?:to|with) (.+)$/.exec(text);
+  if(!m)return null;
+  const family=m[2].replace(/ /g,'');
+  const period=raw=>{
+   const value=routineDefinitionWords('it means '+raw,'')?.condition;
+   return /^[1-9]\d{0,2}$/.test(value)&&+value>=2&&+value<=300?+value:null;
+  };
+  const from=period(m[3]),to=period(m[4].replace(/^([esw] ?m ?a|r ?s ?i) ?/, (v,name)=>name.replace(/ /g,'')===family?'':v));
+  return from&&to?{family,from,to,scope:m[1]}:{error:'Give one indicator and two periods, like change EMA 20 to 50.'};
+ }
+ function reviseRoutineStudy(text,edit){
+  const {family,from,to,scope}=edit;
+  const label=family.toUpperCase()+' '+from;
+  if(from===to)return {error:'That period is already set.'};
+  const matches=[...text.matchAll(/\b(ema|sma|wma|rsi)([ \t]*\([ \t]*|[ \t]*)(\d{1,3})\b(?!\.\d)/gi)]
+   .filter(m=>m[1].toLowerCase()===family&&Number(m[3])===from);
+  if(!matches.length)return {error:'I couldn’t find '+label+' in the draft.'};
+  if(!scope&&matches.length>1)return {choose:true,error:label+' appears '+matches.length+' times. '+(matches.length===2?'First, second or both?':'Say first, second or all, or edit the draft directly.')};
+  if(scope==='both'&&matches.length!==2||scope==='second'&&matches.length<2)
+   return {error:'That selection doesn’t match the draft.'};
+  const selected=scope==='all'||scope==='both'?matches:[matches[scope==='second'?1:0]];
+  let next=text;
+  for(const m of selected.reverse()){
+   const end=m.index+m[0].length;
+   next=next.slice(0,end-m[3].length)+to+next.slice(end);
+  }
+  return {next,message:'Draft only. Changed '+label+' to '+to+(selected.length>1?' in '+selected.length+' places':'')+'.'};
+ }
  function requestRoutineAction(q,voice){
   const card=log.lastElementChild,preview=routinePreviews.get(card);
   const query=preview?.explain&&routineHistoryQuestion(q);
-  const kind=query?'explain':routineAction(q);
+  const change=(preview||voice?.preview)&&routineStudyEdit(q);
+  const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
+  const kind=change||pick?'edit':query?'explain':routineAction(q);
+  if(preview?.choice&&!pick)preview.choice=null;
   if(!kind)return null;
   if(!preview&&!voice?.preview&&kind==='history')return null;
   if(input.value.trim()===q)input.value='';
@@ -904,6 +942,15 @@ async function start(){
   const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
    sameRoutineChart(preview.chart,routineContext());
   if(!valid())return block('The chart or preview changed. Reopen the routine.');
+  if(kind==='edit'){
+   if(pick){
+    const choice=preview.choice;preview.choice=null;
+    const age=Date.now()-choice.at;
+    if(age<0||age>30000||voice&&voice.choice!==choice)return block('Repeat the draft change first.');
+    return preview.edit({...choice.edit,scope:pick[1].toLowerCase()});
+   }
+   return preview.edit(change);
+  }
   if(query){
    if(voice&&voice.report!==preview.explain)return block('The candle check changed. Ask again about the new results.');
    return preview.explain(query);
@@ -1003,6 +1050,7 @@ async function start(){
    restore();
   }
   function restore(){
+   priorDraft=null;
    const restored=initialText();
    if(restored){render(restored);return;}
    controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
@@ -1029,7 +1077,7 @@ async function start(){
    render(withDefinitions(saved));
   }
   const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
-  let previewReply='';
+  let previewReply='',priorDraft=null;
   const render=text=>{
    routineQuestions.delete(card);routinePreviews.delete(card);
    let result;
@@ -1080,7 +1128,33 @@ async function start(){
      if(active()&&valid())return {routineNotice:report||notice.textContent};
     }:null;
     const expectsAverage=()=>active()&&!!routineQuestions.get(card)?.repair?.period;
-    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage});
+    const edit=change=>{
+     const say=msg=>{notice.textContent=msg;return {routineNotice:msg};};
+     if(!active()||busy||!plan)return say('Finish the current draft first.');
+     if(change.error)return say(change.error);
+     if(change.undo){
+      if(!priorDraft)return say('There’s no draft edit to undo.');
+      const old=priorDraft;priorDraft=null;
+      draft.value=old;edited=old!==initialText();render(old);
+      return say('I undid the draft edit. The chart stayed unchanged.');
+     }
+     const revision=reviseRoutineStudy(text,change);
+     if(revision.choose)routinePreviews.get(card).choice={at:Date.now(),edit:change};
+     if(revision.error)return say(revision.error);
+     let checked,nextResult;
+     try{
+      nextResult=window.AureumCompanionLibrary.compileStrategyDocument(revision.next,window.AureumPetTasks);
+      checked=documentExecution(nextResult);
+     }catch{}
+     if(!checked||revision.next.length>32000||
+        JSON.stringify([checked,nextResult.conditions])===JSON.stringify([plan,compiled.conditions]))
+      return say('I couldn’t verify that edit. The draft stayed unchanged.');
+     priorDraft=text;
+     draft.value=revision.next;edited=revision.next!==initialText();render(revision.next);
+     return say(revision.message);
+    };
+    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage,edit});
+    if(priorDraft)button('Undo draft edit',()=>edit({undo:true}));
    }
    if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
@@ -1139,7 +1213,7 @@ async function start(){
    }
    button('Edit draft',()=>{
     if(!current()||busy)return;
-    draft.value=text;
+    priorDraft=null;draft.value=text;
     summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
     notice.textContent='One chart instruction per line. This edits the draft only.';
     button('Check draft',()=>{if(current()&&!busy){edited=draft.value!==initialText();render(draft.value);}});
