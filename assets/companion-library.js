@@ -61,7 +61,11 @@ function scopedConditions(text,vocabulary,ask=false,defaultFrame=null){
   return {...condition,frame:scope,label:scope+' · '+condition.label};
  };
  // Group AND before OR. Keep indicator parameters distinct from logical groups.
- const source=text.replace(/\bbetween (\d{1,2}:\d\d) and (\d{1,2}:\d\d)/gi,'from $1 to $2')
+ const source=text.replace(/\b((?:first )?(?:liquidity )?sweeps? (?:of )?(?:the )?(?:(?:last|latest|most recent|previous) )?(?:confirmed )?(?:[av](?:-shaped)? (?:level|(?:swing )?(?:high|low))|swing (?:high|low))(?: (?:over|in) (?:the )?(?:last |previous )?[1-9]\d{1,2} (?:bars|candles))?) and closes? back (above|below) (?:it|the level)\b/gi,
+  (whole,phrase,side)=>{
+   const rule=swingSweepRule(phrase);
+   return rule&&(rule.swing.side==='high'?'below':'above')===side.toLowerCase()?phrase:whole;
+  }).replace(/\bbetween (\d{1,2}:\d\d) and (\d{1,2}:\d\d)/gi,'from $1 to $2')
   .replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2')
   .replace(/\b((?:previous )?(?:open|high|low|close|price)|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:is not|isn't) (above|below)\b/gi,'not $1 $2')
   .replace(/\b(close|price|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:does not|doesn't) cross (above|below)\b/gi,'not $1 crosses $2')
@@ -371,6 +375,8 @@ function sessionRangeResult(range,candles,frame){
 const sessionLevels='mark highs and lows over the last 50 candles';
 const sessionFib='draw fibonacci over the last 50 candles';
 const sessionTools={
+ sweptHigh:{command:sessionLevels,label:'Mark the swept A high',kind:'range',options:{edge:'high',sweep:true}},
+ sweptLow:{command:sessionLevels,label:'Mark the swept V low',kind:'range',options:{edge:'low',sweep:true}},
  swingHigh:{command:sessionLevels,label:'Mark the broken A high',kind:'range',options:{edge:'high'}},
  swingLow:{command:sessionLevels,label:'Mark the broken V low',kind:'range',options:{edge:'low'}},
  high:{command:sessionLevels,label:'Mark the session high',kind:'range',options:{edge:'high'}},
@@ -420,6 +426,9 @@ function sessionSource(conditions){
  const ranges=conditions.filter(c=>c.range);
  return ranges.length===1?ranges[0]:null;
 }
+function swingDrawingKind(rule){
+ return (rule.swing.sweep?'swept':'swing')+(rule.swing.side==='high'?'High':'Low');
+}
 function swingDrawingSource(conditions){
  const swings=conditions.filter(c=>c.swing);
  return swings.length===1&&conditionLeaves(conditions).filter(c=>c.swing||c.range||c.pattern?.kind==='gap').length===1?swings[0]:null;
@@ -428,7 +437,7 @@ function strategySessionSnapshot(conditions,candles,frame,swingKind=null){
  if(swingKind){
   const rule=swingDrawingSource(conditions);
   if(!rule||rule.frame&&rule.frame!==frame||!Array.isArray(candles)||
-   swingKind!==(rule.swing.side==='high'?'swingHigh':'swingLow'))return null;
+   swingKind!==swingDrawingKind(rule))return null;
   const bars=candles.slice(-rule.swing.count-2,-1),to=candles.at(-1)?.time;
   if(bars.length!==rule.swing.count+1||!Number.isSafeInteger(to)||to<=bars.at(-1).time||
    !bars.every((b,i)=>Number.isSafeInteger(b.time)&&(!i||b.time>bars[i-1].time)&&b.live!==true&&b.complete!==false))return null;
@@ -465,6 +474,15 @@ function swingCloseRule(text){
  if(count>300||(side==='high')!==(op==='above'))return null;
  return {swing:{side,count,first},op,label:(first?'first close ':'close ')+op+' last confirmed '+
   (side==='high'?'A high':'V low')+' · '+count+' prior bars'};
+}
+function swingSweepRule(text){
+ const m=/^(?:the )?(first )?(?:(?:price|the candle) )?(?:liquidity )?sweeps? (?:of )?(.+)$/i.exec(text.trim());
+ if(!m)return null;
+ const target=swingCloseRule('close above '+m[2])||swingCloseRule('close below '+m[2]);
+ if(!target)return null;
+ const {side,count}=target.swing,first=!!m[1];
+ return {swing:{side,count,first,sweep:true},op:target.op,label:(first?'first ':'')+
+  'sweep of last confirmed '+(side==='high'?'A high · close back below':'V low · close back above')+' · '+count+' prior bars'};
 }
 function swingRetestRule(text){
  const m=/^(?:(?:the|a) )?(first )?retest of (?:the )?(?:broken )?(.+?)(?: within ([1-9]|[1-9]\d) (?:candles?|bars?) (?:of|after) (?:the )?breakout| after (?:the |a )?breakout)?$/i.exec(text.trim());
@@ -528,13 +546,24 @@ function swingCloseResult(rule,closed){
   const beyond=bar=>above?bar.close>level:bar.close<level;
   const earlier=first&&bars.slice(i+3,count).some(beyond);
   const label=rule.label+' · pivot '+new Date(bars[i].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  if(rule.swing.sweep){
+   const trigger=bars[count],prior=bars.slice(i+3,count);
+   const pierces=b=>above?b.high>level:b.low<level;
+   const excluded=prior.some(beyond)?'level already broken':
+    first&&prior.some(pierces)?'level already swept':
+    (above?trigger.open>level:trigger.open<level)?'opened beyond the level':
+    !pierces(trigger)?'wick did not pass the level':
+    (above?trigger.close>=level:trigger.close<=level)?'no close back inside':null;
+   return {pass:!excluded,level,pivotTime:bars[i].time,confirmedTime:bars[i+2].time,
+    label:label+' · level '+level+' · '+side+' '+trigger[side]+' · close '+trigger.close+(excluded?' · '+excluded:'')};
+  }
   return {label,pass:!earlier&&beyond(bars[count]),observed:[bars[count].close,level],
    pivotTime:bars[i].time,confirmedTime:bars[i+2].time,...(earlier?{excluded:'an earlier close beyond '+level}: {})};
  }
  return null;
 }
 function strategyCondition(text){
- const swing=swingCloseRule(text)||swingRetestRule(text);
+ const swing=swingCloseRule(text)||swingRetestRule(text)||swingSweepRule(text);
  if(swing)return swing;
  const windowRule=candleWindow(text);
  if(windowRule){
@@ -1642,6 +1671,10 @@ function compileSingleStrategy(text,tools,vocabulary){
   if(breakout&&(swingCloseRule(breakout[2])||swingRetestRule(breakout[2])||sessionRangeRule(breakout[2])))raw='If '+breakout[2]+', '+breakout[1];
   const onRetest=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:(?:the|a) )?retest of .+)$/i.exec(raw);
   if(onRetest&&swingRetestRule(onRetest[2]))raw='If '+onRetest[2]+', '+onRetest[1];
+  const onSweep=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on (?:a )?((?:the )?(?:first )?(?:liquidity )?sweep of .+)$/i.exec(raw);
+  if(onSweep&&swingSweepRule(onSweep[2]))raw='If '+onSweep[2]+', '+onSweep[1];
+  const directSweep=raw.length<=400&&/^(?:mark|draw|plot|highlight) ((?:the )?(?:first )?(?:liquidity )?sweep of .+)$/i.exec(raw);
+  if(directSweep&&swingSweepRule(directSweep[1]))raw='If '+directSweep[1]+', mark the swept level';
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
@@ -1669,8 +1702,10 @@ function compileSingleStrategy(text,tools,vocabulary){
   if(reference){
    const swing=swingDrawingSource(conditions);
    if(conditionLeaves(conditions).some(c=>c.swing)){
-    if(!swing||/swept level$/i.test(raw)){unresolved.push(raw);continue;}
-    swingAction={kind:swing.swing.side==='high'?'swingHigh':'swingLow'};
+    if(!swing||(/swept level$/i.test(raw)&&!swing.swing.sweep)||(/broken level$/i.test(raw)&&swing.swing.sweep)){
+     unresolved.push(raw);continue;
+    }
+    swingAction={kind:swingDrawingKind(swing)};
    }
    const target=sessionSource(conditions);
    if(target?.range.edge){
@@ -1742,7 +1777,7 @@ function compileSingleStrategy(text,tools,vocabulary){
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
  if(sessionDrawings.length){
-  if(sessionDrawings.some(k=>k==='swingHigh'||k==='swingLow')){
+  if(sessionDrawings.some(k=>['swingHigh','swingLow','sweptHigh','sweptLow'].includes(k))){
    if(sessionDrawings.length!==1||!swingDrawingSource(conditions))return stop('Choose one confirmed swing level to mark.');
   }else if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
   const steps=parse(command)?.steps||[];

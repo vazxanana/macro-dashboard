@@ -36107,7 +36107,7 @@
         if(!approve&&!request.sessionSnapshot&&['high','low'].includes(steps[0].edge))request.edge=steps[0].edge;
         if(request.edge){
           g.edge=request.edge;
-          crossSummary=(request.sessionSnapshot?.pivot!==undefined?'Broken swing ':request.sessionSnapshot?'Session ':count+' candles • ')+g.edge+' at '+Number(g[g.edge].toPrecision(10));
+          crossSummary=(request.sessionSnapshot?.sweep?'Swept swing ':request.sessionSnapshot?.pivot!==undefined?'Broken swing ':request.sessionSnapshot?'Session ':count+' candles • ')+g.edge+' at '+Number(g[g.edge].toPrecision(10));
         }
       }
       if(request.watchPlan&&(!g||kind==='zones'&&(!g.supply||!g.demand))&&Array.isArray(bars)&&
@@ -57197,7 +57197,9 @@
       const anchor=sample[pivot],last=sample.at(-1);
       if(anchor.high!==high||anchor.low!==low||!Number.isSafeInteger(to)||to<=last.time||
          ![-2,-1,1,2].every(k=>edge==='high'?high>sample[pivot+k].high:low<sample[pivot+k].low)||
-         !(edge==='high'?last.close>high:last.close<low))return null;
+         (snapshot.sweep===true?
+          !(edge==='high'?last.open<=high&&last.high>high&&last.close<high:last.open>=low&&last.low<low&&last.close>low):
+          !(edge==='high'?last.close>high:last.close<low)))return null;
       return {from:anchor.time,to:last.time,high,low,edge};
     }
     if(kind==='fib'?!['up','down'].includes(direction):direction!==undefined)return null;
@@ -57314,7 +57316,7 @@
          !sessionDrawingGeometry(sessionSnapshot,cx.bars(),state.frame,step.kind))return;
       const {from,to,high,low,bars,direction,edge,pivot}=sessionSnapshot;
       step.sessionSnapshot=Object.freeze({from,to,high,low,bars:Object.freeze(bars.map(row=>Object.freeze([...row]))),
-        ...(pivot!==undefined?{pivot}:{}),...(direction?{direction}:{}),...(edge?{edge}:{})});
+        ...(pivot!==undefined?{pivot}:{}),...(direction?{direction}:{}),...(edge?{edge}:{}),...(sessionSnapshot.sweep===true?{sweep:true}:{})});
     }
     if(triggerSnapshot!==null){
       if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length<3||triggerSnapshot.length>53)return;

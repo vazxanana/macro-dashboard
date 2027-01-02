@@ -14179,9 +14179,9 @@ async function start(){
    }
    if(batch){
     const needsSession=batch.some(task=>task.sessionKind);
-    const swingKind=batch.find(task=>['swingHigh','swingLow'].includes(task.sessionKind))?.sessionKind;
+    const swingKind=batch.find(task=>['swingHigh','swingLow','sweptHigh','sweptLow'].includes(task.sessionKind))?.sessionKind;
     const sessionSnapshot=needsSession?window.AureumCompanionLibrary.strategySessionSnapshot(conditions,chartBars,verified.state.frame,swingKind):null;
-    if(swingKind&&!sessionSnapshot)return say('Check the broken swing on its own timeframe. Nothing added.');
+    if(swingKind&&!sessionSnapshot)return say('Check the swing on its own timeframe. Nothing added.');
     if(needsSession&&!sessionSnapshot)return say('I need one verified session range on the drawing timeframe. Nothing added.');
     if(sessionSnapshot&&batch.some(task=>task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind].kind==='fib')){
      const candles=sessionSnapshot.bars.filter(b=>b[0]<sessionSnapshot.to);
@@ -14217,7 +14217,7 @@ async function start(){
        const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,target);
        if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
        if(task.sessionKind&&(plan[0].kind!==(sessionTool.kind||task.sessionKind)||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(target))){
-        reason=swingKind?'Couldn’t verify the broken swing.':'Couldn’t verify the session range.';break;
+        reason=swingKind?'Couldn’t verify the swing level.':'Couldn’t verify the session range.';break;
        }
        if(task.triggerGap){
         if(plan[0].kind!=='markGaps'||plan[0].triggerSnapshot!==triggerSnapshot){reason='Couldn’t verify the triggering gap.';break;}
