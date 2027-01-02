@@ -1352,7 +1352,7 @@ async function compareSetupHistory(before,after,frame,candles,core,load,signal){
  const added=newRules.filter(label=>!oldRules.includes(label));
  return {rows,totals,removed,added,original:!!a,revisedMatches:b.rows.filter(r=>r.status==='match').length};
 }
-async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false,coverage=null){
+async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false,coverage=null,diagnostics=false){
  if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
     !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
     !Array.isArray(candles)||candles.length<3)return null;
@@ -1432,6 +1432,8 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
       c.results.filter(r=>!r.pass).map(explain).join(' · ')).join('\n');
     }
    }
+   if(diagnostics&&['match','miss'].includes(row.status))
+    row.failedRules=checks.map(check=>check.results.flatMap((result,index)=>result.pass?[]:[index]));
    if(evidence&&checks?.length===1&&['match','miss'].includes(row.status))
     row.evidence=checks[0].results.map(r=>({pass:r.pass,detail:explain(r)}));
    rows.push(row);

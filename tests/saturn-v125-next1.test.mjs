@@ -159,7 +159,7 @@ function store(){
 }
 function prepare(s=store(),u='owner',lines=[price,'Close above EMA 2.']){
  const f=sample(lines,Array(10).fill(10));f.store=s;f.resetCount=0;
- Object.assign(f.ctx,{who:{u},TextEncoder,localStorage:s,api:async()=>({ok:true}),reader:{reset:()=>{f.resetCount++;f.ctx.reading.replaceChildren();}}});
+ Object.assign(f.ctx,{lengths:false,log:{querySelectorAll:()=>[]},who:{u},TextEncoder,localStorage:s,api:async()=>({ok:true}),reader:{reset:()=>{f.resetCount++;f.ctx.reading.replaceChildren();}}});
  f.ctx.window.crypto=webcrypto;
  runInNewContext(extract(' const practiceKey='," const reading=element('section','ac-review-box')"),f.ctx);
  f.call=b=>f.get(b).onclick();f.saved=()=>JSON.parse([...s.m.values()][0]);

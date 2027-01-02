@@ -1052,6 +1052,32 @@ async function start(){
   if(file&&!/\b(?:then|and|in|from|order|execute|sell|buy|cancel)\b/i.test(file[1]))return {action,query:file[1]};
   return null;
  }
+ function ruleFailures(rows,branches){
+  const stats=branches.map((branch,index)=>({
+   label:branch.label||'Setup '+(index+1),
+   rules:branch.conditions.map((rule,i)=>({label:rule.label||'Rule '+(i+1),failed:new Set(),alone:new Set()}))
+  }));
+  let verified=0;
+  for(const row of rows){
+   const list=row.failedRules;
+   if(!['match','miss'].includes(row.status)||!Array.isArray(list)||list.length!==stats.length||
+    !list.every((ids,i)=>Array.isArray(ids)&&new Set(ids).size===ids.length&&
+     ids.every(id=>Number.isInteger(id)&&id>=0&&id<stats[i].rules.length)))continue;
+   verified++;
+   list.forEach((ids,i)=>ids.forEach(id=>{
+    const rule=stats[i].rules[id];
+    rule.failed.add(row);
+    if(ids.length===1)rule.alone.add(row);
+   }));
+  }
+  return {verified,stats};
+ }
+ function ruleFailureQuestion(q){
+  const text=q.trim().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
+  const m=/^(?:(?:which|what) (?:rule|condition) (?:(?:failed|blocked (?:it|the setup)) (?:the )?most(?: often)?|blocked the most matches)|(?:show|highlight)(?: me)? (?:the )?(?:near misses|failed rules|rule breakdown))(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(!m||/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(m[1]||''))return null;
+  return {word:m[1]?.toLowerCase(),near:/near misses/i.test(text)};
+ }
  function setupBreakdown(rows,branches){
   const counts=branches.map(({label})=>({label,total:0,alone:0}));
   let verified=0,all=0,none=0,one=0;
@@ -1087,6 +1113,7 @@ async function start(){
   const {filter,limit}=action;
   if(!comparison&&['added','lost','kept','changed','revised'].includes(filter))return null;
   return rows.filter(row=>{
+   if(filter==='failure'||filter==='near')return action.chosen?.has(row)===true;
    if(filter==='setup'||filter==='alone'){
     const hits=row.setupHits;
     return ['match','miss'].includes(row.status)&&Array.isArray(hits)&&hits.length===action.size&&hits.every(hit=>typeof hit==='boolean')&&
@@ -1255,7 +1282,8 @@ async function start(){
   const focus=preview?.focus&&group;
   const highlight=!focus&&group&&typeof group==='object'&&preview?.highlight;
   const breakdown=preview?.breakdown&&setupBreakdownQuestion(q);
-  const query=breakdown?{breakdown}:focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
+  const failure=preview?.failures&&ruleFailureQuestion(q);
+  const query=failure?{failure}:breakdown?{breakdown}:focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
   const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
   const compare=(preview||voice?.preview)&&/^(?:please )?(?:compare (?:the )?(?:original (?:and|with|vs) (?:the )?(?:draft|correction|revised setup)|(?:this |the )?(?:draft|correction) (?:to|with) (?:the )?original)(?: (?:over|on) (?:the )?last (?:50|fifty) (?:closed )?(?:bars|candles))?|how many (?:matches|signals) changed)[.?!]*$/i.test(q.trim());
@@ -2748,8 +2776,8 @@ async function start(){
      }
      timer=setInterval(()=>{try{if(!verified())release();}catch{release();}},250);
      if(group){
-      const label=({added:'new matches',lost:'lost matches',kept:'unchanged matches',changed:'changed closes',miss:'misses',conflict:'conflicts'})[action.filter]||(rows[0]?.after?'revised matches':'matches');
-      const name=points.length===1?label.replace(/matches$/,'match').replace(/^misses$/,'miss').replace(/(conflict|close)s$/,'$1'):label;
+      const label=({failure:'failed checks',near:'near misses',added:'new matches',lost:'lost matches',kept:'unchanged matches',changed:'changed closes',miss:'misses',conflict:'conflicts'})[action.filter]||(rows[0]?.after?'revised matches':'matches');
+      const name=points.length===1?label.replace(/matches$/,'match').replace(/^misses$/,'miss').replace(/(conflict|close|check)s$/,'$1').replace(/near misses$/,'near miss'):label;
       return say('Highlighted '+points.length+' '+name+' for 15 seconds.'+(subscribed?' Click a marker for details.':'')+(action.filter==='changed'?' Teal circles are new. Orange triangles are lost.':''));
      }
      return say('Highlighted the candle opened at '+time+' UTC for 15 seconds.');
@@ -2806,6 +2834,47 @@ async function start(){
    summary.append(region);scrollLatest();
    attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles,rows);
    const preview=routinePreviews.get(card);
+   if(preview&&rows.some(r=>r.failedRules)){
+    const {verified,stats}=ruleFailures(rows,compiled.branches||[compiled]);
+    const box=element('details','ac-doc-original ac-rule-failures');
+    box.append(element('summary','','Rule breakdown · '+verified+' verified'),
+     element('div','','A near miss failed just one rule in that setup.'));
+    for(const setup of stats){
+     if(stats.length>1)box.append(element('strong','',setup.label));
+     for(const rule of setup.rules){
+      const line=element('div','ac-shortcuts ac-drawing-controls');
+      for(const [filter,label,chosen] of [['failure',rule.label+' · failed '+rule.failed.size,rule.failed],['near','Only failure · '+rule.alone.size,rule.alone]]){
+       const b=element('button','',label);b.type='button';b.disabled=!chosen.size;
+       b.onclick=()=>preview.focus({filter,chosen,limit:50});line.append(b);
+      }
+      box.append(line);
+     }
+    }
+    region.insertBefore(box,totals);
+    preview.failures=({word,near})=>{
+     const say=text=>{notice.textContent=text;return {routineNotice:text};};
+     const selected=word?stats.filter(s=>{
+      const name=s.label.toLowerCase();
+      return name===word||name.replace(/ \(row \d+\)$/,'')===word||name.endsWith(' ('+word+')');
+     }):stats;
+     if(word&&selected.length!==1)return say('Choose one setup name or row from this check.');
+     box.open=true;box.scrollIntoView({block:'nearest'});
+     if(near){
+      const chosen=new Set(selected.flatMap(s=>s.rules.flatMap(rule=>[...rule.alone])));
+      if(!chosen.size){clearHighlight?.();return say('No verified near misses for this selection.');}
+      return preview.focus({filter:'near',chosen,limit:50});
+     }
+     const answers=selected.map(s=>{
+      const n=Math.max(0,...s.rules.map(r=>r.failed.size));
+      const top=s.rules.filter(r=>r.failed.size===n);
+      const prefix=stats.length>1?s.label+' · ':'';
+      if(!n)return prefix+'No failed rules.';
+      return prefix+top.map(r=>r.label).join(' and ')+(top.length>1?' each failed ':' failed ')+n+' of '+verified+' checks.'+
+       (top.length===1?' It was the only failed rule on '+top[0].alone.size+'.':'');
+     });
+     return say(answers.slice(0,2).join(' ')+(answers.length>2?' See the full breakdown.':''));
+    };
+   }
    if(preview&&coverage){
     const stats=setupBreakdown(rows,coverage.branches);
     const box=element('details','ac-doc-original ac-setup-breakdown');
@@ -2831,6 +2900,7 @@ async function start(){
    }
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
+    if(query.failure&&preview.failures)return preview.failures(query.failure);
     if(query.breakdown&&preview.breakdown)return preview.breakdown(query.breakdown);
     if(Number.isInteger(query.markerIndex))selected=query.markerIndex;
     const answer=routineHistoryAnswer(rows,selected,query);
@@ -2936,7 +3006,7 @@ async function start(){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
    clearHighlight?.();
-   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;delete preview.breakdown;}
+   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;delete preview.breakdown;delete preview.failures;}
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';
@@ -2968,7 +3038,7 @@ async function start(){
     if(!active())return;
     const library=window.AureumCompanionLibrary;
     const report=compare?await library.compareSetupHistory(before,compiled,frame,candles,window.CPC,load,controller.signal):
-     await library.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal,false,coverage?.mode);
+     await library.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal,false,coverage?.mode,true);
     if(!active())return;
     const latest=routineContext();
     if(latest?.key!==context.key||latest.cx!==context.cx||latest.series!==context.series||
@@ -17188,6 +17258,10 @@ async function start(){
    }
    const missQuestion=/^(?:(?:show|find|explain|which was|what was|when was|why was|were there|list) )?(?:the |any |a )?(?:(?:first|last|latest|newest|oldest|earliest|previous|older|newer|next|closest) )?(?:checklist )?near[ -]miss(?:es)?(?: by rule| breakdown| for rule #?\d+)?$/.test(question)||
     /^(?:why did (?:this|that|it|(?:checklist )?bar \d+) (?:fail|miss)|why was (?:this|that|it|(?:checklist )?bar \d+) a near miss|what failed (?:here|on (?:checklist )?bar \d+)|which rules? failed(?: (?:here|on (?:checklist )?bar \d+|most often))?|which rule (?:caused|had) (?:the )?most near misses|(?:compare|show|what changed (?:on|in)) (?:the |with the )?(?:prior|previous|earlier|later|following|next|adjacent|neighboring|neighbouring|prior and later) (?:closed )?(?:bars?|candles?))$/.test(question);
+   // Keep an open private checklist local. Otherwise let the visible routine answer.
+   if(missQuestion&&!(crossSession?.depth&&reading.contains(crossSession.box))&&
+      typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q)&&typeof routinePreviews!=='undefined'&&
+      routinePreviews.get(log.lastElementChild)?.failures)return false;
    if(missQuestion&&(crossSession?.depth&&reading.contains(crossSession.box)||/\b(?:near[ -]miss(?:es)?|checklist bar)\b/.test(question))){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
     input.value='';live?.stopDictation?.();
