@@ -16,7 +16,6 @@ const d1 = () => {
     first: async () => db.prepare(sql).get(...a) || null });
   return { prepare: (sql) => st(sql) };
 };
-let seq = 0;
 function capital(o = {}) {
   const book = { open: [], posts: [], puts: [], closes: [], sessions: 0, now: 0, expired: false };
   const res = (body, status = 200) => ({ ok: status < 300, status, json: async () => body, headers: new Headers({ cst: 'c', 'x-security-token': 's' }) });
@@ -48,7 +47,7 @@ function capital(o = {}) {
 const ctx = (o) => {
   const f = capital(o), now = { t: Date.UTC(2027, 0, 4, 15) };
   f.book.now = now.t;
-  const env = { CAPITAL_API_KEY: 'k' + (++seq), CAPITAL_IDENTIFIER: 'i', CAPITAL_PASSWORD: 'p' };
+  const env = { CAPITAL_API_KEY: 'k', CAPITAL_IDENTIFIER: 'i', CAPITAL_PASSWORD: 'p' };
   return { x: { db: d1(), env, fetch: f.fetch, now: () => now.t, wait: async () => {} }, book: f.book, now };
 };
 const order = { market: 'xau', side: 'buy', stop: 1990, target: 2020, px: 2000, riskBps: 25, dayBps: 300 };

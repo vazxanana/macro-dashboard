@@ -7,8 +7,6 @@
 // - An order with an unknown outcome is not sent again; it blocks new orders until the account has been read.
 // - One open trade a market, only what was opened here can be changed or closed here, and no label is put on an order.
 'use strict';
-const crypto = require('node:crypto');
-
 const API = 'https://demo-api-capital.backend-capital.com/api/v1';
 const MARKETS = Object.freeze({ xau: 'GOLD', nas100: 'US100' });
 const LIM = Object.freeze({ risk: { min: 5, max: 100, def: 25 }, day: { min: 50, max: 1000, def: 300 }, gap: 0.002, over: 1.5 });
@@ -30,10 +28,9 @@ async function patch(db, ticket, o) {
 
 // ---- Capital.com ----
 // a session lasts ten minutes after its last use, and new ones are limited, so it is kept in memory
-const sessions = new Map();
-const idOf = (env) => crypto.createHash('sha256').update(`${env.CAPITAL_API_KEY}|${env.CAPITAL_IDENTIFIER}|${env.CAPITAL_PASSWORD}`).digest('hex');
+const sessions = new WeakMap();
 async function session(x) {
-  const id = idOf(x.env), have = sessions.get(id);
+  const have = sessions.get(x.env);
   if (have && have.until > x.now()) return have;
   const r = await x.fetch(`${API}/session`, { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'content-type': 'application/json', 'x-cap-api-key': x.env.CAPITAL_API_KEY },
     body: JSON.stringify({ identifier: x.env.CAPITAL_IDENTIFIER, password: x.env.CAPITAL_PASSWORD }) }).catch(() => null);
@@ -42,7 +39,7 @@ async function session(x) {
   if (!cst || !token) throw say('Capital.com did not answer');
   const j = await r.json().catch(() => null);
   const s = { cst, token, account: j && j.currentAccountId, until: x.now() + 9 * 60e3 };
-  sessions.set(id, s);
+  sessions.set(x.env, s);
   return s;
 }
 async function call(x, method, path, body, again = true) {
@@ -52,7 +49,7 @@ async function call(x, method, path, body, again = true) {
     r = await x.fetch(API + path, { method, signal: AbortSignal.timeout(10000), headers: { 'content-type': 'application/json', cst: s.cst, 'x-security-token': s.token }, ...(body ? { body: JSON.stringify(body) } : {}) });
   } catch (e) { throw say('Capital.com did not answer', { unknown: true }); }
   if (r.status === 401) {   // an ended session: nothing was done, so a new one and the same request once
-    sessions.delete(idOf(x.env));
+    sessions.delete(x.env);
     if (again) return call(x, method, path, body, false);
     throw say('Capital.com refused the saved key', { reconnect: true });
   }
