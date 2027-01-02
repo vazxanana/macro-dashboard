@@ -25,7 +25,7 @@ function fixture(){
   clearRecovery:noop,clearPageRun:noop,clearBacktest:noop,scrollLatest:noop,message:(...args)=>messages.push(args),
   busy:false,identityReady:true,disposed:false,careMute:false,live:null,moods:null,chartPage:true};
  const ask=runInNewContext(section(' function chartPaperTurn(',' async function chartDataTurn(')+
-  section(' async function ask(q,voiceCheck=null,trendToken=null){',"  if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn")+ "return 'fallthrough';} ask",env);
+  section(' async function ask(q,voiceCheck=',"  if(!voiceCheck&&!trendToken&&typeof chartPage!=='undefined'&&chartPage&&typeof chartAppearanceTurn")+ "return 'fallthrough';} ask",env);
  return {env,calls,messages,ask,btn:action=>buttons.find(b=>b.dataset.paperAction===action)};
 }
 test('paper commands terminate before broker routing and keep order details transient',async()=>{

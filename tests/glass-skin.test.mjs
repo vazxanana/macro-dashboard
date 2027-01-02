@@ -36,9 +36,54 @@ test('without a graphics card the glass is not built and the drawn body stays', 
   assert.deepEqual(build('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'), [null, 0, 1]);
   assert.equal(build('ANGLE (Apple, Apple M2)')[1], 2);
 });
-test('the ink skin is the default, draws without a graphics card, and the button offers all three', () => {
-  const pet = read('assets/companion-avatar.js'), src = []; assert.match(pet, /let skin='ink'/); assert.match(pet, /SKINS=\['ink','bubbles','original'\]/);
+test('the ink skin draws without a graphics card and the button offers all three', () => {
+  const pet = read('assets/companion-avatar.js'), src = []; assert.match(pet, /SKINS=\['ink','bubbles','original'\]/);
   const gl = { getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1, loseContext() {} }), getParameter: () => 'SwiftShader', createShader: () => ({}), shaderSource(x, s) { src.push(s); }, compileShader() {}, getShaderParameter: () => false, createProgram: () => ({}) }, win = {};
   new Function('window', 'document', read('assets/glass-molecule.js'))(win, { createElement: () => ({ getContext: () => gl }) }); win.AureumMolecule({}, { ink: true });
   assert.equal(src.length, 2); assert.match(src[1], /uniform float t,z0,sq,by,bl,D,M/);
+});
+
+test('Saturn renders its Shadow fallback without a vortex, leaving both other portraits alone', () => {
+  const win = {};
+  new Function('window', read('assets/companion-avatar.js'))(win);
+  const {make} = win.AureumCompanionAvatar;
+  const saturn = make(true);
+  assert.match(saturn, /ac-saturn-shadow/);
+  assert.match(saturn, /ac-core.*ac-eye-left.*ac-eye-right/);
+  assert.doesNotMatch(saturn, /ac-disk|ac-vortex|ac-swirl|ac-filament|ac-infall|<circle|<ellipse|radialGradient/);
+  assert.equal(saturn.split('class="ac-eye-light"').length-1,2);
+  assert.notEqual(saturn, make(true), 'paint IDs are unique for each portrait');
+  assert.match(make(false), /ac-swirl/);
+  assert.match(make('atassa'), /ac-quasar/);
+});
+test('Saturn has no skin switcher, ignores old choices and preserves other pets’ defaults', () => {
+  const source = read('assets/companion-avatar.js');
+  function setup(companion, saved) {
+    const storage = {getItem: () => saved, setItem: (_, v) => {saved = v;}};
+    const mount = new Function('window', 'document', 'localStorage', 'requestIdleCallback',
+      source.slice(source.indexOf('function mountSkin('), source.indexOf('function attach(root,')) + ';return mountSkin;'
+    )({requestIdleCallback: true}, {createElement: () => ({})}, storage, () => 1);
+    let button;
+    mount({dataset:{companion}}, {}, {append(b){button=b;}});
+    return button;
+  }
+  for(const saved of [undefined,'original','ink','bubbles'])assert.equal(setup('saturn',saved),undefined);
+  assert.equal(setup('hyperion','bubbles').textContent, 'Skin: bubbles');
+  assert.equal(setup('hyperion').textContent, 'Skin: ink');
+  assert.equal(setup('atassa').textContent, 'Skin: ink');
+});
+
+test('Saturn uses the transparent smoke shader without changing the other ink portraits',()=>{
+ const shader=shadow=>{
+  const src=[],win={};
+  const gl={getExtension:()=>null,createShader:()=>({}),shaderSource(_,s){src.push(s);},compileShader(){},getShaderParameter:()=>false,createProgram:()=>({})};
+  new Function('window','document',read('assets/glass-molecule.js'))(win,{createElement:()=>({getContext:()=>gl})});
+  win.AureumMolecule({}, {ink:true,shadow});
+  return src[1];
+ };
+ const eyes=s=>s.match(/vec2 e=u-vec2.*?M\*\.75\);/)?.[0];
+ assert.ok(eyes(shader(false)));
+ assert.equal(eyes(shader(true)),eyes(shader(false)));
+ assert.doesNotMatch(shader(true),/float core=|float d=length/);
+ assert.match(shader(false),/float core=/);
 });

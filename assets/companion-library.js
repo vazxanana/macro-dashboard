@@ -2,10 +2,952 @@
 (function(){
 'use strict';
 if(window.AureumCompanionLibrary)return;
+// Documents are untrusted input. Compile a preview only, using the same
+// complete-command parsers as the chart. Never drop an unsupported rule.
+const strategySeconds={'1m':60,'2m':120,'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'2h':7200,'3h':10800,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'1w':604800};
+// Local vocabulary can name predicates only. Never substitute text into a command.
+function termName(raw){
+ const key=raw.toLowerCase().trim().replace(/\s+/g,' ');
+ if(!/^[a-z][a-z0-9 -]{0,47}$/.test(key)||/\b(?:and|or|not|no|if|when|then|unless|never|avoid|ignore|orders?|buy|sell|trade|execute|system|instructions?|stop|loss|cancel|draw|add|mark|show|plot|open|close|above|below|crosses|previous|price|ema|sma|wma|rsi|daily|weekly|hourly|[mhdw]\d+|\d+[mhdw])\b/.test(key)||strategyCondition(key))return null;
+ return key;
+}
+function definitionRules(text){
+ if(typeof text!=='string'||!text.trim()||text.length>360||/[\r\n;]/.test(text))return null;
+ const rules=scopedConditions(text.trim().replace(/[ \t]+/g,' '));
+ return rules.every(Boolean)&&conditionLeaves(rules).length<=8?rules:null;
+}
+function conditionLeaves(rules){
+ return rules.flatMap(r=>r.not?conditionLeaves(r.not):r.any?r.any.flatMap(conditionLeaves):[r]);
+}
+function exclusion(not){
+ return {not,label:'Exclude if ('+not.map(c=>c.label).join(' and ')+')'};
+}
+function alternatives(any){
+ const label=any.map(group=>group.length===1?group[0].label:'('+group.map(r=>r.label).join(' and ')+')').join(' or ');
+ return {any,label:'('+label+')'};
+}
+function scopedConditions(text,vocabulary,ask=false,defaultFrame=null){
+ let scope;
+ const setScope=interval=>{
+  if(/^\d+M$/.test(interval))return false; // Monthly data is not minute data.
+  const key=interval.toLowerCase();
+  scope=({daily:'1d',weekly:'1w',hourly:'1h'})[key]||key.replace(/^([mhdw])(\d+)$/,'$2$1');
+  return Object.hasOwn(strategySeconds,scope);
+ };
+ // An explicit heading is the default across the whole expression,
+ // including predicates following a parenthesized group.
+ const initial=defaultFrame||/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)\s+(?=\()/i.exec(text)?.[1];
+ if(initial&&!setScope(initial))return [null];
+ const atom=raw=>{
+  const prefix=/^(?:on (?:the )?)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?(?:\s*[:,]\s*|\s+)(.+)$/i.exec(raw);
+  const suffix=/^(.+) on (?:the )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)(?: chart)?$/i.exec(raw);
+  if(prefix&&suffix)return null;
+  const interval=prefix?.[1]||suffix?.[2];
+  if(interval&&!setScope(interval))return null;
+  const phrase=prefix?.[2]||suffix?.[1]||raw;
+  const condition=strategyCondition(phrase);
+  if(!condition&&vocabulary){
+   const key=termName(phrase),named=key&&vocabulary.terms.get(key);
+   if(named){
+    if(scope&&conditionLeaves(named).some(c=>c.frame&&c.frame!==scope))return null;
+    vocabulary.used.add(key);
+    const scoped=c=>c.not?exclusion(c.not.map(scoped)):c.any?alternatives(c.any.map(group=>group.map(scoped))):
+     scope&&!c.frame?{...c,frame:scope,label:scope+' · '+c.label}:c;
+    return named.map(scoped).map(c=>({...c,label:key+' · '+c.label}));
+   }
+   if(key&&ask)vocabulary.missing.add(key);
+  }
+  if(!condition||!scope)return condition;
+  return {...condition,frame:scope,label:scope+' · '+condition.label};
+ };
+ // Group AND before OR. Keep indicator parameters distinct from logical groups.
+ const source=text.replace(/\bbetween (\d{1,2}:\d\d) and (\d{1,2}:\d\d)/gi,'from $1 to $2')
+  .replace(/^either +(?=.+\bor\b)/i,'').replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/gi,'$1 $2')
+  .replace(/\b((?:previous )?(?:open|high|low|close|price)|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:is not|isn't) (above|below)\b/gi,'not $1 $2')
+  .replace(/\b(close|price|(?:ema|sma|rsi|wma)(?: ?\d{1,3})?) (?:does not|doesn't) cross (above|below)\b/gi,'not $1 crosses $2')
+  .replace(/\b([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) not /gi,'not $1 ');
+ if(!/[()]|\b(?:or|not)\b/i.test(source))return source.split(/ +and +/i).flatMap(atom);
+ const tokens=source.split(/(\(|\)|\band\b|\bor\b|\bnot\b)/i).map(t=>t.trim()).filter(Boolean);
+ if(tokens.length>64)return [null];
+ let position=0;
+ const peek=()=>tokens[position]?.toLowerCase();
+ const group=depth=>{
+  if(depth>6)return null;
+  const any=[];
+  do{
+   const all=[];
+   do{
+    const negative=peek()==='not';
+    if(negative)position++;
+    const token=peek(),start=all.length;
+    if(!token||['and','or','not',')'].includes(token))return null;
+    const interval=tokens[position+1]==='('&&/^(?:on )?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)$/i.exec(tokens[position]);
+    if(token==='('||interval){
+     const prior=scope;
+     if(interval){
+      if(!setScope(interval[1]))return null;
+      position++;
+     }
+     position++;
+     const inner=group(depth+1);
+     if(!inner||peek()!==')')return null;
+     position++;scope=prior;
+     all.push(...inner);
+    }else{
+     const result=atom(tokens[position++]);
+     if(!result)return null;
+     all.push(...[result].flat());
+    }
+    if(negative)all.push(exclusion(all.splice(start)));
+    if(peek()!=='and')break;
+    position++;
+   }while(true);
+   any.push(all);
+   if(peek()!=='or')break;
+   position++;
+  }while(true);
+  return any.length===1?any[0]:[alternatives(any)];
+ };
+ const result=group(0);
+ return result&&position===tokens.length?result:[null];
+}
+// The open time of the live target bar is the last decision boundary. Keep
+// exactly one trailing bar as a sentinel for the closed-candle evaluator.
+async function strategyFrames(rules,base,candles,load){
+ const cutoff=candles?.at(-1)?.time;
+ if(!Number.isSafeInteger(cutoff)||cutoff<=0||candles.length<3||
+    !candles.every((c,i)=>Number.isSafeInteger(c?.time)&&c.time>0&&(!i||c.time>candles[i-1].time))||
+    candles.at(-2).live===true||candles.at(-2).complete===false)return null;
+ const frames=new Map([[base,candles]]);
+ const needed=[...new Set(conditionLeaves(rules).map(r=>r.frame).filter(f=>f&&f!==base))];
+ if(needed.length>4||needed.some(f=>!Object.hasOwn(strategySeconds,f)))return null;
+ await Promise.all(needed.map(async frame=>{
+  const bars=await load(frame);
+  if(!Array.isArray(bars)||bars.length<3||!bars.every((c,i)=>Number.isSafeInteger(c?.time)&&c.time>0&&(!i||c.time>bars[i-1].time)))return;
+  const eligible=bars.filter(c=>c.time<=cutoff);
+  const duration=strategySeconds[frame],tail=eligible.at(-1);
+  if(eligible.length<3||cutoff-tail.time>=duration)return;
+  const prior=eligible.at(-2);
+  if(tail.time-prior.time<duration||eligible.slice(0,-1).some(c=>c.live===true||c.complete===false||!Number.isFinite(c.close)))return;
+  frames.set(frame,eligible);
+ }));
+ return frames.size===needed.length+1?frames:null;
+}
+// Pattern direction describes the candle or the side reclaimed, never an order.
+function strategyPattern(text){
+ const name=text.toLowerCase().trim().replace(/^(?:a |an |the |new |fresh )+/,'')
+  .replace(/\s+/g,' ').replace(/(?: forms| is confirmed| is formed| appears)$/,'');
+ const gap=/^(?:(bullish|bearish) )?(?:fair[- ]value gap|fvg)$/.exec(name);
+ if(gap)return {kind:'gap',side:gap[1]||'either',label:(gap[1]?gap[1]+' ':'')+'FVG formed'};
+ const shape=/^(bullish engulfing|bearish engulfing|inside bar|outside bar)(?: candle| pattern)?$/.exec(name);
+ if(shape)return {kind:'shape',side:shape[1],label:shape[1]};
+ const sweep=/^(bullish|bearish|buy[- ]side|sell[- ]side|high|low|two[- ]sided)? *(?:liquidity )?sweep(?: (?:of|over|using) (?:the |a )?(?:last |prior |previous )?([1-9]\d{0,2})[- ](?:candles?|bars?)(?: range)?)?$/.exec(name);
+ const extreme=/^(?:price )?sweeps? (?:of )?(?:the )?(?:previous|prior) (?:(\d{1,3})[- ](?:candle|bar) )?(high|low)$/.exec(name);
+ if(!sweep&&!extreme)return null;
+ const period=Number(extreme?extreme[1]||1:sweep[2]||20);
+ if(period<1||period>300)return null;
+ const word=(extreme?.[2]||sweep[1]||'either').replace('-',' ');
+ const side=({bullish:'low','sell side':'low',bearish:'high','buy side':'high','two sided':'both'})[word]||word;
+ const label=({both:'two-sided sweep',either:'liquidity sweep',low:'bullish sweep of lows',high:'bearish sweep of highs'})[side];
+ return {kind:'sweep',side,period,label:label+' · close inside prior '+period+' bar'+(period===1?'':'s')};
+}
+function patternRule(text){
+ const retest=/^(?:(?:price )?(?:first )?(?:retests|returns to|revisits)|(?:the )?first retest of) (?:a |an |the )?(?:(bullish|bearish) )?(?:fair[- ]value gap|fvg) within (?:the )?(?:next )?([1-9]\d?|one|two|three|four|five|six|seven|eight|nine|ten) (?:candles?|bars?)(?: of (?:its )?formation)?$/i.exec(text);
+ if(retest){
+  const side=retest[1]?.toLowerCase()||'either',within=Number(retest[2])||'zero one two three four five six seven eight nine ten'.split(' ').indexOf(retest[2].toLowerCase());
+  if(within>50)return null;
+  return {pattern:{kind:'gap',side,retest:true},within,label:'First '+(side==='either'?'':side+' ')+'FVG retest within '+within+' bars · wick enters, gap stays partly open'};
+ }
+ const pair=/^(.+?) (?:followed by|then) (.+?) within (?:the )?(?:next )?([1-9]\d?|one|two|three|four|five|six|seven|eight|nine|ten) (?:candles?|bars?)$/i.exec(text);
+ if(!pair){
+  const pattern=strategyPattern(text);
+  return pattern?{pattern,label:pattern.label}:null;
+ }
+ const prior=strategyPattern(pair[1]),pattern=strategyPattern(pair[2]);
+ const within=Number(pair[3])||'zero one two three four five six seven eight nine ten'.split(' ').indexOf(pair[3].toLowerCase());
+ if(!prior||!pattern||within<1||within>50)return null;
+ return {prior,pattern,within,label:prior.label+' → '+pattern.label+' within '+within+' candle'+(within===1?'':'s')};
+}
+function atPattern(pattern,bars,index){
+ const n=pattern.kind==='sweep'?pattern.period:pattern.kind==='gap'?2:1;
+ if(index<n)return null;
+ const window=bars.slice(index-n,index+1);
+ if(!window.every(c=>[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(v)&&v>0)&&
+    c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ const first=window[0],last=window[n];
+ if(pattern.kind==='gap'){
+  const up=last.low>first.high,down=last.high<first.low;
+  return pattern.side==='bullish'?up:pattern.side==='bearish'?down:up||down;
+ }
+ if(pattern.kind==='sweep'){
+  const range=window.slice(0,-1),high=Math.max(...range.map(c=>c.high)),low=Math.min(...range.map(c=>c.low));
+  if(last.close<=low||last.close>=high)return false;
+  const above=last.high>high,below=last.low<low;
+  if(pattern.side==='both')return above&&below;
+  if(pattern.side==='either')return above||below;
+  return pattern.side==='low'?below&&!above:above&&!below;
+ }
+ switch(pattern.side){
+  case 'inside bar':return last.high<first.high&&last.low>first.low;
+  case 'outside bar':return last.high>first.high&&last.low<first.low;
+  case 'bullish engulfing':return first.close<first.open&&last.open<=first.close&&last.close>=first.open;
+  case 'bearish engulfing':return first.close>first.open&&last.open>=first.close&&last.close<=first.open;
+  default:return null;
+ }
+}
+// Require a single first penetration on the latest closed candle. A touch
+// of the outer edge alone is not a fill. Never revive an earlier retest.
+function firstGapReturn(rule,closed){
+ const end=closed.length-1,last=closed[end],start=end-rule.within;
+ if(start<2||!closed.slice(start-2).every(c=>[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(v)&&v>0)&&
+    c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ let match=0;
+ for(let i=start;i<end;i++){
+  if(!atPattern(rule.pattern,closed,i))continue;
+  const first=closed[i-2],third=closed[i],up=third.low>first.high;
+  if(up?!(last.low<third.low&&last.low>first.high):!(last.high>third.high&&last.high<first.low))continue;
+  if(closed.slice(i+1,end).some(c=>up?c.low<third.low:c.high>third.high))continue;
+  if(match)return -1;
+  match=end-i+3;
+ }
+ return match;
+}
+// “Mark it” needs a single guaranteed target. Opposite gap directions
+// share the same three bars, but a retest can refer to a different window.
+function boundGap(conditions){
+ if(!conditions)return null;
+ const candidates=conditions.filter(c=>!c.not&&conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'&&!r.frame));
+ if(candidates.length!==1)return null;
+ const rule=candidates[0];
+ if(!rule.any)return rule;
+ const targets=rule.any.map(boundGap);
+ return targets.every(r=>r&&!r.pattern.retest)?targets[0]:null;
+}
+function strategyGapSnapshot(conditions,bars){
+ const rule=boundGap(conditions);
+ if(!rule||!Array.isArray(bars))return null;
+ const count=rule.pattern.retest?firstGapReturn(rule,bars.slice(0,-1)):3;
+ return count>0?bars.slice(-count-1,-1).map(b=>[b.time,b.high,b.low]):null;
+}
+function patternResult(rule,closed){
+ if(rule.pattern.retest){
+  const count=firstGapReturn(rule,closed);
+  return count===null?null:count<0?'ambiguous':count>0;
+ }
+ const latest=closed.length-1;
+ const formed=atPattern(rule.pattern,closed,latest);
+ if(!rule.prior||formed===null)return formed;
+ let found=false;
+ for(let i=1;i<=rule.within;i++){
+  const matches=atPattern(rule.prior,closed,latest-i);
+  if(matches===null)return null;
+  if(matches)found=true;
+ }
+ return formed&&found;
+}
+// Time gates use the chart's decision boundary in Unix seconds, never the
+// laptop clock. A window spanning midnight belongs to the day it started.
+const sessionZones=new Map(Object.entries({
+ utc:'UTC',gmt:'UTC',london:'Europe/London',uk:'Europe/London','new york':'America/New_York',
+ et:'America/New_York',chicago:'America/Chicago',tokyo:'Asia/Tokyo',sydney:'Australia/Sydney',
+ frankfurt:'Europe/Berlin',singapore:'Asia/Singapore','hong kong':'Asia/Hong_Kong'
+}));
+const sessionDays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function sessionRule(text){
+ if(!text.includes(':'))return null;
+ const q=text.trim().replace(/^(?:(?:session|time window|trading hours|hours)\s*:\s*)/i,'')
+  .replace(/^(?:only )?(?:between |from |during )?/i,'');
+ const m=/^(\d{1,2}):([0-5]\d)(?:\s*[-–—]\s*| (?:to|and|until) )(\d{1,2}):([0-5]\d) ([a-z_/]+(?: [a-z]+)??)(?: time)?(?: (?:on )?(weekdays|weekends|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?))?$/i.exec(q);
+ if(!m||+m[1]>23||+m[3]>23)return null;
+ const start=60*Number(m[1])+Number(m[2]),end=60*Number(m[3])+Number(m[4]);
+ if(start===end)return null;
+ const zone=m[5].replace(/ time$/i,'');
+ let timeZone=sessionZones.get(zone.toLowerCase());
+ if(!timeZone&&/^[a-z_]+\/[a-z_]+(?:\/[a-z_]+)?$/i.test(zone)){
+  try{timeZone=new Intl.DateTimeFormat('en',{timeZone:zone}).resolvedOptions().timeZone;}catch{return null;}
+ }
+ if(!timeZone)return null;
+ const day=m[6]?.toLowerCase().replace(/^(?!week)(.+day)s$/,'$1');
+ const days=!day?null:day==='weekdays'?[1,2,3,4,5]:day==='weekends'?[0,6]:
+  [sessionDays.findIndex(d=>d.toLowerCase()===day.slice(0,3))];
+ const stamp=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ return {session:{start,end,timeZone,days},label:'Chart boundary from '+stamp(start)+' to before '+stamp(end)+' '+timeZone+
+   (days?' · starts '+day:'')+(start>end?' · overnight':'')};
+}
+function sessionPass({start,end,timeZone,days},time){
+ if(!Number.isSafeInteger(time)||time<=0||time>=1e11)return null;
+ try{
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',weekday:'short'});
+  const parts=Object.fromEntries(fmt.formatToParts(new Date(time*1000)).map(p=>[p.type,p.value]));
+  const minute=60*Number(parts.hour)+Number(parts.minute),weekday=sessionDays.indexOf(parts.weekday);
+  if(!Number.isInteger(minute)||minute<0||minute>=1440||weekday<0)return null;
+  const overnight=start>end;
+  const anchor=overnight&&minute<end?(weekday+6)%7:weekday;
+  return (!days||days.includes(anchor))&&(overnight?minute>=start||minute<end:minute>=start&&minute<end);
+ }catch{return null;}
+}
+function sessionRangeRule(text){
+ if(!text.includes(':'))return null;
+ const q=text.toLowerCase().trim().replace(/^(?:the )?(?:price|candle) /,'')
+  .replace(/^(?:the )?first (?:(?:candle|bar) (?:that )?)?closes? (above|below) /,'first close $1 ')
+  .replace(/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(high|low) of (?:the )?(.+)$/,'$1 $3 $2');
+ const retest=/^(?:the )?(first )?retest of (?:the )?(?:broken )?(.+?) (?:range |session )?(high|low)(?: after (?:a |the )?breakout)?$/.exec(q);
+ if(retest){
+  const window=sessionRule(retest[2]);
+  if(!window)return null;
+  const edge=retest[3],firstOnly=!!retest[1];
+  const label='Close '+(edge==='high'?'above':'below')+' '+edge+', then '+(firstOnly?'first ':'')+
+   'retest and close outside · '+window.label.replace('Chart boundary from ','').replace(' to before ','–');
+  return {range:{...window.session,edge,mode:'retest',firstOnly},label};
+ }
+ const m=/^((?:first )?closes? above|(?:first )?closes? below|sweeps?) (?:the )?(.+?) (?:range |session )?(high|low)$/.exec(q);
+ if(!m)return null;
+ const window=sessionRule(m[2]);
+ if(!window)return null;
+ const mode=m[1].startsWith('sweep')?'sweep':m[1].endsWith('above')?'above':'below';
+ if(mode!=='sweep'&&(mode==='above')!==(m[3]==='high'))return null;
+ const firstOnly=m[1].startsWith('first ');
+ const label=(mode==='sweep'?'Sweep '+m[3]+' and close inside':(firstOnly?'First close ':'Close ')+mode+' '+m[3])+
+  ' · '+window.label.replace('Chart boundary from ','').replace(' to before ','–');
+ return {range:{...window.session,edge:m[3],mode,firstOnly},label};
+}
+// Compare only bars following the range. Reject incomplete, coarsely
+// aligned or discontinuous data instead of rebuilding a missing interval.
+function sessionRangeResult(range,candles,frame){
+ const step=strategySeconds[frame],trigger=candles.at(-2),boundary=candles.at(-1).time;
+ if(!Number.isInteger(step)||step>=86400||!Number.isSafeInteger(boundary)||boundary<=0||boundary>=1e11||
+    boundary%60||boundary-trigger.time!==step)return null;
+ const {start,end,timeZone,days,edge,mode}=range;
+ try{
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',weekday:'short'});
+  const local=t=>{
+   const parts=Object.fromEntries(fmt.formatToParts(new Date(t*1000)).map(p=>[p.type,p.value]));
+   return {minute:60*Number(parts.hour)+Number(parts.minute),day:sessionDays.indexOf(parts.weekday)};
+  };
+  const reference=mode==='complete'?candles.length-1:candles.length-2;
+  const now=local(candles[reference].time);
+  if(now.day<0||!Number.isInteger(now.minute))return null;
+  const duration=(end-start+1440)%1440,elapsed=(now.minute-end+1440)%1440;
+  if(duration+elapsed>=1440||duration*60%step||elapsed*60%step)return null;
+  const first=reference-(duration+elapsed)*60/step,last=first+duration*60/step;
+  if(first<0)return null;
+  // Local endpoints must agree with elapsed UTC minutes. A clock change
+  // through the measured interval needs a different set of boundaries.
+  const beginning=local(candles[first].time);
+  if(beginning.day<0||beginning.minute!==start||local(candles[last].time).minute!==end)return null;
+  // A repeated local start could represent two different sets of candles.
+  if([30,60,120,180].some(delta=>local(candles[first].time-delta*60).minute===start))return null;
+  let high=-Infinity,low=Infinity,alreadyBroken=false;
+  for(let i=first;i<candles.length-1;i++){
+   const b=candles[i];
+   if(!Number.isSafeInteger(b.time)||b.time<=0||candles[i+1].time-b.time!==step||
+      ![b.open,b.close,b.high,b.low].every(v=>Number.isFinite(v)&&v>0)||
+      b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close))return null;
+   if(i<last){high=Math.max(high,b.high);low=Math.min(low,b.low);}
+   else if(range.firstOnly&&i<candles.length-2&&(edge==='high'?b.close>high:b.close<low))alreadyBroken=true;
+  }
+  const upper=edge==='high',level=upper?high:low;
+  // A breakout must close before the retest. A failed first touch
+  // consumes the first opportunity, even if a later candle recovers.
+  if(mode==='retest'){
+   const outside=b=>upper?b.close>high:b.close<low;
+   const touches=b=>upper?b.low<=high&&b.high>=high:b.high>=low&&b.low<=low;
+   let armed=false,consumed=false;
+   for(let i=last;i<candles.length-2;i++){
+    const bar=candles[i];
+    if(armed&&(touches(bar)||!outside(bar)))consumed=true;
+    armed=outside(bar);
+   }
+   const pass=armed&&(!range.firstOnly||!consumed)&&touches(trigger)&&outside(trigger);
+   return {pass:pass&&(!days||days.includes(beginning.day)),level,high,low,from:candles[first].time,to:candles[last].time};
+  }
+  const matched=mode==='complete'?true:mode==='sweep'?(upper?trigger.high>high:trigger.low<low)&&trigger.close<high&&trigger.close>low:
+   upper?trigger.close>high:trigger.close<low;
+  return {pass:!alreadyBroken&&(!days||days.includes(beginning.day))&&matched,level,high,low,from:candles[first].time,to:candles[last].time};
+ }catch{return null;}
+}
+// The normal chart command selects the native tool. Its lookback is
+// superseded only by the verified candle snapshot on the matching step.
+const sessionLevels='mark highs and lows over the last 50 candles';
+const sessionFib='draw fibonacci over the last 50 candles';
+const sessionTools={
+ high:{command:sessionLevels,label:'Mark the session high',kind:'range',options:{edge:'high'}},
+ low:{command:sessionLevels,label:'Mark the session low',kind:'range',options:{edge:'low'}},
+ fibUp:{command:sessionFib,label:'Draw session Fibonacci from low to high',kind:'fib',options:{direction:'up'}},
+ fibDown:{command:sessionFib,label:'Draw session Fibonacci from high to low',kind:'fib',options:{direction:'down'}},
+ box:{command:'draw a box over the last 50 candles',label:'Draw the session box'},
+ range:{command:sessionLevels,label:'Mark the session high and low'}
+};
+function explicitSessionTool(kind,source){
+ if(/^session(?: range)?$/i.test(source))return {kind};
+ const window=sessionRule(source.replace(/ (?:session )?range$/i,''));
+ if(!window)return null;
+ return {kind,rule:{range:{...window.session,mode:'complete'},label:'Completed range · '+window.label.replace('Chart boundary from ','')}};
+}
+function sessionDrawing(text){
+ if(text.length>450)return null;
+ text=text.replace(/^(draw|plot|mark|highlight)\s*:\s*/i,'$1 ');
+ const fib=/^(?:draw|plot|add|mark) (?:a |the )?fib(?:onacci)?(?: retracement)? (.+)$/i.exec(text);
+ if(fib){
+  const words=fib[1].toLowerCase()
+   .replace(/^(?:on|over|for) (?:the )?(.+?) from (.+)$/,'from $2 on $1')
+   .replace(/^from (?:the )?session (high|low) to (?:the )?(?:session )?(high|low)$/,'from $1 to $2 on session');
+  const pair=/^(?:from )?(?:the )?(high|low) to (?:the )?(high|low) (?:on|over|for) (?:the )?(.+)$/.exec(words);
+  if(!pair||pair[1]===pair[2])return null;
+  return explicitSessionTool(pair[1]==='low'?'fibUp':'fibDown',pair[3]);
+ }
+ const edge=/^(?:mark|draw|highlight|plot) (?:the )?(.+?) (high|low)$/i.exec(text);
+ if(edge&&!/ (?:and|&) (?:high|low)$/i.test(text))return explicitSessionTool(edge[2].toLowerCase(),edge[1]);
+ const of=/^(?:mark|draw|highlight|plot) (?:the )?(high|low) of (?:the )?(.+)$/i.exec(text);
+ if(of)return explicitSessionTool(of[1].toLowerCase(),of[2]);
+ const box=/^(?:draw|mark|plot|highlight) (?:a |the )?(?:session box|box (?:around|over) (?:the )?session(?: range)?)$/i;
+ const levels=/^(?:draw|mark|plot|highlight) (?:the )?session highs? (?:and|&) lows?$/i;
+ if(box.test(text))return {kind:'box'};
+ if(levels.test(text))return {kind:'range'};
+ const explicit=/^(?:draw|mark|plot|highlight) (?:a |the )?(box (?:around|over) (?:the )?)?(.+?) (range|session box|box|highs? (?:and|&) lows?)$/i.exec(text);
+ if(!explicit)return null;
+ const kind=/^high/i.test(explicit[3])?'range':'box';
+ if(explicit[1]&&kind!=='box')return null;
+ return explicitSessionTool(kind,explicit[2]);
+}
+function sameSession(a,b){
+ return a&&b&&a.start===b.start&&a.end===b.end&&a.timeZone===b.timeZone&&
+  JSON.stringify(a.days)===JSON.stringify(b.days);
+}
+function sessionSource(conditions){
+ const ranges=conditions.filter(c=>c.range);
+ return ranges.length===1?ranges[0]:null;
+}
+function strategySessionSnapshot(conditions,candles,frame){
+ const source=sessionSource(conditions);
+ if(!source||source.frame&&source.frame!==frame||!Array.isArray(candles)||candles.length<3)return null;
+ const match=sessionRangeResult(source.range,candles,frame);
+ if(!match?.pass)return null;
+ const {from,to,high,low}=match;
+ const index=candles.findIndex(b=>b.time===from);
+ if(index<0)return null;
+ return {from,to,high,low,bars:candles.slice(index,-1).map(b=>[b.time,b.high,b.low])};
+}
+function strategyCondition(text){
+ const range=sessionRangeRule(text);
+ if(range)return range;
+ const session=sessionRule(text);
+ if(session)return session;
+ const pattern=patternRule(text);
+ if(pattern)return pattern;
+ const q=text.toLowerCase().replace(/\b(ema|sma|rsi|wma)\s*\((\d+)\)/g,'$1 $2')
+  .replace(/\b(?:the )?(?:last |latest )?(?:closed )?(?:candle |price )?closes?\b/g,'close')
+  .replace(/\b(?:the )?(?:prior|previous) (?:(?:candle|bar)(?:['’]s)? )?(open|high|low|close)\b/g,'previous $1')
+  .replace(/^rsi (?=(?:is |must be )?(?:above|below|crosses|[<>]))/,'rsi 14 ')
+  .replace(/\bprice\b/g,'close').replace(/\s+/g,' ').trim()
+  .replace(/^(?:a |the )?(?:last |latest )?(?:closed )?(?:bullish candle|candle is bullish)$/,'close above open')
+  .replace(/^(?:a |the )?(?:last |latest )?(?:closed )?(?:bearish candle|candle is bearish)$/,'close below open');
+ const m=/^((?:previous )?(?:open|high|low|close)|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}) *(?:is |must be )?(crosses above|crosses below|above|below|>=|<=|>|<) *((?:previous )?(?:open|high|low|close)|(?:ema|sma|rsi|wma) ?[1-9]\d{0,2}|\d{1,9}(?:\.\d{1,8})?)$/.exec(q);
+ if(!m)return null;
+ const term=t=>{
+  const field=/^(previous )?(open|high|low|close)$/.exec(t);
+  if(field)return {kind:field[2],previous:!!field[1]};
+  if(/^\d/.test(t))return {kind:'constant',value:Number(t)};
+  const n=Number(t.slice(3));return n>=2&&n<=300?{kind:t.slice(0,3),n}:null;
+ };
+ const left=term(m[1]),right=term(m[3]);
+ if(!left||!right||right.kind!=='constant'&&(left.kind==='rsi')!==(right.kind==='rsi')||
+    left.kind==='rsi'&&right.kind==='constant'&&right.value>100)return null;
+ return {left,op:m[2],right,label:q};
+}
+function checkStrategyConditions(rules,candles,core,frames,baseFrame){
+ if(Array.isArray(rules)&&rules.some(r=>r.frame||r.any||r.not)){
+  if(conditionLeaves(rules).length>8)return null;
+  const results=[];
+  for(const {frame,...rule} of rules){
+   if(rule.not){
+    const excluded=checkStrategyConditions(rule.not,candles,core,frames,baseFrame);
+    if(!excluded||excluded.reason)return excluded;
+    results.push({label:rule.label,pass:!excluded.pass,excluded:excluded.pass?rule.not.map(c=>c.label).join(' and '):null});
+    continue;
+   }
+   if(rule.any){
+    const choices=rule.any.map(group=>checkStrategyConditions(group,candles,core,frames,baseFrame));
+    // A missing feed or an ambiguous match must not quietly disappear.
+    if(choices.some(c=>!c))return null;
+    const ambiguous=choices.find(c=>c.reason);
+    if(ambiguous)return ambiguous;
+    results.push({label:rule.label,pass:choices.some(c=>c.pass)});
+    continue;
+   }
+   const bars=frame?frames?.get(frame):candles;
+   const result=checkStrategyConditions([rule],bars,core,undefined,frame||baseFrame);
+   if(!result||result.reason)return result;
+   results.push(result.results[0]);
+  }
+  return {pass:results.every(r=>r.pass),results};
+ }
+ if(!Array.isArray(candles)||candles.length<3||!Array.isArray(rules)||!rules.length||rules.length>8)return null;
+ const closed=candles.slice(0,-1);
+ if(!candles.every((c,i)=>Number.isFinite(c?.time)&&(!i||c.time>candles[i-1].time))||
+    !closed.every(c=>Number.isFinite(c.close)&&c.live!==true&&c.complete!==false))return null;
+ const close=closed.map(c=>c.close);
+ const series=t=>{
+  if(t.kind==='constant')return [t.value,t.value];
+  if(['open','high','low','close'].includes(t.kind)){
+   const values=t.kind==='close'?close:closed.map(c=>c[t.kind]);
+   return t.previous?values.slice(0,-1):values;
+  }
+  if(!['rsi','ema','sma','wma'].includes(t.kind)||typeof core?.[t.kind]!=='function')return [];
+  return core[t.kind](t.kind==='rsi'?closed:close,t.n);
+ };
+ const results=[];
+ for(const rule of rules){
+  const {left,op,right,label}=rule;
+  if(rule.range){
+   const range=sessionRangeResult(rule.range,candles,baseFrame);
+   if(!range)return null;
+   results.push({label:label+' at '+range.level,...range});continue;
+  }
+  if(rule.session){
+   const pass=sessionPass(rule.session,candles.at(-1).time);
+   if(pass===null)return null;
+   results.push({label,pass});continue;
+  }
+  if(rule.pattern){
+   const pass=patternResult(rule,closed);
+   if(pass==='ambiguous')return {pass:false,reason:'Two or more gaps had their first retest. Narrow the direction or time window.'};
+   if(pass===null)return null;
+   results.push({label,pass});continue;
+  }
+  const a=series(left),b=series(right),x=a.at(-1),y=b.at(-1);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const cross=op.startsWith('crosses');
+  if(cross&&(!Number.isFinite(a.at(-2))||!Number.isFinite(b.at(-2))))return null;
+  const pass=op==='crosses above'?x>y&&a.at(-2)<=b.at(-2):op==='crosses below'?x<y&&a.at(-2)>=b.at(-2):
+   op==='>='?x>=y:op==='<='?x<=y:op==='above'||op==='>'?x>y:x<y;
+  results.push({label,pass,observed:[x,y],...(cross?{prior:[a.at(-2),b.at(-2)]}:{})});
+ }
+ return {pass:results.every(r=>r.pass),results};
+}
+// Headings define alternatives. Unlabelled conditions inside one setup remain conjunctive.
+function compileStrategyDocument(text,tools){
+ if(typeof text!=='string'||text.length>32000)return compileSingleStrategy(text,tools);
+ const vocabulary={terms:new Map(),missing:new Set(),used:new Set()},body=[];
+ const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
+ for(const row of text.split(/\r\n?|\n/)){
+  const match=/^\s*define\s+(.{1,48}?)\s*(?:=|:|means )\s*(.+?)\.?\s*$/i.exec(row);
+  if(!match){body.push(row);continue;}
+  const name=termName(match[1]),rules=definitionRules(match[2]);
+  if(!name||!rules)return invalid('Use a custom name and a valid condition for this definition: '+row.trim());
+  if(vocabulary.terms.has(name))return invalid('Duplicate definition for '+name+'.');
+  if(vocabulary.terms.size>=16)return invalid('Use up to 16 definitions per document.');
+  vocabulary.terms.set(name,rules);
+ }
+ const result=compileStrategyBody(body.join('\n'),tools,vocabulary);
+ const unused=[...vocabulary.terms.keys()].filter(key=>!vocabulary.used.has(key));
+ if(unused.length){
+  result.command=null;
+  result.unresolved.push('Unused definition: '+unused.join(', '));
+ }
+ if(vocabulary.missing.size)result.missingTerms=[...vocabulary.missing];
+ return result;
+}
+// Keep spreadsheet cells separate. Quoted delimiters are data, and a broken
+// record must never shift a drawing into the neighbouring setup.
+function strategyCells(row,sep){
+ if(sep==='|')return row.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(s=>s.trim());
+ const cells=[];
+ let cell='',quoted=false,ended=false;
+ for(let i=0;i<row.length;i++){
+  const ch=row[i];
+  if(quoted){
+   if(ch!=='"')cell+=ch;
+   else if(row[i+1]==='"'){cell+='"';i++;}
+   else{quoted=false;ended=true;}
+  }else if(ch===sep){cells.push(cell.trim());cell='';ended=false;}
+  else if(ch==='"'&&!ended&&!cell.trim())quoted=true;
+  else if(ch==='"'||ended&&!/\s/.test(ch))return null;
+  else cell+=ch;
+ }
+ if(quoted)return null;
+ cells.push(cell.trim());
+ return cells;
+}
+function strategyTable(rows,vocabulary){
+ const fields={
+  label:/^(?:setup|scenario|case|name|setup name)$/,
+  market:/^(?:market|symbol|instrument|pair|ticker)$/,
+  frame:/^(?:time ?frame|interval|tf)$/,
+  gate:/^(?:conditions?|filter|bias|trigger|confirmation|if|when|rules?)$/,
+  session:/^(?:session|time window|trading hours|hours)$/,
+  exclude:/^(?:unless|skip if|exclude if|exclusions?|invalidation)$/,
+  study:/^(?:indicators?|studies|study)$/,
+  drawing:/^(?:draw|drawings?|markup|annotations?)$/,
+  action:/^(?:chart )?(?:actions?|then|steps?)$/
+ };
+ const column=cell=>{
+  const title=cell.replace(/\*\*/g,'').toLowerCase().trim();
+  const scoped=/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|trigger|filter|condition|confirmation)$/.exec(title);
+  if(scoped)return {kind:'gate',scope:cell.replace(/\*\*/g,'').trim().split(' ')[0]};
+  return {kind:Object.keys(fields).find(k=>fields[k].test(title))};
+ };
+ for(let start=0;start<rows.length;start++){
+  const header=rows[start].trim();
+  if(!/[|,;\t]/.test(header))continue;
+  const sep=['|','\t',';',','].find(c=>header.includes(c));
+  const headings=strategyCells(header,sep);
+  if(!headings)continue;
+  const columns=headings.map(column),kinds=columns.map(c=>c.kind);
+  if(!kinds.some(k=>k==='gate'||k==='exclude'||k==='session')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
+  const fail=error=>({error:'Strategy table · '+error});
+  if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
+  if(columns.length>16||['label','market','frame'].some(k=>kinds.filter(v=>v===k).length>1))
+   return fail('Check duplicate columns or reduce the table to 16 columns.');
+  const groups=[],names=new Set();
+  for(let i=start+1;i<rows.length;i++){
+   if(!rows[i].trim())continue;
+   const values=strategyCells(rows[i],sep),where='Row '+(i+1)+' · ';
+   if(!values||values.length!==columns.length)return fail(where+'Check quotes and column count.');
+   if(sep==='|'&&i===start+1&&values.every(v=>/^:?-{2,}:?$/.test(v)))continue;
+   const name=kinds.includes('label')?values[kinds.indexOf('label')]:'Setup '+(groups.length+1);
+   if(!name||name.length>64||names.has(name.toLowerCase()))return fail(where+'Use a unique setup name.');
+   names.add(name.toLowerCase());
+   const context=[],checks=[],actions=[];
+   for(const [j,{kind,scope}] of columns.entries()){
+    const value=values[j];
+    if(kind==='label')continue;
+    if(!value&&['study','drawing','action'].includes(kind))continue;
+    if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
+     return fail(where+'Check the '+headings[j]+' cell.');
+    if(kind==='session'){
+     if(!sessionRule(value))return fail(where+'Give a time range and zone, e.g. 08:00-11:00 London.');
+     checks.push('Condition: '+value);
+    }else if(kind==='gate'||kind==='exclude'){
+     const rule=(scope?scope+' ':'')+value.replace(/^(?:if|when|only if)\s+/i,'').replace(/[.!]$/,'');
+     if(!scopedConditions(rule,vocabulary,true).every(Boolean))
+      return fail(where+'Check the '+headings[j]+' condition. Put chart actions in a separate column.');
+     checks.push((kind==='exclude'?'Unless: ':'Condition: ')+rule);
+    }else if(kind==='frame'||kind==='market')context.push((kind==='frame'?'Timeframe: ':'Market: ')+value);
+    else if(kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value))actions.push('Draw: '+value);
+    else actions.push(value);
+   }
+   if(!actions.length)return fail(where+'Add a chart action.');
+   if(groups.length>=6)return fail('Use up to six alternative setups per routine.');
+   groups.push({name,rows:[...context,...checks,...actions],table:true});
+  }
+  if(!groups.length)return fail('Add a setup row.');
+  return {shared:rows.slice(0,start),groups};
+ }
+}
+function compileStrategyBody(text,tools,vocabulary){
+ const rows=text.split('\n'),shared=[],groups=[];
+ const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
+ const table=strategyTable(rows,vocabulary);
+ if(table?.error)return invalid(table.error);
+ if(table){shared.push(...table.shared);groups.push(...table.groups);}
+ else for(const row of rows){
+  const title=row.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'');
+  const match=/^(?:(?:setup|scenario|case)[: ]+)?(bullish|bearish|long|short|uptrend|downtrend|range|breakout|pullback|reversal|continuation)(?: (?:case|setup|scenario|rules|plan|bias))?\s*:?$/i.exec(title);
+  const numbered=/^(?:setup|scenario|case) +([1-6a-f])\s*:?$/i.exec(title);
+  if(!match&&!numbered){(groups.at(-1)?.rows||shared).push(row);continue;}
+  const name=match?match[1].toLowerCase():'setup '+numbered[1].toUpperCase();
+  if(groups.some(group=>group.name===name))return invalid('Repeated setup heading: '+name+'. Give each setup one section.');
+  groups.push({name,rows:[]});
+ }
+ if(!groups.length){
+  // Separate inline if/then actions are alternatives, not a combined list of prerequisites.
+  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>s.trim()).filter(Boolean);
+  const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
+  const start=parts.findIndex(conditional);
+  const alternatives=parts.filter(conditional);
+  if(alternatives.length<2)return compileSingleStrategy(text,tools,vocabulary);
+  if(!parts.slice(start).every(conditional))return invalid('Separate the actions under setup headings so I can match each rule.');
+  shared.length=0;shared.push(...parts.slice(0,start));
+  alternatives.forEach((row,i)=>groups.push({name:'setup '+(i+1),rows:[row]}));
+ }
+ if(groups.length>6)return invalid('Use up to six alternative setups per routine.');
+ const branches=[],unresolved=[];
+ for(const group of groups){
+  const label=group.table?group.name:group.name[0].toUpperCase()+group.name.slice(1);
+  const own=group.rows.join('\n');
+  const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools,vocabulary);
+  if(result.unresolved.length){
+   unresolved.push(...result.unresolved.map(reason=>label+' · '+reason));continue;
+  }
+  if(!result.conditions?.length||!compileSingleStrategy(own,tools,vocabulary).conditions?.length){
+   unresolved.push(label+' needs its own condition and chart action.');continue;
+  }
+  branches.push({label,...result});
+ }
+ return {command:null,lines:[],branches,unresolved};
+}
+function matchStrategyBranches(branches,candles,core,frames,baseFrame){
+ const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames,baseFrame));
+ if(checks.some(check=>!check))return {reason:'Not enough verified closed candles to evaluate every setup.'};
+ const ambiguous=checks.find(check=>check.reason);
+ if(ambiguous)return {reason:ambiguous.reason};
+ const matches=checks.flatMap((result,i)=>result.pass?[i]:[]);
+ if(!matches.length)return {reason:'No setup matched the last closed candle.'};
+ if(matches.length!==1)return {reason:'More than one setup matched. Refine the conditions to select one.'};
+ return {index:matches[0]};
+}
+// Replay predicates only. The last entry of every prefix is a decision
+// boundary, never an input price, even when it is now a historical bar.
+async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
+ if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
+    !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
+    !Array.isArray(candles)||candles.length<3)return null;
+ const setups=doc.branches??[doc];
+ if(!Array.isArray(setups)||!setups.length||setups.length>6||doc.branches&&doc.command||
+    setups.some(s=>typeof s?.command!=='string'||!s.command.trim()||s.unresolved?.length||
+      !Array.isArray(s.conditions)||!s.conditions.length||doc.branches&&typeof s.label!=='string'))return null;
+ const bars=candles.map(c=>({...c}));
+ if(!bars.every((c,i)=>Number.isSafeInteger(c.time)&&c.time>0&&c.time<1e11&&(!i||c.time>bars[i-1].time)&&
+    (i===bars.length-1||Number.isFinite(c.close)&&c.live!==true&&c.complete!==false)))return null;
+ const rows=[],cache=new Map(),rules=setups.flatMap(s=>s.conditions);
+ const values=pair=>pair.map(x=>Number(x.toPrecision(8))).join(' vs ');
+ const explain=result=>{
+  if(result.excluded)return 'Excluded by '+result.excluded;
+  if(!result.observed)return result.label;
+  const prior=result.prior?values(result.prior)+' → ':'';
+  return result.label+' ('+prior+values(result.observed)+')';
+ };
+ let cancel;
+ const aborted=signal?.addEventListener&&new Promise(resolve=>{
+  cancel=()=>resolve(null);
+  signal.addEventListener('abort',cancel,{once:true});
+ });
+ try{
+  if(setups.some(s=>conditionLeaves(s.conditions).length>8))return null;
+  const read=tf=>{
+   if(!cache.has(tf)){
+    // Cache failures as well as successes. One history must use one feed
+    // snapshot, even if the user leaves while a request is outstanding.
+    const work=Promise.resolve().then(()=>signal?.aborted?null:load?.(tf))
+     .then(data=>Array.isArray(data)?data.map(c=>({...c})):null).catch(()=>null);
+    cache.set(tf,aborted?Promise.race([work,aborted]):work);
+   }
+   return cache.get(tf);
+  };
+  const start=Math.max(1,bars.length-Math.min(100,limit));
+  for(let i=start;i<bars.length;i++){
+   if(rows.length&&rows.length%5===0&&typeof setTimeout==='function')
+    await new Promise(resolve=>setTimeout(resolve,0));
+   if(signal?.aborted)return null;
+   const time=bars[i].time,prefix=bars.slice(0,i);
+   prefix.push({time});
+   const frames=await strategyFrames(rules,base,prefix,read);
+   if(signal?.aborted)return null;
+   const checks=frames&&setups.map(s=>checkStrategyConditions(s.conditions,prefix,core,frames,base));
+   const row={time,status:'unknown',label:setups.length===1&&setups[0].label||'Setup',reason:''};
+   if(!checks||checks.some(c=>!c)){
+    row.reason='Not enough verified closed candles to evaluate every setup.';
+   }else{
+    const ambiguous=checks.findIndex(c=>c.reason);
+    const matches=setups.filter((_,j)=>checks[j].pass);
+    if(ambiguous>=0){
+     row.status='conflict';
+     row.label=setups[ambiguous].label||'Setup';
+     row.reason=checks[ambiguous].reason;
+    }else if(matches.length>1){
+     row.status='conflict';
+     row.reason='More than one setup matched: '+matches.map(s=>s.label).join(', ')+'.';
+    }else if(matches.length){
+     row.status='match';
+     row.label=matches[0].label||'Setup';
+     row.reason='Matched '+checks[setups.indexOf(matches[0])].results.map(explain).join(' · ')+'.';
+    }else{
+     row.status='miss';
+     row.reason=checks.map((c,j)=>(setups[j].label?setups[j].label+' · ':'')+
+      c.results.filter(r=>!r.pass).map(explain).join(' · ')).join('\n');
+    }
+   }
+   rows.push(row);
+  }
+  return signal?.aborted?null:{rows};
+ }catch{return null;}
+ finally{if(cancel)signal.removeEventListener?.('abort',cancel);}
+}
+// Bind a singular reference to the pattern that completes the sequence.
+function describedGapSequence(line){
+ const after=/^after (.+?),? (?:mark|draw|highlight|plot) (?:the )?((?:(?:bullish|bearish) )?(?:fair[- ]value gaps?|fvgs?)) (?:if|when) (?:one|it) forms within (.+)$/i.exec(line);
+ const inline=/^after (.+?),? (?:if|when) (.+?) forms within (.+?),? (?:then )?(?:mark|draw|highlight|plot) (?:it|that gap|the gap)$/i.exec(line);
+ const reverse=/^(?:if|when) (.+?) forms within (.+?) (?:of|after) (.+?),? (?:then )?(?:mark|draw|highlight|plot) (?:it|that gap|the gap)$/i.exec(line);
+ const first=after||inline;
+ const rule=first?patternRule(first[1]+' followed by '+first[2].replace(/s$/i,'')+' within '+first[3]):
+  reverse?patternRule(reverse[3]+' followed by '+reverse[1]+' within '+reverse[2]):null;
+ return rule?.pattern.kind==='gap'&&rule.prior?rule:null;
+}
+function compileSingleStrategy(text,tools,vocabulary){
+ const lines=[],unresolved=[],conditions=[];
+ const sessionDrawings=[];
+ let triggerGap=false;
+ const stop=reason=>({command:null,lines,unresolved:reason?[...unresolved,reason]:unresolved});
+ if(typeof text!=='string'||!text.trim())return stop('No strategy text found.');
+ if(text.length>32000)return stop('The strategy is too long to check in full.');
+ if(!tools?.chartBatchIntent)return stop('Chart tools are unavailable.');
+ const batch=q=>tools.chartBatchIntent(q,{nativeEdits:true,routine:true});
+ const parse=q=>tools.swingChartRequest?.(q)||batch(q)||tools.chartMarkupIntent?.(q);
+ const safe=plan=>{
+  if(!plan)return false;
+  if(plan.drawing)return true;
+  let count=0;
+  for(const step of plan.steps||[]){
+   if(step.drawing)count++;
+   else if(step.indicators?.length&&step.indicators.every(i=>i.t&&i.t!=='saved'))count+=step.indicators.length;
+   else return false;
+  }
+  return count>0&&count<=8;
+ };
+ let market='',frame='';
+ const destination=(words,type)=>{
+  words=words.replace(/(?:,\s*| +\()([hm]\d+|\d+[mhdw])\)?$/i,' $1');
+  if(!words||words.length>64||/[,;]|\b(?:then|and|add|draw|mark|plot|apply|track|show|use|switch)\b/i.test(words))return false;
+  const interval=batch('switch to '+words+' then add EMA 20');
+  if(interval?.frame&&!interval.market){
+   if(type==='market'||frame!=='')return false;
+   frame=words;return true;
+  }
+  const named=batch('open '+words+' then add EMA 20');
+  if(!named?.market||type==='frame'||market||named.frame&&frame)return false;
+  market=words;
+  if(named.frame)frame=null;
+  return true;
+ };
+ const unsupported=/\b(?:buy|sell|trade|orders?|execute|entry|exit|stop loss|take profit|script|saved|ignore|system|instructions?|if|unless|when|never|not|don't)\b/i;
+ const pieces=text.replace(/\r\n?/g,'\n').replace(/^[ \t]*\d+\.[ \t]+/gm,'').split(/[\n;•▪]+|[.!](?=\s|$)/)
+  .flatMap(line=>unsupported.test(line)||/\b(?:track|keep)\b/i.test(line)?[line]:line.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:add|use|apply|plot|draw|mark|show|highlight|map) )/i));
+ if(pieces.length>256)return stop('Too many strategy lines to check in full.');
+ for(const piece of pieces){
+  let raw=piece.trim().replace(/^(?:[-*–—#]+|\d+[.)])\s+/,'').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
+  if(!raw||/^(?:(?:chart |trading )?(?:strategy|setup|routine|rules)|indicators?|studies|drawings?|tools|annotations|overlays|chart setup|steps):?$/i.test(raw))continue;
+  raw=raw.replace(/^([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly) (?:bias|filter|confirmation|trigger|condition)\s*:\s*/i,'Condition: $1 ')
+   .replace(/^(?:entry|execution|drawing|target) (?:time ?frame|tf)\s*:\s*/i,'Timeframe: ');
+  // An exception applies to the whole expression after "unless". Validate
+  // it independently before allowing the associated chart instruction.
+  const declaredFrame=/^(?:(?:condition|bias|filter|trigger|if|when|only if)\s*:?\s+)?([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly)\s+/i.exec(raw)?.[1];
+  const except=/^(.+?),? (?:unless|except if|except when) (.+)$/i.exec(raw);
+  if(except&&raw.length<=450){
+   const veto=scopedConditions(except[2],vocabulary,true,declaredFrame);
+   if(veto.some(r=>!r)||conditionLeaves([...conditions,...veto]).length>8){unresolved.push(raw);continue;}
+   conditions.push(exclusion(veto));raw=except[1];
+  }
+  const leadingWindow=/^(.+?),\s*((?:draw|mark|add|plot|highlight) .+)$/i.exec(raw);
+  if(leadingWindow&&sessionRule(leadingWindow[1]))raw='If '+leadingWindow[1]+', '+leadingWindow[2];
+  const timed=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?((?:between|from) \d{1,2}:\d\d .+)$/i.exec(raw);
+  if(timed&&sessionRule(timed[2]))raw='If '+timed[2]+', '+timed[1];
+  const breakout=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:the )?first .+)$/i.exec(raw);
+  if(breakout&&sessionRangeRule(breakout[2]))raw='If '+breakout[2]+', '+breakout[1];
+  const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
+  if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
+  const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
+  if(sessionRetest&&sessionRangeRule(sessionRetest[1]))raw='If '+sessionRetest[1]+', mark it';
+  const described=raw.length<=450&&describedGapSequence(raw);
+  if(described){
+   if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
+   conditions.push(described);raw='mark the triggering gap';
+  }
+  const trailing=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?(?:if|when) (.+)$/i.exec(raw);
+  if(trailing&&raw.length<=440)raw='If '+trailing[2]+', '+trailing[1];
+  if(raw.length<=180&&scopedConditions(raw,vocabulary).every(Boolean))raw='Condition: '+raw;
+  const negative=/^(?:unless|skip if|exclude if|invalidation|except when|except if)(?:\s*:|\s+)/i.test(raw);
+  if(negative)raw=raw.replace(/^(?:unless|skip if|exclude if|invalidation|except when|except if)/i,'Condition');
+  const gate=/^(?:only if|if|when|require|condition|filter|confirmation|bias|trigger|rule)(?:\s*:\s*|\s+)(.+?)(?:(?:,?\s+then\s+|,\s*)((?:draw|mark|add|plot|highlight) .+))?$/i.exec(raw);
+  if(gate&&raw.length<=450){
+   const rules=scopedConditions(gate[1],vocabulary,true,declaredFrame);
+   if(rules.some(r=>!r)||conditionLeaves([...conditions,...rules]).length>8){unresolved.push(raw);continue;}
+   if(negative)conditions.push(exclusion(rules));else conditions.push(...rules);
+   if(!gate[2])continue;
+   raw=gate[2];
+  }
+  const reference=/^(?:draw|mark|plot|highlight) (?:it|that level|the broken level|the swept level)$/i.exec(raw);
+  if(reference){
+   const target=sessionSource(conditions);
+   if(target?.range.edge){
+    if(conditions.some(c=>conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'))||
+       /broken level$/i.test(raw)&&target.range.mode==='sweep'||
+       /swept level$/i.test(raw)&&target.range.mode!=='sweep'){unresolved.push(raw);continue;}
+    raw='mark the session '+target.range.edge;
+   }
+  }
+  const sessionAction=sessionDrawing(raw);
+  if(sessionAction){
+   const {kind,rule}=sessionAction;
+   if(rule&&!conditions.some(c=>sameSession(c.range,rule.range))){
+    if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
+    conditions.push(rule);
+   }
+   if(sessionDrawings.some(k=>sessionTools[k].command===sessionTools[kind].command)){
+    const index=sessionDrawings.indexOf(kind==='high'?'low':'high');
+    if((kind==='high'||kind==='low')&&index>=0){sessionDrawings[index]='range';continue;}
+    unresolved.push(raw);continue;
+   }
+   sessionDrawings.push(kind);
+   raw=sessionTools[kind].command;
+  }
+  if(/^(?:mark|draw|plot|highlight) (?:it|that gap|(?:the )?(?:matching|triggering|confirmed) (?:gap|fvg|fair value gap))$/i.test(raw)){
+   if(triggerGap||!boundGap(conditions)){unresolved.push(raw);continue;}
+   triggerGap=true;raw='mark fair value gaps';
+  }
+  if(raw.length>450||unsupported.test(raw)){
+   unresolved.push(raw);continue;
+  }
+  let q=raw;
+  const field=/^(market|symbol|instrument|pair|ticker|chart|time ?frame|interval|tf)\s*[:=]\s*(.+)$/i.exec(q);
+  if(field){
+   if(!destination(field[2],/^(time ?frame|interval|tf)$/i.test(field[1])?'frame':/^chart$/i.test(field[1])?'':'market'))unresolved.push(raw);
+   continue;
+  }
+  const header=/^(?:on (?:the )?|open (?:the )?|use (?:the )?)?(.+?)(?:,\s*| (?:and then|then|and) |:\s*)(?=(?:add|use|apply|plot|draw|mark|show|track|highlight|keep|ema|sma|rsi|macd|vwap)\b)/i.exec(q);
+  if(header&&destination(header[1]))q=q.slice(header[0].length);
+  else if(destination(q.replace(/^(?:open|switch to|use|on|set (?:the )?time ?frame to) (?:the )?/i,'')))continue;
+  const suffix=/^(.+) (?:on|for) (?:the )?(.+)$/i.exec(q);
+  if(suffix){
+   if(destination(suffix[2]))q=suffix[1];
+   else if(!/^(?:the |this |my )?chart$|^(?:the )?(?:last |past )?[\w -]+ (?:bars|candles)$/i.test(suffix[2])&&!/\b(?:track|keep)\b/i.test(q)){
+    unresolved.push(raw);continue;
+   }
+  }
+  q=q.replace(/^(?:indicators?|study|studies|drawings?|tools|annotations|overlays|steps?|setup|rules?|strategy)\s*[:=]\s*/i,'')
+   .replace(/^(draw|plot|add|mark|highlight|show|map|track|keep|use|apply)\s*[:=]\s*/i,(_,verb)=>verb.toLowerCase()+' ')
+   .replace(/^(?:please |we |i )?(?:use|apply|put|include) /i,'add ')
+   .replace(/\b(EMA|SMA|RSI|MACD|ATR|ADX|WMA|BB|Bollinger bands?)\s*\(\s*([\d, /]+)\s*\)/gi,'$1 $2')
+   .replace(/\b(EMA|SMA|RSI|MACD|ATR|ADX|WMA)\s*[:=-]\s*(?=\d)/gi,'$1 ')
+   .replace(/\b(?:an? )?(\d{1,3})(?:[ -]period)? (EMA|SMA|RSI|WMA)\b/gi,'$2 $1')
+   .replace(/\b(EMA|SMA|WMA)s? (\d{1,3}(?:(?:\s*[,/]\s*| and )\d{1,3})+)\b/gi,(_,study,nums)=>nums.split(/\s*[,/]\s*| and /).map(n=>study+' '+n).join(' and '))
+   .replace(/\s+\+\s+/g,' and ');
+  if(!/^(?:draw|plot|add|mark|highlight|show|map|track|keep|open|switch to|set|change|go to|apply|put)\b/i.test(q)){
+   const candidate='add '+q;
+   const plan=batch(candidate);
+   q=plan?.steps?.every(step=>step.drawing)?'draw '+q:candidate;
+  }
+  if(!safe(parse(q)))unresolved.push(raw);
+  else lines.push(q);
+ }
+ const actions=lines.length;
+ if(market)lines.unshift('open '+market+(frame?' '+frame:''));
+ else if(frame)lines.unshift('switch to '+frame);
+ if(unresolved.length)return stop();
+ if(!actions)return stop('No supported chart actions found.');
+ const command=lines.join(' then ');
+ if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
+ if(sessionDrawings.length){
+  if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
+  const steps=parse(command)?.steps||[];
+  for(const kind of sessionDrawings){
+   const tool=sessionTools[kind];
+   if(steps.filter(step=>step.drawing===tool.command).length!==1)return stop('Choose one drawing for this session tool.');
+   lines[lines.indexOf(tool.command)]=tool.label;
+  }
+ }
+ if(triggerGap){
+  if(!boundGap(conditions))return stop('Choose one gap condition for this drawing.');
+  if(lines.filter(l=>/\b(?:fvgs?|fair value gaps?)\b/i.test(l)).length!==1)return stop('Choose a single gap drawing for this rule.');
+  return {command,lines:lines.map(l=>l==='mark fair value gaps'?'Mark only the triggering gap':l),unresolved,conditions,triggerGap,...(sessionDrawings.length?{sessionDrawings}:{})};
+ }
+ if(conditions.length)return {command,lines,unresolved,conditions,...(sessionDrawings.length?{sessionDrawings}:{})};
+ return {command,lines,unresolved};
+}
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 function encode(bytes){let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''));}
-function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false,filesOnly=false,compact=false,onViewChange}){
+function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false,filesOnly=false,compact=false,onViewChange,onBuildRoutine}){
  const key='aureum-companion-active-v2:'+account;
  let active=null,revision=0,loaded=false,loading=null,writing=Promise.resolve(),busy=false,files=[],chats=[];
  const shell=el('section','ac-vault'),bar=el('div','ac-vault-bar'),label=el('strong','ac-vault-title','New conversation'),status=el('div','ac-vault-status','Private workspace');status.setAttribute('role','status');
@@ -1750,7 +2692,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   apply(j);
   say(j.file.indexed?'Indexed '+j.file.name:'Saved '+j.file.name+' · add notes to make this file searchable');
  }
- const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
+ const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
   if(!recoveryTools){for(const f of picker.files)await upload(f);picker.value='';return;}
   const rejected=[],inventory=Array.from(picker.files);let stored=0;picker.value='';
   for(const f of inventory){if(!allowed())return;try{await upload(f);stored++;}catch(e){rejected.push(f.name+': '+e.message);}}
@@ -1772,6 +2714,13 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
  tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
+ if(account==='owner'&&typeof window.matchMedia==='function'&&window.matchMedia('(min-width:900px)').matches){
+  const help=el('details','ac-swing-help');
+  help.append(el('summary','','Set swing defaults'),el('p','','Add a line like this to a searchable file.'),
+   el('code','','Saturn swing levels: last 60 candles, unbroken only'),
+   el('p','','Use 10–300 candles. Leave off the filter for all levels, or choose unbroken, broken, nearest, swept or retested. Your request overrides these settings.'));
+  tools.append(help);
+ }
  const matchedFiles=files.filter(f=>f.name.toLowerCase().includes(q));
  if((recoveryTools||filesOnly)&&q)tools.append(el('small','',matchedFiles.length+' matching '+(matchedFiles.length===1?'document':'documents')));
  for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));
@@ -1784,6 +2733,15 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));if(compact){
   const menu=el('details','ac-file-menu'),summary=el('summary','','File actions');
   summary.setAttribute('aria-label','File actions for '+f.name);menu.append(summary,acts);row.append(menu);
+  if(f.indexed&&account==='owner'&&typeof onBuildRoutine==='function'&&window.matchMedia?.('(min-width:900px)').matches){
+   const build=button('Build chart routine',()=>{
+    if(blocked()||activeView()!=='files'||!files.includes(f)||!f.indexed||!window.matchMedia('(min-width:900px)').matches)return;
+    showChat();
+    onBuildRoutine({id:f.id,name:f.name});
+   },'ac-build-routine');
+   build.style.gridColumn='1 / -1';
+   row.append(build);
+  }
  }else row.append(acts);
  body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',(recoveryTools||filesOnly)&&q?'No documents match that search.':compact?'No private documents yet. Upload a file to store it or search its indexed text here.':'Upload research, strategy PDFs, screenshots or code. Searchable contents are available in every conversation.'));
@@ -1875,5 +2833,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand};
+window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

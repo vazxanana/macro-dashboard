@@ -951,3 +951,199 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console#ac-console[data-view=chat]:has(.ac-chat-view>.ac-shortcuts>.ac-map-open) .ac-transcript-wrap[data-empty]{display:none!important}
 #aureumCompanion #ac-console#ac-console .ac-chat-view>.ac-shortcuts:has(>.ac-map-open){position:relative;z-index:2;overflow-y:auto;min-height:0;max-height:100%;align-content:start;overscroll-behavior:contain;padding:8px}
 #aureumCompanion #ac-console#ac-console .ac-shortcuts:has(>.ac-map-open) button{flex:1 1 42%;height:auto;min-height:44px;white-space:normal;line-height:1.25}
+
+/* Keep chart choices and long undo labels within the laptop chat panel. */
+@media (min-width: 900px){
+ #aureumCompanion #ac-console .ac-shortcuts.ac-drawing-controls{flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
+ #aureumCompanion #ac-console .ac-shortcuts.ac-drawing-controls button{max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto;text-align:left;box-sizing:border-box}
+}
+
+/* Laptop chat: quiet surfaces, readable messages and compact actions. */
+@media (min-width:900px){
+ html body #aureumCompanion #ac-console{
+  --w-ink:#202838;--w-ink2:#566378;--w-line:#dfe5ee;--w-soft:#edf1f7;--w-soft2:#e2e9f4;
+  --g-pane:#fcfdff;--g-tile:#fff;--g-lift:none;--g-edge:none;
+  --chat-bubble:#e9effb;--chat-label:#344e80;--chat-focus:#708cbd;
+  border:1px solid var(--w-line);border-radius:20px;box-shadow:0 8px 32px #162c501a,0 2px 6px #162c5008;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+ html:is([data-theme=dark],[data-theme=midnight]) body #aureumCompanion #ac-console{
+  --w-ink:#edf2fb;--w-ink2:#bdc9dd;--w-line:#3a4559;--w-soft:#283246;--w-soft2:#35425a;
+  --g-pane:#1d2533;--g-tile:#242f41;--chat-bubble:#304364;--chat-label:#e1ecff;--chat-focus:#8da9dc;
+ }
+ #aureumCompanion #ac-console .ac-sky{display:none}
+ #aureumCompanion #ac-console .ac-head>div::before{box-shadow:none}
+ #aureumCompanion #ac-console .ac-vault-tabs{background:var(--w-soft);border-radius:11px}
+ #aureumCompanion #ac-console .ac-log{gap:14px;padding:10px 8px}
+ #aureumCompanion #ac-console .ac-log .ac-message{font-size:13.5px;font-weight:400;line-height:1.5;letter-spacing:normal}
+ #aureumCompanion #ac-console .ac-message[data-role=user]{background:var(--chat-bubble);color:var(--chat-label);border-radius:15px 15px 4px 15px;padding:8px 13px}
+ #aureumCompanion #ac-console .ac-message[data-role=assistant]{padding-left:30px}
+ #aureumCompanion #ac-console .ac-message[data-role=assistant]::before{width:19px;height:19px;top:1px;box-shadow:none}
+ #aureumCompanion #ac-console .ac-message[data-role=assistant]:has(.ac-shortcuts)>span:first-of-type{display:block}
+ #aureumCompanion #ac-console .ac-message .ac-shortcuts{display:inline-flex;vertical-align:top;margin:6px 5px 0 0;padding:0;max-width:100%}
+ #aureumCompanion #ac-console .ac-message .ac-shortcuts button{font-size:12px;font-weight:500;color:var(--chat-label);border:1px solid var(--w-line);background:transparent;box-shadow:none;padding:4px 10px;min-height:28px}
+ #aureumCompanion #ac-console .ac-track-summary{color:var(--w-ink2);margin-top:2px}
+ #aureumCompanion #ac-console .ac-chat-view>form{border:1px solid var(--w-line);box-shadow:0 2px 5px #162c5008;border-radius:18px}
+ #aureumCompanion #ac-console .ac-chat-view>form:focus-within{border-color:var(--chat-focus);box-shadow:0 0 0 2px var(--w-soft)}
+}
+
+/* Active chart plan, separate from the conversation and draft. */
+#aureumCompanion .ac-track-bar{
+ flex:none;min-width:0;margin:3px 5px 7px;padding:4px 6px;
+ background:var(--w-soft);border-radius:13px;color:var(--w-ink)
+}
+#aureumCompanion #ac-console[data-live] .ac-track-bar{display:none}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip{display:flex;gap:2px;align-items:center}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip button{
+ display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;
+ min-width:0;min-height:30px;padding:4px 8px;color:var(--w-ink2);font:500 12px/1.3 system-ui
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip .ac-track-toggle{flex:1;justify-content:flex-start;color:var(--w-ink)}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-label{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-toggle::before{
+ content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#159985;box-shadow:0 0 0 3px #1599851a
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-toggle::after{
+ content:'';flex:none;width:5px;height:5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1px 1px 0;margin-top:-3px
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip button:is(:hover,[aria-pressed=true]){background:var(--w-soft2);color:var(--w-ink)}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-strip button:focus-visible{outline:2px solid var(--chat-focus,var(--w-acc))}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed{
+ list-style:none;padding:0 8px;margin:2px 0 4px;max-height:min(126px,18vh);overflow:auto;overscroll-behavior:contain;
+ font-size:12px;line-height:1.5;color:var(--w-ink2);scrollbar-width:thin
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed li{border-top:1px solid var(--w-line);padding:6px 0}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed li:first-child{color:var(--w-ink)}
+#aureumCompanion>.ac-track-bar{
+ --w-ink:#202838;--w-ink2:#465770;--w-line:#dfe5ee;--w-soft2:#e9effb;--chat-focus:#708cbd;
+ pointer-events:auto;box-sizing:border-box;max-width:calc(100vw - 40px);width:354px;
+ background:#fcfdff;border:1px solid var(--w-line);margin:0;box-shadow:0 4px 16px #162c501a
+}
+html:is([data-theme=dark],[data-theme=midnight]) #aureumCompanion>.ac-track-bar{
+ --w-ink:#edf2fb;--w-ink2:#bdc9dd;--w-line:#3a4559;--w-soft2:#35425a;--chat-focus:#8da9dc;
+ background:#1d2533
+}
+#aureumCompanion>.ac-track-bar .ac-track-strip button{border-radius:12px;cursor:pointer}
+#aureumCompanion .ac-track-count:not([hidden]){
+ flex:none;min-width:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;
+ color:white;background:#087968;font:600 11px/17px system-ui
+}
+@media(max-width:899px){#aureumCompanion>.ac-track-bar{display:none}}
+@media (min-width:900px){
+ #aureumCompanion #ac-console .ac-log .ac-message button.ac-reply-toggle{
+  display:flex;align-items:center;gap:7px;padding:4px 2px;margin:3px 0 0;min-height:26px;
+  background:transparent;border:0;color:var(--chat-label);font:500 12px/1.4 system-ui;cursor:pointer
+ }
+ #aureumCompanion #ac-console .ac-reply-toggle::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-top:-3px}
+ #aureumCompanion #ac-console .ac-reply-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+ #aureumCompanion #ac-console .ac-reply-toggle:hover{text-decoration:underline}
+ #aureumCompanion #ac-console .ac-reply-toggle:focus-visible{outline:2px solid var(--chat-focus)}
+}
+#aureumCompanion #ac-console .ac-length{
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;
+ color:var(--w-ink2);font-size:12px
+}
+#aureumCompanion #ac-console .ac-length-choice{
+ font:inherit;font-weight:500;min-height:32px;color:var(--w-ink);background:var(--w-soft);
+ border:1px solid var(--w-line);border-radius:9px;padding:4px 9px
+}
+#aureumCompanion #ac-console .ac-length-choice:focus-visible{outline:2px solid var(--chat-focus)}
+#aureumCompanion #ac-console .ac-length-hint{grid-column:1/-1}
+#aureumCompanion #ac-console .ac-length-hint:empty{display:none}
+@media (min-width:900px){
+ #aureumCompanion #ac-console .ac-log .ac-message:has(.ac-drawing-controls) button.ac-reply-toggle{
+  display:inline-flex;vertical-align:top;margin:6px 10px 0 0;min-height:28px
+ }
+}
+
+/* Let a short laptop conversation take only the space it needs. The existing
+   panel height limit still bounds a long thread and keeps the input in view. */
+#aureumCompanion #ac-console .ac-head>button.ac-size{display:none}
+@media (min-width:900px){
+ html body #aureumCompanion #ac-console[data-view=chat][data-chat-height=auto]:not([data-empty],[data-live],[data-commands=true]){
+  height:auto;min-height:min(288px,calc(100dvh - 196px));max-height:min(624px,calc(100dvh - 140px))
+ }
+ #aureumCompanion #ac-console[data-view=chat][data-chat-height=auto]:not([data-empty],[data-live],[data-commands=true]) :is(.ac-chat-view:not([hidden]),.ac-transcript-wrap){
+  flex:1 1 auto
+ }
+ #aureumCompanion #ac-console[data-view=chat]:not([data-empty],[data-live],[data-commands=true]) .ac-head>button.ac-size{
+  display:flex;color:var(--w-ink2);background:transparent;border:0
+ }
+ #aureumCompanion #ac-console[data-view=chat] .ac-head>button.ac-size:hover{background:var(--w-soft2)}
+ #aureumCompanion #ac-console .ac-head>button.ac-size::before{
+  width:16px;height:16px;rotate:none;translate:none;border:none;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat
+ }
+ #aureumCompanion #ac-console .ac-head>button.ac-size[aria-pressed=true]::before{
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 6h4V2m4 0v4h4m0 4h-4v4m-4 0v-4H2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+ }
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-feed .ac-track-event,
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-return:not([hidden]){
+ display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;
+ border:0;border-radius:5px;text-align:left;white-space:normal;font:inherit;color:inherit;
+ padding:2px 0;background:transparent;cursor:pointer
+}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-event::after{content:'↗';font-size:14px;flex:none}
+#aureumCompanion :is(#ac-console,.ac-track-bar) .ac-track-return:not([hidden]){
+ background:var(--w-soft2);font-size:12px;justify-content:center;padding:6px
+}
+#aureumCompanion .ac-track-bar .ac-track-return[hidden]{display:none}
+#aureumCompanion .ac-track-note:not(:empty){display:block;font-size:12px;padding:5px 8px}
+#aureumCompanion .ac-track-event:hover{text-decoration:underline}
+
+/* The small portraits use the same split shadows without a backing disc. */
+#aureumCompanion[data-companion=saturn] #ac-console :is(.ac-head>div,.ac-message[data-role=assistant])::before{
+ border-radius:0;box-shadow:none;border:none;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23536177' opacity='.52' d='M2 15Q8 16 5 5L13 10L11 1Q24 12 29 2L26 11L39 7L36 19L40 24L32 26L29 37Q17 30 10 38L11 30L1 31L5 22Z'/%3E%3Cpath fill='%23090c14' d='M2 11Q8 16 15 12L12 6Q20 9 21 15Q30 8 37 12L33 16Q40 23 30 27L32 31L24 28L19 34L15 28L7 31L9 26Q1 24 6 19Z'/%3E%3Cpath fill='white' d='M7.5 16.5Q15 16.5 18 23.5Q9.5 25 7.5 16.5ZM32.5 16.5Q25 16.5 22 23.5Q30.5 25 32.5 16.5Z'/%3E%3C/svg%3E")
+}
+@media(min-width:641px) and (hover:hover){
+ #aureumCompanion[data-companion=saturn]:not([data-working=true]):not(:hover):not(:focus-within):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{scale:.62;translate:-10px 0}
+ #aureumCompanion[data-companion=saturn][data-pet-side=right]:not([data-working=true]):not(:hover):not(:focus-within):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{translate:8px 0}
+}
+/* Give the smoke room to drift without enlarging the clickable area. */
+#aureumCompanion[data-companion=saturn] .ac-pet{overflow:visible}
+#aureumCompanion[data-companion=saturn] #ac-console .ac-self{filter:none}
+#aureumCompanion[data-companion=saturn] .ac-pet .gm{inset:-14%;width:128%;height:128%}
+#aureumCompanion[data-companion=saturn] .ac-pet .ac-saturn-shadow{scale:1.2;filter:none}
+.ac-saturn-shadow{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+[data-mood=sleeping] .ac-saturn-shadow{opacity:.48}
+:is([data-pet-visible=false],[data-mood=sleeping]) .ac-saturn-shadow *{animation-play-state:paused!important}
+[data-pet-motion=quiet] .ac-saturn-shadow *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.ac-saturn-shadow *{animation:none!important;transition:none!important}}
+
+.ac-message.ac-lesson .ac-lesson-source{display:block;margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;font-size:11px;color:inherit;background:transparent;border:1px solid #8886;padding:4px 9px;border-radius:12px;cursor:pointer}
+
+@media(min-width:900px){
+ #aureumCompanion[data-companion=saturn] #ac-console .ac-vault :is(small,.ac-vault-empty,.ac-swing-help){color:var(--w-ink2,inherit);font-size:12px;line-height:1.45}
+ #aureumCompanion #ac-console .ac-swing-help{width:100%}
+ #aureumCompanion #ac-console .ac-swing-help summary{cursor:pointer;font-weight:600}
+ #aureumCompanion #ac-console .ac-swing-help p{margin:5px 0}
+ #aureumCompanion #ac-console .ac-swing-help code{display:block;border-left:2px solid #668edb;padding:5px 8px;background:#668edb12;white-space:normal;user-select:all}
+}
+
+#aureumCompanion #ac-console .ac-doc-routine{display:block;padding:12px;margin:6px 0;background:#778abb12;border:1px solid #8190ac44;border-radius:14px;color:var(--w-ink,inherit);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ac-doc-routine :is(ol,ul){padding-left:20px;margin:6px 0}
+.ac-doc-routine .ac-doc-notice{margin:6px 0;color:var(--w-ink2,inherit);font-size:12px}
+.ac-doc-original{margin:8px 0;font-size:12px}
+.ac-doc-original summary{cursor:pointer}
+.ac-doc-original pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font:inherit;margin:5px 0;padding:7px;border-left:2px solid #899cb8}
+.ac-doc-saved{display:block;font-size:12px;margin:4px 0 8px}
+.ac-doc-routine .ac-doc-draft{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;color:inherit;background:transparent;resize:vertical;border:1px solid #899cb8;border-radius:8px;font:inherit}
+.ac-doc-routine .ac-shortcuts{flex-wrap:wrap}
+.ac-doc-history{margin-top:9px;padding-top:8px;border-top:1px solid #8899ae55;font-size:12px;line-height:1.5}
+.ac-doc-history .ac-doc-totals{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.ac-doc-history .ac-doc-totals button{font:inherit;color:inherit;background:transparent;padding:3px 7px;border:1px solid #8899ae77;border-radius:8px;cursor:pointer}
+.ac-doc-history .ac-doc-totals button[aria-pressed=true]{background:#6d99c539;border-color:currentColor}
+.ac-doc-history .ac-doc-totals button:disabled{opacity:.7;cursor:default}
+.ac-doc-history ol.ac-doc-events{padding:0;max-height:138px;overflow:auto;overscroll-behavior:contain;list-style:none;font-variant-numeric:tabular-nums}
+.ac-doc-events li{border-left:3px solid #8899ae66;padding:3px 6px;margin-bottom:3px}
+.ac-doc-events li[data-status=match]{border-color:#219980}
+.ac-doc-events li[data-status=conflict]{border-color:#ce8427}
+.ac-doc-events summary{cursor:pointer;overflow-wrap:anywhere}
+.ac-doc-events details span{display:block;white-space:pre-line;padding:4px 0 3px 12px;overflow-wrap:anywhere}
+.ac-doc-routine .ac-doc-question{display:grid;gap:6px;margin:10px 0 6px;font-weight:600;overflow-wrap:anywhere}
+.ac-doc-routine .ac-doc-definition{box-sizing:border-box;min-width:0;width:100%;padding:8px 10px;background:transparent;color:inherit;border:1px solid #899cb8;border-radius:8px;font:inherit;font-weight:400}
+.ac-doc-routine .ac-doc-definition:focus{outline:2px solid currentColor;outline-offset:1px}

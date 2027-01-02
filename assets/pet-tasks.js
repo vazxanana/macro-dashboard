@@ -66,6 +66,7 @@
     return types.flatMap(t=>periods.map(n=>({t,n})));
   }
   function indsIn(q) {
+    if(/\bvolume profile\b.*\bvolume profile\b/.test(q))return null;
     if(/ (?:each|respectively)$| every /.test(q))return studySeries(q);
     q=q.replace(/\b(\d{1,3}(?:\s*\/\s*\d{1,3})+)\s+(emas?|smas?|wma|hma|rsi|atr)\b/g,'$2 $1')
       .replace(/(\d)\s*\/\s*(?=\d)/g,'$1, ');
@@ -74,7 +75,12 @@
       // "200 ema", "ema 200", "ema 50 and 200"
       left = left.replace(indicatorPatterns[index], function (all, a, b, offset, input) {
         if (!a && offset && /[a-z%]/.test(input[offset-1])) return all;
-        var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []); (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
+        var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []);
+        // This legacy route can only carry a single length. Leave unsupported
+        // settings unparsed instead of dropping them or creating extra studies.
+        if(n.length&&(['obv','ichi','vprof'].includes(d[1])||
+            ['st','kc','stoch'].includes(d[1])&&(n.length>1||+n[0]<2||+n[0]>500)))return all;
+        (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
       });
     });
     left = left.replace(/\b(?:the|a|an|and|with|to|on|onto|from|my|this|it|chart|charts|indicators?|period|length|also|please)\b|[,&]/g, ' ').trim();
@@ -11600,18 +11606,18 @@
     return {from:closed[0].time,to:last.time,lines,rails,bands,extra,history:setupHistory(closed),
       summary:n+' closed candles • '+notes.join(' • ').replace(/\d+\.\d{6,}/g,v=>String(Number(Number(v).toPrecision(9))))+'. BSL and SSL are potential buy-side and sell-side liquidity inferred from swings. '+(extra&&/^(btc|eth)$/.test(market)?'Exchange depth and observed liquidations are separate from the candle analysis':'No order book or liquidation data')};
   }
-  function paintSaturnMap(c,g,x,y,size,cx){
+  function paintSaturnMap(c,g,x,y,size,cx,ink){
     g=globalThis.AureumSaturnMap?.styled?.(g,cx)||g;
     c.lineWidth=g.style?.width||2;
     const w=size.width,h=size.height,labels=[];
-    globalThis.AureumSaturnMap?.paint?.(c,g,x,y,size,cx);
+    globalThis.AureumSaturnMap?.paint?.(c,g,x,y,size,cx,labels);
     for(const b of g.bands){
       const a=x(b.from),top=y(b.high),bottom=y(b.low);
       if(![a,top,bottom].every(Number.isFinite))continue;
       c.globalAlpha=Number.isFinite(g.hover)&&(g.hover<top-6||g.hover>bottom+6) ? .23 : 1;
-      c.fillStyle=b.side==='supply'?'rgba(230,93,112,.15)':'rgba(12,179,152,.15)';
+      c.fillStyle=ink?ink+'26':b.side==='supply'?'rgba(230,93,112,.15)':'rgba(12,179,152,.15)';
       if(c.createLinearGradient&&bottom>top){
-        const supply=b.side==='supply',tint=b.color||(supply?'#e65d70':'#0cb398');
+        const supply=b.side==='supply',tint=ink||b.color||(supply?'#e65d70':'#0cb398');
         const wash=c.createLinearGradient(0,top,0,bottom);
         wash.addColorStop(0,tint+(supply?'08':'42'));
         wash.addColorStop(1,tint+(supply?'42':'08'));
@@ -11623,7 +11629,7 @@
     const segment=(a,b,d,e,color)=>{
       if(![a,b,d,e].every(Number.isFinite))return;
       c.globalAlpha=Number.isFinite(g.hover)&&(g.hover<Math.min(b,e)-6||g.hover>Math.max(b,e)+6) ? .23 : 1;
-      c.strokeStyle=color;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
+      c.strokeStyle=ink||color;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
     };
     for(const r of g.rails)segment(x(r.from),y(r.start),x(g.to),y(r.end),r.color);
     c.setLineDash?.([5,3]);c.font='bold 11px system-ui';c.textAlign='right';c.lineWidth=g.style?.width||1.5;
@@ -11635,12 +11641,12 @@
       let top=Math.max(14,p-5);
       while(labels.some(v=>Math.abs(v-top)<14))top+=14;
       if(top>h-2)continue;
-      labels.push(top);c.fillStyle=l.color;const shape=g.style?.labels==='shape';
+      labels.push(top);c.fillStyle=ink||l.color;const shape=g.style?.labels==='shape';
       c.textAlign=shape?'left':'right';
       c.fillText(l.label+' '+Number(l.price.toPrecision(9)),shape?Math.max(5,Math.min(a+5,w-172)):w-7,top);
     }
   }
-  function paintSketch(c,g,x,y,progress){
+  function paintSketch(c,g,x,y,progress,ink){
     let pts;
     if(g.kind==='freePath')pts=g.points.map(v=>[x(v.time),y(v.price)]);
     else{
@@ -11668,19 +11674,26 @@
       }
       pts=curve;
     }
-    c.strokeStyle='#0ab69d';c.lineJoin=c.lineCap='round';c.lineWidth=2.3;
-    const end=progress*(pts.length-1);
+    c.strokeStyle=ink||'#0ab69d';c.lineJoin=c.lineCap='round';c.lineWidth=2.3;
+    // Spend equal time per screen pixel, even with uneven candle spacing
+    // or a tall ellipse. A completed sketch retains every original vertex.
+    let left=Infinity;
+    if(progress<1){
+      left=0;
+      for(let i=1;i<pts.length;i++)left+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+      left*=progress;
+    }
     let tip=pts[0];
     c.moveTo(...tip);
-    for(let i=1;i<=Math.ceil(end);i++){
-      const f=Math.min(1,end-i+1),[a,b]=pts[i-1],[u,v]=pts[i];
-      tip=f===1?pts[i]:[a+(u-a)*f,b+(v-b)*f];
-      c.lineTo(...tip);
+    for(let i=1;i<pts.length&&left>0;i++){
+      const [a,b]=pts[i-1],[u,v]=pts[i],len=Math.hypot(u-a,v-b);
+      tip=left>=len?pts[i]:[a+(u-a)*left/len,b+(v-b)*left/len];
+      c.lineTo(...tip);left-=len;
     }
     c.stroke();
     return tip;
   }
-  function chartLayer(cx,request,g,valid){
+  function chartLayer(cx,request,g,valid,visibility=null){
     if(request.kind==='timedWicks'){
       return chartLayer(cx,{kind:g.wickFib?'wickFib':g.points?'anchorTrend':'box'},g,()=>valid()&&cx.visible?.()!==false&&
         spreadPlotCurrent(g.sample,cx.bars()));
@@ -11709,18 +11722,24 @@
           const render=(progress=1)=>{
           c.save();
           try{
-            c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
-            if(kind==='freePath'||kind==='pinCandle')return paintSketch(c,g,x,y,progress);
+            const glow=removalGlow.get(g),highlight=glow?.current();
+            if(highlight&&!glow.side){c.shadowColor='#ffac33';c.shadowBlur=12;}
+            const colours=drawingColours.get(g),ink=colours?.ink;
+            c.strokeStyle=ink||'#21bbaa';c.lineWidth=2;c.beginPath();
+            if(kind==='freePath'||kind==='pinCandle')return paintSketch(c,g,x,y,progress,ink);
             if(kind==='keyMap'||kind==='liquidityMap'){
-              if(globalThis.AureumSaturnMap?.reveal?.(c,g,x,y,mediaSize,cx,paintSaturnMap))return;
-              return paintSaturnMap(c,g,x,y,mediaSize,cx);
+              const paint=ink?((ctx,data,px,py,size,chart)=>paintSaturnMap(ctx,data,px,py,size,chart,ink)):paintSaturnMap;
+              if(globalThis.AureumSaturnMap?.reveal?.(c,g,x,y,mediaSize,cx,paint))return;
+              return paint(c,g,x,y,mediaSize,cx);
             }
             if(kind==='sessionLevels'){
-              if(cx.visible?.()!==false&&!cx.replay()&&spreadPlotCurrent(g.sample,cx.bars()))paintSession(c,g,x,y,mediaSize);
+              if(cx.visible?.()===false||cx.replay()||!spreadPlotCurrent(g.sample,cx.bars()))return false;
+              paintSession(c,g,x,y,mediaSize);
               return;
             }
             if(kind==='levelAnchor'){
-              if(levelHistoryCurrent(g,cx.bars()))paintLevelAnchor(c,g,x,y,request.side);
+              if(!levelHistoryCurrent(g,cx.bars()))return false;
+              paintLevelAnchor(c,g,x,y,request.side);
               return;
             }
             if(kind==='jointRule'){
@@ -11748,8 +11767,7 @@
               return;
             }
             if(kind==='opportunityBand'){
-              paintOpportunityBand(c,g,x,y,mediaSize,cx);
-              return;
+              return paintOpportunityBand(c,g,x,y,mediaSize,cx);
             }
             if(kind==='spreadNote'){
               paintSpreadNote(c,g,x,y,mediaSize,cx,request.notePlot());
@@ -11878,8 +11896,8 @@
                 const a=x(gap.from),top=y(gap.high),bottom=y(gap.low);
                 if(![a,top,bottom].every(Number.isFinite)||a>=mediaSize.width)continue;
                 c.setLineDash?.(gap.partial?[4,3]:[]);
-                c.strokeStyle=gap.side==='up'?'#159985':'#d55151';
-                c.fillStyle=gap.side==='up'?'rgba(33,187,170,.13)':'rgba(232,100,100,.13)';
+                c.strokeStyle=ink||(gap.side==='up'?'#159985':'#d55151');
+                c.fillStyle=ink?ink+'21':gap.side==='up'?'rgba(33,187,170,.13)':'rgba(232,100,100,.13)';
                 c.beginPath();c.fillRect(a,top,mediaSize.width-a,bottom-top);
                 c.rect(a,top,mediaSize.width-a,bottom-top);c.stroke();
                 if(gap.coverage){
@@ -11894,12 +11912,17 @@
                 if(!zone)continue;
                 const a=x(zone.from),top=y(zone.high),bottom=y(zone.low);
                 if(![a,top,bottom].every(Number.isFinite))continue;
-                c.strokeStyle=zone===g.supply?'#e86464':'#21bbaa';
-                c.fillStyle=zone===g.supply?'rgba(232,100,100,.18)':'rgba(33,187,170,.18)';
+                const tint=zone===g.supply?colours?.supply:colours?.demand;
+                c.strokeStyle=tint||(zone===g.supply?'#e86464':'#21bbaa');
+                c.fillStyle=tint?tint+'2e':zone===g.supply?'rgba(232,100,100,.18)':'rgba(33,187,170,.18)';
                 const right=kind==='historicalRetest'?x(g.to):mediaSize.width;
                 if(!Number.isFinite(right)||right<=a)continue;
-                c.beginPath();c.fillRect(a,top,right-a,bottom-top);
-                c.rect(a,top,right-a,bottom-top);c.stroke();
+                const focusSide=highlight&&glow.side&&zone===g[glow.side];
+                if(focusSide){c.save();c.shadowColor='#ffac33';c.shadowBlur=12;}
+                try{
+                  c.beginPath();c.fillRect(a,top,right-a,bottom-top);
+                  c.rect(a,top,right-a,bottom-top);c.stroke();
+                }finally{if(focusSide)c.restore();}
               }
               if(request.retestPoint){
                 const point=request.retestPoint,at=x(point.time),wick=y(point.wick),close=y(point.close);
@@ -11913,6 +11936,49 @@
                 c.font='bold 11px sans-serif';c.fillStyle=g.supply?'#c03938':'#087e76';
                 c.textAlign=at>mediaSize.width-92?'right':'left';
                 c.fillText(request.number?'Retest '+request.number:'Retest',at+(c.textAlign==='right'?-8:8),wick+offset*12+4);
+              }
+              return;
+            }else if(kind==='avLevels'||kind==='aLevels'||kind==='vLevels'){
+              const current=x(cx.bars().at(-1)?.time);
+              if(!Number.isFinite(current))return;
+              c.font='bold 13px system-ui';c.textAlign='center';c.lineWidth=1.5;
+              for(const [index,row] of (visibility?.trackedRows||g.rows).entries()){
+                if(visibility?.swingRows&&!visibility.swingRows.has(index))continue;
+                const pivot=x(row.from),price=y(row.price),peak=row.side==='A';
+                if(!Number.isFinite(pivot)||!Number.isFinite(price)||pivot>current)continue;
+                c.strokeStyle=c.fillStyle=ink||(peak?'#d55151':'#159985');
+                c.beginPath();c.moveTo(pivot,price);
+                c.lineTo(pivot+(current-pivot)*progress,price);c.stroke();
+                c.fillRect(pivot-2,price-2,4,4);
+                c.textBaseline=peak?'bottom':'top';
+                c.fillText(row.side,pivot,price+(peak?-6:6));
+              }
+              const focus=visibility?.eventFocus;
+              if(focus){
+                const at=x(focus.time),price=y(focus.price);
+                if(Number.isFinite(at)&&Number.isFinite(price)){
+                  c.fillStyle='rgba(66,126,221,.12)';
+                  c.fillRect(at-9,0,18,mediaSize.height);
+                  c.strokeStyle='#437bd0';c.lineWidth=2;
+                  c.beginPath();c.arc(at,price,9,0,Math.PI*2);c.stroke();
+                }
+              }
+              // Event marks stay on the triggering candle even if a newer
+              // swing displaces the original level in the rolling selection.
+              for(const mark of visibility?.eventMarks||[]){
+                const at=x(mark.time),price=y(mark.price),peak=mark.side==='A';
+                if(!Number.isFinite(at)||!Number.isFinite(price)||at<0||at>mediaSize.width)continue;
+                const name={sweep:'Sweep',break:'Break',retest:'Retest'}[mark.kind];
+                c.fillStyle=ink||(peak?'#b23247':'#087d70');
+                c.beginPath();c.arc(at,price,4,0,Math.PI*2);c.fill();
+                c.font='bold 12px system-ui';
+                c.textAlign=at>mediaSize.width-45?'right':at<45?'left':
+                  mark.kind==='break'?'right':mark.kind==='retest'?'left':'center';
+                c.textBaseline=peak?'bottom':'top';
+                const labelY=price+(peak?-10:10);
+                c.lineJoin='round';c.strokeStyle='rgba(255,255,255,0.94)';c.lineWidth=3;
+                c.strokeText?.(name,at,labelY);
+                c.fillText(name,at,labelY);
               }
               return;
             }else if(kind==='swingLevels'){
@@ -11959,7 +12025,9 @@
                 kind==='deviation'?deviationPath(cx.bars(),count,request.multiplier):kind==='blend'?blendPath(cx.bars(),request.parts):midpointPath(cx.bars(),count);
               if(!path)return;
               const triple=kind==='closedChannel'||kind==='deviation';
-              for(const column of kind==='channel'?[2,3]:triple?[1,2,3]:[1]){
+              const columns=kind==='channel'?[2,3]:triple?[1,2,3]:[1];
+              if(progress<1)return traceStudyPath(c,path,columns,x,y,mediaSize,progress);
+              for(const column of columns){
                 if(triple){
                   c.beginPath();c.strokeStyle=column===1?'#ce9131':'#21bbaa';
                 }
@@ -11979,7 +12047,7 @@
               if(kind==='box'){
                 const next=g.matchNext?x(g.matchNext):null;
                 const pad=g.matchNext?(Number.isFinite(next)&&next>b?(next-b)/2:2):0;
-                c.fillStyle='rgba(33,187,170,.12)';c.fillRect(a-pad,top,b-a+2*pad,bottom-top);
+                c.fillStyle=ink?ink+'1f':'rgba(33,187,170,.12)';c.fillRect(a-pad,top,b-a+2*pad,bottom-top);
                 c.rect(a-pad,top,b-a+2*pad,bottom-top);
               }else if(kind==='range'||kind==='sr'){
                 for(const price of g.edge==='high'?[top]:g.edge==='low'?[bottom]:[top,bottom]){c.moveTo(a,price);c.lineTo(mediaSize.width,price);}
@@ -11997,6 +12065,62 @@
     const views=[kind==='spreadNote'||kind==='boxEvent'||kind==='jointRule'||kind==='jointMark'?{renderer:()=>renderer,zOrder:()=>'top'}:{renderer:()=>renderer}];
     return {paneViews:()=>views};
   }
+  // Clip a study to this frame's pane. Travel between disconnected strokes
+  // counts towards the animation time, but never draws across missing candles.
+  function traceStudyPath(c,path,columns,x,y,{width,height},progress){
+    const route=[];
+    let total=0,tip;
+    function add(a,b,d,e,ink){
+      const length=Math.hypot(d-a,e-b);
+      if(length>0){
+        total+=length;
+        route.push({a,b,d,e,ink,length});
+        tip=[d,e];
+      }
+    }
+    for(const [index,column] of columns.entries()){
+      // Return along the next rail instead of jumping back to the far edge.
+      const backwards=index%2,ink=columns.length===3&&column===1?'#ce9131':'#21bbaa';
+      let previous;
+      for(let i=0;i<path.length;i++){
+        const point=path[backwards?path.length-1-i:i];
+        const u=point&&x(point[0]),v=point&&y(point[column]);
+        if(!Number.isFinite(u)||!Number.isFinite(v)){previous=null;continue;}
+        const start=previous;previous=[u,v];
+        if(!start)continue;
+        const [a,b]=start,dx=u-a,dy=v-b;
+        let lo=0,hi=1;
+        if(dx){
+          lo=Math.max(lo,Math.min(-a/dx,(width-a)/dx));
+          hi=Math.min(hi,Math.max(-a/dx,(width-a)/dx));
+        }else if(a<0||a>width)continue;
+        if(dy){
+          lo=Math.max(lo,Math.min(-b/dy,(height-b)/dy));
+          hi=Math.min(hi,Math.max(-b/dy,(height-b)/dy));
+        }else if(b<0||b>height)continue;
+        if(hi<=lo)continue;
+        const left=a+dx*lo,top=b+dy*lo;
+        if(tip)add(...tip,left,top,null);
+        add(left,top,hi===1?u:a+dx*hi,hi===1?v:b+dy*hi,ink);
+      }
+    }
+    let remaining=total*progress,color;
+    for(const {a,b,d,e,ink,length} of route){
+      const fraction=Math.min(1,remaining/length);
+      tip=[a+(d-a)*fraction,b+(e-b)*fraction];
+      if(ink!==color){
+        if(color)c.stroke();
+        color=ink;
+        if(color){c.beginPath();c.strokeStyle=color;c.moveTo(a,b);}
+      }
+      if(ink)c.lineTo(...tip);
+      remaining-=length;
+      if(remaining<=0)break;
+    }
+    if(color)c.stroke();
+    return tip;
+  }
+  const removalGlow=new WeakMap(),drawingColours=new WeakMap();
   const DRAW_VIEW=new WeakMap(),REMOVED_DRAWING=new WeakMap(),DRAW_PRESETS=new WeakMap();
   function drawingBounds(g,bars,count){
     const data=g.zones||g;
@@ -27511,12 +27635,12 @@
     return opportunityBandGeometry(r,closed,side);
   }
   function paintOpportunityBand(c,g,x,y,{width,height=Infinity},cx){
-    if(cx.visible?.()===false)return;
+    if(cx.visible?.()===false)return false;
     const bars=cx.bars(),end=bars.findIndex(b=>b.time===g.forming);
-    if(end<50||JSON.stringify(bars.slice(end-50,end).map(b=>[b.time,b.open,b.high,b.low,b.close]))!==g.history)return;
+    if(end<50||JSON.stringify(bars.slice(end-50,end).map(b=>[b.time,b.open,b.high,b.low,b.close]))!==g.history)return false;
     // Resolve both sides before painting, so a missing coordinate cannot produce a partial pair.
     const shapes=(g.bands||[g]).map(zone=>({zone,a:x(zone.from),b:x(zone.to),top:y(zone.high),bottom:y(zone.low),edge:y(zone.edge)}));
-    if(shapes.some(({a,b,top,bottom,edge})=>![a,b,top,bottom,edge].every(Number.isFinite)))return;
+    if(shapes.some(({a,b,top,bottom,edge})=>![a,b,top,bottom,edge].every(Number.isFinite)))return false;
     // Keep both labels inside the viewport without moving either invalidation line.
     const visible=shapes.filter(s=>s.a<=width&&s.b>=0&&s.edge>=0&&s.edge<=height).sort((a,b)=>a.edge-b.edge);
     let next=8;
@@ -32830,41 +32954,351 @@
   }
   // Receipt tokens carry no chart objects. Only the originating layer can match.
   const drawingReceipts=new WeakMap(),layerReceipts=new WeakMap();
-  const removalSnapshots=new WeakMap();
-  function removeNamed(step,env,cx,key,stack,local,reply){
-    const snapshot=removalSnapshots.get(step);
-    removalSnapshots.delete(step);
-    if(!snapshot||snapshot.env!==env||snapshot.cx!==cx||snapshot.key!==key||snapshot.command!==JSON.stringify(step)||
-       snapshot.entries.length!==local.length||snapshot.entries.some(([e,stamp],i)=>e!==local[i]||stamp!==e.stamp)||
-       cx.visible?.()===false||local.some(e=>e.visibility.hidden))
-      return reply(false,'The chart or visible drawings changed. Ask again on the original chart.');
-    const kinds={box:'box',highTrend:'trend',lowTrend:'trend',anchorTrend:'trend',supply:'supply',demand:'demand',
+  const removalSnapshots=new WeakMap(),removalChoices=new WeakMap();
+  const namedDrawingKinds={box:'box',highTrend:'trend',lowTrend:'trend',anchorTrend:'trend',supply:'supply',demand:'demand',
       zones:'zones',fib:'fib',fibExtension:'fib',freePath:'path',keyMap:'levels',liquidityMap:'liquidity',
       sr:'sr',markGaps:'gaps',range:'range'};
+  function namedDrawingRows(local){
     const rows=[];
     for(const entry of local){
       if(!layerReceipts.has(entry.layer))continue;
       for(const part of entry.groupParts||[null]){
         const kind=part?.request.kind||entry.kind;
-        const type=kind==='pinCandle'?entry.pinShape:kinds[kind];
+        const type=kind==='pinCandle'?entry.pinShape:namedDrawingKinds[kind];
         if(type)rows.push({entry,part,type,g:part?.geometry||entry.zoneData});
       }
     }
-    const matches=(r,target)=>r.type===target||target==='zones'&&['supply','demand'].includes(r.type)||
+    return rows;
+  }
+  function namedDrawingMatches(r,target){
+    return r.type===target||target==='zones'&&['supply','demand'].includes(r.type)||
       r.type==='zones'&&['supply','demand'].includes(target)&&!!r.g?.[target];
-    const candidates=rows.filter(r=>matches(r,step.target));
-    if(!candidates.length)return reply(false,'I found no matching removable Saturn mark on this panel.');
-    if(step.protect&&!rows.some(r=>matches(r,step.protect)))
+  }
+  function namedSnapshot(env,state,cx,entries){
+    return {env,cx,key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]),
+      entries:entries.map(e=>[e,e.stamp,(e.groupParts||[]).slice()])};
+  }
+  function browseDrawings(q,env){
+    if(typeof q!=='string'||q.length>200||/[\r\n]/.test(q))return null;
+    const text=q.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?]+$/,'')
+      .replace(/^(?:hey )?saturn[, ]+/,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+    const match=/^(?:show(?: me)?|list|highlight|find|locate|browse) (?:all (?:of )?)?(?:your|(?:(?:my|the) )?saturn(?:['’]s)?) (.+?)(?: (?:on|in) (?:this|the|the current) (?:chart|panel))?$/.exec(text);
+    if(!match)return null;
+    const subject=match[1],mixed=/^(?:drawings?|marks?|annotations?|overlays?)$/.test(subject);
+    const parsed=mixed?null:namedRemovalIntent('remove '+subject);
+    if(!mixed&&(!parsed||parsed.mode!=='one'||parsed.protect))return null;
+    const target=parsed?.target||null;
+    const unavailable={text:'Open the original chart, exit replay and show all Saturn drawings first.',receipt:null};
+    try{
+      const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
+      if(!cx||state.ready===false||env.alertUserReady?.()===false||cx.replay()||cx.visible?.()===false)return unavailable;
+      const local=(DRAW_STACK.get(env)||[]).filter(e=>e.cx===cx&&e.valid());
+      const snapshot={...namedSnapshot(env,state,cx,local),started:env.now(),series:cx.series};
+      if(!removalChoiceCurrent(snapshot,env))return unavailable;
+      const candidates=namedDrawingRows(local).filter(row=>!target||namedDrawingMatches(row,target));
+      const count=candidates.length;
+      const scope=mixed?'Saturn drawings':'Saturn '+subject.replace(/\bfib(?:onacci)?\b/,'Fibonacci');
+      if(!count)return {text:'I found no matches for '+scope+' on this chart.',receipt:null};
+      const receipt={};
+      removalChoices.set(receipt,{snapshot,target,candidates,browse:true});
+      const intro=mixed?'I found '+count+' Saturn drawing'+(count===1?'':'s'):
+        'I found '+count+(count===1?' match':' matches')+' for '+scope;
+      return {text:intro+' on this chart. '+(count===1?'Select it':'Choose one')+' to highlight it.',receipt};
+    }catch{return unavailable;}
+  }
+  function removalChoiceCurrent(snapshot,env){
+    try{
+      if(!snapshot||snapshot.env!==env||env.alertUserReady?.()===false)return false;
+      const {cx,started,series,key,entries}=snapshot,state=env.chartState(),now=env.now();
+      if(!Number.isFinite(now)||!Number.isFinite(started)||now<started||now-started>=120000||
+         !state||state.ready===false||env.drawingChart(state)!==cx||cx.series!==series||cx.replay()||cx.visible?.()===false||
+         key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]))return false;
+      const local=(DRAW_STACK.get(env)||[]).filter(e=>e.cx===cx&&e.valid());
+      return entries.length===local.length&&entries.every(([e,stamp,parts],i)=>
+        e===local[i]&&stamp===e.stamp&&!e.visibility.hidden&&parts.length===(e.groupParts||[]).length&&
+        parts.every((part,j)=>part===e.groupParts[j]));
+    }catch{return false;}
+  }
+  // Keep transient focus out of drawing geometry, history and saved chart state.
+  const layerGeometry=new WeakMap(),activeRemovalPreview=new WeakMap();
+  const drawingPalette=Object.freeze({
+    blue:'#2563eb',red:'#dc2626',green:'#16a34a',purple:'#9333ea',orange:'#ea580c',gold:'#d4a017',
+    yellow:'#eab308',pink:'#db2777',teal:'#0d9488',white:'#ffffff',black:'#000000',grey:'#6b7280'
+  });
+  const colourUndo=new WeakMap(),colourVersions=new WeakMap(),paintingColours=new WeakSet();
+  function validDrawingColour(colour){
+    return typeof colour==='string'&&(colour==='reset'||Object.hasOwn(drawingPalette,colour));
+  }
+  function paintNewDrawing(env,request,g){
+    let defaults;
+    try{
+      const value=env.drawingColours?.();
+      if(value&&typeof value==='object'&&!Array.isArray(value))defaults=value;
+    }catch{/* A missing preference store must not block drawing. */}
+    function ink(name){
+      return typeof name==='string'&&Object.hasOwn(drawingPalette,name)?drawingPalette[name]:undefined;
+    }
+    function preferred(key){
+      try{
+        if(defaults&&Object.hasOwn(defaults,key))return ink(defaults[key]);
+      }catch{/* Ignore an unreadable preference independently of the others. */}
+    }
+    const explicit=ink(request.initialColour);
+    if(!defaults&&!explicit)return;
+    function paint(geometry,part){
+      if(!geometry||!part)return;
+      const override=ink(part.initialColour)||explicit;
+      const type=namedDrawingKinds[part.kind];
+      const colours={};
+      if(geometry.supply||geometry.demand){
+        for(const side of ['supply','demand']){
+          if(!geometry[side])continue;
+          const colour=override||preferred(side);
+          if(colour)colours[side]=colour;
+        }
+      }else{
+        const colour=override||(type&&type!=='path'&&preferred(type));
+        if(colour)colours.ink=colour;
+      }
+      if(Object.keys(colours).length)drawingColours.set(geometry,colours);
+    }
+    if(Array.isArray(g.parts))g.parts.forEach(part=>paint(part?.geometry,part?.request));
+    else paint(g,request);
+  }
+  // Each geometry can have two independently editable sides. Resolve all of
+  // them before painting so an overlap never produces a partial edit.
+  function planDrawingColour(plan,pending,index,colour){
+    const {entry,part,type}=pending.candidates[index];
+    const geometry=part?.geometry||layerGeometry.get(entry.layer);
+    if(!geometry||!layerReceipts.has(entry.layer))return false;
+    const sides=geometry.supply||geometry.demand?
+      ['supply','demand'].filter(side=>geometry[side]&&(type!=='zones'||!pending.target||pending.target==='zones'||pending.target===side)):
+      ['ink'];
+    const changes=plan.get(geometry)||{entry,values:{}};
+    for(const side of sides){
+      if(Object.hasOwn(changes.values,side))return false;
+      changes.values[side]=colour==='reset'?undefined:drawingPalette[colour];
+    }
+    plan.set(geometry,changes);
+    return !!sides.length;
+  }
+  function paintDrawingColours(plan,snapshot,env){
+    if(paintingColours.has(env)||!removalChoiceCurrent(snapshot,env))return null;
+    const entries=new Set(),prior=new Map(),reverse=new Map(),version={};
+    paintingColours.add(env);
+    try{
+      for(const [geometry,{entry,values}] of plan){
+        if(!layerReceipts.has(entry.layer))throw Error();
+        const before=drawingColours.get(geometry),next={...before},saved={};
+        for(const [side,ink] of Object.entries(values)){
+          saved[side]=before?.[side];
+          if(ink===undefined)delete next[side];else next[side]=ink;
+        }
+        prior.set(geometry,before);
+        reverse.set(geometry,{entry,values:saved});
+        entries.add(entry);
+        if(Object.keys(next).length)drawingColours.set(geometry,next);
+        else drawingColours.delete(geometry);
+      }
+      for(const entry of entries)entry.visibility.update?.();
+      if(!removalChoiceCurrent(snapshot,env))throw Error();
+      // Changing a colour and then changing it back still invalidates undo.
+      for(const [geometry,{values}] of plan){
+        const versions={...colourVersions.get(geometry)};
+        for(const side of Object.keys(values))versions[side]=version;
+        colourVersions.set(geometry,versions);
+      }
+      return {snapshot,reverse,version};
+    }catch{
+      for(const [geometry,before] of prior){
+        if(before)drawingColours.set(geometry,before);else drawingColours.delete(geometry);
+      }
+      for(const entry of entries)try{entry.visibility.update?.();}catch{/* Panel detached. */}
+      return null;
+    }finally{paintingColours.delete(env);}
+  }
+  function styleBrowsedDrawing(receipt,env,index,colour){
+    const pending=removalChoices.get(receipt);
+    if(!pending?.browse||!Number.isInteger(index)||index<0||index>=pending.candidates.length||
+       !removalChoiceCurrent(pending.snapshot,env))
+      return {ok:false,text:'List the drawings again on the original chart and choose one.'};
+    if(!validDrawingColour(colour))return {ok:false,text:'Choose a supported colour or reset.'};
+    const plan=new Map();
+    if(!planDrawingColour(plan,pending,index,colour)||!paintDrawingColours(plan,pending.snapshot,env))
+      return {ok:false,text:'I couldn’t refresh that drawing. Check the active chart.'};
+    return {ok:true,text:colour==='reset'?'Drawing '+(index+1)+' reset to its original colours.':
+      'Changed drawing '+(index+1)+' to '+colour+'.'};
+  }
+  function styleDrawingGroup(edits,env){
+    const fail=text=>({ok:false,text:text+' Nothing changed.'});
+    if(!Array.isArray(edits)||!edits.length||edits.length>8)return fail('Choose one to eight colour changes.');
+    let snapshot,count=0;
+    const plan=new Map(),colours=new Set();
+    for(const edit of edits){
+      const {query,all,colour}=edit||{};
+      if(typeof all!=='boolean'||!validDrawingColour(colour))return fail('Check the requested drawing colours and scope.');
+      const result=browseDrawings(query,env),pending=removalChoices.get(result?.receipt);
+      if(!pending)return fail(result?.text||'Name a Saturn drawing on this chart.');
+      if(!all&&pending.candidates.length!==1)return fail('Several drawings match. Choose one or say “all”.');
+      snapshot??=pending.snapshot;
+      if(snapshot.cx!==pending.snapshot.cx||!removalChoiceCurrent(snapshot,env))return fail('The chart changed.');
+      for(let i=0;i<pending.candidates.length;i++){
+        if(!planDrawingColour(plan,pending,i,colour))return fail('One drawing is unavailable or included twice.');
+        count++;
+      }
+      colours.add(colour==='reset'?'original colours':colour);
+    }
+    const undo=paintDrawingColours(plan,snapshot,env);
+    if(!undo)return fail('I couldn’t refresh the drawings.');
+    const receipt={ok:true,text:'Updated '+count+' Saturn '+(count===1?'mark':'marks')+' ('+[...colours].join(', ')+').'};
+    colourUndo.set(receipt,undo);
+    return receipt;
+  }
+  function undoDrawingGroup(receipt,env){
+    const saved=colourUndo.get(receipt);
+    const stale={ok:false,text:'The chart or colours changed, or the two-minute undo window expired.'};
+    if(!saved||!removalChoiceCurrent(saved.snapshot,env))return stale;
+    for(const [geometry,{values}] of saved.reverse){
+      const versions=colourVersions.get(geometry);
+      if(Object.keys(values).some(side=>versions?.[side]!==saved.version))return stale;
+    }
+    if(!paintDrawingColours(saved.reverse,saved.snapshot,env))return stale;
+    colourUndo.delete(receipt);
+    return {ok:true,text:'Restored the previous Saturn drawing colours.'};
+  }
+  function previewNamedRemoval(receipt,env,index){
+    const pending=removalChoices.get(receipt);
+    if(!pending||!Number.isInteger(index)||index<0||index>=pending.candidates.length||
+       !removalChoiceCurrent(pending.snapshot,env))return null;
+    const {entry,part,type}=pending.candidates[index];
+    const geometry=part?.geometry||layerGeometry.get(entry.layer);
+    if(!geometry||!layerReceipts.has(entry.layer))return null;
+    activeRemovalPreview.get(env)?.();
+    const repaint=()=>{try{entry.visibility.update?.();}catch{/* Chart was detached. */}};
+    let timer;
+    const clear=()=>{
+      if(activeRemovalPreview.get(env)!==clear)return;
+      activeRemovalPreview.delete(env);
+      removalGlow.delete(geometry);
+      clearInterval(timer);
+      repaint();
+    };
+    const current=()=>removalChoices.get(receipt)===pending&&removalChoiceCurrent(pending.snapshot,env);
+    const side=type==='zones'&&pending.target&&pending.target!=='zones'?pending.target:null;
+    activeRemovalPreview.set(env,clear);
+    removalGlow.set(geometry,{current,side});
+    timer=setInterval(()=>{if(!current())clear();},250);
+    timer.unref?.();
+    repaint();
+    return clear;
+  }
+  function namedRemovalSummary(receipt,env){
+    const pending=removalChoices.get(receipt);
+    if(!pending||!removalChoiceCurrent(pending.snapshot,env))return null;
+    if(pending.browse)return 'one selected drawing';
+    // Describe the whole command even when the user is choosing its second or third target.
+    const step=JSON.parse(pending.snapshot.command);
+    const names={
+      box:['box','boxes'],trend:['trend line','trend lines'],zones:['zone overlay','zone overlays'],
+      supply:['supply zone','supply zones'],demand:['demand zone','demand zones'],
+      fib:['Fibonacci','Fibonacci drawings'],circle:['circle','circles'],arrow:['arrow','arrows'],
+      path:['path','paths'],levels:['key level overlay','key level overlays'],
+      liquidity:['liquidity map','liquidity maps'],sr:['support and resistance overlay','support and resistance overlays'],
+      gaps:['fair value gap overlay','fair value gap overlays'],range:['range','ranges']
+    };
+    const labels=(step.targets||[step]).map(({target,mode})=>{
+      const [one,many]=names[target];
+      return mode==='all'?'all '+many:mode==='last'?'last '+one:one;
+    });
+    const list=labels.length<3?labels.join(' and '):labels.slice(0,-1).join(', ')+', and '+labels.at(-1);
+    return list+(step.protect?', keeping '+names[step.protect][0]:'');
+  }
+  function namedRemovalChoices(receipt,env){
+    const pending=removalChoices.get(receipt);
+    if(!pending||!removalChoiceCurrent(pending.snapshot,env))return null;
+    return pending.candidates.map(({entry,part,type},i)=>{
+      const drawing=part?.request||entry;
+      const label=drawing.kind==='pinCandle'?type:drawingLabel(drawing);
+      const side=type==='zones'&&pending.target&&pending.target!=='zones'?pending.target+' in ':'';
+      return (i+1)+'. '+side+label+(part?' (grouped)':'');
+    });
+  }
+  function selectNamedRemoval(receipt,env,index){
+    const pending=removalChoices.get(receipt);
+    if(!pending||!Number.isInteger(index)||index<0||index>=pending.candidates.length||
+       !removalChoiceCurrent(pending.snapshot,env))return null;
+    removalChoices.delete(receipt);
+    activeRemovalPreview.get(env)?.();
+    const {snapshot,candidates}=pending,chosen=candidates[index];
+    const target=pending.target||chosen.type;
+    // A browse result has no delete command until an exact row is selected.
+    const step=pending.browse?{do:'chartDrawing',kind:'removeNamed',target,mode:'one'}:JSON.parse(snapshot.command);
+    const picks=new Map(snapshot.picks);
+    picks.set(target,chosen);
+    removalSnapshots.set(step,{...snapshot,command:JSON.stringify(step),picks});
+    return [step];
+  }
+  // Undo only the exact removal on its originating chart. Keep chart objects
+  // in memory, never in the reply or persisted chat history.
+  const namedRestores=new WeakMap(),lastNamedRestore=new WeakMap();
+  function canRestoreNamedRemoval(receipt,env){
+    try{
+      const saved=namedRestores.get(receipt);
+      return !!saved&&saved.env===env&&lastNamedRestore.get(env)===receipt&&saved.current();
+    }catch{return false;}
+  }
+  function restoreNamedRemoval(receipt,env){
+    if(!canRestoreNamedRemoval(receipt,env))
+      return {ok:false,text:'The chart or drawings changed, or the two-minute restore window expired.'};
+    const saved=namedRestores.get(receipt);
+    namedRestores.delete(receipt);
+    lastNamedRestore.delete(env);
+    try{
+      if(saved.restore())return {ok:true,text:'Restored the removed Saturn marks.'};
+    }catch{}
+    return {ok:false,text:'I couldn’t verify restoration. Check the original chart.'};
+  }
+  function removeNamed(step,env,cx,key,stack,local,reply){
+    const snapshot=removalSnapshots.get(step);
+    removalSnapshots.delete(step);
+    if(!snapshot||snapshot.env!==env||env.alertUserReady?.()===false||snapshot.cx!==cx||snapshot.key!==key||snapshot.command!==JSON.stringify(step)||
+       snapshot.entries.length!==local.length||snapshot.entries.some(([e,stamp],i)=>e!==local[i]||stamp!==e.stamp)||
+       cx.visible?.()===false||local.some(e=>e.visibility.hidden))
+      return reply(false,'The chart or visible drawings changed. Ask again on the original chart.');
+    // Apply only the captured command, including its original list of targets.
+    step=JSON.parse(snapshot.command);
+    const rows=namedDrawingRows(local);
+    if(snapshot.picks&&!removalChoiceCurrent(snapshot,env))
+      return reply(false,'That drawing choice expired or changed. Ask again on the original chart.');
+    const grouped=Array.isArray(step.targets)||!!snapshot.picks,chosen=new Map();
+    if(step.protect&&!rows.some(r=>namedDrawingMatches(r,step.protect)))
       return reply(false,'I couldn’t find the mark you wanted to keep. Nothing changed.');
-    if(step.mode==='one'&&candidates.length>1)
-      return reply(false,'I found '+candidates.length+' matching Saturn drawings. Which one? Ask to remove the last one by name or say “list drawings” to choose by number.');
-    const chosen=step.mode==='last'?candidates.slice(-1):candidates;
+    const groups=(step.targets||[step]).map(({target,mode})=>({target,mode,candidates:rows.filter(r=>namedDrawingMatches(r,target))}));
+    if(groups.some(group=>!group.candidates.length))return reply(false,'I found no matching removable Saturn mark on this panel.');
+    for(const {target,mode,candidates} of groups){
+      const pick=snapshot.picks?.get(target);
+      let selected=mode==='last'?candidates.slice(-1):candidates;
+      if(pick){
+        selected=candidates.filter(r=>r.entry===pick.entry&&r.part===pick.part&&r.type===pick.type);
+        if(selected.length!==1)return reply(false,'That drawing changed. Ask again on the original chart.');
+      }else if(mode==='one'&&candidates.length>1){
+        if(!snapshot.picks)Object.assign(snapshot,{started:env.now(),series:cx.series});
+        if(!removalChoiceCurrent(snapshot,env))return reply(false,'Check the active chart and try again.');
+        const receipt=reply(false,'I found '+candidates.length+' matching Saturn drawings. Which one should I remove?');
+        removalChoices.set(receipt,{snapshot,target,candidates});
+        return receipt;
+      }
+      for(const row of selected){
+        if(!chosen.has(row))chosen.set(row,new Set());
+        chosen.get(row).add(target);
+      }
+    }
     const edits=new Map();
     for(const row of rows){
-      const {entry,part,type,g}=row,selected=chosen.includes(row);
+      const {entry,part,type,g}=row,selected=chosen.get(row);
       const sides=type==='zones'?['supply','demand'].filter(side=>g[side]):[type];
       const remove=sides.filter(side=>{
-        const target=selected&&(type!=='zones'||step.target==='zones'||side===step.target);
+        const target=selected&&(type!=='zones'||selected.has('zones')||selected.has(side));
         const keep=step.protect&&(side===step.protect||step.protect==='zones'&&['supply','demand'].includes(side));
         return !keep&&(step.mode==='keep'?!target:target);
       });
@@ -32879,17 +33313,59 @@
       if(!linked||linked.length||watched||entry.combined||entry.previous)
         return reply(false,'A matching drawing has a linked study, watch or edit. Resolve that link first. Nothing changed.');
     }
+    const at=env.now(),series=cx.series;
+    const sameChart=()=>{
+      const state=env.chartState();
+      return env.alertUserReady?.()!==false&&state&&state.ready!==false&&env.drawingChart(state)===cx&&
+        cx.series===series&&cx.visible?.()!==false&&!cx.replay()&&DRAW_STACK.get(env)===stack&&
+        key===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+    };
+    if(!sameChart()||grouped&&!Number.isFinite(at))return reply(false,'Check the active chart and try again.');
+    const original=stack.slice(),detached=[],patches=[],partial=[];
+    const positions=stack.filter(e=>e.previous).map(e=>[e,e.position]);
+    const remember=(object,keys)=>{
+      const values=keys.map(k=>[k,Object.hasOwn(object,k),object[k]]);
+      patches.push(()=>{for(const [key,has,value] of values)if(has)object[key]=value;else delete object[key];});
+    };
+    const restore=()=>{
+      const attached=[];
+      try{
+        for(const entry of detached){series.attachPrimitive(entry.layer);attached.push(entry);}
+      }catch{
+        for(const entry of attached.reverse())try{series.detachPrimitive(entry.layer);}catch{}
+        return false;
+      }
+      for(const reset of patches)reset();
+      stack.splice(0,stack.length,...original);
+      for(const [item,position] of positions)item.position=position;
+      for(const entry of partial)entry.visibility.update?.();
+      return true;
+    };
     let changed=0;
-    for(const [entry,actions] of edits){
-      if(!entry.valid()||env.drawingChart(env.chartState())!==cx||!stack.includes(entry))
-        return reply(false,'The chart changed. Check the remaining drawings.');
-      const drop=actions.filter(a=>!a.split);
-      if(drop.length===(entry.groupParts?.length||1)){
-        try{cx.series.detachPrimitive(entry.layer);}catch{return reply(false,'I couldn’t finish removing the marks. Check the chart.');}
-        entry.invalidate();layerReceipts.delete(entry.layer);
+    try{
+      // Detach whole primitives before touching shared geometry. A failed
+      // detach can then be reversed without leaving a half-edited bundle.
+      for(const [entry,actions] of edits){
+        if(!sameChart()||!entry.valid()||!stack.includes(entry))throw Error();
+        const drop=actions.filter(a=>!a.split);
+        if(drop.length===(entry.groupParts?.length||1)){
+          series.detachPrimitive(entry.layer);
+          detached.push(entry);
+        }else partial.push(entry);
+        changed+=actions.length;
+      }
+      if(!sameChart())throw Error();
+      for(const entry of detached){
         const index=stack.indexOf(entry);stack.splice(index,1);
         for(const e of stack)if(e.previous&&e.position>index)e.position--;
-      }else{
+      }
+      for(const entry of partial){
+        const actions=edits.get(entry);
+        remember(entry,['kind','stamp','bounds','groupParts','bundle','componentIds']);
+        for(const {part,g,split} of actions){
+          if(part)remember(part,['removed','request','id','check']);
+          if(split)remember(g,[split]);
+        }
         for(const {part,g,split} of actions){
           if(!split){part.removed=true;continue;}
           g[split]=false;
@@ -32909,13 +33385,945 @@
         }
         entry.visibility.update?.();
       }
-      changed+=actions.length;
-      if(REMOVED_DRAWING.get(env)?.cx===cx)REMOVED_DRAWING.delete(env);
+    }catch{
+      let restored=false;
+      try{restored=restore();}catch{}
+      return reply(false,restored?'I couldn’t finish removing the marks. Previous drawings restored.':'I couldn’t finish removing the marks. Check the chart.');
     }
-    return reply(true,'Removed '+changed+' matching Saturn '+(changed===1?'mark':'marks')+'.');
+    if(REMOVED_DRAWING.get(env)?.cx===cx)REMOVED_DRAWING.delete(env);
+    lastNamedRestore.delete(env);
+    const result=reply(true,'Removed '+changed+' matching Saturn '+(changed===1?'mark':'marks')+'.');
+    if(grouped){
+      const after=stack.map(e=>[e,e.stamp,e.visibility.hidden]);
+      const current=()=>{
+        const now=env.now();
+        return Number.isFinite(now)&&now>=at&&now-at<120000&&sameChart()&&
+          after.length===stack.length&&after.every(([e,stamp,hidden],i)=>e===stack[i]&&e.stamp===stamp&&e.visibility.hidden===hidden)&&
+          local.every(e=>e.valid());
+      };
+      namedRestores.set(result,{env,current,restore});
+      lastNamedRestore.set(env,result);
+    }else for(const entry of detached){entry.invalidate();layerReceipts.delete(entry.layer);}
+    return result;
+  }
+  function lastDrawingUndoIntent(q){
+    return typeof q==='string'&&q.length<=120&&/^(?:please )?(?:remove|undo|erase|delete) (?:everything you just drew|(?:your last|those) (?:drawings|marks)|(?:all )?(?:drawings|marks) from your last reply|(?:the )?(?:marks|drawings) you just (?:made|drew))[.!]?$/i.test(q.trim().replace(/\s+/g,' '));
+  }
+  function scopedDrawingUndo(q,panels,activeChart){
+    const text=workspaceText(q).toLowerCase();
+    if(!text||lastDrawingUndoIntent(text))return null;
+    // "drawings from your last reply" is itself an undo phrase. Split only
+    // after a complete phrase so neither that "from" nor a frame gets lost.
+    const cut=[...text.matchAll(/ (?:from|on) /g)].find(m=>lastDrawingUndoIntent(text.slice(0,m.index)));
+    if(!cut)return null;
+    const target=text.slice(cut.index+cut[0].length).replace(/^the /,'');
+    if(!target||/[^a-z0-9 /-]|\b(?:and|then|or|plus|not|except|unless|if|but|also|with|without|instead|buy|sell|trade|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|draw|open|close|switch|run|apply|hide|show)\b/.test(target))return null;
+    const unavailable={error:'Choose a panel from the last set of drawings. Nothing was removed.'};
+    if(!Array.isArray(panels)||!panels.length||panels.length>4||
+       Array.from(panels).some(p=>!p||typeof p.market!=='string'||!p.market||p.frame!=null&&typeof p.frame!=='string'))return unavailable;
+    if(/^(?:active|current|this|other|opposite)(?: (?:chart|panel|one))?$/.test(target)){
+      if(!Number.isInteger(activeChart)||activeChart<1||activeChart>panels.length)return unavailable;
+      if(/^(?:other|opposite)/.test(target)){
+        if(panels.length!==2)return {error:'Use a panel number when there are more or fewer than two charts.'};
+        return {index:2-activeChart};
+      }
+      return {index:activeChart-1};
+    }
+    const ordinal=/^(first|second|third|fourth|1st|2nd|3rd|4th)(?: (?:chart|panel|one))?$/.exec(target);
+    const numbered=/^(?:panel|chart) ([1-4]|one|two|three|four)$/.exec(target);
+    const word=ordinal?.[1]||numbered?.[1];
+    if(word){
+      const index=({first:1,second:2,third:3,fourth:4,one:1,two:2,three:3,four:4}[word]||Number(word[0]))-1;
+      return index<panels.length?{index}:unavailable;
+    }
+    const dest=markupDestination(target);
+    if(!dest)return unavailable;
+    const matches=panels.flatMap((p,index)=>p.market===dest.market&&(!dest.frame||dest.frame===p.frame)?[index]:[]);
+    if(matches.length>1)return {error:'That market appears on multiple charts. Specify the timeframe or panel number.'};
+    return matches.length?{index:matches[0]}:unavailable;
+  }
+  function repeatPanelDrawings(q,panels,sourceIndex){
+    const text=workspaceText(q).toLowerCase().replace(/^(?:now|then) (?:please )?/,'');
+    const match=/^(?:(?:(?:do|draw|repeat|copy|apply) )?(?:the )?same(?: (?:drawings|marks))?|(?:do|repeat) that|(?:repeat|copy|draw) (?:those|these|your last) (?:drawings|marks)) (?:on|to|across) (.+)$/.exec(text);
+    if(!match)return null;
+    const target=match[1].replace(/^the /,'');
+    const others=/^(?:all|each|every) (?:the )?other (?:charts?|panels?)$/.test(target);
+    const unavailable={error:'Choose a different chart in the same layout. No drawings were added.'};
+    // Bare Nasdaq can refer to the cash index or its futures contract.
+    // Resolve aliases in a temporary view so an ambiguous match still fails.
+    const nasdaq=/\bnasdaq\b(?! 100\b)/.test(target);
+    const view=nasdaq&&Array.isArray(panels)&&panels.length<=4?
+      panels.map(p=>p?.market==='nq'?{...p,market:'nas100'}:p):panels;
+    const choice=others?null:scopedDrawingUndo('undo those drawings on '+target,view,
+      Number.isInteger(sourceIndex)?sourceIndex+1:0);
+    if(!others&&!choice)return null;
+    if(!Array.isArray(panels)||panels.length<2||panels.length>4||
+       !Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=panels.length||
+       Array.from(panels).some(p=>!p||typeof p.market!=='string'||!p.market||p.frame!=null&&typeof p.frame!=='string'))return unavailable;
+    if(others)return {indices:panels.map((_,i)=>i).filter(i=>i!==sourceIndex)};
+    if(choice.error||choice.index===sourceIndex)return unavailable;
+    return {indices:[choice.index]};
+  }
+  function selectedPanelDrawings(q,panels,sourceIndex,drawings){
+    let text=workspaceText(q).toLowerCase().replace(/^(?:now|then) (?:please )?/,'');
+    if(!text||/[?？;!]|\b(?:not|never|except|unless|if|without|instead|buy|sell|trades?|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|open|close|switch|run|hide|show|manual|scripts?)\b/.test(text))return null;
+    const suffix=/(?: in |(?:,? but |,? and )make (?:it|them) )([a-z]+)$/.exec(text);
+    const colour=suffix&&!frame(suffix[1])?suffix[1].replace(/^gray$/,'grey'):null;
+    if(colour)text=text.slice(0,suffix.index);
+    let target=colour&&repeatPanelDrawings(text,panels,sourceIndex),filters;
+    const invalid={error:'Choose drawings from the last chart reply. Nothing was copied.'};
+    if(!target){
+      const copy=/^(?:copy|repeat) (?:(?:only|just) )?(.+?) (?:on|to|across) (.+)$/.exec(text);
+      if(!copy)return null;
+      const read=phrase=>{
+        const noun=phrase.replace(/^(?:all (?:of )?)?(?:the |your |those )?/,'');
+        const kind=undoDrawingType(noun);
+        return kind?{kind,plural:phrase.startsWith('all ')||noun.endsWith('s')}:null;
+      };
+      filters=markupList(copy[1],read);
+      if(!filters)return null;
+      if(new Set(filters.map(item=>item.kind)).size!==filters.length)return invalid;
+      target=repeatPanelDrawings('same on '+copy[2],panels,sourceIndex);
+    }
+    if(!target||target.error)return target;
+    if(colour&&!Object.hasOwn(drawingPalette,colour))return {error:'Choose a supported drawing colour. Nothing was copied.'};
+    if(!Array.isArray(drawings)||!drawings.length||drawings.length>8)return invalid;
+    const source=[];
+    for(const command of drawings){
+      const plan=chartRoutineIntent(command);
+      if(plan?.steps.length!==1||!plan.steps[0].drawing)return invalid;
+      const drawing=plan.steps[0].drawing;
+      source.push({command,drawing,kind:drawingUndoKind(drawing)});
+    }
+    for(const filter of filters||[]){
+      const count=source.filter(item=>item.kind===filter.kind).length;
+      if(!count)return invalid;
+      if(count>1&&!filter.plural)return {error:'Several drawings match. Ask for all copies or choose one first.'};
+    }
+    const selected=[];
+    for(const item of source){
+      if(filters&&!filters.some(filter=>filter.kind===item.kind))continue;
+      if(!colour){selected.push(item.command);continue;}
+      const subject=markupDrawingKey(item.drawing).replace(/^(?:draw|map|mark) (?:a )?/,'');
+      const styled=markupDrawing(colour+' '+subject);
+      if(!styled||markupDrawingKey(styled)!==markupDrawingKey(item.drawing))
+        return {error:'That colour cannot be applied to every requested drawing. Nothing was copied.'};
+      selected.push(styled);
+    }
+    if(selected.length*target.indices.length>8)return {error:'Choose up to eight drawings across the destination charts.'};
+    return {indices:target.indices,drawings:selected};
+  }
+  function multiPanelDrawings(q,panels,sourceIndex,drawings){
+    if(typeof q!=='string'||q.length>1500||/[\u0000-\u001f?？]/.test(q))return null;
+    const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'')
+      .replace(/^(?:please |now )/,'').replace(/[.!]$/,'').replace(/,? please$/,'');
+    if(!/^(?:copy|repeat|do|draw|same|the same) /.test(text)||
+       /\b(?:not|never|except|unless|without|don['’]?t)\b/.test(text))return null;
+    const invalid={error:'Choose a drawing and a destination for every copy. Nothing was copied.'};
+    const limit={error:'Choose up to eight drawings across the destination charts.'};
+    const clauses=[];
+    let start=0;
+    for(const cut of text.matchAll(/, *(?:(?:and then|and|then)(?: |$))?| (?:and then|and|then)(?: |$)/g)){
+      const clause=text.slice(start,cut.index);
+      // Do not split a drawing list, a paired noun, or a colour modifier.
+      if(!/ (?:to|on|across) /.test(clause))continue;
+      const next=cut.index+cut[0].length;
+      if(/^make (?:it|them) /.test(text.slice(next))&&cut[0].includes('and'))continue;
+      clauses.push(clause);
+      if(clauses.length>=8)return limit;
+      start=next;
+    }
+    if(!clauses.length)return null;
+    clauses.push(text.slice(start));
+    const selections=clauses.map(raw=>{
+      const phrase=raw.trim().replace(/^please /,'');
+      const command=/^(?:copy|repeat|do|draw|same|the same) /.test(phrase)?phrase:'copy '+phrase;
+      return selectedPanelDrawings(command,panels,sourceIndex,drawings);
+    });
+    if(!selections.some(Boolean))return null;
+    const steps=[],seen=new Set();
+    for(const selection of selections){
+      if(!selection)return invalid;
+      if(selection.error)return selection;
+      for(const drawing of selection.drawings){
+        const key=markupDrawingKey(chartRoutineIntent(drawing).steps[0].drawing);
+        for(const index of selection.indices){
+          const id=index+':'+key;
+          if(seen.has(id))return {error:'The same drawing was requested twice on one panel. Nothing was copied.'};
+          if(steps.length>=8)return limit;
+          seen.add(id);
+          steps.push({index,drawing});
+        }
+      }
+    }
+    return {steps};
+  }
+  function saveDrawingRequest(q,panels){
+    const text=workspaceText(q);
+    const match=/^(?:save|remember) (all (?:of )?)?(?:(?:the|my|your|those) )?(?:(earlier|previous|original|first|last) )?(.+?) from (.+?) as (?:(?:a )?chart routine (?:called )?)?(.+)$/i.exec(text);
+    if(!match||/[?？;,!]|\b(?:then|or|not|never|except|unless|if|without|instead|buy|sell|trades?|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|switch|run|hide|show|manual|scripts?)\b/i.test(text))return null;
+    const modifier=match[2]?.toLowerCase(),subject=match[3].toLowerCase();
+    const origin=match[4].toLowerCase(),name=match[5];
+    const all=/^(?:drawings|marks)$/.test(subject),kind=all?null:undoDrawingType(subject);
+    if(!all&&!kind||!validRoutineRouteName(name)||/\b(?:as|from|save|remember)\b/i.test(name)||
+       /\b(?:and|but|plus|from)\b|&/.test(origin))return null;
+    const unavailable={error:'Choose a single source panel by number or by market and timeframe. Nothing was saved.'};
+    if(!Array.isArray(panels)||!panels.length||panels.length>4)return unavailable;
+    const view=/\bnasdaq\b(?! 100\b)/.test(origin)?
+      panels.map(p=>p?.market==='nq'?{...p,market:'nas100'}:p):panels;
+    const source=scopedDrawingUndo('undo those drawings on '+origin,view,0)?.index;
+    if(!Number.isInteger(source))return unavailable;
+    const order=modifier==='original'||modifier==='first'?'first':
+      modifier==='earlier'||modifier==='previous'?'latest':'current';
+    return {source,kind,order,name,plural:!!match[1]||subject.endsWith('s')};
+  }
+  function earlierDrawingRequest(q,panels){
+    const text=workspaceText(q).toLowerCase();
+    const match=/^(?:copy|repeat) (?:(?:the|my|your) )?(earlier|previous|original|first) (.+)$/.exec(text);
+    if(!match||/[?？;,!]|\b(?:then|or|not|never|except|unless|if|without|instead|buy|sell|trades?|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|open|close|switch|run|hide|show|manual|scripts?)\b/.test(text))return null;
+    const invalid={error:'Name the original drawing, its source panel and a different destination chart.'};
+    const parts=match[2].split(' from ');
+    if(parts.length!==2)return undoDrawingType(parts[0].split(/ (?:on|to|across) /)[0])?invalid:null;
+    const subject=parts[0],kind=undoDrawingType(subject);
+    if(!kind)return null;
+    const route=/^(.+?) (?:to|across) (.+)$/.exec(parts[1])||/^(.+?) on (.+)$/.exec(parts[1]);
+    if(!route)return invalid;
+    const origin=route[1];
+    let destination=route[2],colour;
+    const suffix=/(?: in | (?:but|and) make (?:it|them) )([a-z]+)$/.exec(destination);
+    if(suffix&&!frame(suffix[1])){
+      colour=suffix[1].replace(/^gray$/,'grey');
+      if(!Object.hasOwn(drawingPalette,colour))return {error:'Choose a supported drawing colour.'};
+      destination=destination.slice(0,suffix.index);
+    }
+    if(/\b(?:and|but|plus)\b|&/.test(origin+' '+destination))return null;
+    if(!Array.isArray(panels)||panels.length<2||panels.length>4)return invalid;
+    // Resolve the original panel independently of the later drawing search.
+    // Never infer it from which panels still happen to have a matching mark.
+    const view=/\bnasdaq\b(?! 100\b)/.test(origin)?
+      panels.map(p=>p?.market==='nq'?{...p,market:'nas100'}:p):panels;
+    const source=scopedDrawingUndo('undo those drawings on '+origin,view,0)?.index;
+    if(!Number.isInteger(source))return invalid;
+    const target=repeatPanelDrawings('same on '+destination,panels,source);
+    if(!target?.indices?.length)return invalid;
+    const order=match[1]==='original'||match[1]==='first'?'first':'latest';
+    const command='copy the '+subject+' from panel '+(source+1)+' to '+destination+(colour?' in '+colour:'');
+    return {source,kind,order,command};
+  }
+  function sourcedPanelDrawings(q,panels,sources){
+    if(typeof q!=='string'||q.length>1500||/[\u0000-\u001f?？;!]/.test(q))return null;
+    const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'')
+      .replace(/^(?:please |now )/,'').replace(/\.$/,'').replace(/,? please$/,'');
+    if(!/^(?:copy|repeat) /.test(text)||!/\b(?:on|to|across) /.test(text)||
+       /\b(?:not|never|don['’]?t|except|unless|if|without|instead|buy|sell|trades?|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|open|close|switch|run|hide|show|manual|scripts?)\b/.test(text))return null;
+    if(sources?.length===1&&!text.includes(' from '))return null;
+    const invalid={error:'Specify the source and destination charts for each drawing. Nothing was copied.'};
+    const limit={error:'Choose up to eight drawings across the destination charts.'};
+    if(!Array.isArray(panels)||panels.length<2||panels.length>4||
+       !Array.isArray(sources)||!sources.length||sources.length>panels.length)return invalid;
+    const available=new Map();
+    for(const item of sources){
+      const {source,drawings}=item||{};
+      if(!Number.isInteger(source)||source<0||source>=panels.length||available.has(source)||
+         !Array.isArray(drawings)||!drawings.length||drawings.length>8)return invalid;
+      const kinds=[];
+      for(const drawing of drawings){
+        const batch=chartRoutineIntent(drawing);
+        if(batch?.steps.length!==1||!batch.steps[0].drawing)return invalid;
+        kinds.push(drawingUndoKind(batch.steps[0].drawing));
+      }
+      available.set(source,{source,drawings,kinds});
+    }
+    const clauses=[],starts=[0];
+    let start=0;
+    for(const cut of text.matchAll(/, *(?:(?:and then|and|then)(?: |$))?| (?:and then|and|then)(?: |$)/g)){
+      const clause=text.slice(start,cut.index),next=cut.index+cut[0].length;
+      if(!/ (?:to|on|across) /.test(clause)||cut[0].includes('and')&&/^make (?:it|them) /.test(text.slice(next)))continue;
+      clauses.push(clause);
+      if(clauses.length>=8)return limit;
+      start=next;
+      starts.push(next);
+    }
+    clauses.push(text.slice(start));
+    const groups=[];
+    const overlap={error:'That drawing was requested twice on one chart. Nothing was copied.'};
+    for(const [position,raw] of clauses.entries()){
+      const clause=raw.trim().replace(/^(?:please )?(?:(?:copy|repeat) )?(?:(?:just|only) )?/,'');
+      const split=/^(.+?) (?:to|across) (.+)$/.exec(clause)||/^(.+?) on (.+)$/.exec(clause);
+      if(!split)return invalid;
+      const [subject,origin,...extra]=split[1].split(' from ');
+      if(extra.length||origin==='')return invalid;
+      const all=/^(?:all )?(?:(?:the|those|these|your|your last) )?(?:drawings|marks)$/.test(subject);
+      const types=all?[]:markupList(subject,phrase=>undoDrawingType(phrase.replace(/^(?:all (?:of )?)?(?:the |your |those )?/,'')));
+      if(!types)return clauses.length===1?null:invalid;
+      // Resolve the source first. A destination must never silently choose
+      // between two panels that both contain the requested drawing.
+      let candidates=[...available.values()];
+      if(origin){
+        const view=/\bnasdaq\b(?! 100\b)/.test(origin)?
+          panels.map(p=>p?.market==='nq'?{...p,market:'nas100'}:p):panels;
+        const choice=scopedDrawingUndo('undo those drawings on '+origin,view,0);
+        if(!choice||choice.error||!available.has(choice.index))return invalid;
+        candidates=[available.get(choice.index)];
+      }
+      candidates=candidates.filter(item=>types.every(type=>item.kinds.includes(type)));
+      if(!candidates.length)return invalid;
+      const command=(all?'same on ':'copy '+subject+' to ')+split[2];
+      const options=[];
+      let failure=invalid;
+      for(const {source,drawings} of candidates){
+        let selected=selectedPanelDrawings(command,panels,source,drawings);
+        if(!selected&&all){
+          const target=repeatPanelDrawings(command,panels,source);
+          if(target?.indices)selected={indices:target.indices,drawings};
+        }
+        if(!selected||selected.error){failure=selected||invalid;continue;}
+        const steps=[],keys=new Set();
+        for(const drawing of selected.drawings){
+          const key=markupDrawingKey(chartRoutineIntent(drawing).steps[0].drawing);
+          for(const index of selected.indices){
+            keys.add(index+':'+key);
+            steps.push({source,index,drawing});
+          }
+        }
+        if(keys.size!==steps.length){failure=overlap;continue;}
+        if(steps.length>8){failure=limit;continue;}
+        options.push({source,steps,keys:[...keys]});
+      }
+      if(!options.length)return failure;
+      const at=starts[position]+raw.trimEnd().length-clause.length+split[1].length;
+      groups.push({position,subject,at,ambiguous:candidates.length>1,options});
+    }
+    // Parse once per clause and possible source. Test only precomputed keys
+    // below, resolving the most constrained groups first and stopping as soon
+    // as a full, non-overlapping assignment exists for the proposed choice.
+    const pending=groups.filter(group=>group.ambiguous);
+    const first=pending[0]||groups[0];
+    const rest=groups.filter(group=>group!==first).sort((a,b)=>a.options.length-b.options.length);
+    const minimum=[...rest.map(group=>Math.min(...group.options.map(option=>option.keys.length))),0];
+    for(let i=rest.length-1;i>=0;i--)minimum[i]+=minimum[i+1];
+    if(minimum[0]+Math.min(...first.options.map(option=>option.keys.length))>8)return limit;
+    function feasible(i,used){
+      if(used.size+minimum[i]>8)return false;
+      if(i===rest.length)return true;
+      for(const {keys} of rest[i].options){
+        if(keys.some(key=>used.has(key)))continue;
+        for(const key of keys)used.add(key);
+        if(feasible(i+1,used))return true;
+        for(const key of keys)used.delete(key);
+      }
+      return false;
+    }
+    const viable=first.options.filter(option=>feasible(0,new Set(option.keys)));
+    if(!viable.length)return overlap;
+    if(!pending.length)return {steps:groups.flatMap(group=>group.options[0].steps)};
+    const original=q.trim().replace(/\s+/g,' '),offset=original.toLowerCase().indexOf(text);
+    if(offset<0||original.length+pending.length*' from panel 1'.length>1500)return invalid;
+    const at=offset+first.at;
+    const choices=viable.sort((a,b)=>a.source-b.source).map(({source})=>({
+      source,command:original.slice(0,at)+' from panel '+(source+1)+original.slice(at)
+    }));
+    return {error:'Which source chart should I copy from?',choices,subject:first.subject,position:first.position};
+  }
+  function drawingSourceReply(q,panels,choices){
+    const text=workspaceText(q).toLowerCase();
+    if(!text||!Array.isArray(choices)||!choices.length||choices.length>4||
+       !Array.isArray(panels)||panels.length<2||panels.length>4||
+       /[^a-z0-9 /-]|\b(?:and|then|or|not|never|except|unless|if|but|with|without|buy|sell|trade|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|draw|open|close|switch|run|apply|hide|show|copy|repeat)\b/.test(text))return null;
+    const target=text.replace(/^(?:from )?(?:the )?/,'');
+    const numbered=/^(?:(?:panel|chart) (?:\d+|one|two|three|four|five|six)|(?:first|second|third|fourth|fifth|sixth|\d+(?:st|nd|rd|th))(?: (?:chart|panel|one))?)$/.test(target);
+    const dest=!numbered&&markupDestination(target);
+    if(!numbered&&!dest)return null;
+    const error={error:'Choose one of the offered source panels by number.'};
+    const index=numbered?scopedDrawingUndo('undo those drawings on '+target,panels,0)?.index:null;
+    const nasdaq=/\bnasdaq\b(?! 100\b)/.test(target);
+    const matching=choices.filter(choice=>{
+      if(!Number.isInteger(choice?.source)||typeof choice.command!=='string'||!choice.command)return false;
+      const panel=panels[choice.source];
+      if(!panel)return false;
+      return numbered?choice.source===index:
+        (panel.market===dest.market||nasdaq&&panel.market==='nq')&&(!dest.frame||panel.frame===dest.frame);
+    });
+    return matching.length===1?{command:matching[0].command}:error;
+  }
+  function combinedSourceReply(q,panels,sources,pending){
+    if(!pending?.choices?.length||typeof q!=='string'||q.length>512||/[\u0000-\u001f?？;!]/.test(q))return null;
+    const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'')
+      .replace(/^please /,'').replace(/\.$/,'').replace(/,? please$/,'');
+    if(!/ (?:for|from) /.test(text)||
+       /\b(?:not|never|except|unless|if|but|without|instead|buy|sell|trade|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|draw|open|close|switch|run|apply|hide|show|copy|repeat)\b/.test(text))return null;
+    const invalid={error:'Choose one offered source for each requested drawing. Nothing was copied.'};
+    const kind=subject=>{
+      if(typeof subject!=='string')return null;
+      const noun=subject.replace(/^(?:all (?:of )?)?(?:the |your |those )?/,'');
+      return /^(?:drawings|marks)$/.test(noun)?'drawings':undoDrawingType(noun);
+    };
+    const shared=/^(?:use )?(.+?) for (both|all)(?: (?:drawings|marks|of them))?$/.exec(text);
+    const assignments=new Map();
+    if(!shared){
+      let recognized=false;
+      const parts=markupList(text,raw=>{
+        const phrase=raw.replace(/^use /,'');
+        const forward=/^(.+?) for (.+)$/.exec(phrase);
+        const reverse=!forward&&/^(.+?) from (.+)$/.exec(phrase);
+        if(!forward&&!reverse)return;
+        const subject=kind(forward?forward[2]:reverse[1]);
+        if(!subject)return;
+        recognized=true;
+        const source=forward?forward[1]:reverse[2];
+        // A valid panel can become available only in a later prompt. Here we
+        // check the phrase, then match it against the actual options below.
+        if(!drawingSourceReply(source,panels,pending.choices))return;
+        return {subject,source};
+      });
+      if(!recognized)return null;
+      if(!parts||parts.length>8)return invalid;
+      for(const {subject,source} of parts){
+        if(assignments.has(subject))return invalid;
+        assignments.set(subject,source);
+      }
+    }
+    // Follow the original prompt order even if the user answered backwards.
+    // Only return a command after the entire chain produces executable steps.
+    let prompt=pending;
+    for(let count=1;count<=8;count++){
+      const subject=kind(prompt.subject);
+      const source=shared?shared[1]:assignments.get(subject);
+      if(!source||!Number.isInteger(prompt.position)||prompt.position<0||prompt.position>=8)return invalid;
+      const answer=drawingSourceReply(source,panels,prompt.choices);
+      if(!answer?.command)return invalid;
+      assignments.delete(subject);
+      const result=sourcedPanelDrawings(answer.command,panels,sources);
+      if(result?.steps?.length){
+        if(assignments.size||shared&&(count<2||shared[2]==='both'&&count!==2))return invalid;
+        return {command:answer.command};
+      }
+      if(!result?.choices?.length||result.position<=prompt.position)return invalid;
+      prompt=result;
+    }
+    return invalid;
+  }
+  function reviseSourceReply(q,panels,sources,history){
+    const text=workspaceText(q).toLowerCase().replace(/^actually,? /,'');
+    if(!text||/[?？;!]|\b(?:then|not|never|except|unless|if|but|without|instead|buy|sell|trade|place|cancel|orders?|positions?|remove|undo|erase|delete|clear|add|draw|open|close|switch|run|apply|hide|show|copy|repeat)\b/.test(text))return null;
+    const back=/^(?:go back|change (?:the |my )?(?:previous|last) answer)$/.test(text);
+    const forward=/^use (.+?) for (.+)$/.exec(text);
+    const reverse=/^(?:change (.+?) to |(.+?) from )(.+)$/.exec(text);
+    if(!back&&!forward&&!reverse)return null;
+    const kind=subject=>{
+      if(typeof subject!=='string')return null;
+      const noun=subject.toLowerCase().replace(/^(?:all (?:of )?)?(?:the |your |those )?/,'');
+      return /^(?:drawings|marks)$/.test(noun)?'drawings':undoDrawingType(noun);
+    };
+    const type=kind(forward?.[2]||reverse?.[1]||reverse?.[2]);
+    const target=forward?.[1]||reverse?.[3];
+    if(!back&&(!type||/\b(?:and|or|plus)\b|,/.test(target)))return null;
+    const invalid={error:'Choose an earlier drawing and one of its available source charts. Nothing was copied.'};
+    if(!Array.isArray(history)||!history.length||history.length>=8)return invalid;
+    const changing=back?[history.at(-1)]:history.filter(item=>kind(item?.subject)===type);
+    if(changing.length!==1)return invalid;
+    const first=history[0];
+    if(!Array.isArray(first?.choices)||!first.choices.length||first.choices.length>4)return invalid;
+    const selected=first.choices.find(c=>c?.source===first.source);
+    if(typeof selected?.command!=='string'||selected.command.length>1500)return invalid;
+    // Reconstruct and validate the initial prompt from the exact insertion
+    // made by sourcedPanelDrawings. Other explicit sources stay in place.
+    let prompt;
+    for(const match of selected.command.matchAll(/ from panel ([1-4]) /g)){
+      if(+match[1]!==first.source+1)continue;
+      const original=selected.command.slice(0,match.index)+selected.command.slice(match.index+match[0].length-1);
+      const candidate=sourcedPanelDrawings(original,panels,sources);
+      if(candidate?.position===first.position&&candidate.choices?.some(c=>c.command===selected.command)){
+        prompt=candidate;break;
+      }
+    }
+    const revised=[];
+    for(const prior of history){
+      if(!prompt?.choices?.length||prompt.position!==prior?.position||prompt.subject!==prior.subject||
+         !Array.isArray(prior.choices)||!prior.choices.some(c=>c?.source===prior.source))return invalid;
+      if(back&&prior===changing[0])break;
+      const answer=drawingSourceReply(prior===changing[0]?target:'panel '+(prior.source+1),panels,prompt.choices);
+      if(!answer?.command)return invalid;
+      const {choices,subject,position}=prompt;
+      const source=choices.find(c=>c.command===answer.command).source;
+      revised.push({choices,subject,position,source});
+      prompt=sourcedPanelDrawings(answer.command,panels,sources);
+      if(!prompt?.choices?.length||prompt.position<=position)return invalid;
+    }
+    // A correction is a review step, never authorization to execute a copy.
+    return {prompt,history:revised};
+  }
+  // Classify only individual drawings. Keep a combined supply/demand layer
+  // distinct so removing one side can never detach both through receipt undo.
+  function undoDrawingType(subject){
+    return [
+      ['box',/^(?:range )?(?:box(?:es)?|rectangles?)$/],
+      ['fib',/^(?:fibs?|fibonaccis?|(?:fib|fibonacci) (?:retracements?|levels?))$/],
+      ['extensions',/^(?:fib|fibonacci) extensions?$/],
+      ['high',/^highs?$/],
+      ['low',/^lows?$/],
+      ['support',/^support(?: levels?)?$/],
+      ['resistance',/^resistance(?: levels?)?$/],
+      ['sweeps',/^liquidity sweeps?$/],
+      ['midpoint',/^range (?:midpoints?|midlines?)$/],
+      ['structure',/^market structure$/],
+      ['blocks',/^order blocks?$/],
+      ['regression',/^(?:linear )?regression channels?$/],
+      ['donchian',/^donchian channels?$/],
+      ['trend',/^(?:swing )?trend ?lines?$/],
+      ['supply',/^supply(?: zones?)?$/],
+      ['demand',/^demand(?: zones?)?$/],
+      ['zones',/^(?:zones?|(?:supply(?: zones?)? (?:and|&) demand|demand(?: zones?)? (?:and|&) supply)(?: zones?)?)$/],
+      ['range',/^(?:ranges?|highs? (?:and|&) lows?)$/],
+      ['sr',/^(?:s\/?r|s&r|support (?:and|&) resistance|resistance (?:and|&) support)(?: levels?)?$/],
+      ['gaps',/^(?:fvg|fair value gap)s?$/],
+      ['levels',/^key (?:price )?levels?$/],
+      ['liquidity',/^liquidity(?: maps?| levels?)?$/]
+    ].find(([,pattern])=>pattern.test(subject))?.[0]||null;
+  }
+  function drawingUndoKind(command){
+    const match=/^(?:draw|plot|mark|map|highlight|show|add) (?:me )?(?:the |an? )?(.+)$/.exec(workspaceText(command).toLowerCase());
+    const drawing=match&&markupDrawing(match[1]);
+    if(!drawing)return null;
+    const subject=markupDrawingKey(drawing).replace(/^(?:draw|mark|map) (?:a )?/,'')
+      .replace(/ over the last \d+ candles$/,'').replace(/^swing (?:high|low) trend line$/,'trend line');
+    return undoDrawingType(subject);
+  }
+  function typedDrawingUndo(q,panels,activeChart){
+    const text=workspaceText(q).toLowerCase();
+    const match=/^(?:remove|undo|erase|delete) (all (?:of )?)?(?:(?:the|those|your|saturn['’]s) )?(.+?) (?:from|on|across) (.+)$/.exec(text);
+    if(!match)return null;
+    const kind=undoDrawingType(match[2]);
+    if(!kind)return null;
+    const plural=!!match[1]||match[2].endsWith('s');
+    const scope=/^(?:the )?(both|all|each)(?: (?:of them|(?:(?:open|visible) )?(?:charts?|panels?)))?$/.exec(match[3]);
+    if(scope){
+      if(!Array.isArray(panels)||!panels.length||panels.length>4||scope[1]==='both'&&panels.length!==2||
+         Array.from(panels).some(p=>!p||typeof p.market!=='string'||!p.market||p.frame!=null&&typeof p.frame!=='string'))
+        return {error:'Check the panels in the last set of drawings. Nothing was removed.'};
+      return {index:null,kind,plural};
+    }
+    const target=scopedDrawingUndo('undo those drawings on '+match[3],panels,activeChart);
+    return target&&!target.error?{index:target.index,kind,plural}:target;
+  }
+  function multiDrawingUndo(q,panels,activeChart){
+    if(typeof q!=='string'||q.length>1500||/[\u0000-\u001f?？]/.test(q))return null;
+    const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'')
+      .replace(/^please /,'').replace(/[.!]$/,'').replace(/,? please$/,'');
+    if(!/^(?:remove|undo|erase|delete) /.test(text)||
+       /\b(?:not|never|except|unless|without|don['’]?t)\b/.test(text))return null;
+    const steps=[];
+    const invalid={error:'Name a drawing type and a chart for each removal. Nothing was removed.'};
+    const parse=raw=>{
+      const phrase=raw.trim().replace(/^please /,'');
+      const command=/^(?:remove|undo|erase|delete) /.test(phrase)?phrase:'remove '+phrase;
+      return typedDrawingUndo(command,panels,activeChart);
+    };
+    let start=0;
+    for(const cut of text.matchAll(/, *(?:(?:and then|and|then)(?: |$))?| (?:and then|and|then)(?: |$)/g)){
+      const clause=text.slice(start,cut.index);
+      // A conjunction before the scope may join a single drawing name,
+      // such as support and resistance. Never split that name in two.
+      if(!/ (?:on|from|across) /.test(clause))continue;
+      const step=parse(clause);
+      if(!step)return steps.length?invalid:null;
+      if(step.error)return step;
+      steps.push(step);
+      if(steps.length>=8)return {error:'Choose up to eight drawing removals. Nothing was removed.'};
+      start=cut.index+cut[0].length;
+    }
+    if(!steps.length)return null;
+    const last=parse(text.slice(start));
+    if(!last||last.error)return last||invalid;
+    steps.push(last);
+    return {steps};
+  }
+  function canUndoDrawingOnly(receipt,env){
+    if(!routineDrawingCurrent(receipt,env))return false;
+    const token=drawingReceipts.get(receipt),stack=DRAW_STACK.get(env)||[];
+    const entry=stack.find(item=>layerReceipts.get(item.layer)===token);
+    return !!entry&&!entry.previous&&!entry.combined&&!entry.undoStudies&&
+      !stack.some(s=>s.cx===entry.cx&&s.visibility.hidden);
   }
   function drawingUndo(receipt,env){
     return undoLayer(drawingReceipts.get(receipt),env);
+  }
+  function routineDrawingCurrent(receipt,env){
+    try{
+      const token=drawingReceipts.get(receipt);
+      if(!token||env.alertUserReady?.()===false)return false;
+      const entry=DRAW_STACK.get(env)?.find(item=>layerReceipts.get(item.layer)===token);
+      if(!entry||entry.visibility.hidden||entry.stamp!==token.stamp||!entry.valid())return false;
+      const state=env.chartState(),cx=state&&env.drawingChart(state);
+      return !!cx&&cx===entry.cx&&state.ready!==false&&!cx.replay()&&cx.visible?.()!==false&&
+        token.key===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+    }catch{return false;}
+  }
+  function swingReviewQuestion(q){
+    const direction=/^(?:(?:which|what)(?: level| one)? (?:is )?|show (?:me )?|find )?(?:the )?(?:closest|nearest)(?: (?:one|level|mark|swing))? (above|below)(?: (?:the )?(?:price|close|market|last close))?$/.exec(q);
+    if(direction)return direction[1];
+    const near=/^(?:(?:which|what)(?: (?:one|level|line|mark|swing|of them|of these|of those))?(?: is|'s)|show me|find|show) (?:the )?(?:closest|nearest)(?: (?:one|level|mark|line|swing))?(?: to (?:the )?(?:price|close|last close|market))?$/.test(q);
+    if(near)return 'nearest';
+    const status=/^(?:which|what)(?: (?:levels|marks|swings|ones|of these|of those|of them))? (?:have been |have |were |are |got |are still |remain )?(broken|broke|unbroken|intact|retested|swept)$/.exec(q);
+    if(!status)return null;
+    return ({broke:'broken',unbroken:'intact'})[status[1]]||status[1];
+  }
+  function swingFilterRequest(text){
+    const q=workspaceText(text).toLowerCase();
+    if(/^(?:show|restore|bring back) (?:them all|all (?:of )?them|all (?:the |my )?(?:a and v |swing )?(?:levels|marks))(?: again)?$/.test(q))return 'all';
+    const m=/^(?:show|keep|display) (?:me )?(?:only |just )(?:the )?(intact|unbroken|broken|retested|swept|nearest|closest|a|v)(?: (?:ones?|levels?|marks?|highs?|lows?))?$/.exec(q);
+    if(!m||m[1]==='a'&&!/ a (?:levels?|marks?|highs?)$/.test(q)||m[1]==='v'&&!/ v (?:levels?|marks?|lows?)$/.test(q))return null;
+    return ({unbroken:'intact',closest:'nearest'})[m[1]]||m[1];
+  }
+  function swingRule(rule){
+    return ['nearest','intact','broken','swept','retested'].includes(rule);
+  }
+  function swingActiveRule(receipt,env){
+    const view=drawingReceipts.get(receipt)?.swing?.visibility;
+    return view&&routineDrawingCurrent(receipt,env)?view.rule||null:null;
+  }
+  function swingFiltered(receipt,env){
+    const view=drawingReceipts.get(receipt)?.swing?.visibility;
+    return !!(view?.swingRows||view?.rule)&&routineDrawingCurrent(receipt,env);
+  }
+  function showSwingRows(snapshot,indices,rule=null){
+    if(!indices.length)return 'No matching levels. I left the drawing unchanged.';
+    const view=snapshot.visibility,previous=view.swingRows;
+    const all=indices.length===snapshot.rows.length;
+    view.swingRows=all?null:new Set(indices);
+    try{view.update?.();}
+    catch{
+      view.swingRows=previous;
+      try{view.update?.();}catch{}
+      return 'I couldn’t refresh the chart. I kept the previous selection.';
+    }
+    view.rule=rule;
+    const labels=indices.map(i=>snapshot.rows[i].side+' '+snapshot.rows[i].price);
+    return (all?'Showing all marked levels':'Showing '+indices.length+' of '+snapshot.rows.length+' levels')+' · '+labels.join(', ')+'.';
+  }
+  // The same closed-bar rules drive historical answers and live alerts.
+  function swingContact(high,price,bar,broken){
+    if(broken)return bar.low<=price&&price<=bar.high?'retest':null;
+    if(high?bar.close>price:bar.close<price)return 'break';
+    if(high?bar.high>price&&bar.close<price:bar.low<price&&bar.close>price)return 'sweep';
+    return null;
+  }
+  function swingFacts(snapshot,bars){
+    // Follow the original confirmation times through a rolling chart window.
+    // Never count the candle that formed a pivot or either confirming candle.
+    if(!Array.isArray(bars)||bars.length<6)return null;
+    const start=bars.findIndex(bar=>bar?.time===snapshot.start);
+    if(start<0)return null;
+    const closed=bars.slice(start,-1),liveTime=bars.at(-1)?.time;
+    if(closed.length<snapshot.times.length||!Number.isSafeInteger(liveTime)||
+       !closed.every((bar,i)=>validDrawingCandle(bar,i?closed[i-1].time:0)&&
+         (i>=snapshot.times.length||snapshot.times[i]===bar.time))||
+       liveTime<=closed.at(-1).time)return null;
+    const close=closed.at(-1).close,rows=[];
+    for(const {side,price,from,confirmed} of snapshot.rows){
+      const pivot=closed.findIndex(bar=>bar.time===from),high=side==='A',field=high?'high':'low';
+      if(pivot<2||closed[pivot+2]?.time!==confirmed||closed[pivot][field]!==price||
+         ![-2,-1,1,2].every(j=>high?closed[pivot+j].high<price:closed[pivot+j].low>price))return null;
+      let broken=false,retested=false,swept=false,firstBreak=null;
+      for(let i=pivot+3;i<closed.length;i++){
+        const bar=closed[i];
+        const contact=swingContact(high,price,bar,broken);
+        if(contact==='retest')retested=true;
+        if(contact==='break'){
+          broken=true;firstBreak={side,price,time:bar.time,close:bar.close};
+        }
+        if(contact==='sweep')swept=true;
+      }
+      rows.push({index:rows.length,firstBreak,label:side+' '+price,price,distance:Math.abs(price-close),broken,retested,swept,intact:!broken});
+    }
+    return {rows,close,closed,liveTime};
+  }
+  // Keep the original marks fixed. A watch starts at the forming candle,
+  // ignores earlier breaks and emits each level's first closing break once.
+  function swingWatch(receipt,env){
+    const snapshot=drawingReceipts.get(receipt)?.swing;
+    if(!snapshot)return null;
+    function read(){
+      try{
+        if(!routineDrawingCurrent(receipt,env))return null;
+        return swingFacts(snapshot,env.drawingChart(env.chartState()).bars());
+      }catch{return null;}
+    }
+    const start=read();
+    if(!start)return null;
+    const selected=snapshot.visibility.swingRows;
+    const pending=new Set(start.rows.filter(r=>r.intact&&(!selected||selected.has(r.index))).map(r=>r.index));
+    let cursor=start.liveTime,enabled=true;
+    return {count:pending.size,check(){
+      if(!enabled)return null;
+      const next=read();
+      if(!next||next.liveTime<cursor||next.liveTime>cursor&&!next.closed.some(bar=>bar.time===cursor)){
+        enabled=false;return null;
+      }
+      const events=[];
+      for(const index of pending){
+        const event=next.rows[index].firstBreak;
+        if(!event)continue;
+        if(event.time<cursor){enabled=false;return null;}
+        pending.delete(index);
+        events.push(event);
+      }
+      cursor=next.liveTime;
+      return {events:events.sort((a,b)=>a.time-b.time),remaining:pending.size};
+    }};
+  }
+  function undoSwingEvent(receipt,env){
+    const view=drawingReceipts.get(receipt)?.swing?.visibility;
+    if(!view?.eventMarks?.length||!routineDrawingCurrent(receipt,env))return null;
+    const previous=view.eventMarks;
+    view.eventMarks=previous.slice(0,-1);
+    try{view.update?.();}catch{
+      view.eventMarks=previous;
+      try{view.update?.();}catch{}
+      return null;
+    }
+    return {...previous.at(-1)};
+  }
+  // Follow closed candles on the original layer. Replay missed closes in order
+  // so a pivot can be confirmed and broken between two foreground checks.
+  function swingTracker(receipt,env,options=null){
+    const snapshot=drawingReceipts.get(receipt)?.swing;
+    if(!snapshot||!routineDrawingCurrent(receipt,env))return null;
+    const {count,kind,visibility:view}=snapshot;
+    let cx,series,bars,facts;
+    try{
+      cx=env.drawingChart(env.chartState());
+      series=cx.series;bars=cx.bars();facts=swingFacts(snapshot,bars);
+    }catch{return null;}
+    if(!facts||bars.length<=count)return null;
+    const copy=({time,open,high,low,close})=>({time,open,high,low,close});
+    let history=bars.slice(-count-1,-1).map(copy),cursor=facts.liveTime,enabled=true;
+    // Associate navigation with the exact emitted object, never a price
+    // inferred from assistant text or a candle supplied by a caller.
+    const evidence=new WeakMap();
+    let zoom=null;
+    const sameView=(a,b)=>a&&b&&Math.abs(a.from-b.from)<.05&&Math.abs(a.to-b.to)<.05;
+    function canNavigate(){
+      return enabled&&routineDrawingCurrent(receipt,env)&&cx.series===series&&env.chartState().layout===1;
+    }
+    function focus(event){
+      const point=evidence.get(event);
+      try{
+        if(!point||!canNavigate())return false;
+        const scale=cx.chart.timeScale(),bars=cx.bars();
+        const candle=bars.find(b=>b.time===point.bar.time);
+        if(!candle||candle===bars.at(-1)||Object.keys(point.bar).some(k=>candle[k]!==point.bar[k]))return false;
+        const index=scale.timeToIndex(candle.time,false),last=scale.timeToIndex(bars.at(-1).time,false);
+        const before=pairView(cx);
+        if(!before||!Number.isInteger(index)||index<0||!Number.isInteger(last)||index>=last)return false;
+        const span=Math.min(36,Math.max(12,before.to-before.from));
+        const to=Math.max(span,Math.min(last+4,index+span/2));
+        const target={from:to-span,to};
+        const original=zoom&&sameView(before,zoom.target)?zoom.original:before;
+        const old=view.eventFocus;
+        try{
+          scale.setVisibleLogicalRange(target);
+          view.eventFocus={time:candle.time,price:point.price};
+          view.update?.();
+        }catch{
+          view.eventFocus=old;
+          if(sameView(pairView(cx),target))scale.setVisibleLogicalRange(before);
+          return false;
+        }
+        zoom={original,target};
+        return true;
+      }catch{return false;}
+    }
+    function restore(){
+      if(!zoom)return false;
+      try{
+        const saved=zoom;
+        zoom=null;view.eventFocus=null;
+        if(!canNavigate())return false;
+        view.update?.();
+        if(!sameView(pairView(cx),saved.target))return false;
+        cx.chart.timeScale().setVisibleLogicalRange(saved.original);
+        return true;
+      }catch{return false;}
+    }
+    let action=null;
+    function setAction(request){
+      if(!enabled||!routineDrawingCurrent(receipt,env)||cx.series!==series)return false;
+      if(!request){action=null;return true;}
+      if(!['break','sweep','retest'].includes(request.trigger)||typeof request.once!=='boolean')return false;
+      if(request.then!==undefined&&(request.trigger!=='break'||request.then!=='retest'))return false;
+      const since=cx.bars().at(-1)?.time;
+      if(!Number.isSafeInteger(since)||since<cursor)return false;
+      action={trigger:request.trigger,once:request.once,since,done:false,chain:request.then==='retest',pending:[]};
+      return true;
+    }
+    if(options&&!setAction(options))return null;
+    function selected(data,rows){
+      const rule=view.rule;
+      if(!rule)return data.rows;
+      if(rule==='nearest'){
+        const min=Math.min(...data.rows.map(r=>r.distance));
+        return data.rows.filter(r=>r.distance-min<=Number.EPSILON*data.close*2);
+      }
+      if(rule==='a'||rule==='v')return data.rows.filter(r=>rows[r.index].side.toLowerCase()===rule);
+      return data.rows.filter(r=>r[rule]);
+    }
+    function advance(){
+      if(!routineDrawingCurrent(receipt,env)||cx.series!==series)return null;
+      const bars=cx.bars(),live=bars.at(-1)?.time;
+      if(!Number.isSafeInteger(live)||live<cursor||bars.length<=count)return null;
+      const events=[],added=[],marked=[],expired=[];
+      let pending=action?.pending.slice()||[],done=action?.done;
+      // A break can disappear from an intact-only view immediately. Keep its
+      // price until the first later touch or the end of the rolling window.
+      function advancePlan(bar,first,oldest){
+        if(!action||done||bar.time<action.since)return;
+        if(action.chain){
+          const keep=[];
+          for(const level of pending){
+            const {side,price}=level;
+            if(level.time<oldest){
+              expired.push(level);
+            }else if(bar.low<=price&&price<=bar.high){
+              const mark={side,price,time:bar.time,close:bar.close,kind:'retest'};
+              if(!events.slice(first).some(e=>e.kind==='retest'&&e.side===side&&e.price===price))
+                events.push(mark);
+              marked.push(mark);
+            }else{
+              keep.push(level);continue;
+            }
+            if(action.once)done=true;
+          }
+          pending=keep;
+          if(done||action.once&&pending.length)return;
+        }
+        for(let j=first;j<events.length;j++){
+          const event=events[j];
+          if((event.kind||'break')!==action.trigger)continue;
+          const mark={...event,kind:action.trigger};
+          marked.push(mark);
+          if(action.chain)pending.push(mark);
+          else if(action.once)done=true;
+          if(action.once)break;
+        }
+      }
+      let visible=selected(facts,snapshot.rows);
+      if(live!==cursor){
+        const start=bars.findIndex(b=>b.time===cursor);
+        if(start<1)return null;
+        const overlap=Math.min(start,count);
+        for(let i=1;i<=overlap;i++){
+          const prior=history[count-i];
+          if(Object.keys(prior).some(key=>prior[key]!==bars[start-i][key]))return null;
+        }
+        let next,data=facts;
+        const window=history.slice();
+        for(let i=start;i<bars.length-1;i++){
+          const bar=bars[i];
+          if(!validDrawingCandle(bar,window.at(-1).time))return null;
+          const first=events.length;
+          for(const r of visible){
+            const {side,price}=(next||snapshot).rows[r.index];
+            const contact=swingContact(side==='A',price,bar,r.broken);
+            if(!contact||contact==='sweep'&&r.swept||contact==='retest'&&r.retested)continue;
+            events.push({side,price,time:bar.time,close:bar.close,...(contact==='break'?{}:{kind:contact})});
+          }
+          window.shift();window.push(copy(bar));
+          advancePlan(bar,first,window[0].time);
+          const rows=drawingGeometry(kind,window,count)?.rows||[];
+          const times=window.map(b=>b.time);
+          next={rows,start:times[0],times};
+          data=swingFacts(next,[...window,bars[i+1]]);
+          if(!data)return null;
+          visible=selected(data,rows);
+          for(const r of visible)if(rows[r.index].confirmed===bar.time)added.push({...rows[r.index]});
+        }
+        const previous={trackedRows:view.trackedRows,swingRows:view.swingRows,eventMarks:view.eventMarks};
+        view.eventMarks=[...(view.eventMarks||[]),...marked].filter(m=>m.time>=next.start).slice(-24);
+        view.trackedRows=next.rows;
+        view.swingRows=view.rule?new Set(visible.map(r=>r.index)):null;
+        try{view.update?.();}catch{
+          Object.assign(view,previous);
+          try{view.update?.();}catch{}
+          return null;
+        }
+        if(action){action.done=done;action.pending=pending;}
+        Object.assign(snapshot,next);
+        for(const event of [...events,...added]){
+          const candle=bars.find(b=>b.time===(event.from??event.time));
+          if(candle)evidence.set(event,{bar:copy(candle),price:event.price});
+        }
+        history=window;facts=data;cursor=live;
+      }
+      return {events,added,...(action?{marked:marked.map(m=>({...m}))}:{}),
+        ...(action?.chain?{pending:pending.map(m=>({...m})),expired,done}:{}),
+        remaining:visible.filter(r=>r.intact).length};
+    }
+    return {setAction,focus,restore,check(){
+      if(!enabled)return null;
+      try{const result=advance();if(result)return result;}catch{}
+      restore();enabled=false;return null;
+    }};
+  }
+  function reviewSwingMarks(review,snapshot,env,state,filter=false){
+    const unavailable='I can’t verify the completed candles behind those marks. Redraw the levels to refresh them.';
+    let bars;
+    try{bars=env.drawingChart(state).bars();}catch{return unavailable;}
+    const facts=swingFacts(snapshot,bars);
+    if(!facts)return unavailable;
+    const {rows,close}=facts;
+    const heading=String(state.market).toUpperCase()+' '+state.frame+' · ';
+    if(['nearest','above','below'].includes(review)){
+      const eligible=rows.filter(row=>review==='above'?row.price>close:review==='below'?row.price<close:true);
+      const lead=heading+'Last completed close '+close+'. ';
+      if(!eligible.length)return lead+'No marked level is '+review+' that close.';
+      const min=Math.min(...eligible.map(row=>row.distance));
+      const nearest=eligible.filter(row=>row.distance-min<=Number.EPSILON*close*2);
+      if(filter)return lead+showSwingRows(snapshot,nearest.map(row=>row.index),review);
+      const where=review==='nearest'?'':(' '+review+' that close');
+      return lead+nearest.map(row=>row.label).join(' and ')+(nearest.length>1?' are':' is')+
+        ' closest'+where+' ('+Number(min.toPrecision(10))+' away).';
+    }
+    if(filter)return heading+showSwingRows(snapshot,rows.filter(row=>row[review]).map(row=>row.index),review);
+    const selected=rows.filter(row=>row[review]).map(row=>row.label);
+    const rule={
+      broken:'A break needs a completed close above an A or below a V after confirmation.',
+      intact:'No completed candle closed beyond these levels after confirmation.',
+      retested:'A later completed candle touched the level after a closing break.',
+      swept:'The wick passed the level and the candle closed back inside before any closing break.'
+    }[review];
+    const title={broken:'Broken',intact:'Still intact',retested:'Retested',swept:'Swept'}[review];
+    if(!selected.length)return heading+({intact:'Every marked level has had a closing break.',broken:'No confirmed breaks.',retested:'No retests after a closing break.',swept:'No confirmed wick sweeps.'})[review];
+    return heading+title+' · '+selected.join(', ')+'. '+rule;
+  }
+  // Read the installed marks, not a newly computed set after another candle.
+  function swingReadback(text,receipt,env){
+    const q=workspaceText(text).toLowerCase().replace(/[?？]$/,'');
+    const why=/^(?:why (?:these|those|these prices|those prices|these levels|those levels)|why did you (?:mark|choose|pick) (?:them|those|these|these levels|those levels)|how did you (?:find|pick|choose|calculate) (?:them|these|those|these levels|those levels)|explain (?:them|these|those|the levels|these levels|those levels|the marks))$/.test(q);
+    const list=/^(?:(?:what|which) (?:levels|prices) did you (?:mark|draw|plot)|(?:what|where) are (?:the |those |these |my )?(?:(a|v|a and v) )?(?:levels|prices)|(?:list|read|tell me|read out) (?:the |those |these |my )?(?:(a|v|a and v) )?(?:levels|prices)|(?:which|what) prices)$/.exec(q);
+    const review=swingReviewQuestion(q);
+    const filter=swingFilterRequest(text);
+    const visible=/^(?:which|what) (?:levels|marks) (?:are visible|are showing|can i see)$/.test(q);
+    if(!why&&!list&&!review&&!filter&&!visible)return null;
+    const snapshot=drawingReceipts.get(receipt)?.swing;
+    if(!snapshot||!routineDrawingCurrent(receipt,env))return null;
+    const state=env.chartState();
+    if(visible)return 'Visible levels · '+snapshot.rows.filter((row,i)=>!snapshot.visibility.swingRows||snapshot.visibility.swingRows.has(i))
+      .map(row=>row.side+' '+row.price).join(', ')+'.';
+    if(['all','a','v'].includes(filter))return showSwingRows(snapshot,snapshot.rows.flatMap((row,i)=>
+      filter==='all'||row.side.toLowerCase()===filter?[i]:[]),filter==='all'?null:filter);
+    if(review||filter)return reviewSwingMarks(review||filter,snapshot,env,state,!!filter);
+    const selected=list?.[1]||list?.[2];
+    const summary=[];
+    for(const side of ['A','V']){
+      if(selected?.length===1&&side!==selected.toUpperCase())continue;
+      const prices=snapshot.rows.filter(row=>row.side===side).map(row=>row.price);
+      if(prices.length)summary.push((side==='A'?'A highs at ':'V lows at ')+prices.join(', '));
+    }
+    if(!summary.length)return 'I didn’t mark any '+selected.toUpperCase()+' levels on that drawing.';
+    const name=String(state.market).toUpperCase()+' '+state.frame;
+    const marked=name+' · '+summary.join('. ')+'.';
+    return why?marked+' I checked '+snapshot.count+' completed candles. I marked A where the high beat both highs on each side, and V where the low fell below both lows on each side. I kept up to three recent distinct prices per side and left out the live candle.':marked;
   }
   function undoLayer(token,env){
     if(!token)return;
@@ -33722,6 +35130,16 @@
         selection=(baseline?'View '+baseline.slot+' saved #'+baseline.from+' • '+baseline.field+'. ':'')+(copy?'Keep and copy':'Replace')+' drawing '+index+' ('+presetLabel(recipe)+') with '+presetLabel(studyEdit.next)+'. ';
       }
       const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
+      if(!approve&&!mark&&steps[0].sessionSnapshot!=null)
+        request.sessionSnapshot=steps[0].sessionSnapshot;
+      if(!approve&&!mark&&request.kind==='markGaps'&&steps[0].triggerSnapshot){
+        request.triggerSnapshot=steps[0].triggerSnapshot;
+        request.count=request.triggerSnapshot.length;
+      }
+      if(!approve&&!mark&&steps[0].swingFilter&&['avLevels','aLevels','vLevels'].includes(request.kind))
+        request.swingFilter=steps[0].swingFilter;
+      if(!approve&&!mark&&Object.hasOwn(drawingPalette,steps[0].initialColour))
+        request.initialColour=steps[0].initialColour;
       if(pairEdit){
         const {source,index,copy}=pairEdit;
         if(request.kind!=='averagePair'||source&&(!index||local[index-1]!==source||source.visibility.hidden||source.kind!=='averagePair'))
@@ -33781,7 +35199,7 @@
           ', next '+window+' completed candles '+events.length+'. Same settings in both windows.');
       }
       const gapLayer=stack.findLast(s=>s.kind==='markGaps'&&s.cx===cx&&s.valid());
-      if(request.kind==='markGaps'&&!approve)request.replace=gapLayer;
+      if(request.kind==='markGaps'&&!approve&&!request.triggerSnapshot)request.replace=gapLayer;
       if(request.kind==='refreshZones'){
         if(!sourceZone)return reply(false,'Mark supply or demand on this chart first.');
         if(stack.some(s=>s.zoneSource===sourceZone))return reply(false,'Undo the linked markers before replacing these zones.');
@@ -33849,6 +35267,8 @@
           return reply(false,'The shortest complete window changed. Request a fresh preview.');
         Object.assign(request,{kind:'zoneMap',count:selected.count,includeSR:true,searchLimit:limit});
       }
+      const avLevels=['avLevels','aLevels','vLevels'].includes(request.kind);
+      if(avLevels&&request.count===undefined)request.count=100;
       const {kind,count,geometry,history,replace}=request;
       if(replace&&kind==='setupSample'&&(!approve||!request.followScan||!followScanSourceValid(env,pending)))return reply(false,'The source drawing changed or is pinned. Review the drawing before editing.');
       if(replace&&!studyEdit&&!pairEdit&&(['opportunityBand','boxEvent','jointRule','setupSample'].includes(kind)?local.find(e=>e===replace&&e.kind===kind):['spreadPlot','spreadNote'].includes(kind)?local.find(e=>e.kind===kind):kind==='markGaps'?gapLayer:sourceZone)!==replace)return reply(false,'The overlay changed. Request a fresh preview.');
@@ -33861,7 +35281,7 @@
       }else if(geometry&&(!drawingGeometry('range',bars,51)||history!==signature(bars.slice(-51,-1))||
           (kind==='supply'?bars.at(-1).close>geometry.supply.high:bars.at(-1).close<geometry.demand.low)))
         return reply(false,'The reviewed candles changed or price crossed the zone. Ask for a fresh review.');
-      let g=geometry,crossSummary='';
+      let g=geometry,crossSummary='',swingSnapshot;
       if(request.indicatorCandle){
         const bar=bars.at(-2),zone=g[kind];
         const wick=kind==='supply'?bar.high:bar.low;
@@ -34113,7 +35533,7 @@
         if(!gapLayer?.gaps||gapLayer.visibility.hidden||approve&&request.gapSource!==gapLayer)
           return reply(false,'Show the original fair value gap drawing first.');
         const snapshot=gapLayer.gaps,from=snapshot[0].to,index=bars.findIndex(b=>b.time===from);
-        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count);
+        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count,gapLayer.triggerMode);
         if(!original||JSON.stringify(original.slice(-8))!==JSON.stringify(snapshot))
           return reply(false,'The original gaps changed or their history is missing. Preview a new gap drawing.');
         const result=gapLifecycle(bars,snapshot);
@@ -34127,7 +35547,9 @@
         g={from,to:result.to,crossings:events,summary:crossSummary};
       }else if(kind==='reviewGaps'||kind==='markGaps'){
         if(replace&&stack.some(s=>s.gapSource===replace))return reply(false,'Remove linked gap markers before replacing the gap drawing.');
-        const gaps=openGaps(bars,count);
+        if(request.triggerSnapshot&&JSON.stringify(request.triggerSnapshot)!==JSON.stringify(bars.slice(-count-1,-1).map(b=>[b.time,b.high,b.low])))
+          return reply(false,'The triggering candles changed. Run the routine again.');
+        const gaps=openGaps(bars,count,request.triggerSnapshot?(count===3?true:'retest'):false);
         if(!gaps)return reply(false,'Load '+count+' valid completed candles before checking gaps.');
         const latest=gaps.at(-1),up=gaps.filter(item=>item.side==='up').length;
         crossSummary=count+' completed candles • open three-candle gaps • upward '+up+', downward '+(gaps.length-up)+
@@ -34580,6 +36002,34 @@
           return reply(false,'Use two different moving averages totaling 100% and load at least one bar beyond the longest period.');
         const formula=request.parts.map(p=>p.weight+'% '+p.type.toUpperCase()+' '+p.period).sort().join(' + ');
         g={formula,to:path.at(-1)[0],value:path.at(-1)[1]};
+      }else if(avLevels){
+        if(!Number.isInteger(count)||count<10||count>300)
+          return reply(false,'Choose 10 to 300 completed candles for swing levels.');
+        if(!Array.isArray(bars)||bars.length<=count||!Number.isSafeInteger(bars.at(-1)?.time)||
+           bars.at(-1).time<=bars.at(-2)?.time)
+          return reply(false,'I need '+count+' completed candles and a newer live candle on this chart.');
+        const closed=bars.slice(-count-1,-1);
+        g=drawingGeometry(kind,closed,count);
+        if(!g){
+          if(!closed.every((bar,i)=>validDrawingCandle(bar,i?closed[i-1].time:0)))
+            return reply(false,'Some completed candles are missing or invalid. Reload the chart and try again.');
+          const side=kind==='aLevels'?'A highs':kind==='vLevels'?'V lows':'A highs or V lows';
+          return reply(false,'No confirmed '+side+' in the last '+count+' completed candles. Each pivot needs two completed candles on either side.');
+        }
+        const earliest=closed.findIndex(bar=>bar.time===g.from)-2;
+        const times=closed.slice(earliest).map(bar=>bar.time);
+        swingSnapshot={kind,count,rows:g.rows.map(row=>({...row})),start:times[0],times,visibility:{hidden:false,update:null}};
+        const highs=g.rows.filter(row=>row.side==='A').length,lows=g.rows.length-highs;
+        crossSummary=[kind!=='vLevels'&&highs+' A high'+(highs===1?'':'s'),
+          kind!=='aLevels'&&lows+' V low'+(lows===1?'':'s')].filter(Boolean).join(' and ')+
+          ' over '+count+' completed candles';
+        if(request.swingFilter){
+          if(!swingRule(request.swingFilter))return reply(false,'Choose a supported swing filter.');
+          const summary=reviewSwingMarks(request.swingFilter,swingSnapshot,env,state,true);
+          if(!swingSnapshot.visibility.rule)return reply(false,summary.startsWith('I')?summary:
+            'No '+request.swingFilter+' levels matched in '+count+' completed candles. Nothing drawn.');
+          crossSummary=request.swingFilter+' levels over '+count+' completed candles. '+summary.replace(/^.*? · /,'').replace(/\.$/,'');
+        }
       }else if(kind==='swingLevels'){
         if(part||cx.visible?.()===false)return reply(false,'Preview levels separately on one visible panel.');
         const sample=swingLevelData(bars,count);
@@ -34645,12 +36095,19 @@
       }else if(approve&&pending.zonePivots){
         g=selectedZoneGeometry(kind,bars,count,pending);
         if(!g||cx.visible?.()===false)return reply(false,'The selected pivot history or chart changed. Preview the drawing again.');
+      }else if(request.sessionSnapshot!=null){
+        if(part||count!==50||!['range','box','fib'].includes(kind)||cx.visible?.()===false||
+           !(g=sessionDrawingGeometry(request.sessionSnapshot,bars,state.frame,kind)))
+          return reply(false,'The session candles changed or are incomplete. Check the session again.');
+        if(kind==='range')request.edge=request.sessionSnapshot.edge;
+        crossSummary=kind==='fib'?'Session Fibonacci • '+g.levels.at(-1)+' to '+g.levels[0]:
+          (kind==='box'?'Session box':'Session high and low')+' • '+g.high+' and '+g.low;
       }else if(!g)g=studyGeometry(kind,bars,count);
       if(g&&kind==='range'){
-        if(!approve&&['high','low'].includes(steps[0].edge))request.edge=steps[0].edge;
+        if(!approve&&!request.sessionSnapshot&&['high','low'].includes(steps[0].edge))request.edge=steps[0].edge;
         if(request.edge){
           g.edge=request.edge;
-          crossSummary=count+' candles • '+g.edge+' at '+Number(g[g.edge].toPrecision(10));
+          crossSummary=(request.sessionSnapshot?'Session ':count+' candles • ')+g.edge+' at '+Number(g[g.edge].toPrecision(10));
         }
       }
       if(request.watchPlan&&(!g||kind==='zones'&&(!g.supply||!g.demand))&&Array.isArray(bars)&&
@@ -34722,7 +36179,7 @@
         DRAW_PENDING.set(env,{at:now,key,cx,stamp,request,transfer,studyEdit,
           ...(kind==='closedChannel'?{closedWindow:zoneWindowKey(bars,900)}:{}),
           ...(['zones','supply','demand'].includes(kind)?{zoneWindow:zoneWindowKey(bars,count)}:{}),
-          ...(['fib','fibExtension'].includes(kind)&&!request.viewport?{fibSnapshot:fibSnapshot(bars,count)}:{}),
+          ...(['fib','fibExtension'].includes(kind)&&!request.viewport&&!request.sessionSnapshot?{fibSnapshot:fibSnapshot(bars,count)}:{}),
           ...(kind==='swingLevels'?{levelSnapshot:swingLevelData(bars,count).snapshot}:{}),
           ...(kind==='anchorTrend'?{trendToken:{},trendSnapshot:trendSnapshot(bars)}:{})});
         const preview=reply(true,selection+(replace&&!studyEdit&&!pairEdit?(kind==='markGaps'?'Replace the previous gap overlay with ':'Replace the latest zone overlay with '):'')+title+'. Say “approve drawing” within 30 seconds.');
@@ -34730,8 +36187,12 @@
          list:(request.group||[request]).map(({kind,count})=>({kind,count}))});
         return request.setupAlert?zoneSpeechResult(preview,'Alert '+request.setupAlert.id+'. The '+kind+' zone runs from '+g[kind].low+' to '+g[kind].high+'. Use the approval command on screen within 30 seconds.'):preview;
       }
-      const visibility={hidden:false,update:null};
-      const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid());
+      const visibility=swingSnapshot?.visibility||{hidden:false,update:null};
+      const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid(),visibility);
+      // Set the new geometry's paint before the first attachment and animation.
+      // Never search the stack by kind, which could change an older drawing.
+      paintNewDrawing(env,request,g);
+      layerGeometry.set(layer,g);
       // Include projections beyond candle extremes in the automatic price scale.
       const extensions=kind==='fibExtension'?[g]:kind==='presetBundle'||kind==='tradeSketch'?
         g.parts.filter(p=>p.request.kind==='fibExtension').map(p=>p.geometry):[];
@@ -34751,9 +36212,7 @@
         const map=kind==='keyMap'||kind==='liquidityMap';
         const unsubscribe=map&&globalThis.AureumSaturnMap?.observe?.(cx,requestUpdate);
         const motion=globalThis.AureumSaturnMap;
-        const children=kind==='tradeSketch'||kind==='presetBundle'?g.parts.filter(p=>!p.removed):null;
-        const animations=children?.map(p=>motion?.animate?.(p.geometry,requestUpdate,p.request.kind));
-        const cancel=animations?()=>animations.forEach(stop=>stop?.()):motion?.animate?.(g,requestUpdate,kind);
+        const cancel=motion?.animate?.(g,requestUpdate,kind,cx);
         const release=map&&globalThis.AureumSaturnMap?.bindMap?.(cx,g,
           ()=>!visibility.hidden&&valid()&&stack.some(e=>e.layer===layer),
           ()=>{
@@ -34768,7 +36227,19 @@
         }
       };
       layer.detached=()=>{unobserve?.();unobserve=null;visibility.update=null;};
-      if(staged){
+      if(request.sessionSnapshot!=null){
+        try{
+          cx.series.attachPrimitive(layer);
+          const current=env.chartState();
+          if(!valid()||!current||current.ready===false||env.drawingChart(current)!==cx||cx.visible?.()===false||
+             JSON.stringify([current.market,current.frame,cx.TZ,current.layout,current.activeChart])!==key||
+             JSON.stringify(sessionDrawingGeometry(request.sessionSnapshot,cx.bars(),current.frame,kind))!==stamp)throw Error();
+        }catch{
+          active=false;
+          try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'The chart changed while drawing the session range. Check the session again.');
+        }
+      }else if(staged){
         let attached=false;
         try{
           cx.series.attachPrimitive(layer);
@@ -34940,7 +36411,7 @@
         entry.swingSelection=swingLevelLabel(g.rows);
         entry.swingRecord=request.swingRecord;
       }
-      if(!request.viewport&&['fib','zones','supply','demand'].includes(kind)&&Number.isInteger(count)&&count>=10&&count<=300)
+      if(!request.viewport&&!request.sessionSnapshot&&['fib','zones','supply','demand'].includes(kind)&&Number.isInteger(count)&&count>=10&&count<=300)
         entry.fibEvidence={key,live:bars.at(-1).time,window:zoneWindowKey(bars,count),levels:g.levels?.slice()};
       if(kind==='boxEvent'){
         const parent=pending.boxEvent.entry;
@@ -34985,7 +36456,10 @@
       else if(g.supply||g.demand){entry.zoneData=g;entry.retest=!!geometry;entry.pair=request.pair;entry.panels=request.panels;}
       if(kind==='zoneMap'){entry.zoneData=g.zones;entry.includeSR=request.includeSR;entry.searchLimit=request.searchLimit;entry.fib=g.fib;}
       if(kind==='swingChannel'){entry.side=request.side;entry.channel=g;}
-      if(kind==='markGaps')entry.gaps=g.gaps;
+      if(kind==='markGaps'){
+        entry.gaps=g.gaps;
+        if(request.triggerSnapshot)entry.triggerMode=count===3?true:'retest';
+      }
       if(request.gapSource)entry.gapSource=request.gapSource;
       if(request.channelSource)entry.channelSource=request.channelSource;
       if(kind==='gapConsensus')entry.panels=request.panels;
@@ -35045,7 +36519,8 @@
       }
       stack.push(entry);DRAW_STACK.set(env,stack);
       if(!entry.previous&&!entry.combined&&!request.watchPlan&&!part){
-        installed={key};
+        installed={key,stamp:entry.stamp};
+        if(avLevels)installed.swing=swingSnapshot;
         layerReceipts.set(layer,installed);
       }
       if(entry.scanEvidence)scanDrawingFocus.set(env,{entry,id:stack.filter(e=>e.cx===cx&&e.valid()).length,at:now});
@@ -43066,6 +44541,31 @@
       if(target)return {target,mode:match[1]?'all':match[2]?'last':'one'};
     };
     const selected=parse(parts[0]);
+    if(!selected&&!keep){
+      // Parse compound tool names first. Scope words belong to the named
+      // item only, so "all boxes and the last fib" never clears all fibs.
+      const targets=[];
+      const overlaps=(a,b)=>a===b||a==='zones'&&['supply','demand'].includes(b)||
+        b==='zones'&&['supply','demand'].includes(a);
+      for(const group of parts[0].split(/\s*,\s*(?:and )?| plus /)){
+        const words=group.split(/ (?:and|&) /);
+        for(let i=0;i<words.length;i++){
+          const compound=i+1<words.length&&parse(words[i]+' and '+words[i+1]);
+          const item=compound||parse(words[i]);
+          if(!item||targets.length>=8||targets.some(t=>overlaps(t.target,item.target)))return;
+          targets.push(item);
+          if(compound)i++;
+        }
+      }
+      if(targets.length<2)return;
+      const step={do:'chartDrawing',kind:'removeNamed',targets};
+      if(parts.length===2){
+        const other=parse(parts[1]);
+        if(!other||other.mode!=='one'||targets.some(t=>overlaps(t.target,other.target)))return;
+        step.protect=other.target;
+      }
+      return step;
+    }
     if(!selected||keep&&selected.mode!=='one')return;
     const step={do:'chartDrawing',kind:'removeNamed',target:selected.target,mode:keep?'keep':selected.mode};
     if(parts.length===2){
@@ -44859,8 +46359,8 @@
     }
     return events;
   }
-  function openGaps(bars,count){
-    if(!Array.isArray(bars)||!Number.isInteger(count)||count<5||count>300||bars.length<=count)return null;
+  function openGaps(bars,count,triggerOnly=false){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||(triggerOnly==='retest'?count<4||count>53:triggerOnly?count!==3:count<5)||count>300||bars.length<=count)return null;
     const data=bars.slice(-count-1,-1),gaps=[];
     let previous=0;
     for(let i=0;i<count;i++){
@@ -44880,7 +46380,7 @@
         if(gap.low>=gap.high)gaps.splice(j,1);
         else gap.partial=true;
       }
-      if(i<2)continue;
+      if(i<2||triggerOnly&&i!==2)continue;
       const first=data[i-2],to=data[count-1]?.time;
       if(low>first.high)gaps.push({from:time,to,side:'up',low:first.high,high:low,partial:false});
       else if(high<first.low)gaps.push({from:time,to,side:'down',low:high,high:first.low,partial:false});
@@ -44950,6 +46450,8 @@
     if(kind==='spreadMarks')return entry.composite?'Composite • '+entry.formula:(JSON.parse(entry.stamp).lines?'Average overlay • ':'Spread markers • ')+entry.formula;
     if(kind==='closedChannel')return 'Rolling high/low channel with midpoint, '+count+' completed bars';
     if(kind==='fibBand')return entry.bandLabel;
+    if(kind==='avLevels'||kind==='aLevels'||kind==='vLevels')
+      return (kind==='avLevels'?'A and V swing levels':kind==='aLevels'?'A swing highs':'V swing lows')+', '+count+' completed candles';
     if(kind==='swingLevels')return 'Swing levels • '+entry.swingSelection;
     if(kind==='anchorTrend')return 'Custom trend line';
     if(kind==='reportZones')return 'Historical setup zones';
@@ -50268,8 +51770,10 @@
   }
   function drawingGeometry(kind,candles,count){
     const trend=kind==='highTrend'||kind==='lowTrend';
-    if(!trend&&kind!=='range'&&kind!=='box')return null;
-    if(!Array.isArray(candles)||!Number.isInteger(count)||count<(trend?10:5)||count>300||count>candles.length)return null;
+    const av=kind==='avLevels'||kind==='aLevels'||kind==='vLevels';
+    if(!trend&&!av&&kind!=='range'&&kind!=='box')return null;
+    if(av&&count===undefined)count=100;
+    if(!Array.isArray(candles)||!Number.isInteger(count)||count<(trend||av?10:5)||count>300||count>candles.length)return null;
     const window=candles.slice(-count);
     let previous=0,high=-Infinity,low=Infinity;
     for(const candle of window){
@@ -50278,6 +51782,22 @@
       previous=time;
       high=Math.max(high,h);
       low=Math.min(low,l);
+    }
+    if(av){
+      // The caller supplies completed candles only. Walk backward so a
+      // repeated price always anchors at the newest fully confirmed pivot.
+      const rows=[];
+      for(const side of ['A','V']){
+        if(side==='A'?kind==='vLevels':kind==='aLevels')continue;
+        const field=side==='A'?'high':'low',seen=new Set();
+        for(let i=count-3;i>=2&&seen.size<3;i--){
+          const price=window[i][field];
+          if(seen.has(price)||![-2,-1,1,2].every(j=>side==='A'?price>window[i+j].high:price<window[i+j].low))continue;
+          seen.add(price);
+          rows.push({side,price,from:window[i].time,confirmed:window[i+2].time});
+        }
+      }
+      return rows.length?{from:Math.min(...rows.map(row=>row.from)),to:previous,rows}:null;
     }
     if(!trend)return high>low?{from:window[0].time,to:previous,high,low}:null;
     const peak=kind==='highTrend',field=peak?'high':'low';
@@ -53167,44 +54687,116 @@
   // and candle checks in the same path used by the chart's preview tools.
   // Voice only. Accept an entire drawing phrase, never a matching fragment
   // inside advice, a negation, a scoped request or a trading instruction.
-  function spokenDrawing(text){
-    if(typeof text!=='string'||text.length>200||/[?？\r\n]/.test(text))return text;
+  function spokenDrawing(text){return parseSpokenDrawing(text)??text;}
+  function parseSpokenDrawing(text){
+    if(typeof text!=='string'||text.length>200||/[?？\r\n]/.test(text))return null;
     const words=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'')
       .replace(/^(?:hey )?saturn,? /,'').replace(/^please /,'').replace(/,? please$/,'');
     // Keep the action and every candle window attached to its original noun.
     // Unknown clauses, including negation and orders, leave the entire turn intact.
     const repaired=words
-      .replace(/\b(?:fee bo (?:(?:na|nah) (?:chi|chee)|nachi|nacci)|fee bonacci|fib (?:oh|o) (?:nachi|nacci|nah chi)|fibo na chi|fib[o ]nachi|fibonaci|f i b)\b/g,'fibonacci')
-      .replace(/\bre trace ment\b/g,'retracement')
+      .replace(/\b(?:fee bo (?:(?:na|nah) (?:chi|chee)|nachi|nacci)|fee bonacci|fib (?:a|uh|oh|o) (?:nachi|nacci|nah chi)|fibo na chi|fib[o ]nachi|fibonaci|fib on archie|fib oh|fibo|f i b)\b/g,'fibonacci')
+      .replace(/\bre trace(?: ment)?\b/g,'retracement')
       .replace(/\b(?:trade|trayd|traid|t r a d e|trading) (?:idea|i dea|i dear|eye dear)\b/g,'trade idea')
       .replace(/\btrade idea,? (?:with|plus|and then|then|and) (?:the )?(?=fib(?:onacci)?\b)/g,'trade idea then plot ');
     const parts=repaired.split(/(?:, *(?:(?:and then|then|and) )?| (?:and then|then|and) )(?=(?:please )?(?:draw|mark|plot|highlight|add) )/);
-    if(parts.length>5)return text;
+    if(parts.length>5)return null;
     const normalized=[];
     for(const part of parts){
       const match=/^(?:please )?(?:draw|mark|plot|highlight|add) (?:me )?(?:a |the )?([a-z -]+?)(?: (?:over|for|using|across|of|around) (?:the )?(?:last |past )?([a-z0-9 -]{1,42}) (?:bars|candles|candle ?sticks))?(?: on (?:my|this|the) chart)?$/.exec(part);
-      if(!match)return text;
-      const [,tool,amount]=match;
+      if(!match)return null;
+      const [,name,amount]=match;
+      const colour=/^(blue|green|red|orange|purple|teal|yellow|pink|white|black) (.+)$/.exec(name);
+      const tool=colour?colour[2]:name;
       let cmd;
       if(tool==='trade idea'&&!amount&&!normalized.includes('draw trade idea'))cmd='draw trade idea';
-      else if(/^(?:trend[- ]?line|trend lyne|trent line|trend lion)$/.test(tool))cmd='draw a trend line';
+      else if(/^(?:trend[- ]?line|trend lyne|trend lime|trend lyin|trent line|trend lion)$/.test(tool))cmd='draw a trend line';
       else if(/^support (?:and |an |n |in )?resistan(?:ce|ts|s)(?: levels?)?$/.test(tool))cmd='mark support and resistance';
-      else if(/^supply(?: zones?)? (?:and |an |n |in )?demand(?: zones?)?$/.test(tool))cmd='mark supply and demand';
+      else if(/^supply(?: (?:zones?|areas?))? (?:and |an |n |in )?demand(?: (?:zones?|areas?))?$/.test(tool))cmd='mark supply and demand';
       else if(/^(?:liquidity|liquid ity|liquid city|liquiditie)(?: levels?)?$/.test(tool)&&!amount&&parts.length===1)cmd='mark liquidity';
       else if(/^(?:fair value gaps?|f v gs?|fvgs?)$/.test(tool)&&parts.length===1)cmd='mark fair value gaps';
       else if(/^(?:supply|demand)(?: zones?)?$/.test(tool))cmd='mark '+tool.split(' ')[0];
       else if(/^(?:rectangle|box|range box)$/.test(tool))cmd='draw a rectangle';
       else if(/^(?:fibonacci|fib)(?: retracement)?(?: levels?)?$/.test(tool))cmd='draw fibonacci retracement';
-      else if(/^highs? (?:and |an |n )?lows?$/.test(tool))cmd='mark highs and lows';
-      else return text;
+      else if(/^highs? (?:and |an |n )?(?:the )?lowe?s?$/.test(tool))cmd='mark highs and lows';
+      else return null;
       if(amount){
         const count=setupAlertNumber(amount.replace(/^a hundred\b/,'one hundred'));
-        if(!Number.isInteger(count)||count<(cmd==='draw a trend line'?10:5)||count>300)return text;
+        if(!Number.isInteger(count)||count<(cmd==='draw a trend line'?10:5)||count>300)return null;
         cmd+=' over the last '+count+' candles';
+      }
+      if(colour){
+        const styled=cmd.replace(/^(draw (?:a )?|mark )/,'$1'+colour[1]+' ');
+        const plan=chartRoutineIntent(styled);
+        if(plan?.steps?.length!==1||!plan.steps[0].drawing?.split(' ').includes(colour[1]))return null;
+        cmd=styled;
       }
       normalized.push(cmd);
     }
     return normalized.join(' then ');
+  }
+  // Accept only native indicator additions and drawings. Check the combined
+  // route against each independently parsed clause before crossing pages.
+  function spokenStudyDrawings(words,prefix='',target={market:null,frame:null}){
+    if(!/\b(?:add|apply|put|plot) /.test(words))return null;
+    const parts=words.replace(/[.!]$/,'').replace(/,? please$/,'').split(/(?:, *(?:(?:and then|then|and) )?| (?:and then|then|and|plus) )(?=(?:please )?(?:draw|mark|plot|highlight|add|apply|put) )/);
+    if(parts.length<2||parts.length>8)return null;
+    const commands=[],expected=[];
+    for(const part of parts){
+      const raw=part.replace(/^please /,'');
+      const drawing=parseSpokenDrawing(raw);
+      if(!drawing&&!/^(?:add|apply|plot|put) /.test(raw))return null;
+      const command=drawing||raw;
+      const plan=chartRoutineIntent(command);
+      if(plan?.steps.length!==1)return null;
+      const step=plan.steps[0];
+      if(drawing ? !step.drawing : !step.indicators?.length)return null;
+      commands.push(command);
+      expected.push(step);
+    }
+    if(!expected.some(s=>s.drawing)||!expected.some(s=>s.indicators))return null;
+    const candidate=prefix+commands.join(' then ');
+    const route=chartBatchIntent(candidate);
+    return route?.market===target.market&&route.frame===target.frame&&
+      JSON.stringify(route.steps)===JSON.stringify(expected)?candidate:null;
+  }
+  // Only repair a complete, explicitly scoped chart request. Validate the
+  // destination and every step again with the same router that opens X Charts.
+  function spokenChartRequest(text,onChart=false){
+    if(typeof text!=='string'||text.length>240||/[?？\r\n]/.test(text))return text;
+    const q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn,? /,'').replace(/^please /,'');
+    if(onChart===true){
+      const swing=/^(?:go(?: to)?|switch to) (?:age |h ?)(1|4|one|four) (?:and|in) (?:mark (?:the )?(?:a and v levels|swing highs and lows)|marc a and v levels|marker and v levels)[.!]?$/.exec(q);
+      if(swing&&/\b(?:age|in|marc|marker)\b/.test(q))return 'switch to '+(/^(?:4|four)$/.test(swing[1])?'H4':'H1')+' and mark A and V levels';
+    }
+    const match=/^(?:open|pull up|bring up) (?:(?:the )?(?:x )?charts? (?:on|for) )?([a-z0-9 ]{1,40}?),? (?:and then|then|and) (.+)$/.exec(q);
+    if(!match){
+      if(onChart!==true)return text;
+      const scoped=/^(?:go(?: to)?|switch to) (.+?)(?:, *(?:(?:and then|then|and) )?| (?:and then|then|and) )(.+)$/.exec(spokenIntervalText(q));
+      if(!scoped)return spokenStudyDrawings(q)??text;
+      const interval=sequenceFrame(scoped[1]);
+      if(!interval)return text;
+      const prefix='switch to '+interval+' then ';
+      const command=parseSpokenDrawing(scoped[2]);
+      if(!command)return spokenStudyDrawings(scoped[2],prefix,{market:null,frame:interval})??text;
+      const target=chartBatchIntent(prefix+command);
+      const plan=chartRoutineIntent(command);
+      return target?.frame===interval&&!target.market&&plan&&
+        JSON.stringify(target.steps)===JSON.stringify(plan.steps)?prefix+command:text;
+    }
+    const markets=new Map([['nas dak','nasdaq'],['nas daq','nasdaq'],['nas dack','nasdaq'],['n q','nq'],['x a u u s d','gold'],['b t c','bitcoin'],['bit coin','bitcoin'],['e u r u s d','euro dollar']]);
+    const market=match[1].replace(/^(nas dak|nas daq|nas dack|n q|x a u u s d|b t c|bit coin|e u r u s d)\b/,key=>markets.get(key));
+    const prefix='open charts on '+market+' and ';
+    const target=chartMarkupIntent(prefix+'draw fibonacci');
+    if(!target?.market||target.panels)return text;
+    const command=parseSpokenDrawing(match[2]);
+    if(!command)return spokenStudyDrawings(match[2],prefix,target)??text;
+    if(!command.startsWith('draw ')&&!command.startsWith('mark '))return text;
+    const candidate=prefix+command;
+    const plan=chartMarkupIntent(candidate)||chartBatchIntent(candidate);
+    const steps=plan?.steps||(plan?.drawing?[plan]:[]);
+    return plan?.market===target.market&&plan.frame===target.frame&&steps.length===command.split(' then ').length&&
+      steps.every(step=>step.drawing)&&steps.length<=5?candidate:text;
   }
   function directToolPhrase(q){
     const match=/^(?:draw|mark|plot|highlight|add|create) (?:me )?(?:a |the )?(.+?)(?: (?:over|for|from|using|across|of) (?:the )?(?:last |past )?([1-9]\d{0,2}) (?:bars|candles))?(?: on (?:my|this|the) chart)?$/.exec(q);
@@ -53370,8 +54962,9 @@
     'light blue':'#add8e6','dark blue':'#00008b','dark green':'#006400','dark red':'#8b0000',
     'light grey':'#d3d3d3','light gray':'#d3d3d3','dark grey':'#a9a9a9','dark gray':'#a9a9a9'
   });
-  function workspaceText(text){
-    if(typeof text!=='string'||text.length>180||/[\u0000-\u001f]/.test(text))return '';
+  function workspaceText(text){return boundedWorkspaceText(text,180);}
+  function boundedWorkspaceText(text,limit){
+    if(typeof text!=='string'||text.length>limit||/[\u0000-\u001f]/.test(text))return '';
     return text.trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/i,'')
       .replace(/^please /i,'').replace(/[.!]$/,'').replace(/,? please$/i,'');
   }
@@ -53482,6 +55075,1304 @@
   }
   // Open the manager only for explicit Saturn requests. Plain "list drawings"
   // and "show all drawings" keep their existing chart meanings.
+  // A cross-page command names exactly one market and one drawing. Only carry
+  // requests that parse to a supported drawing. Rebuild the layer on arrival.
+  // A and V are pivot shapes. A standalone article must not swallow the A.
+  function swingShape(words){
+    const m=/^(?:the )?(a (?:and|&|n) v|a[&/]v|a|v|swing highs and lows|swing highs|swing lows)(?: (?:swing )?levels?)?(?: over (?:the )?(?:last )?([a-z0-9 -]{1,36}) (?:bars|candles))?$/.exec(words);
+    if(!m||/^[av]$/.test(m[1])&&!/\blevels?\b/.test(words))return null;
+    const count=m[2]?setupAlertNumber(m[2]):100;
+    if(!Number.isInteger(count)||count<10||count>300)return null;
+    const side=m[1]==='a'||m[1]==='swing highs'?'a':m[1]==='v'||m[1]==='swing lows'?'v':'a and v';
+    return {kind:side==='a'?'aLevels':side==='v'?'vLevels':'avLevels',count,
+      drawing:'mark '+side+' levels'+(m[2]?' over the last '+count+' candles':'')};
+  }
+  function spokenIntervalText(text){
+    // A speech recogniser may split the unit from a broker interval, e.g. H four.
+    return workspaceText(text).toLowerCase().replace(/\b([hmdw]) (one|four|five|fifteen|thirty|[1-9]\d?)\b/g,
+      (raw,unit,value)=>{
+        const code=unit+setupAlertNumber(value);
+        return frame(code)?code:raw;
+      });
+  }
+  function swingChartRequest(text){
+    const q=spokenIntervalText(text);
+    const m=/^(?:(?:go(?: to)?|open|switch to|pull up|bring up|set (?:the )?timeframe to) (.+?)(?:, *(?:(?:and then|and|then) )?| (?:and then|then|and|&) ))?(?:please )?(draw|mark|plot|highlight|show|track|keep) (.+)$/.exec(q);
+    if(!m)return null;
+    const track=m[2]==='track'||m[2]==='keep';
+    let request=m[3];
+    // A marker condition belongs to the tracker, never a second immediate
+    // drawing. Only consume a complete final clause with an explicit event.
+    const chain=track&&/^(?:(.+ break),? (?:and then|then|and) (?:mark )?its retest|(.+ breaks) and retests)$/.exec(request);
+    if(chain)request=chain[1]||chain[2];
+    const event=track&&/^(.+?)(?:, *(?:(?:and then|and|then) )?| (?:and then|and|then|&) )(?:please )?mark (?:(?:the )?(?:first|next) (retest|break|sweep)|(?:each|every) (retest|break|sweep)|(?:all (?:the )?)?(retest|break|sweep)s)$/.exec(request);
+    if(chain&&!event)return null;
+    if(event)request=event[1];
+    if(m[2]==='keep'){
+      const update=/^(.+?) updated( (?:on|for) .+)?$/.exec(request);
+      if(!update)return null;
+      request=update[1]+(update[2]||'');
+    }
+    const trailing=/^(.+?)(?:,? (?:and then|then|and) )((?:show|keep|display) .+)$/.exec(request);
+    const body=trailing?trailing[1]:request;
+    const prefix=/^(?:(?:only|just) )?(?:the )?(intact|unbroken|broken|swept|retested|closest|nearest) (.+)$/.exec(body);
+    if(prefix&&trailing)return null;
+    const filter=prefix?swingFilterRequest('show only '+prefix[1]+' levels'):trailing?swingFilterRequest(trailing[2]):null;
+    if((prefix||trailing)&&!swingRule(filter))return null;
+    const words=prefix?prefix[2]:body;
+    const suffix=/^(.+?) (?:on|for) (.+)$/.exec(words);
+    const shape=swingShape(suffix?suffix[1]:words);
+    if(!shape)return null;
+    const action={drawing:shape.drawing,...(filter?{filter}:{}),...(track?{track:true}:{}),
+      ...(event?{trigger:event[2]||event[3]||event[4],once:!!event[2]}:{}),
+      ...(chain?{then:'retest'}:{})};
+    const tf=m[1]&&sequenceFrame(m[1]);
+    const dest=!m[1]||tf?{market:null,frame:tf||null}:markupDestination(m[1]);
+    if(!dest)return null;
+    if(suffix){
+      const interval=sequenceFrame(suffix[2]);
+      if(interval)return dest.frame?null:{market:dest.market,frame:interval,...action};
+      const named=markupDestination(suffix[2]);
+      if(!named||dest.market||dest.frame&&named.frame)return null;
+      return {market:named.market,frame:dest.frame||named.frame,...action};
+    }
+    return {...dest,...action};
+  }
+  function swingRetarget(text,prior){
+    if(!prior?.drawing||swingChartRequest(prior.drawing)?.drawing!==prior.drawing)return null;
+    const q=spokenIntervalText(text).replace(/^(?:(?:do )?(?:the )?same (?:on|for)|now(?: on)?|on|actually,?|i meant|use|no,) /,'').replace(/ instead$/,'');
+    if(!q||q.length>48||/[?？]/.test(q))return null;
+    const tf=sequenceFrame(q),dest=tf?{market:null,frame:tf}:markupDestination(q);
+    if(!dest)return null;
+    if(prior.filter&&!swingRule(prior.filter))return null;
+    const conditional=prior.trigger!==undefined||prior.once!==undefined;
+    if(conditional&&(prior.track!==true||!['retest','break','sweep'].includes(prior.trigger)||typeof prior.once!=='boolean'))return null;
+    if(prior.then!==undefined&&(prior.trigger!=='break'||prior.then!=='retest'))return null;
+    return {market:dest.market,frame:dest.frame||prior.frame||null,drawing:prior.drawing,
+      ...(prior.filter?{filter:prior.filter}:{}),...(prior.track===true?{track:true}:{}),
+      ...(conditional?{trigger:prior.trigger,once:prior.once}:{}),...(prior.then?{then:prior.then}:{})};
+  }
+  function chartMarkupIntent(text){
+    const swing=swingChartRequest(text);
+    if(swing)return swing;
+    let q=workspaceText(text).toLowerCase();
+    if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
+    const command=/^(?:open(?: up)?|pull up|bring up|load|go to|switch to|show me|take me to) (.+?)(?:\s*,\s*(?:(?:and then|and|then) )?| (?:(?:and then|and|then|&) )?)(?:please )?(?:draw|plot|mark|map|highlight|show|add) (?:me )?(?:the |an? )?(.+)$/.exec(q);
+    if(!command)return null;
+    const drawing=markupDrawing(command[2]),dest=markupDestination(command[1]);
+    return drawing&&dest?{...dest,drawing}:null;
+  }
+  function markupDrawingKey(drawing){
+    return drawing.replace(/^(\w+ (?:an? )?)([a-z]+) /,(whole,verb,word)=>
+      Object.hasOwn(drawingPalette,word)?verb.replace(/ an $/,' a '):whole);
+  }
+  function markupDrawing(words){
+    let phrase=words.replace(/\bgray\b/g,'grey').replace(/ (?:there|on it|on (?:the |this |my )?chart)$/,'');
+    const first=phrase.split(' ',1)[0],suffix=/ in ([a-z]+)$/.exec(phrase);
+    const colour=Object.hasOwn(drawingPalette,first)?first:suffix&&Object.hasOwn(drawingPalette,suffix[1])?suffix[1]:null;
+    if(colour)phrase=colour===first?phrase.slice(first.length+1):phrase.slice(0,suffix.index);
+    const drawing=plainMarkupDrawing(phrase);
+    if(!colour||!drawing)return drawing;
+    if(!/^(?:draw (?:a (?:box|(?:swing (?:high|low) )?trend line)|trend lines|fibonacci(?: extensions)?|key levels)|mark (?:highs and lows|high|low|supply(?: and demand)?|demand|support and resistance|fair value gaps|liquidity))(?: over the last \d+ candles)?$/.test(drawing))return;
+    return drawing.replace(/^draw an orange /,'draw a orange ').replace(/^(\w+ (?:a )?)/,'$1'+colour+' ').replace(/^draw a orange /,'draw an orange ');
+  }
+  function plainMarkupDrawing(phrase){
+    const shape=swingShape(phrase);
+    if(shape)return shape.drawing;
+    const span=/^(.+?) (?:over|for|using|across|of|around) (?:the )?(?:last |past )?([1-9]\d{0,2}|[a-z -]{1,42}) (?:bars|candles)$/.exec(phrase);
+    const subject=span?span[1]:phrase;
+    const drawing=[
+      [/^(?:linear )?regression channel$/,'draw a regression channel'],
+      [/^donchian channel$/,'draw a donchian channel'],
+      [/^range (?:midpoint|midline)$/,'draw range midpoint'],
+      [/^liquidity sweeps?$/,'mark liquidity sweeps'],
+      [/^highs?$/,'mark high'],
+      [/^lows?$/,'mark low'],
+      [/^(?:swing )?highs? trend ?line$/,'draw a swing high trend line'],
+      [/^(?:swing )?lows? trend ?line$/,'draw a swing low trend line'],
+      [/^(?:swing |parallel )?channel (?:from|through) (?:swing )?highs$/,'draw a swing channel from highs'],
+      [/^(?:swing |parallel )?channel (?:from|through) (?:swing )?lows$/,'draw a swing channel from lows'],
+      [/^supply and demand with fib(?:onacci)?$/,'map supply and demand with fibonacci'],
+      [/^supply and demand with fib(?:onacci)? and support and resistance$/,'map supply and demand with fibonacci and support and resistance'],
+      [/^key (?:price )?levels?$/,'draw key levels'],
+      [/^(?:s\/?r|s & r|s&r|support (?:and|&) resistance|resistance (?:and|&) support)(?: levels?)?$/,'mark support and resistance'],
+      [/^(?:supply(?: zones?)? (?:and|&) demand|demand(?: zones?)? (?:and|&) supply)(?: zones?)?$/,'mark supply and demand'],
+      [/^fib(?:onacci|onaci|onnaci|onnacci)?(?: retracement| levels?)?$/,'draw fibonacci'],
+      [/^(?:fib|fibonacci) extensions?$/,'draw fibonacci extensions'],
+      [/^trend ?line$/,'draw a trend line'],
+      [/^trend ?lines$/,'draw trend lines'],
+      [/^(?:highs? (?:and|&) lows?|range)$/,'mark highs and lows'],
+      [/^(?:range )?(?:box|rectangle)$/,'draw a box'],
+      [/^(?:fvg|fair value gap)s?$/,'mark fair value gaps'],
+      [/^(?:(?:supply|demand)(?: zones?)?|(?:liquidity|support|resistance)(?: levels?)?|market structure|order blocks?)$/,'mark '+subject.replace(/ (?:zones?|levels?)$/,'')]
+    ].find(([re])=>re.test(subject))?.[1];
+    if(!span||!drawing)return drawing;
+    const count=setupAlertNumber(span[2]);
+    const short=['draw a regression channel','mark highs and lows','mark high','mark low','draw a box',
+      'mark fair value gaps','draw range midpoint','mark liquidity sweeps'];
+    if(!short.includes(drawing)&&!['draw a donchian channel','draw a swing channel from highs','draw a swing channel from lows',
+       'draw a swing high trend line','draw a swing low trend line','draw a trend line','draw fibonacci','draw fibonacci extensions',
+       'mark supply','mark demand','mark supply and demand','mark support and resistance','map supply and demand with fibonacci',
+       'map supply and demand with fibonacci and support and resistance'].includes(drawing))return;
+    if(!Number.isInteger(count)||count<(short.includes(drawing)?5:10)||count>300)return;
+    return drawing+' over the last '+count+' candles';
+  }
+  // Resolve the longest supported noun phrase first so paired levels and
+  // spoken numbers keep their own conjunctions. Never return a partial list.
+  function markupList(words,resolve=markupDrawing){
+    const single=resolve(words);
+    if(single)return [single];
+    const items=[];
+    let rest=words;
+    while(rest&&items.length<8){
+      const cuts=[...rest.matchAll(/\s*,\s*(?:(?:and then|and|then) )?| (?:and then|then|and|plus|&) /g)];
+      let found=false;
+      for(const cut of cuts.reverse()){
+        const drawing=resolve(rest.slice(0,cut.index));
+        if(!drawing)continue;
+        rest=rest.slice(cut.index+cut[0].length).replace(/^(?:a |an |the )/,'');
+        if(!rest)return;
+        items.push(drawing);found=true;break;
+      }
+      if(!found)return;
+      const end=resolve(rest);
+      if(end)return [...items,end];
+    }
+  }
+  function markupDestination(words){
+    const target=digits(words).replace(/^(?:the |my |a )/,'')
+      .replace(/^(?:x ?)?charts? (?:on |for |of |to )?(?:the )?/,'')
+      .replace(/ (?:x ?)?charts?\b/,'').replace(/ (?:on|at|in) (?:the )?/,' ').replace(/ time ?frame$/,'');
+    const instrument=name=>{
+      // Prefer the actual futures contract over the desk's cash-index alias.
+      if(/^(?:nq|mnq|es|mes|ym|mym|rty|m2k|gc|mgc|si|sil|hg|mhg|cl|mcl|ng|mng|xpt|xpd|xcu)$/.test(name))return name;
+      const crypto=/^(btc|eth|sol|xrp)(?:\/?usdt?)?$/.exec(name);
+      if(crypto)return crypto[1];
+      if(name==='bitcoin')return 'btc';
+      if(name==='ethereum'||name==='ether')return 'eth';
+      if(name==='solana')return 'sol';
+      return symbol(name)||marketLabels.get(name);
+    };
+    let market=instrument(target),tf=null;
+    for(let i=target.indexOf(' ');!market&&i>0;i=target.indexOf(' ',i+1)){
+      const left=target.slice(0,i),right=target.slice(i+1);
+      if(frame(right)){market=instrument(left);tf=frame(right);}
+      else if(frame(left)){market=instrument(right);tf=frame(left);}
+    }
+    return market?{market,frame:tf}:null;
+  }
+  // The Desk also parses these requests before cp-core loads. Keep the
+  // wire keys and defaults in sync with the native studies (parse192 tests).
+  const batchLineStudies={
+    lsma:{n:25},alma:{n:9},env:{n:20,k:1},gator:{a:13,b:8,c:5},ppo:{f:12,s:26,g:9},
+    trix:{n:18},tsi:{a:25,b:13,g:13},uo:{a:7,b:14,c:28},cmo:{n:9},crsi:{a:3,b:2,c:100},
+    copp:{a:14,b:11,n:10},kst:{n:9},rvgi:{n:10},elder:{n:13},vortex:{n:14},
+    bbp:{n:20,k:2},bbw:{n:20,k:2},sd:{n:20},mass:{n:25},ad:{},cho:{f:3,s:10},
+    pvt:{},force:{n:13},eom:{n:14}
+  };
+  function batchLineStudy(words){
+    const q=words.replace(/^linear regression line\b|^least squares moving average\b/,'lsma')
+      .replace(/^arnaud legoux (?:moving )?average\b/,'alma').replace(/^(?:moving average )?envelopes?\b/,'env')
+      .replace(/^(?:williams )?alligator\b/,'gator').replace(/^percentage price oscillator\b/,'ppo')
+      .replace(/^true strength index\b/,'tsi').replace(/^ultimate oscillator\b/,'uo')
+      .replace(/^chande momentum(?: oscillator)?\b/,'cmo').replace(/^connors?['’]? rsi\b/,'crsi')
+      .replace(/^coppock(?: curve)?\b/,'copp').replace(/^know sure thing\b/,'kst')
+      .replace(/^relative vigou?r index\b/,'rvgi').replace(/^elder[ -]ray(?: index)?\b|^bull and bear power\b/,'elder')
+      .replace(/^vortex (?:indicator|index)\b/,'vortex').replace(/^bollinger (?:bands? )?(?:percent |% ?)b\b/,'bbp')
+      .replace(/^bollinger (?:bands? ?)?width\b/,'bbw').replace(/^standard deviation\b|^std dev\b/,'sd')
+      .replace(/^mass index\b/,'mass').replace(/^(?:accumulation(?: ?\/ ?| and | )distribution|a\/d)(?: line)?\b/,'ad')
+      .replace(/^chaikin oscillator\b/,'cho').replace(/^price[ -]volume trend\b/,'pvt')
+      .replace(/^force index\b/,'force').replace(/^ease of movement\b/,'eom');
+    const pivot=/^(?:(daily|weekly|monthly) )?(?:classic )?(?:pivot points?|pivots?|piv)(?: (daily|weekly|monthly|day|week|month|[012]))?$/.exec(q);
+    if(pivot&&!(pivot[1]&&pivot[2])){
+      const anchor=pivot[1]||pivot[2]||'daily';
+      return [{t:'piv',a:/^(week(?:ly)?|1)$/.test(anchor)?1:/^(month(?:ly)?|2)$/.test(anchor)?2:0}];
+    }
+    const [t,...tail]=q.split(' ');
+    if(!Object.prototype.hasOwnProperty.call(batchLineStudies,t))return;
+    const defaults=batchLineStudies[t],keys=Object.keys(defaults);
+    if(!tail.length)return [{t,...defaults}];
+    if(!keys.length)return;
+    const args=tail.join(' ');
+    if(keys.length===1){
+      const n=setupAlertNumber(args.replace(/^(?:period|length|signal) /,''));
+      if(Number.isInteger(n)&&n>=2&&n<=500)return [{t,n}];
+      return;
+    }
+    const values=args.split(/ *\/ *|, *| /);
+    if(values.length!==keys.length&&!(keys[1]==='k'&&values.length===1))return;
+    const study={t,...defaults};
+    for(const [i,value] of values.entries()){
+      const key=keys[i];
+      if(key==='k'){
+        const width=t==='env'?value.replace(/%$/,''):value;
+        if(!/^(?:0|[1-9]\d?)(?:\.\d)?$/.test(width))return;
+        const k=Number(width);
+        if(t==='env'?k<0.1||k>50:k<1||k>10)return;
+        study.k=k;
+      }else{
+        if(!/^[1-9]\d{0,2}$/.test(value)||+value<2||+value>500)return;
+        study[key]=+value;
+      }
+    }
+    const {a,b,c,f,s}=study;
+    if(f>=s||((t==='tsi'||t==='copp')&&a<=b)||t==='gator'&&!(a>b&&b>c)||t==='uo'&&!(a<b&&b<c))return;
+    return [study];
+  }
+  // Parse every clause before loading a chart. Split only at action verbs so
+  // "support and resistance" and "EMA 20 and RSI 14" stay intact.
+  // Batch studies carry only the parameters the user named. Never forward
+  // free-form indicator text or script source to a chart on another page.
+  // Only one visible-range profile is drawn per chart, whichever settings
+  // were requested. Reject a second one even across separate steps.
+  const batchStudyKey=study=>study.t==='vprof'?'vprof':study.t==='saved'?'saved:'+study.name:JSON.stringify(study);
+  function batchProfile(q){
+    const profile=/^(?:visible[ -]range volume profile|volume profile(?: visible[ -]range)?|vprof|vrvp)(?: (?:with )?(.+))?$/.exec(q);
+    if(!profile)return;
+    const args=profile[1]||'';
+    let rows=60,va=70;
+    if(args){
+      const area=/^(?:value area (?:of )?|va )?([1-9]\d)(?:%| percent)(?: value area)?$/.exec(args);
+      const pair=/^(?:rows )?([1-9]\d{1,2})(?: rows)?(?:(?: *\/ *|, *| (?:and |with )?)(?:value area (?:of )?|va )?([1-9]\d)(?:%| percent)?(?: value area)?)?$/.exec(args);
+      if(area)va=+area[1];
+      else if(pair){rows=+pair[1];if(pair[2])va=+pair[2];}
+      else return;
+    }
+    if(rows<=200)return [{t:'vprof',rows,va}];
+  }
+  // Resolve names in the signed-in chart library only. Never carry script
+  // bodies, volatile list positions or internal script IDs between pages.
+  function batchSavedInputs(words){
+    const inputs=[],parts=words.split(/\s*,\s*(?:and )?| and /);
+    if(parts.length>6)return;
+    for(const part of parts){
+      const m=/^(input )?(.+?)(?: (?:set to |to )?| *= *)(true|false|on|off|[+-]?(?:\d+(?:\.\d+)?|\.\d+))$/.exec(part);
+      if(!m)return;
+      const quoted=/^(?:"([^"]+)"|“([^”]+)”)$/.exec(m[2]);
+      const field=(quoted?(quoted[1]||quoted[2]):m[2]).normalize('NFC');
+      if(field.length>60||field!==field.trim()||!/^[\p{L}][\p{L}\p{M}\p{N} _%-]*$/u.test(field)||
+          ['constructor','prototype'].includes(field)||inputs.some(x=>x.field===field))return;
+      if(!quoted){
+        if(/\b(?:then|unless|if|or|without|to|with|on|off|when|and|plus|for|across|buy|sell|trade|trades|order|orders|place|cancel|close|open|move|enter|exit|stop|limit|risk|position|positions|submit|delete|remove|clear|mark|map|add|apply|set|draw|plot|script|indicator|saved|custom)\b/.test(field))return;
+        // Leave adjacent studies to markupList. An explicit "input" or
+        // quoted field name disambiguates an input named after a study.
+        if(!m[1]&&(markupDrawing(part)||markupDrawing(field)||batchStudy(part)||batchStudy(field)||batchStudy(field+' 20')))return;
+      }
+      const value=/^(?:true|on)$/.test(m[3])?true:/^(?:false|off)$/.test(m[3])?false:Number(m[3]);
+      if(typeof value==='number'&&(!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER))return;
+      inputs.push({field,value});
+    }
+    return inputs;
+  }
+  // The chat supplies the current saved indicator receipt. Never infer a
+  // target from this phrase alone, especially for general chart settings.
+  function savedEditPhrase(text){
+    let q=workspaceText(text).toLowerCase();
+    if(/^(?:can|could|would) you /.test(q))q=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/\?$/,'').replace(/,? please$/,'');
+    return /[?？]/.test(q)?'':q;
+  }
+  // Leave general chart visibility commands alone. A switch must explicitly
+  // refer to this indicator's labels or name one of its inputs.
+  function savedSwitch(part){
+    const tail=/^(?:turn|switch) (.+) (on|off)$/.exec(part);
+    const lead=/^(?:turn|switch) (on|off) (.+)$/.exec(part);
+    const direct=/^(show|hide|enable|disable) (.+)$/.exec(part);
+    if(!tail&&!lead&&!direct)return;
+    if(tail&&lead)return;
+    const target=tail?tail[1]:(lead||direct)[2];
+    const field=/^(?:its |the )?input (.+)$/.exec(target)?.[1]||(target==='its labels'?'labels':null);
+    if(!field||/\b(?:turn|switch|hide|enable|disable|on|off)\b/.test(field))return;
+    const value=tail?tail[2]:lead?lead[1]:/^(show|enable)$/.test(direct[1])?'on':'off';
+    return 'input '+field+' to '+value;
+  }
+  function chartSavedFollowup(text){
+    const q=savedEditPhrase(text);
+    if(!/^(?:set|change|adjust|turn|switch|show|hide|enable|disable) /.test(q))return null;
+    const parts=q.replace(/\bhundred and (?=(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|[a-z]+ty)\b)/g,'hundred ').split(/\s*,\s*(?:and )?| and /);
+    if(parts.length>6)return null;
+    const fields=[];
+    for(const part of parts){
+      const command=savedSwitch(part)||part.replace(/^(?:set|change|adjust) /,'');
+      const m=/^(?:the |its )?(input )?(.+?) (?:to |at )(.+)$/.exec(command);
+      if(!m)return null;
+      const field=m[2],explicit=!!m[1];
+      if(/\b(?:trade|trades|order|orders|entry|position|positions|risk|lots?|size|stop|loss|profit|buy|sell|cancel|close|leverage|alert|alerts|account|balance|then|if|unless|add|apply|draw|plot|open|remove|delete|change|set|adjust)\b/.test(field))return null;
+      if(!explicit&&!/^(?:length|period|multiplier|smoothing|enabled|offset|lookback|threshold|deviation|fast length|slow length|signal length|ma length|show labels|labels)$/.test(field))return null;
+      let value=m[3];
+      if(!/^(?:true|false|on|off|[+-]?(?:\d+(?:\.\d+)?|\.\d+))$/.test(value)){
+        const number=/^(minus |negative )?([a-z -]+?)(?: point ([a-z ]+))?$/.exec(value);
+        if(!number)return null;
+        const whole=number[2]==='zero'?0:setupAlertNumber(number[2]);
+        if(whole==null)return null;
+        const digits=(number[3]||'').split(' ').filter(Boolean).map(d=>d==='zero'?0:spokenPeriods.get(d));
+        if(digits.some(d=>!Number.isInteger(d)||d>9))return null;
+        value=(number[1]?'-':'')+whole+(digits.length?'.'+digits.join(''):'');
+      }
+      fields.push((explicit?'input ':'')+field+' to '+value);
+    }
+    return batchSavedInputs(fields.join(', '))||null;
+  }
+  // A correction supplies a value only. The chat must bind it to a single
+  // unambiguous recent field before it reaches the chart driver.
+  function chartSavedCorrection(text){
+    const q=savedEditPhrase(text);
+    const match=/^(?:make (?:it|that) |actually,? |no,? )(.+?)(?: instead)?$/.exec(q);
+    if(!match||!/^(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)|[a-z -]+)$/.test(match[1]))return null;
+    const inputs=chartSavedFollowup('set offset to '+match[1]);
+    return inputs?.length===1?{value:inputs[0].value}:null;
+  }
+  // Positions refer only to the saved studies in this chat receipt. Never
+  // use a library row or a chart panel number as an implicit selection.
+  function chartSavedTarget(text,names,pending=false){
+    if(!Array.isArray(names)||!names.length||names.length>8)return null;
+    const normalize=s=>s.trim().replace(/\s+/g,' ').normalize('NFC').toLowerCase();
+    const titles=[];
+    for(const name of names){
+      if(typeof name!=='string'||!name.trim()||name.length>40||/[\u0000-\u001f\u007f]/.test(name))return null;
+      const title=normalize(name);
+      if(titles.includes(title))return null;
+      titles.push(title);
+    }
+    const q=savedEditPhrase(text).normalize('NFC');
+    if(!q||/\b(?:trade|trades|orders?|positions?|risk|lots?|stop|loss|profit|buy|sell|cancel|close|leverage|alerts?|account|balance|then|if|unless|add|apply|draw|plot|open|remove|delete|execute|submit)\b/.test(q))return null;
+    const ordinals=['first','second','third','fourth','fifth','sixth','seventh','eighth'];
+    function select(part){
+      const quote=/^(?:"([^"]+)"|“([^”]+)”)$/.exec(part);
+      if(quote)return titles.indexOf(quote[1]||quote[2]);
+      const named=titles.indexOf(part);
+      const number=/^(?:number )?([1-8])$/.exec(part);
+      const ordinal=/^(?:the )?(first|second|third|fourth|fifth|sixth|seventh|eighth)(?: one| indicator)?$/.exec(part);
+      if(!number&&!ordinal)return named;
+      const index=number?Number(number[1])-1:ordinals.indexOf(ordinal[1]);
+      return index>=titles.length||named>=0&&named!==index?-1:index;
+    }
+    if(pending===true){
+      const index=select(q);
+      if(index>=0)return {index,inputs:null};
+    }
+    const prefix=/^(set|change|adjust) ((?:the )?(?:first|second|third|fourth|fifth|sixth|seventh|eighth) indicator)(?:'s|’s)? (.+)$/.exec(q);
+    const suffix=!prefix&&/^(.+) (?:on|for) (.+)$/.exec(q);
+    if(!prefix&&!suffix)return null;
+    const index=select(prefix?prefix[2]:suffix[2]);
+    if(index<0)return null;
+    const command=prefix?prefix[1]+' '+prefix[3]:suffix[1];
+    const inputs=chartSavedFollowup(command.replace(/^(turn|switch)( on| off)? (?:the )?labels(?= |$)/,'$1$2 its labels')
+      .replace(/^(show|hide|enable|disable) (?:the )?labels$/,'$1 its labels'));
+    return inputs?{index,inputs}:null;
+  }
+  // Keep the chart's short keys private to the driver. The parser emits
+  // the same field names for a named study and for a conversational edit.
+  const nativeFields={
+    macd:['fast','slow','signal'],ppo:['fast','slow','signal'],cho:['fast','slow'],
+    bb:['length','width'],bbw:['length','width'],bbp:['length','width'],
+    st:['length','multiplier'],kc:['length','multiplier'],ichi:['conversion','base','span b'],
+    stoch:['length','smoothing'],env:['length','percent'],gator:['jaw','teeth','lips'],
+    tsi:['long','short','signal'],uo:['short','middle','long'],
+    crsi:['rsi length','streak length','rank length'],copp:['long roc','short roc','length'],
+    vprof:['rows','value area'],piv:['anchor'],vwap:['anchor','multiplier']
+  };
+  function nativeField(label){
+    if(/^(?:(?:atr )?(?:length|period)|average(?: length| period)?)$/.test(label))return 'length';
+    if(/^(?:width|standard deviations?|deviation)$/.test(label))return 'width';
+    if(/^(?:bands? )?multiplier$/.test(label))return 'multiplier';
+    if(/^(?:anchor|reset|reset period|anchor period|source period)$/.test(label))return 'anchor';
+    if(/^(?:smooth|smoothing|smooth d|%d)(?: length| period)?$/.test(label))return 'smoothing';
+    if(/^(?:percent|percentage|%)$/.test(label))return 'percent';
+    if(/^(?:value area(?: percent(?:age)?| %)?|va)$/.test(label))return 'value area';
+    if(/^(?:rows|row count)$/.test(label))return 'rows';
+    if(/^(?:streak|rsi|rank)(?: length| period)$/.test(label))return label.replace(/ period$/,' length');
+    const m=/^(fast|slow|signal|long roc|short roc|long|short|middle|jaw|teeth|lips|conversion|base|span b|leading span b|tenkan|kijun)(?: length| period| line)?$/.exec(label);
+    return m&&({tenkan:'conversion',kijun:'base','leading span b':'span b'}[m[1]]||m[1]);
+  }
+  function chartNativeFollowup(text){
+    const q=savedEditPhrase(text);
+    if(!/^(?:set|change|adjust|make) /.test(q))return null;
+    const parts=q.replace(/\bhundred and (?=[a-z])/g,'hundred ').split(/\s*,\s*(?:and )?| and /);
+    if(parts.length>3)return null;
+    const inputs=[];
+    for(const part of parts){
+      const m=/^(?:(?:set|change|adjust|make) )?(?:the |its )?(.+?) (?:to|at) (.+)$/.exec(part);
+      if(!m)return null;
+      const field=nativeField(m[1]);
+      if(!field||inputs.some(x=>x.field===field))return null;
+      let value;
+      if(field==='anchor'){
+        const unit=/^(?:the )?(?:previous )?(day|daily|week|weekly|month|monthly)(?: before)?$/.exec(m[2]);
+        if(!unit)return null;
+        value=unit[1].startsWith('d')?0:unit[1].startsWith('w')?1:2;
+      }else{
+        const raw=['value area','percent'].includes(field)?m[2].replace(/(?: ?%| percent(?:age)?)$/,''):m[2];
+        value=chartSavedFollowup('set input offset to '+raw)?.[0]?.value;
+        if(!Number.isFinite(value))return null;
+        const [min,max,scale]=({width:[1,10,10],multiplier:[0.1,10,10],percent:[0.1,50,10],
+          rows:[10,200,1],'value area':[10,99,1]})[field]||[field==='length'?1:2,500,1];
+        if(value<min||value>max||!Number.isInteger(value*scale))return null;
+      }
+      inputs.push({field,value});
+    }
+    return inputs;
+  }
+  // A displayed setting in the title identifies an existing copy. A new
+  // setting belongs to that copy only when the selection is unambiguous.
+  function chartNativeTarget(text,choices,pending=false,namedOnly=false){
+    if(!Array.isArray(choices)||!choices.length||choices.length>8)return null;
+    const q=savedEditPhrase(text);
+    if(!q||/\b(?:trade|trades|orders?|positions?|risk|lots?|stop|loss|profit|buy|sell|cancel|close|leverage|alerts?|account|balance|then|if|unless|add|apply|draw|plot|open|remove|delete|execute|submit|panels?|charts?)\b/.test(q))return null;
+    const names=[],aliases=[];
+    for(const c of choices){
+      if(typeof c?.name!=='string'||!c.name.trim()||c.name.length>60||/[\u0000-\u001f\u007f]/.test(c.name)||
+         typeof c.t!=='string'||!/^[a-z]+$/.test(c.t))return null;
+      const name=chartStudyPhrase(c.name);
+      if(!name||names.includes(name))return null;
+      names.push(name);
+      const base=name.replace(/ \d[\d./]*%?$/,'');
+      aliases.push(new Set([c.t,base,...({bb:['bollinger','bollinger bands'],kc:['keltner','keltner channel'],
+        ichi:['ichimoku','ichimoku cloud'],stoch:['stochastic','stochastic oscillator'],env:['envelopes','envelope'],
+        tsi:['true strength index','t s i'],uo:['ultimate oscillator','u o'],crsi:['connors rsi','connorsrsi'],
+        copp:['coppock curve'],vprof:['volume profile','visible range volume profile','vrvp'],
+        piv:['pivot','pivot points','pivots'],vwap:['vwap','v wap','volume weighted average price'],
+        st:['super trend','supertrend'],donch:['donchian channel'],mom:['momentum'],atr:['average true range']}[c.t]||[])]));
+    }
+    function select(target){
+      const part=chartStudyPhrase(target.replace(/^(?:length|period) of /,'').replace(/^the /,''))
+        .replace(/^m a c d\b/,'macd').replace(/^p p o\b/,'ppo');
+      // An existing chart has no conversational ordering. Ordinals only
+      // refer to a selection already presented by Saturn.
+      const exact=namedOnly?null:chartSavedTarget(part,names,true);
+      if(exact&&exact.inputs===null)return exact.index;
+      const m=/^(?:indicator )?(?:number )?(one|two|three|four|five|six|seven|eight|[1-8])$/.exec(part);
+      if(m&&!namedOnly){const i=setupAlertNumber(m[1])-1;return i<names.length?i:-1;}
+      if(namedOnly&&names.includes(part))return names.indexOf(part);
+      const matches=[];
+      for(let i=0;i<names.length;i++){
+        for(const alias of aliases[i]){
+          if(part===alias||part.startsWith(alias+' ')&&
+              String(setupAlertNumber(part.slice(alias.length+1)))===names[i].split(' ').at(-1)){
+            matches.push(i);break;
+          }
+        }
+      }
+      return matches.length===1?matches[0]:-1;
+    }
+    if(pending===true){
+      const index=select(q);
+      if(index>=0)return {index,inputs:null};
+    }
+    const edit=/^(?:set|change|adjust|make) (?:the )?(.+)$/.exec(q);
+    if(!edit)return null;
+    const trailing=/^(.+) (?:on|for) (.+)$/.exec(edit[1]);
+    const anchor=/^(.+?) (?:to|at) ((?:daily|day|weekly|week|monthly|month)\b.*)$/.exec(edit[1]);
+    // Match the full title first, since a title may itself contain a field
+    // name (Bollinger width, Connors RSI). Only split before the first value.
+    const head=edit[1].split(/ (?:to|at) /,1)[0];
+    const candidates=trailing?[[trailing[2],trailing[1]]]:anchor?[[anchor[1],'anchor to '+anchor[2]]]:[];
+    if(!trailing){
+      for(let i=head.lastIndexOf(' ');i>0;i=head.lastIndexOf(' ',i-1)){
+        const label=head.slice(i+1).replace(/^the /,'');
+        if(nativeField(label))candidates.push([head.slice(0,i).replace(/['’]s$/,''),edit[1].slice(i+1)]);
+      }
+    }
+    for(const [title,settings] of candidates){
+      const index=select(title);
+      if(index<0)continue;
+      const inputs=chartNativeFollowup('set '+settings);
+      if(!inputs)return null;
+      const {t,fields}=choices[index];
+      const supported=fields??nativeFields[t]??['length'];
+      for(const input of inputs){
+        if(t==='kc'&&input.field==='width')input.field='multiplier';
+        if(['bb','bbp','bbw'].includes(t)&&input.field==='multiplier')input.field='width';
+        if(['width','multiplier'].includes(input.field)&&t!=='vwap'&&input.value<1)return null;
+        if(!Array.isArray(supported)||!supported.includes(input.field))return null;
+      }
+      if(new Set(inputs.map(i=>i.field)).size!==inputs.length)return null;
+      return {index,inputs};
+    }
+    const suffix=/^(?:length|period) (?:to |at )?(.+?) (?:on|for) (.+)$/.exec(edit[1]);
+    const direct=/^(.+?)(?:['’]s)?(?: (?:length|period))? (?:to|at) (.+)$/.exec(edit[1]);
+    let index,value;
+    if(suffix||direct){
+      index=select(suffix?suffix[2]:direct[1]);
+      value=setupAlertNumber(suffix?suffix[1]:direct[2]);
+    }else if(q.startsWith('make ')){
+      const words=edit[1].split(' ');
+      for(let i=1;i<words.length;i++){
+        const n=setupAlertNumber(words.slice(i).join(' '));
+        if(n==null)continue;
+        const target=select(words.slice(0,i).join(' '));
+        if(target<0)continue;
+        if(index!=null)return null;
+        index=target;value=n;
+      }
+    }
+    if(index<0||!Number.isInteger(value)||value<1||value>500)return null;
+    const supported=choices[index].fields??nativeFields[choices[index].t]??['length'];
+    if(!Array.isArray(supported)||!supported.includes('length'))return null;
+    return {index,inputs:[{field:'length',value}]};
+  }
+  // Bind each named clause to the original receipt before changing any study.
+  // Bare fields may extend the last clause, never select a different study.
+  function chartNativeGroup(text,choices,namedOnly=false){
+    if(!Array.isArray(choices)||choices.length<2||choices.length>8)return null;
+    const q=savedEditPhrase(text);
+    const verb=/^(?:set|change|adjust|make) /;
+    if(!verb.test(q)||!/(?:,| and | then )/.test(q))return null;
+    const parts=q.replace(/\bhundred and (?=(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|[a-z]+ty)\b)/g,'hundred ')
+      .split(/\s*,\s*(?:and then |then |and )?| (?:and then|then|and) /);
+    if(parts.length>choices.length*3)return null;
+    const edits=[];
+    let clause='';
+    for(const part of parts){
+      if(!part)return null;
+      const named=verb.test(part)?part:'set '+part;
+      const edit=chartNativeTarget(named,choices,false,namedOnly);
+      if(edit){
+        if(edits.some(x=>x.index===edit.index))return null;
+        edits.push(edit);
+        clause=named;
+        continue;
+      }
+      if(!clause||!chartNativeFollowup(named))return null;
+      clause+=' and '+part;
+      const extended=chartNativeTarget(clause,choices,false,namedOnly);
+      const last=edits.at(-1);
+      if(!extended||extended.index!==last.index||extended.inputs.length!==last.inputs.length+1)return null;
+      last.inputs=extended.inputs;
+    }
+    return edits.length>1?edits:null;
+  }
+  // Outside a follow-up, only explicitly named studies can be changed.
+  // Match the entire sentence before offering a choice between copies.
+  function chartExistingEdit(text,choices){
+    if(!Array.isArray(choices)||!choices.length||choices.length>8||
+       !/^(?:set|change|adjust|make) /.test(savedEditPhrase(text)))return null;
+    const names=new Set();
+    for(const choice of choices){
+      const name=chartStudyPhrase(choice?.name);
+      if(!name||names.has(name)||choice.name.length>60||/[\u0000-\u001f\u007f]/.test(choice.name)||
+         typeof choice.t!=='string'||!/^[a-z]+$/.test(choice.t))return null;
+      names.add(name);
+    }
+    const group=chartNativeGroup(text,choices,true);
+    if(group)return {edits:group};
+    const single=chartNativeTarget(text,choices,false,true);
+    if(single)return {edits:[single]};
+    const visible=[];
+    let inputs;
+    for(const [index,choice] of choices.entries()){
+      const match=chartNativeTarget(text,[choice],false,true);
+      if(!match)continue;
+      if(inputs&&JSON.stringify(inputs)!==JSON.stringify(match.inputs))return null;
+      inputs=match.inputs;
+      visible.push(index);
+    }
+    return visible.length>1?{visible,inputs}:null;
+  }
+  // Resolve the complete request against one chart snapshot. A conjunction
+  // may inherit a verb, but every target must have a unique built-in name.
+  function chartStudyVisibility(text,choices){
+    if(!Array.isArray(choices)||!choices.length||choices.length>8)return null;
+    const q=savedEditPhrase(text);
+    if(!/^(?:hide|show|unhide|remove) /.test(q)||
+       /\b(?:all|everything|both|trade|trades|buy|sell|orders?|positions?|cancel|close|risk|balance|alerts?|if|unless|length|period)\b/.test(q))return null;
+    const parts=q.replace(/\bhundred and (?=(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|[a-z]+ty)\b)/g,'hundred ')
+      .split(/\s*,\s*(?:and then |then |and )?| (?:and then|then|and) /);
+    if(parts.length>choices.length)return null;
+    let action;
+    const changes=[];
+    for(const part of parts){
+      const clause=/^(?:(hide|show|unhide|remove) )?(.+)$/.exec(part);
+      if(!clause)return null;
+      if(clause[1])action=clause[1]==='unhide'?'show':clause[1];
+      const match=chartNativeTarget(clause[2],choices,true,true);
+      if(!match||match.inputs!==null||changes.some(x=>x.index===match.index))return null;
+      const {index}=match;
+      if(['custom','customosc','saved'].includes(choices[index].t))return null;
+      changes.push({index,action});
+    }
+    return changes;
+  }
+  // Keep inherited verbs and multi-field edits together. Resolve every
+  // clause against the same snapshot before returning a single change list.
+  function chartMixedStudies(text,choices){
+    const q=savedEditPhrase(text);
+    if(!/\b(?:set|change|adjust|make) /.test(q)||!/\b(?:hide|show|unhide|remove) /.test(q))return null;
+    return namedChartChanges(q,choices,false);
+  }
+  function chartReplaceStudies(text,choices){
+    const q=savedEditPhrase(text);
+    if(!/\b(?:replace|swap) /.test(q))return null;
+    return namedChartChanges(q,choices,true);
+  }
+  function chartAddStudyChanges(text,choices){
+    const q=savedEditPhrase(text);
+    if(!/\b(?:add|apply|plot|put) /.test(q)||!/\b(?:hide|show|unhide|remove|set|change|adjust|make|replace|swap) /.test(q))return null;
+    return namedChartChanges(q,choices,true,true);
+  }
+  // Separate the first verified drawing from changes on the current chart.
+  // "Show RSI" and "plot EMA 20" can be study instructions, so the entire
+  // suffix must resolve to drawings before any part of the plan is returned.
+  function chartStudyDrawingChanges(text,choices){
+    const q=savedEditPhrase(text);
+    if(!/^(?:hide|show|unhide|remove|set|change|adjust|make|replace|swap|add|apply|plot|put) /.test(q))return null;
+    const parts=q.split(/(?:\s*,\s*(?:and then |then |and )?| (?:and then|then|and|plus|&) )(?=(?:please )?(?:draw|mark|highlight|plot|map|show|add) )/);
+    if(parts.length<2||parts.length>8)return null;
+    const drawings=[];
+    let end=parts.length;
+    while(end>1){
+      const subject=parts[end-1].replace(/^(?:please )?(?:draw|mark|highlight|plot|map|show|add) (?:me )?(?:the |an? )?/,'');
+      const group=markupList(subject);
+      if(!group)break;
+      drawings.unshift(...group);
+      end--;
+    }
+    if(!drawings.length||drawings.length>=8||new Set(drawings.map(markupDrawingKey)).size!==drawings.length)return null;
+    const changes=namedChartChanges(parts.slice(0,end).join(' then '),choices,true,true,true);
+    return changes&&changes.length+drawings.length<=8?{changes,drawings}:null;
+  }
+  // A drawing separates study transactions. Resolve each transaction against
+  // the same starting chart so a removal cannot silently retarget a later edit.
+  function chartOrderedStudyDrawings(text,choices){
+    const q=savedEditPhrase(text);
+    if(!/\b(?:draw|mark|highlight|plot|map|show|add) /.test(q))return null;
+    const clauses=q.split(/(?:\s*,\s*(?:and then |then |and )?| (?:and then|then|and|plus|&) )(?=(?:please )?(?:draw|mark|highlight|map|hide|show|unhide|remove|set|change|adjust|make|replace|swap|add|apply|plot|put) )/);
+    if(clauses.length<2||clauses.length>8)return null;
+    const steps=[],used=new Set(),added=new Set(),drawn=new Set(),pending=[];
+    let ordered=false,count=0;
+    function flush(){
+      if(!pending.length)return true;
+      const changes=namedChartChanges(pending.join(' then '),choices,true,true,true,true);
+      if(!changes||count+changes.length>8)return false;
+      for(const change of changes){
+        const addition=change.action==='add',keys=addition?added:used;
+        const key=addition?batchStudyKey(change.study):change.index;
+        if(keys.has(key))return false;
+        keys.add(key);
+      }
+      count+=changes.length;
+      if(drawn.size)ordered=true;
+      steps.push({changes});
+      pending.length=0;
+      return true;
+    }
+    for(const raw of clauses){
+      const clause=raw.replace(/^please /,'');
+      const subject=/^(?:draw|mark|highlight|plot|map|show|add) (?:me )?(?:the |an? )?(.+)$/.exec(clause);
+      const drawings=subject&&markupList(subject[1]);
+      if(!drawings){pending.push(clause);continue;}
+      if(!flush())return null;
+      for(const drawing of drawings){
+        const key=markupDrawingKey(drawing);
+        if(++count>8||drawn.has(key))return null;
+        drawn.add(key);
+        steps.push({drawing});
+      }
+    }
+    return flush()&&ordered&&used.size?steps:null;
+  }
+  function namedChartChanges(q,choices,replacing,adding=false,withDrawings=false,allowAddOnly=false){
+    if(!Array.isArray(choices)||!choices.length||choices.length>8)return null;
+    const clauses=q.split(/(?:\s*,\s*(?:and then |then |and )?| (?:and then|then|and|plus|&) )(?=(?:hide|show|unhide|remove|set|change|adjust|make|replace|swap|add|apply|plot|put) )/);
+    if(clauses.length>(adding?8:choices.length))return null;
+    const changes=[],used=new Set(),added=new Set();
+    let editCount=0,replaceCount=0;
+    for(const clause of clauses){
+      const addition=/^(?:add|apply|plot|put) (?:me )?(?:the |an? )?(.+)$/.exec(clause);
+      if(addition){
+        if(!adding||/\b(?:charts?|panels?|scripts?|saved|custom|orders?|trade|buy|sell|if|unless)\b/.test(addition[1]))return null;
+        // chartStudyAddition groups mixed moving averages by type. Resolve
+        // separate named studies first so the chart follows the spoken order.
+        const list=markupList(addition[1],words=>{
+          const parsed=batchStudy(words);
+          return parsed&&new Set(parsed.map(x=>x.t)).size===1?parsed:null;
+        });
+        if(!list?.length)return null;
+        for(const study of list.flat()){
+          const key=batchStudyKey(study);
+          if(study.t==='saved'||added.has(key)||changes.length>=8)return null;
+          added.add(key);
+          changes.push({action:'add',study});
+        }
+        continue;
+      }
+      const swap=/^(?:replace|swap) (.+?) (?:with|for) (.+)$/.exec(clause);
+      if(swap){
+        if(!replacing||/\b(?:charts?|panels?|scripts?|saved|custom|orders?|trade|buy|sell|if|unless)\b/.test(swap[2]))return null;
+        const match=chartNativeTarget(swap[1],choices,true,true);
+        if(!match||match.inputs!==null||used.has(match.index)||['custom','customosc','saved'].includes(choices[match.index].t))return null;
+        const studies=batchStudy(swap[2]);
+        if(studies?.length!==1||studies[0].t==='saved')return null;
+        used.add(match.index);
+        changes.push({index:match.index,action:'replace',study:studies[0]});
+        replaceCount++;
+        continue;
+      }
+      const settings=/^(?:set|change|adjust|make) /.test(clause);
+      const group=settings?chartExistingEdit(clause,choices)?.edits:chartStudyVisibility(clause,choices);
+      if(!group?.length)return null;
+      for(const {index,action,inputs} of group){
+        if(used.has(index)||['custom','customosc','saved'].includes(choices[index].t))return null;
+        used.add(index);
+        if(settings)editCount++;
+        changes.push(settings?{index,action:'edit',inputs}:{index,action});
+      }
+    }
+    if(adding)return (added.size||withDrawings)&&(used.size||allowAddOnly&&added.size)&&changes.length<=8?changes:null;
+    return (replacing?replaceCount>0:editCount>0&&editCount<changes.length)?changes:null;
+  }
+  function batchSavedStudy(words){
+    const match=/^(?:my |the )?(?:saved (?:custom )?indicator|custom indicator|(?:saved )?(?:chart )?script) (.+)$/.exec(words);
+    if(!match)return;
+    const target=match[1].replace(/^(?:called|named) /,'');
+    const settings=/^("[^"]+"|“[^”]+”|[^"“”]+?) with (.+)$/.exec(target);
+    const title=settings?settings[1]:target;
+    const quoted=/^(?:"([^"]+)"|“([^”]+)”)$/.exec(title);
+    const name=(quoted?(quoted[1]||quoted[2]):title).normalize('NFC');
+    if(!name||name!==name.trim()||name.length>40||!/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._'’:/()%,&+-]*$/u.test(name))return;
+    if(/(?:\/\/|\b(?:plot|alert|strategy|indicator|study|input|import|request|function)\s*\()/i.test(name))return;
+    if(!quoted){
+      // Leave scope, sequencers and additional actions to the outer parser.
+      if(/[,&#+]|\b(?:plus|on|for|across|with|using|when|where|which|that|based|named|called|mark|map|highlight|put|order|orders|position|positions|long|short|stop|limit|execute|enter|exit|reduce|clear|undo|move|replace|drawings|alert|alerts)\b/.test(name))return;
+      const parsed=chartScriptsIntent('apply script '+name);
+      if(parsed?.action!=='apply'||parsed.name!==name)return;
+    }
+    if(!settings)return [{t:'saved',name}];
+    const inputs=batchSavedInputs(settings[2]);
+    if(inputs)return [{t:'saved',name,inputs}];
+  }
+  function batchStudy(words){
+    const saved=batchSavedStudy(words);
+    if(saved)return saved;
+    const q=chartStudyPhrase(words).replace(/^(?:an? |the )/,'')
+      .replace(/^average true range\b/,'atr').replace(/^weighted moving average\b/,'wma')
+      .replace(/^hull moving average\b/,'hma').replace(/^commodity channel index\b/,'cci')
+      .replace(/^money flow index\b/,'mfi').replace(/^average directional index\b/,'adx')
+      .replace(/^williams (?:%r|percent r)\b/,'willr').replace(/^donchian(?: channel)?\b/,'donch')
+      .replace(/^super[ -]?trend\b/,'st').replace(/^keltner(?: channels?)?\b/,'kc')
+      .replace(/^ichimoku(?: cloud)?\b/,'ichi').replace(/^stochastics?(?: oscillator)?\b/,'stoch')
+      .replace(/^volume[ -]weighted (?:moving )?average\b|^v wma\b/,'vwma')
+      .replace(/^rate of change\b|^r o c\b/,'roc').replace(/^momentum\b/,'mom')
+      .replace(/^on[ -]balance volume\b|^o b v\b/,'obv')
+      .replace(/^m a c d\b/,'macd').replace(/\bv w a p\b/,'vwap');
+    const line=batchProfile(q)||batchLineStudy(q);
+    if(line)return line;
+    if(q==='obv')return [{t:'obv'}];
+    const channel=/^(st|kc)(?: ([1-9]\d{0,2})(?:(?: |\/|, *| x | with )(?:multiplier |width )?((?:[1-9]|10)(?:\.\d)?))?)?$/.exec(q);
+    if(channel){
+      const t=channel[1],n=Number(channel[2]||(t==='st'?10:20)),k=Number(channel[3]||(t==='st'?3:2));
+      if(n>=2&&n<=500&&k>=1&&k<=10)return [{t,n,k}];
+      return;
+    }
+    const cloud=/^ichi(?: ([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2}))?$/.exec(q);
+    if(cloud){
+      const [a,b,c]=cloud[1]?cloud.slice(1).map(Number):[9,26,52];
+      if(a>=2&&a<b&&b<c&&c<=500)return [{t:'ichi',a,b,c}];
+      return;
+    }
+    const stochastic=/^stoch(?: ([1-9]\d{0,2})(?:(?: |\/|, *)(?:smooth )?([1-9]\d{0,2}))?)?$/.exec(q);
+    if(stochastic){
+      const n=Number(stochastic[1]||14),d=Number(stochastic[2]||3);
+      if(n>=2&&n<=500&&d>=2&&d<=500)return [{t:'stoch',n,d}];
+      return;
+    }
+    if(q==='vwma'||q==='roc'||q==='mom')return [{t:q,n:{vwma:20,roc:9,mom:10}[q]}];
+    const anchor=/^(?:(daily|weekly|monthly) vwap|vwap(?: (daily|weekly|monthly))?)$/.exec(q);
+    if(anchor)return [{t:'vwap',a:['daily','weekly','monthly'].indexOf(anchor[1]||anchor[2]||'daily')}];
+    const macd=/^macd(?: ([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2})(?: |\/|, *)([1-9]\d{0,2}))?$/.exec(q);
+    if(macd){
+      const [f,s,g]=macd[1]?macd.slice(1).map(Number):[12,26,9];
+      if(f>=2&&f<s&&s<=500&&g>=2&&g<=500)return [{t:'macd',f,s,g}];
+      return;
+    }
+    const bands=/^(?:bb|bollinger bands?)(?: ([1-9]\d{0,2})(?:(?: |\/|, |,| x | with )([1-9]|10)(?: (?:standard deviations?|deviations?))?)?)?$/.exec(q);
+    if(bands){
+      const n=Number(bands[1]||20),k=Number(bands[2]||2);
+      if(n>=2&&n<=500)return [{t:'bb',n,k}];
+      return;
+    }
+    const period=/^(wma|hma|smma|dema|tema|atr|adx|cci|willr|mfi|donch|vwma|roc|mom) (?:period |length )?([a-z -]+|[1-9]\d{0,2})$/.exec(q);
+    if(period){
+      const n=setupAlertNumber(period[2]);
+      if(Number.isInteger(n)&&n>=2&&n<=500)return [{t:period[1],n}];
+      return;
+    }
+    if(/\b(?:ema|sma|rsi)\b/.test(q)){
+      const add=chartStudyAddition('add '+q.replace(/, */g,', ').replace(/ & /g,' and '));
+      if(add&&add[0].list.every(({t,n})=>['ema','sma','rsi'].includes(t)&&Number.isInteger(n)&&n>=2&&n<=500))
+        return add[0].list.map(({t,n})=>({t,n}));
+    }
+  }
+  function chartBatchIntent(text,options,portable=null){
+    let q=workspaceText(text).toLowerCase();
+    // The swing handler owns live tracking. A one-off batch would discard it.
+    if(/\b(?:track|keep)\b/.test(q)&&swingChartRequest(text)?.track)return null;
+    // "Go H4" addresses the current chart, not a symbol named H4.
+    if(/^go /.test(q)){
+      const opening=/^go (?:to )?(.+?)(?=,| (?:and|then|plus|&) )/.exec(spokenIntervalText(text));
+      const interval=opening&&sequenceFrame(opening[1]);
+      if(interval)q='switch to '+interval+spokenIntervalText(text).slice(opening[0].length);
+    }
+    if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
+    if(!q||/[?？]/.test(q))return null;
+    // Join spelled-out studies before an initial "A" is mistaken for an article.
+    q=q.replace(/\ba\.? t\.? r\b\.?/g,'atr').replace(/\ba\.? d\.? x\b\.?/g,'adx');
+    const parts=q.split(/(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:please )?(?:set|change|switch|use|draw|plot|mark|map|highlight|show|add|apply|put) )/);
+    if(parts.length>10)return null;
+    const steps=[],studies=new Set(),drawings=new Set();
+    let market=null,tf=null;
+    for(const [index,raw] of parts.entries()){
+      const part=raw.replace(/^please /,'');
+      const interval=/^(?:(?:set|change|switch|use) (?:the |my |this )?(?:chart )?(?:time ?frame|interval) (?:to )?|(?:switch to|use) (?:the )?)(.+)$/.exec(part);
+      const value=interval&&sequenceFrame(interval[1]);
+      if(value){
+        if(tf||steps.length)return null;
+        tf=value;continue;
+      }
+      const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
+      const shape=mark&&swingChartRequest(part);
+      const originals=portable?new Map():null;
+      if(shape?.filter||shape?.track)return null;
+      const list=shape?[shape.drawing]:mark&&markupList(mark[1],words=>{
+        const item=markupDrawing(words)||batchStudy(words);
+        if(originals&&Array.isArray(item))originals.set(item,words);
+        return item;
+      });
+      if(list){
+        if(list.some(item=>Array.isArray(item)&&item.some(x=>x.t==='saved'))&&!/^(?:add|apply|plot|put) /.test(part))return null;
+        let group;
+        for(const item of list){
+          if(typeof item==='string'){
+            const key=markupDrawingKey(item);
+            if(drawings.has(key))return null;
+            drawings.add(key);
+            steps.push({drawing:item});group=null;
+            if(portable)portable.push(item);
+          }else{
+            if(portable){
+              if(group)portable[portable.length-1]+=' and '+originals.get(item);
+              else portable.push('add '+originals.get(item));
+            }
+            if(!group){group=[];steps.push({indicators:group});}
+            for(const study of item){
+              const key=batchStudyKey(study);
+              if(studies.size>=8||studies.has(key))return null;
+              studies.add(key);group.push(study);
+            }
+          }
+        }
+        continue;
+      }
+      const open=index===0&&/^(?:open(?: up)?|pull up|bring up|load|go to|switch to|show me|take me to) (.+)$/.exec(part);
+      const target=open&&markupDestination(open[1]);
+      if(!target)return null;
+      market=target.market;tf=target.frame;
+    }
+    if(!steps.length||steps.length>8)return null;
+    if(!market&&!tf){
+      if(!drawings.size&&studies.size===1&&steps[0].indicators[0].t==='saved'&&!steps[0].indicators[0].inputs&&chartScriptsIntent(text)?.action==='apply')return null;
+      if(drawings.size&&steps.length<2&&!options?.routine)return null;
+      if(!drawings.size&&(!/^(?:add|apply|put|plot) /.test(q)||
+        options?.nativeEdits!==true&&!steps.some(step=>step.indicators.some(x=>!['ema','sma','rsi'].includes(x.t)))))return null;
+    }
+    // Preserve the established single-drawing handoff.
+    if(market&&parts.length===2&&steps.length===1&&drawings.size===1)return null;
+    return {market,frame:tf,steps};
+  }
+  // A replayable routine stays on the active chart. Validate the same complete
+  // batch at save and replay time, including every study inside a grouped add.
+  function chartRoutineIntent(text){
+    const batch=chartBatchIntent(text,{nativeEdits:true,routine:true});
+    if(!batch||batch.market!==null||batch.frame!==null)return null;
+    let count=0;
+    for(const step of batch.steps){
+      if(step.drawing)count++;
+      else{
+        if(!step.indicators?.length||step.indicators.some(study=>study.t==='saved'))return null;
+        count+=step.indicators.length;
+      }
+      if(count>8)return null;
+    }
+    return count?batch:null;
+  }
+  function retargetChartRoutine(text,command,sourceFrame){
+    return routineRedirect(text,command,sourceFrame)?.intent||null;
+  }
+  // Resolve a short reply against the displayed choices only. A colour,
+  // type or window must identify one original mark, never the requested edit.
+  function redirectDrawingChoice(text,choices){
+    const reply=workspaceText(text).toLowerCase()
+      .replace(/^(?:change|edit|choose|select|use|pick) /,'')
+      .replace(/^(?:only|just) /,'').replace(/^the /,'').replace(/ only$/,'');
+    const number=/^(?:(?:drawing|option|number) )?([1-8]|one|two|three|four|five|six|seven|eight)$/.exec(reply);
+    if(number)return choices.slice(setupAlertNumber(number[1])-1,setupAlertNumber(number[1]));
+    const ordinal=/^(first|second|third|fourth|fifth|sixth|seventh|eighth|last)(?: one| drawing| option)?$/.exec(reply);
+    if(ordinal){
+      const index=ordinal[1]==='last'?choices.length-1:['first','second','third','fourth','fifth','sixth','seventh','eighth'].indexOf(ordinal[1]);
+      return choices.slice(index,index+1);
+    }
+    const span=/^([a-z0-9 -]{1,36})[ -](?:candle|bar)s? (.+)$/.exec(reply);
+    const count=span&&setupAlertNumber(span[1]);
+    if(span&&(!Number.isInteger(count)||count<5||count>300))return null;
+    let noun=(span?span[2]:reply).replace(/^gray\b/,'grey');
+    const first=noun.split(' ')[0],colour=Object.hasOwn(drawingPalette,first)?first:null;
+    if(colour)noun=noun.slice(colour.length).trim();
+    const kind=undoDrawingType(noun);
+    if(!kind&&(!colour&&!count||!['','one','drawing'].includes(noun)))return null;
+    const picks=choices.filter(({drawing})=>
+      (!kind||drawingUndoKind(drawing)===kind)&&
+      (!colour||drawing.split(' ').includes(colour))&&
+      (!count||drawing.endsWith(' over the last '+count+' candles')));
+    return picks;
+  }
+  function routineRedirect(text,command,sourceFrame,selection=null){
+    const q=spokenIntervalText(text);
+    const match=/^(?:(?:do |apply |repeat )?(?:the )?same(?: thing| setup| drawings?)? (?:on|for)|(?:apply|repeat|do) (?:that|it) (?:on|for)|now(?: on)?|instead on) (.+?)(?:,? but (.+))?$/.exec(q);
+    if(!match||!sourceFrame||sequenceFrame(sourceFrame)!==sourceFrame)return null;
+    const tf=sequenceFrame(match[1]);
+    const dest=tf?{market:null,frame:tf}:markupDestination(match[1]);
+    if(!dest)return null;
+    const plan=chartRoutineIntent(command);
+    if(!plan?.steps.some(step=>step.drawing))return null;
+    const intent={market:dest.market,frame:dest.frame||sourceFrame,steps:plan.steps};
+    if(!match[2])return {intent,command};
+    const changes=match[2].split(/ and (?=(?:make|use|change) )/);
+    let colour,count,subject;
+    for(const change of changes){
+      const paint=/^make (?:it|(?:the )?([a-z ]+)) ([a-z]+)$/.exec(change);
+      const span=/^use (?:the last )?([a-z0-9 -]{1,40}) (?:bars|candles)(?: for (?:the )?([a-z ]+))?$/.exec(change);
+      const name=paint?.[1]||span?.[2];
+      if(name){
+        const kind=undoDrawingType(name);
+        if(!kind||subject&&subject!==kind)return null;
+        subject=kind;
+      }
+      if(paint&&!colour){
+        colour=paint[2].replace(/^gray$/,'grey');
+        if(!Object.hasOwn(drawingPalette,colour))return null;
+      }else if(span&&!count){
+        count=setupAlertNumber(span[1]);
+        if(!Number.isInteger(count)||count<5||count>300)return null;
+      }else return null;
+    }
+    const drawings=plan.steps.filter(s=>s.drawing);
+    const matches=drawings.filter(step=>!subject||drawingUndoKind(step.drawing)===subject);
+    if(!matches.length)return null;
+    let chosen=matches[0];
+    if(matches.length>1){
+      const options=matches.map(s=>s.drawing.replace(/^(?:draw|mark|map) /,''));
+      if(!selection)return {text:'Which drawing should I change? '+options.map((name,i)=>(i+1)+'. '+name).join(' · '),choose:text,options};
+      const picks=redirectDrawingChoice(selection,matches);
+      if(!picks)return null;
+      if(picks.length!==1){
+        const reason=picks.length?'More than one drawing matches.':'None of those drawings match.';
+        return {text:reason+' Which drawing should I change? '+options.map((name,i)=>(i+1)+'. '+name).join(' · '),choose:text,options};
+      }
+      chosen=picks[0];
+    }
+    let drawing=chosen.drawing;
+    if(count)drawing=drawing.replace(/ over the last \d+ candles$/,'')+' over the last '+count+' candles';
+    if(colour){
+      const base=markupDrawingKey(drawing);
+      const styled=markupDrawing(colour+' '+base.replace(/^(?:draw|map|mark) (?:a )?/,''));
+      if(!styled||markupDrawingKey(styled)!==base)return null;
+      drawing=styled;
+    }
+    // Reparse the revised wording before changing markets. Every other
+    // drawing, indicator setting and step position must match the source.
+    const portable=[];
+    chartBatchIntent(command,{nativeEdits:true,routine:true},portable);
+    portable[plan.steps.indexOf(chosen)]=drawing;
+    const revised=portable.join(' then ');
+    const verified=chartRoutineIntent(revised);
+    const expected=plan.steps.map(step=>step===chosen?{drawing}:step);
+    if(!verified||JSON.stringify(verified.steps)!==JSON.stringify(expected))return null;
+    return {intent:{...intent,steps:verified.steps},command:revised};
+  }
+  // Only a complete destination and a single stored routine name can cross
+  // the chart handoff. Keep the name's original spelling for the local store.
+  function routineRoute(text,grid){
+    let q=workspaceText(text);
+    if(/^(?:could|can|would) you /i.test(q))
+      q=q.replace(/^(?:could|can|would) you (?:please )?/i,'').replace(/[?？]$/,'');
+    if(grid)q=q.replace(/^compare /i,'open ');
+    const first=/^(?:open(?: up)?|pull up|bring up|load|go to|switch to|show me|take me to) (.+?)(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|&) )(?:please )?(?:run|apply) (?:my )?chart routine (.+)$/i.exec(q);
+    const last=!first&&/^(?:run|apply) (?:my )?chart routine (.+?) on (.+)$/i.exec(q);
+    if(!first&&!last)return null;
+    let name=first?first[2]:last[1],destinations=(first?first[1]:last[2]).toLowerCase(),scope;
+    if(grid&&first){
+      const shared=/^(.+?) (?:on|across|for) (both|all|each)(?: (?:charts?|panels?|markets?|of them))?$/i.exec(name);
+      if(!shared)return null;
+      name=shared[1];
+      scope=shared[2].toLowerCase();
+      destinations=destinations.replace(/ side[ -]by[ -]side$/,'');
+    }else if(grid&&destinations.startsWith('both ')){
+      scope='both';
+      destinations=destinations.slice(5);
+    }
+    if(!validRoutineRouteName(name))return null;
+    return {name,destinations,scope};
+  }
+  function validRoutineRouteName(name){
+    return /^[a-z0-9][a-z0-9 -]{0,31}$/i.test(name)&&
+      !/\b(?:then|and|or|plus|on|for|to|across|with|if|unless|except|instead|not|run|apply|load|switch|draw|mark|plot|add|hide|show|remove|clear|delete|undo|buy|sell|trade|place|cancel|order|orders|position|positions|ticket|execute|stop|limit)\b/i.test(name)&&
+      !/\b(?:open|close) /i.test(name);
+  }
+  function visibleRoutineRequest(text){
+    let q=workspaceText(text);
+    if(/^(?:could|can|would) you /i.test(q))
+      q=q.replace(/^(?:could|can|would) you (?:please )?/i,'').replace(/[?？]$/,'');
+    const match=/^(?:run|apply) ((?:my )?chart routine )?(.+?) (?:on|to|across|for) (?:the )?(.+)$/i.exec(q);
+    if(!match||!validRoutineRouteName(match[2]))return null;
+    const name=match[2],subject=name.toLowerCase(),where=match[3].toLowerCase();
+    // Leave shorthand such as "apply RSI 14 to both" to the chart tools.
+    if(!match[1]&&(/\b(?:script|routine|chart|indicator|saved|alert|strategy)\b/.test(subject)||
+       batchStudy(subject)||markupDrawing(subject)))return null;
+    let scope;
+    const shared=/^(both|all|each)(?: (?:of them|(?:(?:open|visible) )?(?:charts?|panels?)))?$/.exec(where);
+    if(shared)scope=shared[1]==='both'?'both':'all';
+    else if(/^(?:other|opposite)(?: (?:panel|chart|one))?$/.test(where))scope='other';
+    else if(/^(?:active|current|this)(?: (?:panel|chart))?$/.test(where))scope='active';
+    else{
+      const ordinal=/^(first|second|third|fourth|1st|2nd|3rd|4th)(?: (?:panel|chart|one))?$/.exec(where);
+      const numbered=/^(?:panel|chart) ([1-4]|one|two|three|four)$/.exec(where);
+      const word=ordinal?.[1]||numbered?.[1];
+      if(!word)return null;
+      scope='panel '+({first:1,second:2,third:3,fourth:4,one:1,two:2,three:3,four:4}[word]||word[0]);
+    }
+    return {name,scope};
+  }
+  function visibleRoutineIntent(text,command,snapshot){
+    const request=visibleRoutineRequest(text),grid=request&&verifiedPanelGrid(snapshot);
+    if(!grid)return null;
+    const {scope}=request,{panels,active}=grid;
+    if((scope==='both'||scope==='other')&&panels.length!==2)return null;
+    const index=scope==='active'?active:scope==='other'?1-active:
+      scope.startsWith('panel ')?Number(scope.slice(6))-1:null;
+    if(index!==null&&(index<0||index>=panels.length))return null;
+    return routinePanelPlan(panels,command,index);
+  }
+  function chartRoutineDestination(text){
+    const route=routineRoute(text,false);
+    const target=route&&markupDestination(route.destinations);
+    return target?{...target,name:route.name}:null;
+  }
+  function chartRoutinePanels(text){
+    const route=routineRoute(text,true);
+    if(!route)return null;
+    const names=route.destinations.split(/\s*,\s*(?:and )?| (?:and|&|vs\.?|versus) /);
+    if(names.length<2||names.length>4||route.scope==='both'&&names.length!==2)return null;
+    const panels=[];
+    for(const name of names){
+      const target=markupDestination(name);
+      if(!target||panels.some(p=>p.market===target.market&&(!p.frame||!target.frame||p.frame===target.frame)))return null;
+      panels.push(target);
+    }
+    return {name:route.name,panels};
+  }
+  function chartRoutinePanelIntent(text,command){
+    const route=chartRoutinePanels(text);
+    return route?routinePanelPlan(route.panels,command,null):null;
+  }
+  function routinePanelPlan(targets,command,selected){
+    const batch=chartRoutineIntent(command);
+    if(!batch)return null;
+    // Studies are layout-wide. A drawing belongs to one panel, so finish
+    // that drawing on all named destinations before the next instruction.
+    const panels=targets.map(target=>({...target,drawings:[]}));
+    const panelSteps=[],indicators=[];
+    let total=0;
+    for(const step of batch.steps){
+      if(step.indicators){
+        if(selected!==null)return null;
+        indicators.push(...step.indicators);
+        if(!panelSteps.at(-1)?.indicators)panelSteps.push({indicators:[]});
+        panelSteps.at(-1).indicators.push(...step.indicators);
+      }else{
+        for(const [index,panel] of panels.entries()){
+          if(selected!==null&&index!==selected)continue;
+          if(++total>8)return null;
+          panel.drawings.push(step.drawing);
+          panelSteps.push({index,drawing:step.drawing});
+        }
+      }
+    }
+    return {panels,indicators,panelSteps};
+  }
+  function completedRoutineCommand(text,intent){
+    // Never recover a plausible suffix from a failed command. First validate
+    // the entire request and destination, then reparse the portable part.
+    if(!workspaceText(text)||!intent||typeof intent!=='object'||Array.isArray(intent))return null;
+    try{
+      const single=Object.hasOwn(intent,'drawing');
+      const allowed=['market','frame',single?'drawing':'steps'];
+      if(Reflect.ownKeys(intent).some(key=>!allowed.includes(key)))return null;
+      const steps=single?[{drawing:intent.drawing}]:intent.steps;
+      const exact=(parsed,observed)=>{
+        if(parsed===observed)return true;
+        if(!parsed||!observed||typeof parsed!=='object'||typeof observed!=='object'||
+           Array.isArray(parsed)!==Array.isArray(observed))return false;
+        const keys=Reflect.ownKeys(parsed);
+        return keys.length===Reflect.ownKeys(observed).length&&keys.every(key=>
+          Object.hasOwn(observed,key)&&exact(parsed[key],observed[key]));
+      };
+      const market=intent.market??null,frame=intent.frame??null;
+      if(market!==null||frame!==null){
+        const full=chartMarkupIntent(text)||chartBatchIntent(text,{nativeEdits:true});
+        if(!full||full.market!==market||full.frame!==frame||
+           !exact(full.steps||[{drawing:full.drawing}],steps))return null;
+        const source=workspaceText(text).replace(/[?？]$/,'');
+        for(const start of source.matchAll(/[\s,](?=(?:draw|plot|mark|map|highlight|show|add|apply|put) )/gi)){
+          const command=source.slice(start.index+1);
+          const replay=chartRoutineIntent(command);
+          if(replay&&exact(replay.steps,steps))return command;
+        }
+        return null;
+      }
+      const command=text.trim();
+      const replay=chartRoutineIntent(command);
+      return replay&&exact(replay.steps,steps)?command:null;
+    }catch{return null;}
+  }
+  // Resolve every panel and drawing before navigation. A named market must
+  // select exactly one panel, even if two timeframes share an instrument.
+  function chartPanelsIntent(text){
+    return chartPanelPlan(text,null);
+  }
+  // Detect explicit panel scope even when the requested action is invalid.
+  // Do not send "add RSI to panel 2" to a layout-wide indicator handler.
+  function chartPanelReference(text,snapshot){
+    const q=workspaceText(text).toLowerCase();
+    if(!/^(?:(?:could|can|would) you (?:please )?)?(?:(?:now|then|also) (?:please )?)?(?:draw|plot|mark|map|highlight|show|add|apply|put) /.test(q))return false;
+    // Keep other workspace commands (alerts, account actions, etc.) on
+    // their own routes when they mention a market also shown on the grid.
+    if(/\b(?:show|add|put|apply) (?:me )?(?:(?:the|my|an?|open|pending|current|active|price|new|all) )*(?:alerts?|orders?|positions?|trades?|accounts?|watchlists?|notes?|news|calendar|reminders?|flags?|scripts?|tickets?|balance|pnl|profit|loss|volume profile settings)\b/.test(q))return false;
+    if(!(snapshot?.panels?.length>=2)&&/ (?:on|for|to|across) (?:the )?(?:active|current) (?:chart|panel)\b/.test(q))return false;
+    if(/ (?:on|for|to|across) (?:the )?(?:(?:both|all|each|other|opposite)\b|(?:first|second|third|fourth|fifth|sixth|[1-9]\d*(?:st|nd|rd|th))\b|(?:active|current) (?:chart|panel)\b|(?:panel|chart) (?:\d+|one|two|three|four|five|six)\b)/.test(q))return true;
+    if(!Array.isArray(snapshot?.panels)||snapshot.panels.length<2)return false;
+    for(const part of q.replace(/[?？]$/,'').split(/\s*,\s*| (?:and|then|plus|&) /)){
+      const suffix=/ (?:on|for|to|across) (.+)$/.exec(part);
+      const target=suffix&&markupDestination(suffix[1]);
+      if(target&&snapshot.panels.some(p=>p?.market===target.market))return true;
+    }
+    return false;
+  }
+  // Bind a follow-up only to the verified grid supplied by X Charts. Copy
+  // targets so the plan cannot mutate the snapshot used for execution.
+  function chartPanelFollowup(text,snapshot){
+    const grid=verifiedPanelGrid(snapshot);
+    return grid?chartPanelPlan(text,grid):null;
+  }
+  function verifiedPanelGrid(snapshot){
+    const targets=snapshot?.panels,active=snapshot?.activeChart;
+    if(!Array.isArray(targets)||targets.length<2||targets.length>4||
+       !Number.isInteger(active)||active<1||active>targets.length)return null;
+    const panels=[];
+    for(const target of targets){
+      const {market,frame}=target||{};
+      if(typeof market!=='string'||!/^[a-z][a-z0-9]{1,11}$/.test(market)||
+         typeof frame!=='string'||!/^(?:(?:5|10|15|30)s|(?:1|2|5|10|15|30)m|(?:1|2|3|4|6|8|12)h|1[dwMY])$/.test(frame)||
+         panels.some(p=>p.market===market&&p.frame===frame))return null;
+      panels.push({market,frame,drawings:[]});
+    }
+    return {panels,active:active-1};
+  }
+  function chartPanelPlan(text,existing){
+    // Each instruction keeps its normal bound, even in a long panel request.
+    let q=boundedWorkspaceText(text,existing?1500:180).toLowerCase();
+    if(/^(?:could|can|would) you /.test(q))q=q.replace(/^(?:could|can|would) you (?:please )?/,'').replace(/[?？]$/,'');
+    if(/[?？]/.test(q))return null;
+    if(existing){
+      q=q.replace(/^(?:now|then|also) (?:please )?/,'');
+      if(!/^(?:draw|plot|mark|map|highlight|show|add|apply|put) /.test(q))return null;
+    }else if(!/^(?:open|load|pull up|bring up|show me|compare) /.test(q))return null;
+    q=q.replace(/\ba\.? t\.? r\b\.?/g,'atr').replace(/\ba\.? d\.? x\b\.?/g,'adx');
+    const parts=q.split(/(?:\s*,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:please )?(?:open|load|pull up|bring up|draw|plot|mark|map|highlight|show|add|apply|put) )/);
+    // Allow "compare Gold and BTC with EMA 20 and RSI 14". Only split
+    // the opening clause, never a later "supply and demand with Fibonacci".
+    const withStudies=!existing&&/^(.+?) with (.+)$/.exec(parts[0]);
+    if(withStudies&&markupList(withStudies[2],batchStudy)){
+      parts.splice(0,1,withStudies[1],'add '+withStudies[2]+' on all');
+    }
+    if(!existing&&parts.length<2||parts.length>12||parts.some(part=>part.length>180))return null;
+    const panels=existing?.panels||[],panelSteps=[],indicators=[],seen=new Set();
+    const resolve=words=>markupDrawing(words)||(existing&&chartStudyPhrase(words)==='rsi'?[{t:'rsi',n:14}]:batchStudy(words));
+    let total=0,shared=false,grouped=!!existing;
+    for(const [i,raw] of parts.entries()){
+      const part=raw.replace(/^please /,'');
+      const open=/^(?:open(?: up)?|load|pull up|bring up|show me|compare) (.+)$/.exec(part);
+      if(open&&!existing){
+        if(i&&(grouped||!panels.at(-1)?.drawings.length))return null;
+        const targets=open[1].replace(/ side[ -]by[ -]side$/,'').split(/\s*,\s*(?:and )?| (?:and|&|vs\.?|versus) /);
+        if(i&&targets.length!==1||panels.length+targets.length>4)return null;
+        grouped=targets.length>1;
+        shared=grouped&&(/ side[ -]by[ -]side$/.test(open[1])||/ (?:on|for) (?:both|each|all)(?: (?:charts?|panels?|markets?|of them))?$/.test(q));
+        for(const name of targets){
+          let dest=markupDestination(name);
+          if(!dest&&grouped&&panels.length&&panels.every(p=>p.frame&&p.market===panels[0].market)&&sequenceFrame(name))
+            dest={market:panels[0].market,frame:sequenceFrame(name)};
+          if(!dest||panels.some(p=>p.market===dest.market&&(!p.frame||!dest.frame||p.frame===dest.frame)))return null;
+          panels.push({...dest,drawings:[]});
+        }
+        continue;
+      }
+      const mark=/^(?:draw|plot|mark|map|highlight|show|add|apply|put) (?:me )?(?:the |an? )?(.+)$/.exec(part);
+      if(!mark||!panels.length||/ (?:there|on it|on (?:the |this |my )?chart)(?:$|,| (?:and|plus|&) )/.test(mark[1]))return null;
+      let list=markupList(mark[1],resolve),where;
+      if(!list){
+        const suffix=(existing?/^(.+) (?:on|for|to|across) (.+)$/:/^(.+) (?:on|for) (.+)$/).exec(mark[1]);
+        if(!suffix||!(list=markupList(suffix[1],resolve)))return null;
+        where=suffix[2];
+        if(existing){
+          where=where.replace(/^the ((?:chart|panel) )/,'$1')
+            .replace(/^(?:panel|chart) (one|two|three|four)$/,(m,n)=>'panel '+({one:1,two:2,three:3,four:4})[n])
+            .replace(/^(?:the )?(1st|2nd|3rd|4th)(?: (?:chart|panel|one))?$/,(m,n)=>'panel '+n[0]);
+          if(/^(?:the )?(?:other|opposite)(?: (?:chart|panel|one))?$/.test(where)){
+            if(panels.length!==2)return null;
+            where='panel '+(2-existing.active);
+          }else if(/^(?:(?:the )?(?:active|current)|this) (?:chart|panel)$/.test(where)){
+            where='panel '+(existing.active+1);
+          }
+        }
+      }
+      let selected;
+      if(!where){
+        if(grouped&&!shared)return null;
+        selected=shared?panels:[panels.at(-1)];
+      }else if(/^(?:both|each|all)(?: (?:charts?|panels?|markets?|of them))?$/.test(where)){
+        if(panels.length<2||where.startsWith('both')&&panels.length!==2)return null;
+        selected=panels;
+      }else{
+        const pos=/^(?:the )?(first|second|third|fourth)(?: (?:chart|panel|one))?$/.exec(where);
+        const numbered=/^(?:chart|panel) ([1-4])$/.exec(where);
+        const index=pos?['first','second','third','fourth'].indexOf(pos[1]):numbered?+numbered[1]-1:-1;
+        const dest=index<0&&markupDestination(where);
+        selected=index>=0?panels.slice(index,index+1):dest?panels.filter(p=>p.market===dest.market&&(!dest.frame||p.frame===dest.frame)):[];
+        if(selected.length!==1)return null;
+      }
+      // X Charts shares indicator settings across the layout. A request
+      // scoped to just one market must never silently change the other panels.
+      if(list.some(Array.isArray)&&(!grouped||selected!==panels||panels.length<2||
+          !/^(?:add|apply|plot|put) /.test(part)))return null;
+      for(const item of list){
+        if(Array.isArray(item)){
+          if(!panelSteps.at(-1)?.indicators)panelSteps.push({indicators:[]});
+          for(const study of item){
+            const id=batchStudyKey(study);
+            if(seen.has(id)||indicators.length>=8)return null;
+            seen.add(id);indicators.push(study);
+            panelSteps.at(-1).indicators.push(study);
+          }
+        }else for(const panel of selected){
+          if(++total>8||panel.drawings.some(draw=>markupDrawingKey(draw)===markupDrawingKey(item)))return null;
+          panel.drawings.push(item);
+          panelSteps.push({index:panels.indexOf(panel),drawing:item});
+        }
+      }
+    }
+    if(panels.length<2)return null;
+    if(existing||indicators.length)return {panels,indicators,panelSteps};
+    return panels.every(p=>p.drawings.length)?{panels}:null;
+  }
   function chartMarksIntent(text){
     const q=workspaceText(text).toLowerCase().replace(/’/g,"'").replace(/\?$/,'');
     if(/^(?:manage|open|organize|organise) (?:the |my )?(?:saved )?saturn(?:'s)? (?:saved )?(?:drawings|marks|annotations)$/.test(q)||
@@ -54004,23 +56895,77 @@
   }
   // X Charts demo control parses complete commands only. The chart host binds
   // an omitted market and the native ticket still owns review and execution.
+  // A picker request can only read this chart. An action question narrows the
+  // list without turning a question about closing or cancelling into a command.
+  function chartTicketPicker(lower){
+    const line=lower.replace(/[?\uFF1F]$/,'');
+    if(/^(?:show|open|view|bring up) (?:me )?(?:the |my )?(?:demo )?(?:chart )?(?:ticket|order|trade) picker$/.test(line))
+      return {action:'pick',filter:'all'};
+    const scope=/ (?:on|for) (?:this|(?:the )?(?:current|active)) (?:chart|market)$/;
+    const scoped=scope.test(line),request=line.replace(scope,'');
+    const question=/^(?:which|what) (.+) can i (cancel|close)$/.exec(request);
+    const list=/^(?:list|show(?: me)?|view|display|bring up) (.+)$/.exec(request);
+    if(!question&&!list)return;
+    const terms=/^(?:all )?(?:(?:my|the) )?(?:demo )?((?:current |active )?chart )?(?:(pending|waiting|working|open|active) )?(?:(long|short|buy|sell) )?(orders|positions|trades|tickets)$/.exec((question||list)[1]);
+    if(!terms||(!scoped&&!terms[1]))return;
+    const [,,state,direction,noun]=terms;
+    const waiting=['pending','waiting','working'].includes(state);
+    const open=state==='open'||state==='active'||noun==='positions';
+    if(waiting&&open||question?.[2]==='cancel'&&open||question?.[2]==='close'&&waiting)return;
+    const filter=waiting||question?.[2]==='cancel'?'resting':open||question?.[2]==='close'?'open':'all';
+    const side=direction&&(/^(?:long|buy)$/.test(direction)?'buy':'sell');
+    return {action:'pick',filter,...(side?{side}:{})};
+  }
   function tradeControlIntent(text){
-    if(typeof text!=='string'||text.length>260||/[?\uFF1F\r\n]/.test(text))return;
+    if(typeof text!=='string'||text.length>260||/[\r\n]/.test(text))return;
     const raw=text.trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/i,'')
       .replace(/^please /i,'').replace(/[.!]$/,'').replace(/,? please$/i,'');
     const lower=raw.toLowerCase();
-    // The only compound order command is one draft followed by a sizing preview.
+    const picker=chartTicketPicker(lower);
+    if(picker)return picker;
+    // A question can read the draft, never adjust it or start a sizing preview.
+    if(/^(?:show(?: me)?|read(?: back)?|inspect|describe|summari[sz]e|what(?: is|['’]s) (?:in|on)) (?:(?:my|the|this|current) )?(?:demo )?(?:draft(?: order| ticket| trade)?|unsent (?:order|ticket|trade)|(?:trade|order|ticket) draft)(?: details)?[?\uFF1F]?$/.test(lower))
+      return {action:'inspect'};
+    if(/[?\uFF1F]/.test(text))return;
+    // A draft may be followed only by a sizing preview. Bulk steps are parsed separately.
     const checkSize=/,? (?:then|and) check (?:(?:the|my) )?(?:order |lot |trade )?size(?: (?:on|for) (?:each|every) account)?$/.exec(lower);
     const draftText=checkSize?lower.slice(0,checkSize.index):lower;
-    if(!draftText||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|then|except)\b/.test(draftText))return;
+    const bulkStart=/^(?:(?:cancel|close|move) all\b|reduce (?:all|each|every) |close (?:half|50%) (?:of )?(?:each|every|all) )/;
+    // "Their stops" refers to the reduced copies themselves. Only accept a
+    // single explicit reduction followed by this dependent protection step.
+    const protect=bulkStart.test(lower)&&/^(?:reduce |close (?:half|50%) )/.test(lower)&&/,? (?:and then|then|and) move (?:their(?: remaining)?|the remaining) (?:stops|stop[ -]losses) to (?:break[ -]?even|entry)(?=$| across all markets$| (?:on|for) .+$)/.exec(lower);
+    const orderedBulk=protect||bulkStart.test(lower)&&lower.split(' then ').slice(1).some(part=>bulkStart.test(part));
+    if(!draftText||(!orderedBulk&&/\bthen\b/.test(draftText))||/\b(?:not|never|without|don['’]?t|no|unless|if|why|explain|instead|example|except)\b/.test(draftText))return;
     const draftCommand=/^(?:(place|draft|prepare|open|set up|create|review|preview|prepare and check) )?(?:a |the )?(?:demo )?(?:(market|limit|stop) )?(buy|sell)(?: order| trade)?(?: (.*))?$/.exec(draftText);
     const previewFirst=draftCommand?.[1]==='preview'||draftCommand?.[1]==='prepare and check';
     if(checkSize&&(!draftCommand||previewFirst))return;
     const clarify=text=>({action:'clarify',text});
+    const invalidLabel=value=>/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(text)||value.length>36||!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._’'-]*$/u.test(value)||
+          /\b(?:and|or|also|plus|buy|sell|close|cancel|flatten|place|send|execute|submit|clear|remove|delete|rename|label|change|set|switch|move|open|turn|disable|enable|demo|live|real|account|position|order|to|as)\b/i.test(value);
+    const named=/^(?:show|find|open|view) (?:me )?(?:(?:my|the) )?demo account (?:named|labelled|labeled|called) (.+)$/i.exec(raw);
+    if(named)return invalidLabel(named[1])?clarify('Specify one demo account label of up to 36 characters.'):
+      {action:'findLabel',value:named[1]};
     // Demo suffixes identify a candidate only. The panel checks uniqueness before review.
     const account=/\bdemo (?:account )?(?:ending (?:in )?)?(\d{4})(?= |$)/.exec(lower);
     if(account){
       const tail=account[1],line=lower.replace(account[0],'demo');
+      // Preserve the label's case. A position label belongs to the current chart
+      // and one account only. The trade panel resolves the position, never a row number.
+      if(/^(?:label|rename|(?:clear|remove|delete) (?:the )?label)\b/.test(lower)){
+        const invalid=()=>clarify('Name one demo account or one position on this chart. Use the last four digits and a label of up to 36 characters.');
+        if(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(text))return invalid();
+        const request=raw.replace(/\bdemo (?:account )?(?:ending (?:in )?)?\d{4}(?= |$)/i,'demo');
+        const write=/^(?:label|rename) (.+?) (?:to|as) (.+)$/i.exec(request);
+        const clear=/^(?:clear|remove|delete) (?:the )?label (?:on|from|for) (.+)$/i.exec(request);
+        const who=(write||clear)?.[1];
+        if(!who)return invalid();
+        const subject=/^(?:(?:my|the) )?(?:(?:(buy|sell) )?(?:position|trade) (?:on|for) (?:my )?)?demo$/i.exec(who);
+        if(!subject)return invalid();
+        const value=write?write[2]:null;
+        if(value!==null&&invalidLabel(value))return invalid();
+        const side=subject[1]?.toLowerCase();
+        return {action:'label',tail,scope:/\b(?:position|trade)\b/i.test(who)?'position':'account',...(side?{side}:{}),value};
+      }
       if(/^(?:show|open|view) (?:me )?(?:my )?demo$/.test(line))return {action:'account',tail,field:'show'};
       const role=/^(?:make|set) (?:my )?demo (?:as |to )?(?:the |a )?(master|follower|slave)$/.exec(line);
       if(role||/^(?:turn off (?:my )?demo|turn (?:my )?demo off|disable (?:my )?demo|set (?:my )?demo to off)$/.test(line))
@@ -54054,25 +56999,75 @@
       const market=exact.test(s)?s:Object.hasOwn(aliases,s)?aliases[s]:marketNames.get(s)||marketLabels.get(s);
       return market?{market}:null;
     };
-    // Match the complete request before resolving scope. A plural order request
-    // stays on the active chart unless the user explicitly names all markets.
-    if(/^(?:flatten\b|(?:cancel|close) all\b.*\b(?:orders?|trades?|positions?)\b)/.test(lower)){
-      const across=lower.endsWith(' across all markets');
-      const suffix=!across&&/ (?:on|for) (.+)$/.exec(lower);
-      const body=across?lower.slice(0,-' across all markets'.length):suffix?lower.slice(0,suffix.index):lower;
+    // A single trailing scope applies to the whole request. If any earlier
+    // step names a market, every step needs its own explicit market.
+    if(/^flatten\b/.test(lower)||bulkStart.test(lower)&&/\b(?:orders?|trades?|positions?|limits?|stops?|longs|shorts)\b/.test(lower)){
+      // Both "on ES to entry" and "to entry on ES" address the same
+      // group. Never move a symbol across a clause boundary.
+      const request=protect?lower.slice(0,protect.index)+lower.slice(protect.index+protect[0].length):lower;
+      const bulk=request.replace(/(^| (?:and then|and|then) )(move all [a-z -]+?) ((?:on|for) [a-z0-9./-]+) (to (?:break[ -]?even|entry))(?=$| (?:and|then) )/g,
+        (match,start,subject,target,price)=>/ (?:and|then|on|for|to) /.test(subject)?match:start+subject+' '+price+' '+target)
+        .replace(/(^| (?:and then|and|then) )(reduce (?:all|each|every) [a-z ]+?) ((?:on|for) [a-z0-9./-]+) (by (?:half|50%))(?=$| (?:and|then) )/g,
+          (match,start,subject,target,size)=>/ (?:and|then|on|for|by) /.test(subject)?match:start+subject+' '+size+' '+target);
+      const across=bulk.endsWith(' across all markets');
+      const separator=/ (?:and then|and|then) /;
+      const clauses=bulk.split(separator);
+      const named=clauses.slice(0,-1).some(part=>/ (?:on|for) /.test(part));
+      if(named&&across)return clarify('Choose a market for every step or one shared scope at the end.');
+      const suffix=!named&&!across&&/ (?:on|for) (.+)$/.exec(bulk);
+      const body=across?bulk.slice(0,-' across all markets'.length):suffix?bulk.slice(0,suffix.index):bulk;
       const cancel=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?orders$/;
       const close=/^close all (?:my )?(?:demo )?(?:open )?(?:positions|trades)$/;
-      const parts=body.split(' and ');
-      const both=parts.length===2&&((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
+      const parts=named?clauses:body.split(separator);
+      if(protect&&parts.length!==1)return clarify('Choose one group to reduce by half before moving its stops to entry.');
+      // Preserve the original unfiltered "and" request. "Then" means
+      // ordered operations, even when neither clause has a filter.
+      const both=!named&&parts.length===2&&parts.join(' and ')===body&&
+        ((close.test(parts[0])&&cancel.test(parts[1]))||(cancel.test(parts[0])&&close.test(parts[1])));
       const flatten=body==='flatten this chart'||body==='flatten'&&(across||suffix);
-      const mode=both||flatten?'flatten':close.test(body)?'positions':cancel.test(body)?'cancel':null;
-      if(!mode||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
-        return clarify('Choose one chart or say “across all markets”. Specify pending orders, open positions or both.');
-      if(body==='cancel all orders'&&!across&&!suffix)
-        return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
+      if(parts.length>4||body==='flatten this chart'&&(across||suffix)||suffix&&/^(?:on|for) /.test(suffix[1]))
+        return clarify('Choose one chart or say “across all markets”. Specify up to four groups.');
       const market=instrument(suffix?suffix[1]:'');
       if(!market)return clarify('Choose one chart market or explicitly say “across all markets”.');
-      return {action:'bulk',mode,scope:across?'all':'chart',...market};
+      const group={action:'bulk',scope:named?'named':across?'all':'chart',...market};
+      if(both||flatten)return {...group,mode:'flatten'};
+      const actions=[];
+      for(const clause of parts){
+        const target=named&&/ (?:on|for) (.+)$/.exec(clause);
+        const symbol=target&&!/^(?:on|for) /.test(target[1])&&instrument(target[1])?.market;
+        if(named&&!symbol)return clarify('Name one market for every step, or give one shared scope at the end.');
+        const part=named?clause.slice(0,target.index):clause;
+        const waiting=/^cancel all (?:my )?(?:demo )?(?:(pending|working|waiting) )?(?:(buy|sell|long|short) )?(?:(limit|stop) )?orders$/.exec(part);
+        const typed=/^cancel all (?:my )?(?:demo )?(?:(?:pending|working|waiting) )?(buy|sell|long|short) (limit|stop)s$/.exec(part);
+        const positions=/^close all (?:my )?(?:demo )?(?:open )?(?:(long|short|buy|sell) (?:positions|trades)|(long|short)s)$/.exec(part);
+        const move=/^move all (?:my )?(?:demo )?(?:open )?(?:(?:(long|short|buy|sell) )?(?:positions|trades|stops|stop[ -]losses)|(long|short)s) to (?:break[ -]?even|entry)$/.exec(part);
+        // Require an explicit group and an exact fraction. Never interpret a
+        // single ticket, a direction alone or another size as a bulk reduction.
+        const reduce=/^reduce (.+) by (?:half|50%)$/.exec(part);
+        const subject=reduce?.[1]||/^close (?:half|50%) (?:of )?(.+)$/.exec(part)?.[1];
+        const half=subject&&((protect&&/^(?:each|every) (long|short)$/.exec(subject))||/^(?:each|every) (?:demo )?(?:open )?(?:(long|short|buy|sell) )?(?:position|trade)$/.exec(subject)||
+          /^all (?:my )?(?:demo )?(?:open )?(?:(?:(long|short|buy|sell) )?(?:positions|trades)|(long|short)s)$/.exec(subject));
+        if(protect&&!half)return clarify('Specify which open positions to reduce by half before moving their stops.');
+        const mode=half?(protect?'halfProtect':'half'):move?'breakeven':close.test(part)||positions?'positions':waiting||typed?'cancel':null;
+        if(!mode)return clarify('Specify pending orders or open positions for each step.');
+        const direction=waiting?.[2]||typed?.[1]||positions?.[1]||positions?.[2]||move?.[1]||move?.[2]||half?.[1]||half?.[2];
+        const orderKind=waiting?.[3]||typed?.[2];
+        if(waiting&&direction&&!waiting[1]&&!orderKind)
+          return clarify('Specify pending orders, for example “cancel all pending buy orders”.');
+        if(part==='cancel all orders'&&!named&&!across&&!suffix)
+          return clarify('Say “cancel all pending orders” to review waiting orders on this chart.');
+        const action={mode};
+        if(named)action.market=symbol;
+        if(direction)action.side=['long','buy'].includes(direction)?'buy':'sell';
+        if(orderKind)action.orderKind=orderKind;
+        // Each ticket must be owned by a single clause, even if the current
+        // book happens to have no matching tickets in the overlap.
+        if(actions.some(a=>a.market===action.market&&(a.mode==='cancel')===(mode==='cancel')&&(!a.side||!action.side||a.side===action.side)&&
+            (!a.orderKind||!orderKind||a.orderKind===orderKind)))
+          return clarify('These groups overlap. Choose each group of demo tickets only once.');
+        actions.push(action);
+      }
+      return actions.length===1?{...group,...actions[0]}:{...group,mode:'combined',actions};
     }
     // Consume every field exactly once. A malformed comma or trailing token
     // invalidates the entire draft, including the rest of a compound command.
@@ -54107,6 +57102,21 @@
     if(/^(?:check|preview|recheck) (?:(?:my|the|this) )?(?:(?:demo )?(?:draft |trade |order )?ticket|(?:draft )?order|(?:order |ticket |trade |lot )?size (?:on|for) (?:each|every) account)$/.test(lower))return {action:'preview'};
     if(/^(?:discard|clear|reset) (?:(?:my|the|this) )?(?:demo )?(?:draft (?:order|trade|ticket)|(?:order|trade) draft|unsent (?:order|ticket|trade))$/.test(lower))return {action:'discard'};
     if(/^(?:use|restore) (?:the )?(?:account risk|automatic sizing|auto sizing) (?:on|for) (?:(?:my|this|the) )?(?:ticket|draft(?: order| ticket)?)$/.test(lower))return {action:'adjust',lots:null};
+    // Only an explicitly named draft or ticket can switch type. Keep a
+    // requested limit or stop distinct from a generic waiting order.
+    const switchType=/^(?:switch|change|convert|set|turn) (?:(?:the|this|my) )?(?:demo )?(?:draft(?: order| ticket| trade)?|unsent (?:order|ticket|trade)|(?:order |trade )?ticket)(?: (?:order )?type)? (?:to|into) (.+)$/.exec(lower);
+    if(switchType){
+      const invalid=()=>clarify('Choose market, pending, limit or stop for the unsent draft. Only a waiting order can include an entry price.');
+      const type=/^(?:a )?(market|pending|waiting|limit|stop|at price)(?: order)?(?: (?:at|@|with entry(?: price)?(?: at)?) ([.,\d]+))?$/.exec(switchType[1]);
+      const at=/^at (?:price )?([.,\d]+)$/.exec(switchType[1]);
+      if(!type&&!at)return invalid();
+      const kind=!type||['pending','waiting','at price'].includes(type[1])?'pending':type[1];
+      const value=at?.[1]||type?.[2];
+      if(!value)return {action:'adjust',kind};
+      const params=fields('entry '+value);
+      if(!params||kind==='market')return invalid();
+      return {action:'adjust',kind,entry:params.entry};
+    }
     const draftField=/^(set|change|move|update|edit|modify|remove|clear) (?:(?:the|this|my) )?(?:demo )?(?:draft(?: order| ticket| trade)?|(?:order |trade )?ticket) (entry(?: price)?|stop(?:[ -]loss)?|sl|target|take[ -]profit|tp|lots?|lot size|size)(?: (?:to|at) (.+))?$/.exec(lower);
     if(draftField){
       const [,verb,label,value]=draftField;
@@ -54173,7 +57183,39 @@
     if(kind&&kind!=='market'&&!params.entry||kind==='market'&&params.entry)return clarify('A pending order needs an entry price. A market order uses the current price.');
     return {action:'draft',...market,side,kind:kind||'market',...params,...(previewFirst||checkSize?{preview:true}:{})};
   }
-  function directDrawing(text,env){
+  // The range ends at an exclusive boundary. Later candles prove the trigger
+  // is still current, but must never contribute to the range's extremes.
+  function sessionDrawingGeometry(snapshot,bars,frame,kind){
+    const {from,to,high,low,bars:rows,direction,edge}=snapshot;
+    if(kind==='fib'?!['up','down'].includes(direction):direction!==undefined)return null;
+    if(edge!==undefined&&(kind!=='range'||!['high','low'].includes(edge)))return null;
+    const step=scanIntervalSeconds(frame);
+    if(!Array.isArray(bars)||!Array.isArray(rows)||!rows.length||rows.length>=bars.length||
+       !Number.isSafeInteger(step)||step<=0||step>=86400||!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||
+       to<=from||(to-from)%step||to>bars.at(-1)?.time||bars.at(-1)?.time!==from+rows.length*step||
+       !Number.isFinite(high)||!Number.isFinite(low)||high<=low)return null;
+    const start=bars.length-1-rows.length;
+    let peak=-Infinity,trough=Infinity,highAt,lowAt;
+    for(let i=0;i<rows.length;i++){
+      const candle=bars[start+i],row=rows[i];
+      if(!validDrawingCandle(candle,0)||candle.live===true||candle.complete===false||
+         candle.time!==from+i*step||!Array.isArray(row)||row.length!==3||
+         row[0]!==candle.time||row[1]!==candle.high||row[2]!==candle.low)return null;
+      if(candle.time<to){
+        if(candle.high>=peak){peak=candle.high;highAt=candle.time;}
+        if(candle.low<=trough){trough=candle.low;lowAt=candle.time;}
+      }
+    }
+    if(high!==peak||low!==trough)return null;
+    if(kind==='fib'){
+      if(highAt===lowAt)return null;
+      // 0% sits at the requested destination, even for a reversed retracement.
+      return {from:Math.min(highAt,lowAt),to:Math.max(highAt,lowAt),
+        levels:direction==='up'?fibRetracementPrices(high,low):fibRetracementPrices(low,high)};
+    }
+    return {from,to:to-step,high,low,...(kind==='box'?{matchNext:to}:edge?{edge}:{})};
+  }
+  function directDrawing(text,env,swingFilter=null,triggerSnapshot=null,sessionSnapshot=null){
     if(typeof text!=='string'||text.length>200)return;
     let q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]+$/,'')
       .replace(/^(?:hey )?saturn[, ]+/, '').replace(/^please /,'').replace(/,? please$/,'');
@@ -54185,14 +57227,27 @@
       q=mixed.drawing;
       if(!/^(?:draw|mark|plot|highlight|circle|trace|sketch) /.test(q))return;
     }
+    let initialColour;
+    q=q.replace(/\bgray\b/g,'grey');
+    const prefix=/^(draw|plot|mark|show|highlight|add|map|sketch|trace) (a |an |the )?([a-z]+) (.+)$/.exec(q);
+    const suffix=/ in ([a-z]+)$/.exec(q);
+    if(prefix&&Object.hasOwn(drawingPalette,prefix[3])){
+      if(suffix)return;
+      initialColour=prefix[3];
+      q=prefix[1]+' '+(prefix[2]==='an '?'a ':prefix[2]||'')+prefix[4];
+    }else if(suffix&&Object.hasOwn(drawingPalette,suffix[1])&&/^(?:draw|plot|mark|show|highlight|add|map|sketch|trace) /.test(q)){
+      initialColour=suffix[1];
+      q=q.slice(0,suffix.index);
+    }
+    if(sessionSnapshot!==null&&(mixed||triggerSnapshot!==null||
+       !/^(?:mark (?:the )?highs and lows (?:of|over)|draw a box (?:around|over)|draw fibonacci (?:retracement )?over) the last 50 candles$/.test(q)))return;
     const idea=tradeSketchIntent(q);
     const removal=namedRemovalIntent(text);
     if(removal){
       const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
       if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return;
       const entries=(DRAW_STACK.get(env)||[]).filter(e=>e.cx===cx&&e.valid());
-      removalSnapshots.set(removal,{env,cx,key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]),
-        command:JSON.stringify(removal),entries:entries.map(e=>[e,e.stamp])});
+      removalSnapshots.set(removal,{...namedSnapshot(env,state,cx,entries),command:JSON.stringify(removal)});
       return [removal];
     }
     if(clearSaturnIntent(q))return [chartDrawingIntent(q)];
@@ -54202,17 +57257,20 @@
       const count=setupAlertNumber(n);
       return Number.isInteger(count)&&count>=5&&count<=300?'draw a box around the last '+count+suffix:raw;
     });
-    q=directDrawingPhrases(q,env);
+    const shape=/^(?:mark|draw|plot|highlight|show) (.+)$/.exec(q);
+    const swing=shape&&swingShape(shape[1]);
+    if(!swing)q=directDrawingPhrases(q,env);
     if(!q)return;
     q=q.replace(/^(draw|mark) (?:a |the )?rectangle\b/,'draw a box')
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci) extensions?(?: over (?:the last )?(\d+) (?:bars|candles))?$/,(_,n)=>'draw fibonacci extensions'+(n?' over '+n+' candles':''))
        .replace(/^(?:draw|mark|plot|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)? (?:over|for) (?:the last )?(\d+) (?:bars|candles)$/,'draw fibonacci retracement over the last $1 candles');
     const reference=/^(?:draw|mark|highlight|show) (?:it|that|that one|that setup|the setup|that zone|the (?:confirmation|retest|setup) candle|that (?:confirmation|retest|setup) candle)(?: on (?:the|this) chart)?$/.test(q);
     const group=!idea&&!reference&&/\bthen\b/.test(q)&&chartDrawingGroup(q);
-    if(group&&group.recipes.some(r=>!['range','sr','zones','supply','demand','fib','fibExtension','box','highTrend','lowTrend'].includes(r.kind)))return;
+    if(group&&group.recipes.some(r=>!['range','sr','zones','zoneMap','supply','demand','fib','fibExtension','box','highTrend','lowTrend'].includes(r.kind)))return;
     const edge=/^(?:mark|draw|plot|show|highlight) (?:the )?(high|low)s?(?: (?:of|over|for) (?:the )?(?:last )?(\d+) (?:bars|candles))?$/.exec(q);
     if(edge&&edge[2]&&(+edge[2]<5||+edge[2]>300))return;
-    let step=idea||(edge?{do:'chartDrawing',kind:'range',edge:edge[1],count:Number(edge[2]||50)}:reference?{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:/\bcandle\b/.test(q)}:group||chartMapIntent(q));
+    if(swingFilter&&(!swing||!swingRule(swingFilter)))return;
+    let step=swing?{do:'chartDrawing',kind:swing.kind,count:swing.count,...(swingFilter?{swingFilter}:{})}:idea||(edge?{do:'chartDrawing',kind:'range',edge:edge[1],count:Number(edge[2]||50)}:reference?{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:/\bcandle\b/.test(q)}:group||chartMapIntent(q));
     if(!step){
       q=q.replace(/^(?:draw|plot|highlight|mark|show) (?:the )?(?=supply\b|demand\b|fair value gaps?\b)/,'mark ')
          .replace(/^(?:draw|plot|mark|show|add) (?:a |the )?(?:fib|fibonacci)(?: retracement)?(?= over |$)/,'draw fibonacci retracement')
@@ -54223,8 +57281,8 @@
       q=q.replace(/^(?:draw|mark|plot|show) (?:the )?(?:nearest )?(support|resistance)(?: levels?)?$/, 'mark one $1');
       step=swingLevelIntent(q)||chartDrawingIntent(q);
     }
-    if(!step||!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
-      'channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle','tradeSketch'].includes(step.kind)||
+    if(!step||!['avLevels','aLevels','vLevels','keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','swingLevels','anchorTrend','markSetup','drawingGroup',
+      'zoneMap','zoneFibMark','channel','mid','regression','swingChannel','markSweeps','repeated','deviation','freePath','pinCandle','tradeSketch'].includes(step.kind)||
        step.viewport||(!reference&&!group&&!Number.isSafeInteger(step.count)))return;
     if(mixed&&!['fib','fibExtension','tradeSketch','drawingGroup','sr','box','range','zones','demand','supply','highTrend','lowTrend','markGaps','pinCandle','freePath'].includes(step.kind))return;
     const state=env.chartState?.(),cx=state&&env.drawingChart?.(state);
@@ -54233,6 +57291,22 @@
     if(mixed){
       if(prefs?.instant===false)return;
       step.indicators=mixed.indicators;
+    }
+    if(initialColour){
+      if(!['keyMap','liquidityMap','supply','demand','zones','sr','range','box','fib','fibExtension','highTrend','lowTrend','markGaps','anchorTrend','freePath','pinCandle'].includes(step.kind))return;
+      step.initialColour=initialColour;
+    }
+    if(sessionSnapshot!==null){
+      if(!['range','box','fib'].includes(step.kind)||step.count!==50||
+         !sessionDrawingGeometry(sessionSnapshot,cx.bars(),state.frame,step.kind))return;
+      const {from,to,high,low,bars,direction,edge}=sessionSnapshot;
+      step.sessionSnapshot=Object.freeze({from,to,high,low,bars:Object.freeze(bars.map(row=>Object.freeze([...row]))),
+        ...(direction?{direction}:{}),...(edge?{edge}:{})});
+    }
+    if(triggerSnapshot!==null){
+      if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length<3||triggerSnapshot.length>53)return;
+      step.triggerSnapshot=triggerSnapshot;
+      step.count=triggerSnapshot.length;
     }
     if(prefs?.instant!==false)quickMaps.set(step,{direct:true,env,cx,prefs,review:reference?DRAW_PENDING.get(env):null,at:env.now(),signature:JSON.stringify(step),
       key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])});
@@ -57414,7 +60488,10 @@
          steps[0].kind==='approve'&&['keyMap','liquidityMap'].includes(comparisonPending?.request?.kind))
         return executeMap(steps,env,comparisonPending,ticket);
     }
-    if(steps.some(s=>s?.do==='chartDrawing'))return drawOnChart(steps,env);
+    if(steps.some(s=>s?.do==='chartDrawing')){
+      try{return drawOnChart(steps,env);}
+      finally{for(const step of steps)removalSnapshots.delete(step);}
+    }
     DRAW_PENDING.delete(env);
     if(steps[0]?.do!=='goalMatch')GOAL_MENUS.delete(env);
     const confirmation=RETURN_CONFIRM.get(env);
@@ -76741,7 +79818,7 @@
       /^(?:prepDraft|recentPanels|setupPreview|seriesIssue|indIssue|gridIssue|bundleIssue|alerthow)$/.test(s.do)||
       s.do==='chartDrawing'&&/^(?:sr|fib|fibExtension|zoneMap|zones|supply|demand|box|atrTurn|showDrawings)$/.test(s.kind));
   }
-  var api = Object.freeze({ chartMarksIntent, chartLocalMarks, chartDesktopIntent, chartScriptAlertsIntent, chartScriptsIntent, chartRulesIntent, chartPaperIntent, chartDataIntent, chartListsIntent, chartStudyIntent, chartSetupIntent, chartIntervalIntent, chartBoxIntent, chartLookIntent, tradeControlIntent, spokenDrawing, drawingUndo, directDrawing, ownsRequest, chartRequest, markerAlertChoices, releaseSetupEvent, drawingFailure, drawingPreviewMatches, zonePreviewToken, zoneComparisonToken, traceChoiceToken, comparisonEdit, studyBudget, voiceStudyBudget, completeMarkerSpeech, setupReviewTurn, setupTurn, suggestZoneRoutine, pollZoneWatch, clearSetupQuestion:env=>{clearZoneReview(env);return SETUP_QUESTIONS.delete(env);}, chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, spokenChartSequence, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
+  var api = Object.freeze({ chartOrderedStudyDrawings, chartRoutineIntent, completedRoutineCommand, chartRoutineDestination, chartRoutinePanels, chartRoutinePanelIntent, visibleRoutineRequest, visibleRoutineIntent, routineDrawingCurrent, chartStudyDrawingChanges, chartAddStudyChanges, chartReplaceStudies, chartMixedStudies, chartStudyVisibility, chartExistingEdit, chartNativeGroup, chartNativeFollowup, chartNativeTarget, chartSavedTarget, chartSavedCorrection, chartSavedFollowup, chartPanelReference, chartPanelFollowup, chartPanelsIntent, chartBatchIntent, chartMarkupIntent, chartMarksIntent, chartLocalMarks, chartDesktopIntent, chartScriptAlertsIntent, chartScriptsIntent, chartRulesIntent, chartPaperIntent, chartDataIntent, chartListsIntent, chartStudyIntent, chartSetupIntent, chartIntervalIntent, chartBoxIntent, chartLookIntent, tradeControlIntent, spokenDrawing,spokenChartRequest,swingChartRequest,swingRetarget,swingReadback,swingWatch,swingTracker,undoSwingEvent,swingFiltered,swingActiveRule,retargetChartRoutine,routineRedirect, drawingUndo,lastDrawingUndoIntent,canUndoDrawingOnly,scopedDrawingUndo,typedDrawingUndo,drawingUndoKind,multiDrawingUndo,repeatPanelDrawings,selectedPanelDrawings,multiPanelDrawings,sourcedPanelDrawings,drawingSourceReply,combinedSourceReply,reviseSourceReply,earlierDrawingRequest,saveDrawingRequest, browseDrawings, styleBrowsedDrawing, styleDrawingGroup, undoDrawingGroup, namedRemovalChoices, namedRemovalSummary, previewNamedRemoval, selectNamedRemoval, canRestoreNamedRemoval, restoreNamedRemoval, directDrawing, ownsRequest, chartRequest, markerAlertChoices, releaseSetupEvent, drawingFailure, drawingPreviewMatches, zonePreviewToken, zoneComparisonToken, traceChoiceToken, comparisonEdit, studyBudget, voiceStudyBudget, completeMarkerSpeech, setupReviewTurn, setupTurn, suggestZoneRoutine, pollZoneWatch, clearSetupQuestion:env=>{clearZoneReview(env);return SETUP_QUESTIONS.delete(env);}, chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, spokenChartSequence, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AureumPetTasks = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -357,6 +357,38 @@ function breath(list,max=300){
 
 // ---- did the microphone only hear the pet itself? most of its words are the ones just said ----
 const words=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]+/g)||[];
+// Only hold unfinished openings. A complete question should never need
+// another silence timer merely because it starts with a polite request.
+function routineOpening(text){
+ if(!text||text.length>160)return false;
+ return /^(?:(?:hey )?saturn )?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:open|reopen|load|preview|build|prepare|compile|make|create) (?:a |the |my )?(?:saved )?(?:chart )?routine(?: (?:from|using|for|called|named)(?: (?:the |my )?(?:library )?(?:file|document))?)?$/.test(words(text).join(' '));
+}
+function conversationOpening(text){
+ if(!text||text.length>180)return '';
+ const q=words(text).join(' ').replace(/^(?:(?:um+|uh+|er+m*|well|so|okay|hey|saturn) ){0,8}/,'');
+ const polite=/^(?:can|could|would) (?:you|ya)(?: please)?(?: (?:tell me|explain(?: to me)?|help me understand|walk me through)(?: (?:why|how|what|whether|if|the))?)?$/;
+ const question=/^(?:how (?:do|can|should|would) (?:i|we)|do you think (?:i|we) should|i (?:want|need) to (?:know|understand) (?:why|how|whether|if|what)|i was wondering(?: (?:why|how|whether|if|what))?|what i mean is|what i meant was|let me think|how do i put (?:it|this)|i m trying to say)$/;
+ return polite.test(q)||question.test(q)?q:'';
+}
+function continueConversation(start,tail){
+ if(routineOpening(start)){
+  const name=tail.trim().replace(/^(?:.{1,100}?[ ,]+)?(?:no|sorry|actually)[, ]+i (?:mean|meant)[, ]+(?=\S)|^i (?:mean|meant)[, ]+(?=\S)/i,'');
+  if(/^(?:open|reopen|load|preview|build) (?:the |my )?(?:saved )?(?:chart )?routine\b/i.test(name))return name;
+  return 'Preview chart routine for '+name.replace(/^(?:from|using|for|called|named) /i,'');
+ }
+ const opening=conversationOpening(start);
+ if(!opening)return (start+' '+tail).trim();
+ const next=words(tail).join(' ');
+ // Restarted openings and overlapping question words are common at
+ // microphone boundaries. Never collapse arbitrary repeated numbers.
+ if(next===opening||next.startsWith(opening+' '))return tail.trim();
+ if(/^(?:no |sorry |actually )?i (?:mean|meant) (?:why|what|how|where|when|which|who) /.test(next))
+  return tail.trim();
+ const bridge=/\b(why|what|whether|if|how|the)$/.exec(opening)?.[1];
+ if(bridge&&next.startsWith(bridge+' ')&&new RegExp('^'+bridge+'\\s','i').test(tail))
+  tail=tail.slice(bridge.length).trimStart();
+ return start.replace(/[,.!?…]+$/,'').trim()+' '+tail.trim();
+}
 function interruptionLead(text){
  if(typeof text!=='string'||text.length>360)return null;
  const parts=text.split('. ');
@@ -16972,7 +17004,7 @@ function mount(H){
  }
  // ---- hearing: a pause for breath cuts a sentence in two; the halves are put together before anything is answered ----
  let hearing=0,missed=false,discarding=false,quickBackup=null,waitGeneration=0;
- let missingTopicAt=null,heldSetup=null,speechOrigin=null,speechPreview=null,traceAnswer=null,chartPhrase=null;
+ let missingTopicAt=null,heldSetup=null,speechOrigin=null,speechRoutine=null,speechReport=null,speechPreview=null,traceAnswer=null,chartPhrase=null;
  let priceReview=null,symbolDraft=null;
  const zoneSounds=new Map();
  let zoneQuestion=null;
@@ -20341,7 +20373,7 @@ function mount(H){
   zoneQuestion=null;
   chartPhrase=null;speechPreview=null;traceAnswer=null;traceSound=null;spokenComparison=null;
   setupPauses=null;
-  speechOrigin=null;
+  speechOrigin=null;speechRoutine=null;speechReport=null;
   heldSetup=null;
   pendingStudy=null;pendingEdit=null;pendingGoal=null;
   missingTopicAt=null;
@@ -20415,7 +20447,7 @@ function mount(H){
    {start:phraseStart,end:audioFrame-pause/FRAME,gaps}:null;
   const timing=(!pending&&!held&&!over&&!H.busy())?{submitted:paceClock(),pause,gaps}:null;
   const question=timing&&!missed&&!paused&&(pendingStudy||pendingEdit||pendingGoal);
-  let blank=false,recovery=null;
+  let blank=false,recovery=null,droppedOpening=false;
   const questionTurn=turn;
   const call=hearing,mine=++part,priorTranscript=halves,now=started||write(sound);pending++;set('writing');clearTimeout(idle);
   halves=(async()=>{
@@ -20646,11 +20678,15 @@ function mount(H){
       ? /\b(marker number|marker|number|i meant|i mean)$/i.exec(start)?.[1]?.toLowerCase()
       : /\b(within|of|for|and|the|to)$/i.exec(start)?.[1]?.toLowerCase();
      held=start+' '+(bridge&&tail.toLowerCase().startsWith(bridge+' ')?tail.slice(bridge.length+1):tail);
-    }else held=stem?continueSetup(stem,r.text):(held+' '+r.text).trim();
+    }else if(!stem&&!question&&!missed&&!gap&&(routineOpening(held)||conversationOpening(held))&&
+      /^(?:(?:actually|sorry|no) )?(?:cancel that|never mind|nevermind|forget it|forget that|scratch that|start over)$/.test(words(r.text).join(' '))){
+     held='';droppedOpening=true;clearTimeout(more);waitGeneration++;
+    }else held=stem?continueSetup(stem,r.text):continueConversation(held,r.text);
    }
   })();
   await halves;
   if(call!==hearing||!on()||!H.alive()||mine!==part||ear?.speaking())return;
+  if(droppedOpening){carry();return;}
   if(repair&&!missed)return;
   // Recover the question only. Never replay audio or join a partial transcript.
   if((blank||recovery)&&!held&&!pending&&!paused&&!H.busy()&&turn===questionTurn&&question===(pendingStudy||pendingEdit||pendingGoal)){
@@ -27162,8 +27198,12 @@ function mount(H){
    hearingNotice((kept?compose(kept):compose('','retryPrompt')).message);return;
   }
   // Let the speaker finish a conversational lead-in across a transcription boundary.
-  const lead=/^(?:(?:um+|uh+|er+m*|well|so|okay|saturn) )*(?:can you|could you|would you|can ya|could ya|i was wondering|what i mean is|what i meant was|let me think|how do i put (?:it|this)|i m trying to say)$/.test(words(text).join(' '));
-  if(lead){
+  if(routineOpening(text)){
+   if(!sure){set('listening','Which Library file?');caption(text);waitForMore(over,3200);return;}
+   held='';hearingNotice('Say open my routine for, followed by the file name.');return;
+  }
+  const lead=conversationOpening(text);
+  if(lead&&!(sure&&/ (?:explain|tell me why|explain to me|explain why)$/.test(lead))){
    if(!sure){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,2300);return;}
    held='';carry();return;
   }
@@ -27207,7 +27247,8 @@ function mount(H){
   // After a retest, “then” can refer to its time instead of joining two commands.
   const retestQuestion=/^what happened then[.!?]?$/i.test(normalized)&&!over&&!pendingStudy&&!pendingGoal&&!pendingEdit&&
    answerLines.some(line=>/\bretests?\b/i.test(line));
-  if(!sure&&!possibleEighty&&!completeReversed&&!spelledChoice&&!retestQuestion&&!spokenStudyChoice(text)&&!command(text)&&open(text)&&!root.AureumSaturnVoice?.complete(normalized)&&!completeConversation(normalized)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
+  const namedAverage=/^(?:the )?[esw] ?m ?a[.!]?$/i.test(normalized)&&speechRoutine?.expectsAverage?.();
+  if(!sure&&!namedAverage&&!possibleEighty&&!completeReversed&&!spelledChoice&&!retestQuestion&&!spokenStudyChoice(text)&&!command(text)&&open(text)&&!root.AureumSaturnVoice?.complete(normalized)&&!completeConversation(normalized)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
   if(sure&&setup&&!over&&heldSetup){
    const prompt=holdStudyList(normalized.toLowerCase(),heldSetup);
    if(prompt){
@@ -28029,7 +28070,10 @@ function mount(H){
    (phase==='running'?studyGoal===goalBefore&&samePanel():!guard||!!guard()):undefined;
   measuring=timing?{...timing,mine,preview:!!submitting,drawing:zone?.drawing}:null;
   try{
-   const previewConfirmed=await H.ask(text,check);
+   const routineVoice=H.routinePreview?{preview:speechRoutine,report:speechReport,current:()=>call===callId&&mine===turn&&on()&&H.alive()&&!deaf&&!paused&&!ear?.speaking()}:undefined;
+   const previewConfirmed=await H.ask(text,check,routineVoice);
+   if(previewConfirmed?.routineNotice&&call===callId&&mine===turn&&on()&&H.alive()&&!paused&&state==='thinking')
+    reply(previewConfirmed.routineNotice);
    if(call===callId&&on()){
     zone?.save?.();
     if(previewConfirmed===true&&submitting&&mine===turn&&H.alive()&&H.onChart?.()&&freshDraft()&&samePanel())notePreviewCorrections(submitting);
@@ -28089,7 +28133,7 @@ function mount(H){
    phraseRhythm=earlyRecognition&&!over&&!pending&&!held&&!paused&&!missed&&!H.busy()?
     {owner:rhythm,short:null,long:null}:null;
    phraseStart=audioFrame-ear.onset()+1;
-   if(!pending&&!held){speechOrigin=speechPanel();speechPreview=H.zonePreview?.();chartPhrase=null;
+   if(!pending&&!held){speechOrigin=speechPanel();speechRoutine=H.routinePreview?.();speechReport=speechRoutine?.explain;speechPreview=H.zonePreview?.();chartPhrase=null;
     const trace=speechOrigin&&H.traceChoice?.();
     traceAnswer=trace?{trace,panel:speechOrigin,at:Date.now()}:null;}
    waitGeneration++;clearTimeout(more);clearTimeout(idle);

@@ -83,7 +83,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 test('front of the actual ask handler routes chart requests before reader and generic chat',async()=>{
  const source=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
- const start=source.indexOf('async function ask(q,voiceCheck=null,trendToken=null)');
+ const start=source.indexOf('async function ask(q,voiceCheck=');
  const end=source.indexOf('  const handoff=',start);
  assert.ok(start>0&&end>start&&end<source.indexOf('if(reader)',start));
  const p=zonePage();Object.assign(p.bars[58],{low:7,open:9,close:10});

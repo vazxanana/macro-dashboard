@@ -85,9 +85,12 @@ test('only an explicit all-market suffix expands the bulk scope',()=>{
   ['flatten across all markets','flatten'],
   ['close all positions and cancel all pending orders across all markets','flatten']
  ])assert.deepEqual(parse(q),{action:'bulk',mode,scope:'all'},q);
+ assert.deepEqual(parse('close all positions on ES and cancel all pending orders on NQ'),{
+  action:'bulk',mode:'combined',scope:'named',actions:[{mode:'positions',market:'es'},{mode:'cancel',market:'nq'}]
+ });
  for(const q of ['cancel all orders','cancel all buy orders','close all positions on ES and NQ',
   'cancel all pending orders on NQ across all markets','close all trades on for NQ',
-  'close all positions on ES and cancel all pending orders on NQ','close all positions and buy NQ',
+  'close all positions and buy NQ',
   'flatten this chart across all markets','flatten this chart on NQ','cancel all pending orders on unknown',
   'cancel all my orders except one','close all positions if price drops','do not flatten this chart',
   'never cancel all pending orders','how do I close all positions?','flatten','close all positions for all markets'])

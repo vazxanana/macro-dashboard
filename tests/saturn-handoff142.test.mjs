@@ -7,7 +7,7 @@ import {historyPage} from './helpers/setupHistory55.mjs';
 
 const source=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
 test('only unguarded chart speech gets the spoken command normalization',()=>{
- const start=source.indexOf('ask:(q,check)=>{',source.indexOf('live=window.AureumCompanionLive?.mount'));
+ const start=source.indexOf('ask:(q,check,routineVoice)=>{',source.indexOf('live=window.AureumCompanionLive?.mount'));
  const handoff=source.slice(start+4,source.indexOf(',stop:stopActive',start));
  const ctx={disposed:false,identityReady:true,busy:false,vault:{showChat(){}},window:{AureumPetTasks:tasks},chartPage:true,ask:q=>q};
  const call=runInNewContext('('+handoff+')',ctx);

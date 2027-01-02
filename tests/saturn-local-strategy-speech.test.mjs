@@ -12,7 +12,7 @@ const host=source('global-companion'),live=source('companion-live');
 const fix=live.split('\n').find(line=>line.includes('read.text=root.AureumSaturnVoice.fix'));
 const start=host.indexOf('async function ask(q,voiceCheck=');
 const end=host.indexOf('window.AureumSaturnStrategy?.release?.(petWorld);',start);
-const from=host.indexOf('ask:(q,check)=>{',host.indexOf('live=window.AureumCompanionLive?.mount'));
+const from=host.indexOf('ask:(q,check,routineVoice)=>{',host.indexOf('live=window.AureumCompanionLive?.mount'));
 const until=host.indexOf(',stop:stopActive',from);
 assert.ok(from>=0&&until>from);
 const handoff=host.slice(from+4,until);
@@ -82,5 +82,11 @@ test('microphone punctuation normalizes direct drawings without modifying guarde
  send('What is demand?');
  send('Mark liquidity?',checked);
  send('Do not mark supply?');
- assert.deepEqual(calls,[['Mark liquidity',undefined],['Draw supply and demand',undefined],['What is demand?',undefined],['Mark liquidity?',checked],['Do not mark supply?',undefined]]);
+ const voice={preview:{}};
+ send('Mark liquidity?',undefined,voice);
+ assert.deepEqual(calls,[
+  ['Mark liquidity',undefined,null,undefined],['Draw supply and demand',undefined,null,undefined],
+  ['What is demand?',undefined,null,undefined],['Mark liquidity?',checked,null,undefined],
+  ['Do not mark supply?',undefined,null,undefined],['Mark liquidity',undefined,null,voice]
+ ]);
 });

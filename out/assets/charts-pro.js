@@ -48,6 +48,7 @@
   const hexOfRgb = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
   const handset=document.documentElement.dataset.pview==='phone';
   const narrowQuery=handset?'all':'(max-width: 700px)';
+  const PHONE=matchMedia(narrowQuery);
   const phoneCanvas=()=>matchMedia(narrowQuery).matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
   if(phoneCanvas()&&!ls.get('cp-state')){
     S.cells[0].tf='4h';
@@ -1141,6 +1142,7 @@
   function market1(i, k) { if (!C.BY[k]||S.cells[i].k===k) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (S.cells[i].cmp === k) delete S.cells[i].cmp; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); }
   function tf1(i, tf) { if (S.cells[i].tf===tf || !C.tfOk(S.cells[i].k, tf)) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); }
   const inLay = () => CELLS.filter((c) => c.i < S.n).map((c) => c.i);
+  window.XRoomCharts={active:()=>window.msCharts?.list.find(cx=>cx.id==='cp'+S.act),select(k,tf){if(!C.BY[k]||!C.TF[tf]||!C.tfOk(k,tf))return false;if(S.cells[S.act].k!==k)setMarket(S.act,k);if(S.cells[S.act].tf!==tf)setTf(S.act,tf);return true}};
   function setMarket(i, k) { if (!C.BY[k]) return; for (const j of S.syn.k ? inLay() : [i]) market1(j, k); bar(); wl(); }
   function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(C.FUTURES.has(S.cells[i].k) ? 'Futures support standard intervals from 1 minute to 1 day.' : `${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here, and your own ones built from them, shorter than a week.`); return; } for (const j of S.syn.tf ? inLay() : [i]) tf1(j, tf); bar(); }
   // ---- layout and sync (22 Dec 2026, a member's picture: "add sync for multiple layouts"): the grid, the mixed layouts, six switches ----
@@ -2326,7 +2328,7 @@
   const TIGHT = matchMedia(handset?'all':'(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
   // a phone on its side (round 14's layout): the watchlist lies over the chart and a pick closes it (round 20)
   const SIDE = matchMedia(handset?'not all':'(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
-  const PHONE = matchMedia(narrowQuery), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
+  const PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
   let installEv = null, wake = null, wakeOn = false;
@@ -2841,7 +2843,7 @@
       add(tools,'view','Chart','M5 4v3m0 9v4M2.5 7h5v9h-5zM12 2v3m0 7v5M9.5 5h5v7h-5zM19 6v5m0 7v4m-2.5-11h5v7h-5z');
       move(tools,'#cp-b-ind');
       add(tools,'smart','Smart','M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z');
-      for(const q of ['#cp-b-rp','#cp-b-trade','#cp-twin'])move(tools,q);
+      for(const q of ['#cp-b-rp','#cp-b-trade','#cp-b-room','#cp-twin'])move(tools,q);
       for(const q of ['#cp-b-wl','#cp-b-fs','#cp-learn','#cp-acct','#cp-b-in','#cp-b-more'])move(account,q);
       $('#cp-b-more').title='Workspace, analysis and tools';
       if(CELLS[S.act])phoneReadout();
@@ -3881,6 +3883,12 @@
     // A script selector names a local library entry. A delayed action may not
     // move to another chart, edited script, saved input set or signed-in member.
     let scriptView,scriptVersion=0,deletingScript=false;
+    function validStudyNumber(f,v){
+      if(!Number.isFinite(v)||f.kind==='int'&&!Number.isSafeInteger(v)||f.min!=null&&v<f.min||f.max!=null&&v>f.max)return false;
+      if(!(f.step>0))return true;
+      const n=(v-(f.min??f.def??0))/f.step;
+      return Number.isFinite(n)&&Math.abs(n-Math.round(n))<=1e-7;
+    }
     async function chartScripts(command,signal){
       const bad=text=>({ok:false,text}),stale=()=>bad('The chart or scripts changed. List your scripts again.');
       const invalid=()=>bad('Choose a saved script by its exact name or number.');
@@ -4006,11 +4014,7 @@
           if(match.length!==1)return wrong();
           v=match[0];
         }else if(type==='number'){
-          if(!Number.isFinite(v)||f.kind==='int'&&!Number.isSafeInteger(v)||f.min!=null&&v<f.min||f.max!=null&&v>f.max)return wrong();
-          if(f.step>0){
-            const n=(v-(f.min??f.def??0))/f.step;
-            if(Math.abs(n-Math.round(n))>1e-7)return wrong();
-          }
+          if(!validStudyNumber(f,v))return wrong();
         }else if(type==='tick'){if(typeof v!=='boolean')return wrong();}
         else if(type==='date'){if(!Number.isSafeInteger(v)||!Number.isFinite(new Date(v).getTime()))return wrong();}
         else{
@@ -4381,9 +4385,778 @@
         return bad(charts?'I could not verify the market change. Check your chart panels.':'I could not update the watchlist. Check it before trying again.');
       }
     }
-    return Object.freeze({
+    // Only the local chart batch accepts multi-input studies. Normalize once
+    // so confirmation, matching and rendering use exactly the same parameters.
+    // Each entry declares its ordered, single-letter parameter keys and
+    // the number of native outputs that must actually be visible.
+    const batchStudies={
+      lsma:['LSMA','n',1],alma:['ALMA','n',1],env:['Envelope','nk',3],
+      gator:['Alligator','abc',3],piv:['Pivot points','a',5],ppo:['PPO','fsg',3],
+      trix:['TRIX','n',1],tsi:['TSI','abg',2],uo:['Ultimate oscillator','abc',1],
+      cmo:['CMO','n',1],crsi:['Connors RSI','abc',1],copp:['Coppock','abn',1],
+      kst:['KST','n',2],rvgi:['RVGI','n',2],elder:['Elder ray','n',2],vortex:['Vortex','n',2],
+      bbp:['Bollinger %B','nk',1],bbw:['Bollinger width','nk',1],sd:['Standard deviation','n',1],
+      mass:['Mass index','n',1],ad:['A/D','',1],cho:['Chaikin oscillator','fs',1],
+      pvt:['PVT','',1],force:['Force index','n',1],eom:['Ease of movement','n',1]
+    };
+    function studyGroup(list,extended,editing=false){
+      if(!Array.isArray(list)||!list.length||list.length>8)return null;
+      const specs=[],period=n=>Number.isInteger(n)&&n>=2&&n<=500;
+      for(const item of list){
+        if(!item||typeof item!=='object'||Array.isArray(item))return null;
+        const keys=Reflect.ownKeys(item);
+        const exact=(...params)=>keys.length===params.length+1&&params.every(k=>Object.hasOwn(item,k));
+        if(!Object.hasOwn(item,'t')||keys.some(k=>!Object.getOwnPropertyDescriptor(item,k)?.enumerable||
+            !Object.hasOwn(Object.getOwnPropertyDescriptor(item,k),'value')))return null;
+        const t=item.t;
+        if(['rsi','ema','sma'].includes(t)&&exact('n')&&(item.n===1||period(item.n))){
+          specs.push({t,p:{n:item.n},lines:1,label:t.toUpperCase()+' '+item.n});
+        }else if(!extended)return null;
+        else if(['wma','hma','smma','dema','tema','atr','adx','cci','willr','mfi','donch','vwma','roc','mom'].includes(t)&&exact('n')&&period(item.n)){
+          specs.push({t,p:{n:item.n},lines:t==='adx'?3:t==='donch'?2:1,label:(t==='donch'?'Donchian':t.toUpperCase())+' '+item.n});
+        }else if((t==='st'||t==='kc')&&exact('n','k')&&period(item.n)&&Number.isFinite(item.k)&&
+            item.k>=1&&item.k<=10&&Number.isInteger(item.k*10)){
+          const {n,k}=item;
+          specs.push({t,p:{n,k},lines:t==='st'?1:3,label:(t==='st'?'SuperTrend ':'Keltner Channel ')+n+'/'+k});
+        }else if(t==='ichi'&&exact('a','b','c')&&[item.a,item.b,item.c].every(period)&&item.a<item.b&&item.b<item.c){
+          const {a,b,c}=item;
+          specs.push({t,p:{a,b,c},lines:4,label:'Ichimoku '+[a,b,c].join('/')});
+        }else if(t==='stoch'&&exact('n','d')&&period(item.n)&&period(item.d)){
+          const {n,d}=item;
+          specs.push({t,p:{n,d},lines:2,label:'Stochastic '+n+'/'+d});
+        }else if(t==='saved'&&(exact('name')||exact('name','inputs'))&&typeof item.name==='string'&&item.name.length<=40&&
+            item.name.trim()&&!/[\u0000-\u001f\u007f]/.test(item.name)){
+          const name=savedStudyKey(item.name);
+          if(specs.some(x=>x.name===name))return null;
+          const inputs=exact('name')?[]:studyInputList(item.inputs);
+          if(!inputs)return null;
+          const note=inputs.length?' ('+inputs.map(x=>x.field+' '+x.value).join(', ')+')':'';
+          specs.push({t,name,inputs,note,label:'Saved indicator '+name+note});
+        }else if(t==='vprof'&&exact('rows','va')&&Number.isInteger(item.rows)&&item.rows>=10&&item.rows<=200&&
+            Number.isInteger(item.va)&&item.va>=10&&item.va<=99&&!specs.some(x=>x.t===t)){
+          const {rows,va}=item;
+          specs.push({t,p:{rows,va},lines:0,label:'Volume profile '+rows+' rows, '+va+'% value area'});
+        }else if(t==='obv'&&exact()){
+          specs.push({t,p:{},lines:1,label:'OBV'});
+        }else if(typeof t==='string'&&Object.hasOwn(batchStudies,t)){
+          const [name,params,lines]=batchStudies[t],p={};
+          if(!exact(...params))return null;
+          for(const key of params){
+            const value=item[key];
+            if(t==='piv'){
+              if(![0,1,2].includes(value))return null;
+            }else if(key==='k'){
+              const [min,max]=t==='env'?[0.1,50]:[1,10];
+              if(!Number.isFinite(value)||value<min||value>max||!Number.isInteger(value*10))return null;
+            }else if(!period(value))return null;
+            p[key]=value;
+          }
+          if((t==='ppo'||t==='cho')&&p.f>=p.s||
+             (t==='tsi'||t==='copp')&&p.a<=p.b||
+             t==='gator'&&!(p.a>p.b&&p.b>p.c)||
+             t==='uo'&&!(p.a<p.b&&p.b<p.c))return null;
+          const label=t==='piv'?name+' '+['day','week','month'][p.a]:
+            name+(params?' '+Object.values(p).join('/'):'')+(t==='env'?'%':'');
+          specs.push({t,p,lines,label});
+        }else if(t==='macd'&&exact('f','s','g')&&[item.f,item.s,item.g].every(period)&&item.f<item.s){
+          const {f,s,g}=item;
+          specs.push({t,p:{f,s,g},lines:3,label:'MACD '+[f,s,g].join('/')});
+        }else if(t==='bb'&&exact('n','k')&&period(item.n)&&Number.isFinite(item.k)&&Number.isInteger(item.k*(editing?10:1))&&item.k>=1&&item.k<=10){
+          const {n,k}=item;
+          specs.push({t,p:{n,k},lines:3,label:'Bollinger Bands '+n+'/'+k});
+        }else if(editing&&t==='vwap'&&exact('a','k')&&[0,1,2].includes(item.a)&&
+            Number.isFinite(item.k)&&item.k>=0.1&&item.k<=10&&Number.isInteger(item.k*10)){
+          const {a,k}=item;
+          specs.push({t,p:{a,k},lines:3,label:'VWAP '+['day','week','month'][a]+', bands '+k});
+        }else if(t==='vwap'&&exact('a')&&[0,1,2].includes(item.a)){
+          // The optional band width and visibility remain the member's own.
+          specs.push({t,p:{a:item.a},lines:1,label:'VWAP '+['day','week','month'][item.a]});
+        }else return null;
+      }
+      return specs;
+    }
+    const savedStudyKey=name=>String(name??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+    function studyInputList(list){
+      if(!Array.isArray(list)||!list.length||list.length>6||Reflect.ownKeys(list).length!==list.length+1)return null;
+      const clean=[];
+      for(let i=0;i<list.length;i++){
+        const entry=Object.getOwnPropertyDescriptor(list,i)?.value;
+        if(!entry||typeof entry!=='object'||Array.isArray(entry)||Reflect.ownKeys(entry).length!==2)return null;
+        const raw=Object.getOwnPropertyDescriptor(entry,'field')?.value,value=Object.getOwnPropertyDescriptor(entry,'value')?.value;
+        if(typeof raw!=='string'||raw.length>60||/[\u0000-\u001f\u007f]/.test(raw)||!Number.isFinite(value)&&typeof value!=='boolean')return null;
+        const field=savedStudyKey(raw);
+        if(!field||['__proto__','prototype','constructor'].includes(field)||clean.some(x=>x.field===field))return null;
+        clean.push({field,value});
+      }
+      return clean;
+    }
+    // Resolve labels separately on each panel. Only native input keys are
+    // persisted, and each requested setting must address a different key.
+    function studyOverrides(fields,requested){
+      const values={};
+      for(const {field,value} of requested){
+        // A label switch belongs to the saved script only. Keep explicit
+        // "show labels" distinct from "display labels" when both exist.
+        const toggle=typeof value==='boolean'&&['labels','show labels','display labels'].includes(field);
+        const matches=fields.filter(f=>{
+          const key=savedStudyKey(f.k),label=savedStudyKey(f.label);
+          if(!toggle)return key===field||label===field;
+          if(f.kind!=='bool')return false;
+          return [key,label].some(name=>{
+            const normalized=name.replace(/^(show|display)[_ ]?labels$/,'$1 labels');
+            return normalized===field||field==='labels'&&(normalized==='show labels'||normalized==='display labels');
+          });
+        });
+        if(matches.length!==1)return {error:matches.length?'More than one input matches “'+field+'”. Use its exact key.':
+          'I couldn’t find “'+field+'”. Check the saved indicator’s input names.'};
+        const f=matches[0],k=f.k;
+        if(typeof k!=='string'||!k.trim()||k.length>60||Object.hasOwn(values,k)||f.active===false||
+            ['__proto__','prototype','constructor'].includes(k))return {error:'Choose a different editable input for “'+field+'”.'};
+        const type=C.fieldOf(f,f.def);
+        if(type==='list'){
+          if(!f.options.includes(value))return {error:'Choose a listed value for “'+field+'”.'};
+        }else if(type==='tick'){
+          if(typeof value!=='boolean')return {error:'Set “'+field+'” to on or off.'};
+        }else if(type!=='number')return {error:'Use the indicator settings to edit “'+field+'”.'};
+        else if(!validStudyNumber(f,value)){
+          const low=Number.isFinite(f.min),high=Number.isFinite(f.max);
+          const range=low&&high?' from '+f.min+' to '+f.max:low?' of at least '+f.min:high?' no higher than '+f.max:'';
+          const step=f.step>0&&Number.isFinite(f.step)?' in steps of '+f.step:'';
+          return {error:'“'+field+'” needs a '+(f.kind==='int'?'whole number':'number')+range+step+'.'};
+        }
+        values[k]=value;
+      }
+      return {values};
+    }
+    // A carried request names a study. Only the signed-in chart resolves the
+    // name to a local record. Keep its source and identity out of chat.
+    function resolveSavedStudies(specs,targets){
+      const P=window.CPS,user=ACCT_U,checks=[],jobs=[];
+      const hint=()=>JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u||null;
+      const initial=hint();
+      const allowed=()=>user&&user===ACCT_U&&(!initial||initial===user)&&initial===hint()&&
+        !GUEST&&!VT&&!VIEW&&!POP&&P&&P===window.CPS&&!deletingScript&&window.MS_SCRIPT;
+      if(!allowed())return {error:'Open your signed-in X Charts workspace and wait for the script library.'};
+      const records=P.list();
+      for(const spec of specs){
+        if(spec.t!=='saved')continue;
+        const matches=records.filter(q=>savedStudyKey(q.name)===spec.name);
+        if(matches.length!==1)return {error:matches.length?'Several saved indicators have that name. Give each a unique title.':'No saved indicator matched that name. Ask to list your saved scripts.'};
+        const {id,code,name,lang,ran,at,osc}=matches[0];
+        const copies=S.ind.filter(x=>x.sid===id);
+        if(typeof id!=='string'||!/^[a-z0-9]{4,40}$/i.test(id)||records.filter(q=>q.id===id).length!==1||copies.length>1)
+          return {error:'Choose a unique saved indicator and keep only one chart copy.'};
+        const python=lang==='python';
+        if(python&&(!window.CPPY||!P.preparePython||copies[0]?.htf))
+          return {error:'Load the Python engine and use the chart timeframe for grouped Python indicators.'};
+        if(typeof code!=='string'||!code.trim()||ran||P.drawn(id)?.code!==code)
+          return {error:'Check the latest saved edit in the script editor before combining it with other indicators.'};
+        if(/\b(?:strategy|library|OnTick|OrderSend)\s*\(|\bCTrade\b/i.test(code))
+          return {error:'Choose a saved indicator. Strategies and libraries cannot be added as a group.'};
+        checks.push(()=>{
+          const list=P.list(),found=list.filter(q=>q.id===id||savedStudyKey(q.name)===spec.name);
+          const q=found[0];
+          return found.length===1&&q.id===id&&q.name===name&&q.at===at&&q.code===code&&q.ran===ran&&
+            q.lang===lang&&q.osc===osc&&P.drawn(id)?.code===code;
+        });
+        let pane;
+        for(const c of targets){
+          const slot=S.cells[c.i],B=shown(c),sec=tfOf(c).sec,ctx=chartPineContext(c);
+          const invalid={error:'Check the saved indicator and candles on each chart before retrying.'};
+          if(c.replay||c.stale||c.fresh===false||!slot||c.key!==slot.k+'|'+slot.tf||c.studyKey!==c.key||!B||B.length<5)return invalid;
+          let over=copies[0]?.in;
+          if(spec.inputs.length){
+            const fields=P.inputs(B,id,sec,ctx,over);
+            const changes=studyOverrides(fields,spec.inputs);
+            if(changes.error)return changes;
+            const settings=JSON.stringify(changes.values);
+            if(spec.settings&&spec.settings!==settings)return {error:'The input names refer to different settings across these panels.'};
+            spec.settings=settings;
+            spec.over=over={...over,...changes.values};
+          }
+          if(!python&&P.error(B,id,over,sec,ctx))return invalid;
+          if(spec.inputs.length&&!python){
+            const confirmed=studyOverrides(P.inputs(B,id,sec,ctx,over),spec.inputs);
+            if(confirmed.error)return confirmed;
+            if(JSON.stringify(confirmed.values)!==spec.settings)return invalid;
+          }
+          if(python){
+            jobs.push(async()=>{
+              const bars=srcBars(scriptBars(c,B).B,copies[0]?.src);
+              const result=await P.preparePython(bars,id,over);
+              if(typeof result?.osc!=='boolean'||pane!==undefined&&pane!==result.osc)throw Error();
+              pane=result.osc;
+              spec.t=pane?'customosc':'custom';
+            });
+            continue;
+          }
+          const separate=P.paneOf(B,id,sec,ctx,over);
+          if(typeof separate!=='boolean'||pane!==undefined&&pane!==separate)
+            return {error:'The saved indicator needs different panes on these charts.'};
+          pane=separate;
+        }
+        Object.assign(spec,{t:pane?'customosc':'custom',sid:id,p:{},title:name,label:'Saved indicator '+name+spec.note});
+      }
+      return {jobs,current:()=>!!allowed()&&checks.every(check=>check())};
+    }
+    // Indicator changes affect every panel, so restore only a matching snapshot.
+    // Prepare before changing the workspace. Late worker results may warm
+    // the native cache but never resume an abandoned chart request.
+    async function prepareStudyGroup(library,targets,signal,ready,commit){
+      const stopped={ok:false,text:'Stopped before applying the indicator group.'};
+      const stale={ok:false,text:'The chart or saved indicators changed. Check the panels before retrying.'};
+      let timer,stop;
+      try{
+        if(signal?.aborted)return stopped;
+        const snapshots=targets.map(c=>({c,key:c.key,token:c.token}));
+        const limit=new Promise(resolve=>{
+          stop=()=>resolve(stopped);
+          signal?.addEventListener('abort',stop,{once:true});
+          timer=setTimeout(()=>resolve({ok:false,text:'Python took too long. No indicators in this group were applied.'}),20000);
+        });
+        const failure=await Promise.race([Promise.all(library.jobs.map(run=>run())).then(()=>null),limit]);
+        if(failure)return failure;
+        if(signal?.aborted)return stopped;
+        if(!ready()||!library.current()||snapshots.some(({c,key,token},i)=>CELLS[i]!==c||c.token!==token||
+            c.key!==key||c.studyKey!==key||c.stale||c.replay||c.fresh===false))return stale;
+        return commit();
+      }catch{return {ok:false,text:'Couldn’t verify the Python plots on every chart. Check the script and its inputs.'};}
+      finally{clearTimeout(timer);if(stop)signal?.removeEventListener('abort',stop);}
+    }
+    // Keep conversational input edits attached to the rendered script and
+    // the original panels. Refocusing a panel is fine. Never reopen a
+    // market, replay the original command, or carry script IDs into chat.
+    function savedAdjustment(name,after,group,targets,undone){
+      const {library,permitted}=group;
+      const plans=targets.map(c=>S.cells[c.i]);
+      const {sameGrid,loaded}=bindPanelGrid(plans,()=>!window.document?.hidden&&library.current()&&(!permitted||permitted()));
+      const ready=()=>sameGrid()&&loaded();
+      return (inputs,signal,active)=>{
+        const stale={ok:false,text:'The chart or saved indicator changed. Name the indicator again to edit it.'};
+        try{
+          const current=()=>!undone()&&!signal?.aborted&&(!active||active())&&ready();
+          if(!current()||JSON.stringify(S.ind)!==after)return stale;
+          const next=studyGroup([{t:'saved',name,inputs}],true);
+          if(!next)return {ok:false,text:'Choose one to six distinct numeric or on/off inputs.'};
+          const {k:market,tf:frame}=plans[S.act],layout=targets.length;
+          const state={market,frame,layout,activeChart:S.act+1};
+          const pending=applyStudyGroup(next,state,current,targets,ready,signal,group);
+          const describe=result=>result.ok?{...result,text:'Showing '+next[0].label+
+            (layout>1?' on all '+layout+' panels.':'.')}:result;
+          return pending?.then?pending.then(describe):describe(pending);
+        }catch{return stale;}
+      };
+    }
+    const nativeStudyFields={
+      bb:{width:'k'},bbp:{width:'k'},bbw:{width:'k'},kc:{multiplier:'k'},st:{multiplier:'k'},
+      macd:{fast:'f',slow:'s',signal:'g'},ppo:{fast:'f',slow:'s',signal:'g'},cho:{fast:'f',slow:'s'},
+      ichi:{conversion:'a',base:'b','span b':'c'},stoch:{smoothing:'d'},env:{percent:'k'},
+      gator:{jaw:'a',teeth:'b',lips:'c'},tsi:{long:'a',short:'b',signal:'g'},
+      uo:{short:'a',middle:'b',long:'c'},crsi:{'rsi length':'a','streak length':'b','rank length':'c'},
+      copp:{'long roc':'a','short roc':'b'},vprof:{rows:'rows','value area':'va'},
+      piv:{anchor:'a'},vwap:{anchor:'a',multiplier:'k'}
+    };
+    function nativeKeys(t,p){
+      const keys=Object.create(null);
+      if(Object.hasOwn(p,'n'))keys.length='n';
+      return Object.assign(keys,nativeStudyFields[t]);
+    }
+    function nativePatch(keys,inputs){
+      const edits=studyInputList(inputs),patch=Object.create(null);
+      if(!edits)return null;
+      for(const {field,value} of edits){
+        const key=keys[field==='period'?'length':field];
+        if(!key||Object.hasOwn(patch,key))return null;
+        patch[key]=value;
+      }
+      return patch;
+    }
+    // Corrections edit the exact native slots rendered by the last
+    // request. Keep the original group order even when chart order differs.
+    function nativeStudyChoices(specs,wanted,after,undone,permitted){
+      const slots=[],studies=[];
+      for(const [j,{t,p,label}] of specs.entries()){
+        const index=wanted[j].index;
+        if(slots.includes(index))continue;
+        const keys=nativeKeys(t,p);
+        if(!Object.keys(keys).length)continue;
+        slots.push(index);studies.push({t,p,label,keys});
+      }
+      if(!slots.length||typeof ACCT_U==='undefined'||!ACCT_U)return null;
+      permitted ||= panelPermission(()=>true);
+      const plans=S.cells.slice(0,S.n),targets=CELLS.slice(0,S.n);
+      if(plans.length!==S.n||targets.length!==S.n||targets.some((c,j)=>c?.i!==j||!plans[j]))return null;
+      const {sameGrid,loaded}=bindPanelGrid(plans,permitted);
+      const ready=()=>sameGrid()&&loaded();
+      const nativeChoices=studies.map(({t,label,keys},index)=>({name:label,t,fields:Object.keys(keys),adjust(inputs,signal,active){
+        return applyEdits([{index,inputs}],signal,active);
+      }}));
+      const adjustNativeGroup=(edits,signal,active)=>applyEdits(edits,signal,active,2);
+      return studies.length>1?{nativeChoices,adjustNativeGroup}:{nativeChoices};
+      function applyEdits(changes,signal,active,minimum=1){
+        const stale={ok:false,text:'The chart or its indicators changed. Check the current settings first.'};
+        const invalid={ok:false,text:'Choose each indicator once and specify its settings together.'};
+        try{
+          const current=()=>!undone()&&!signal?.aborted&&(!active||active())&&ready();
+          if(!current()||JSON.stringify(S.ind)!==after)return stale;
+          if(!Array.isArray(changes)||changes.length<minimum||changes.length>Math.min(8,studies.length)||
+             Reflect.ownKeys(changes).length!==changes.length+1)return invalid;
+          const indices=new Set(),proposed=studies.map(x=>({t:x.t,...x.p}));
+          for(let i=0;i<changes.length;i++){
+            const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
+            if(!change||typeof change!=='object'||Array.isArray(change)||Reflect.ownKeys(change).length!==2)return invalid;
+            const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
+            if(!Number.isInteger(index)||index<0||index>=studies.length||indices.has(index))return invalid;
+            indices.add(index);
+            const {keys,label}=studies[index];
+            const patch=nativePatch(keys,Object.getOwnPropertyDescriptor(change,'inputs')?.value);
+            if(!patch)return {ok:false,text:label+' supports these settings once each: '+Object.keys(keys).join(', ')+'.'};
+            Object.assign(proposed[index],patch);
+          }
+          // Validate the final configuration, then render once for the entire request.
+          const next=studyGroup(proposed,true,true);
+          if(!next){
+            const failed=[...indices].find(i=>!studyGroup([proposed[i]],true,true));
+            if(failed===undefined)return invalid;
+            const {t,keys}=studies[failed];
+            if(t==='vprof')return {ok:false,text:'Use 10 to 200 rows and a value area from 10 to 99 percent, both whole numbers.'};
+            if(t==='vwap')return {ok:false,text:'Choose day, week or month and a bands multiplier from 0.1 to 10 in tenths.'};
+            if(t==='piv')return {ok:false,text:'Choose the previous day, week or month.'};
+            if(t==='env')return {ok:false,text:'Use a whole length from 2 to 500 and a percentage from 0.1 to 50 in tenths.'};
+            const order={ichi:'conversion below base below span B',gator:'jaw above teeth above lips',
+              tsi:'long above short',uo:'short below middle below long',copp:'long ROC above short ROC'}[t];
+            if(order)return {ok:false,text:'Use whole periods from 2 to 500, with '+order+'.'};
+            if(keys.fast)return {ok:false,text:'Use whole periods from 2 to 500, with fast below slow.'};
+            if(keys.width||keys.multiplier)return {ok:false,text:'Use a whole length from 2 to 500 and a '+(keys.width?'width':'multiplier')+' from 1 to 10 in tenths.'};
+            return {ok:false,text:'Choose a whole number from '+(['ema','sma','rsi'].includes(t)?1:2)+' to 500 for the period.'};
+          }
+          const {k:market,tf:frame}=plans[S.act],layout=plans.length;
+          const state={market,frame,layout,activeChart:S.act+1};
+          const result=applyStudyGroup(next,state,current,targets,ready,signal,null,{slots,permitted,indices});
+          if(!result.ok)return result;
+          const names=[...indices].map(i=>next[i].label);
+          return {...result,text:'Showing '+names.join(', ')+(layout>1?' on all '+layout+' panels.':'.')};
+        }catch{return stale;}
+      }
+    }
+    function applyStudyGroup(specs,state,attach,verifyCells,undoReady,signal,originalGroup,nativeEdit){
+      const reject=text=>({ok:false,text});
+      try{
+        const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
+        const current=()=>cell&&S.act===i&&CELLS[i]===cell&&cell.token===token&&!cell.replay&&
+          i+1===activeChart&&S.n===layout&&S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
+          cell.key===market+'|'+frame&&cell.studyKey===cell.key&&cell.bars.length>=5;
+        if(state?.ready===false||!current())return reject('Open the original ready chart and exit replay first.');
+        const before=JSON.stringify(S.ind),next=JSON.parse(before),wanted=[];
+        const saved=specs.some(x=>x.t==='saved');
+        const targets=verifyCells||(saved?CELLS.slice(0,S.n):[cell]);
+        if(saved&&(targets.length!==S.n||targets.some((c,j)=>!c||c!==CELLS[j]||c.i!==j)))return reject('Wait for every chart to load.');
+        const library=saved?resolveSavedStudies(specs,targets):null;
+        if(library?.error)return reject(library.error);
+        if(library?.jobs.length)return prepareStudyGroup(library,targets,signal,
+          ()=>current()&&undoReady()&&attach()&&JSON.stringify(S.ind)===before,commit);
+        return commit();
+        function commit(){
+          for(const {t,p,lines,sid,over} of specs){
+            const same=x=>x?.t===t&&(!sid||x.sid===sid)&&(!over||JSON.stringify(x.in)===JSON.stringify(over))&&Object.keys(p).every(k=>x.p?.[k]===p[k]);
+            if(sid){
+              const existing=next.find(x=>x.sid===sid);
+              if(existing){existing.t=t;if(over)existing.in=over;}
+            }
+            if(nativeEdit){
+              const index=nativeEdit.slots[wanted.length],item=next[index];
+              if(item?.t!==t||item.off)return reject('The original indicator is no longer visible.');
+              // Retain other slots for later follow-ups without writing their
+              // settings or requiring every optional plot to be enabled.
+              if(!nativeEdit.indices.has(wanted.length)){
+                wanted.push({index,untouched:true});
+                continue;
+              }
+              const changed=!same(item);
+              Object.assign(item.p,p);
+              if(!same(item))return reject('I could not preserve the other indicator settings.');
+              if(t==='vwap'&&lines===3){
+                // Only an explicit band edit reveals the optional upper and lower plots.
+                const on=[...(item.on||[])];
+                on[1]=on[2]=true;
+                next[index]=C.cleanInd([{...item,on}])[0];
+              }
+              wanted.push({index,same,lines,changed});
+              continue;
+            }
+            let index=next.findIndex(x=>same(x)&&!x.off);
+            // msInd displays only the first enabled profile. Reconfigure that
+            // slot in place so its colours survive and undo can restore it.
+            if(t==='vprof'){
+              const active=next.findIndex(x=>x.t===t&&!x.off);
+              if(active>=0)index=active;
+              else if(index<0){
+                index=next.findIndex(same);
+                if(index<0)index=next.findIndex(x=>x.t===t);
+              }
+              if(index>=0)next[index].p={...p};
+            }
+            if(index<0)index=next.findIndex(same);
+            if(index<0){
+              if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
+              const base=sid?{sid,in:over}:S.indDef?.[t]||{};
+              const study=C.cleanInd([{...base,t,p:{...base.p,...p}}])[0];
+              if(!same(study))return reject('I could not preserve the requested indicator settings.');
+              index=next.push(study)-1;
+            }else delete next[index].off;
+            wanted.push({index,same,lines});
+          }
+          // Compare against the final slots so two moving periods can cross or swap.
+          if(nativeEdit&&wanted.some(({index,same,changed})=>changed&&next.some((x,j)=>j!==index&&same(x))))
+            return reject('That indicator already exists with those settings. Choose different settings.');
+          const after=JSON.stringify(C.cleanInd(next));
+          if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
+          function swap(expected,replacement,complete,ready=current){
+            if(!ready()||library&&!library.current()||JSON.stringify(S.ind)!==expected)return false;
+            let committed=false;
+            try{
+              if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
+              if(ready()&&(!library||library.current())&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
+              return committed;
+            }finally{
+              if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
+                S.ind=JSON.parse(expected);redo();
+              }
+            }
+          }
+          const visible=target=>wanted.every(({index,same,lines,untouched})=>{
+            if(untouched)return true;
+            const x=S.ind[index],row=target.rows?.find(r=>r.x===x);
+            if(!same(x)||x.off)return false;
+            if(x.t==='vprof'){
+              const cx=window.msCharts?.list?.find(v=>v.id==='cp'+target.i&&v.chart===target.chart);
+              return !!cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
+            }
+            if(!row||row.bad||!row.vals)return false;
+            if(x.sid)return row.vals.some((line,k)=>line&&!line.hid&&C.lineOn(x,k,line)&&line.v?.some(Number.isFinite));
+            for(let k=0;k<lines;k++){
+              const line=row.vals[k];
+              if(!line||line.hid||!C.lineOn(x,k,line)||!line.v?.some(Number.isFinite))return false;
+            }
+            return true;
+          });
+          if(!swap(before,after,()=>targets.every(visible)&&attach())){
+            if(saved)return reject('A saved indicator did not show a usable plot on every chart. Check its inputs and visibility.');
+            if(nativeEdit)return reject('I couldn’t verify the new settings on every chart. Check the candles and indicator visibility.');
+            return reject('I could not verify both the indicators and drawing. Check the chart.');
+          }
+          let done=false;
+          // A standalone study receipt owns only the change it made. Require
+          // the exact post-edit list, including styles, before restoring it.
+          if(undoReady){
+            const receipt={ok:true},scripts=specs.filter(x=>x.sid);
+            if(!scripts.length){
+              const choices=nativeStudyChoices(specs,wanted,after,()=>done,nativeEdit?.permitted||(verifyCells&&undoReady));
+              if(choices)Object.assign(receipt,choices);
+            }else{
+              // Every edit gets new callbacks bound to the just-rendered state.
+              // Retain the original library guard even for unselected scripts.
+              const group=originalGroup||{titles:scripts.map(x=>x.title),library,permitted:verifyCells&&undoReady};
+              const adjust=name=>savedAdjustment(name,after,group,targets,()=>done);
+              if(group.titles.length>1)receipt.savedChoices=group.titles.map(name=>({name,adjustSaved:adjust(name)}));
+              if(scripts.length===1)receipt.adjustSaved=adjust(scripts[0].title);
+            }
+            if(before!==after)receipt.undo=()=>{
+              if(done)return false;
+              try{done=swap(after,before,()=>true,undoReady);return done;}catch{return false;}
+            };
+            return receipt;
+          }
+          return {ok:true,undo(detach){
+            if(done||typeof detach!=='function')return false;
+            try{done=swap(after,before,detach);return done;}catch{return false;}
+          }};
+        }
+      }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
+    }
+    function panelPermission(guard){
+      const user=ACCT_U;
+      return ()=>{
+        let hint;
+        try{hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;}catch{}
+        return !!user&&user===ACCT_U&&(!hint||hint===user)&&!GUEST&&!VT&&!VIEW&&!POP&&WIDE.matches&&
+          !document.hidden&&typeof guard==='function'&&guard();
+      };
+    }
+    function bindPanelGrid(plans,permitted){
+      const n=plans.length;
+      const layoutId=S.lay,revision=()=>typeof lookLayoutRevision==='number'?lookLayoutRevision:0,version=revision();
+      const panels=plans.map(({k,tf},i)=>({slot:S.cells[i],cell:CELLS[i],key:k+'|'+tf,token:CELLS[i].token}));
+      const sameGrid=()=>permitted()&&Number.isInteger(S.act)&&S.act>=0&&S.act<n&&act()===CELLS[S.act]&&
+        S.n===n&&S.lay===layoutId&&revision()===version&&
+        panels.every(({slot,cell,key,token},i)=>S.cells[i]===slot&&CELLS[i]===cell&&cell.i===i&&
+          slot.k+'|'+slot.tf===key&&cell.token===token&&cell.key===key&&!cell.replay&&!cell.past&&!cell.pick);
+      const loaded=()=>panels.every(({cell,key})=>cell.fresh===true&&!cell.stale&&cell.studyKey===key&&
+        Array.isArray(cell.bars)&&cell.bars.length>=5);
+      return {panels,sameGrid,loaded};
+    }
+    // Follow-ups are bound to the actual cells and account. Only the public
+    // market names, intervals and focus are exposed to the request parser.
+    const visibleGrids=new WeakMap();
+    function chartVisiblePanels(){
+      try{
+        const permitted=panelPermission(()=>true);
+        if(!permitted()||!Number.isInteger(S.n)||S.n<2||S.n>4)return null;
+        const plans=Array.from({length:S.n},(_,i)=>({k:S.cells[i].k,tf:S.cells[i].tf}));
+        if(!plans.every(({k,tf})=>typeof k==='string'&&typeof tf==='string'&&Object.hasOwn(C.BY,k)&&
+            Object.hasOwn(C.TF,tf)&&C.tfOk(k,tf)))return null;
+        const {sameGrid,loaded}=bindPanelGrid(plans,permitted);
+        if(!sameGrid()||!loaded())return null;
+        const panels=Object.freeze(plans.map(({k:market,tf:frame})=>Object.freeze({market,frame})));
+        const snapshot=Object.freeze({panels,activeChart:S.act+1});
+        visibleGrids.set(snapshot,()=>S.act+1===snapshot.activeChart&&sameGrid()&&loaded());
+        return snapshot;
+      }catch{return null;}
+    }
+    function currentStudyGrid(state,active){
+        const i=S.act,slot=S.cells[i],permitted=panelPermission(()=>S.act===i&&active());
+        if(!permitted()||!Number.isInteger(S.n)||S.n<1||S.n>4||state?.ready===false||
+           state?.activeChart!==i+1||state.layout!==S.n||state.market!==slot.k||state.frame!==slot.tf)return null;
+        const plans=S.cells.slice(0,S.n),{panels,sameGrid,loaded}=bindPanelGrid(plans,permitted);
+        if(!sameGrid()||!loaded())return null;
+        return {panels,sameGrid,loaded,permitted};
+    }
+    // One snapshot covers the entire request. Keep source slot numbers private:
+    // removing one indicator must never shift the target of the next action.
+    function chartStudyVisibility(state,active=()=>true){
+      try{
+        const grid=currentStudyGrid(state,active);
+        if(!grid)return null;
+        const {panels,sameGrid,loaded}=grid;
+        const before=JSON.stringify(S.ind),slots=[],choices=[];
+        for(const [index,x] of S.ind.entries()){
+          if(x.sid||!C.IND[x.t]||C.IND[x.t].mine)continue;
+          const item=x.t==='vwap'?{t:x.t,a:x.p.a}:{t:x.t,...x.p};
+          const spec=studyGroup([item],true,true)?.[0];
+          if(!spec||choices.length===8)return null;
+          slots.push(index);
+          choices.push({t:x.t,name:spec.label});
+        }
+        if(!choices.length)return null;
+        const ready=()=>sameGrid()&&loaded();
+        const reject=text=>({ok:false,text});
+        const invalid=()=>reject('Choose each indicator once and group its settings, or specify add, replace, hide, show or remove.');
+        const stale=()=>reject('The chart or indicator list changed. Ask me again on the current chart.');
+        const usable=row=>row&&!row.bad&&row.vals?.some((line,k)=>line&&!line.hid&&C.lineOn(row.x,k,line)&&line.v?.some(Number.isFinite));
+        function swap(expected,replacement,required,profile,plots=[]){
+          if(!ready()||JSON.stringify(S.ind)!==expected)return false;
+          let committed=false;
+          try{
+            S.ind=JSON.parse(replacement);redo();
+            committed=ready()&&JSON.stringify(S.ind)===replacement&&panels.every(({cell},j)=>{
+              // Stale rows would leave a removed or hidden plot on the page.
+              if(!cell.rows?.every(row=>S.ind.includes(row.x)&&!row.x.off))return false;
+              if(!required[j].every(i=>usable(cell.rows.find(r=>r.x===S.ind[i]))))return false;
+              for(const {index,lines} of plots){
+                const row=cell.rows.find(r=>r.x===S.ind[index]);
+                for(let k=0;k<lines;k++){
+                  const line=row?.vals?.[k];
+                  if(!line||line.hid||!C.lineOn(row.x,k,line)||!line.v?.some(Number.isFinite))return false;
+                }
+              }
+              if(!profile)return true;
+              const cx=window.msCharts?.list?.find(v=>v.id==='cp'+cell.i&&v.chart===cell.chart);
+              if(!cx||typeof window.msVprofVerify!=='function')return false;
+              const enabled=S.ind.filter(x=>x.t==='vprof'&&!x.off);
+              if(enabled.length>1)return false;
+              if(enabled.length)return window.msVprofVerify(cx,enabled[0].p.rows,enabled[0].p.va)===true;
+              // The verifier also synchronously clears the disabled canvas.
+              window.msVprofVerify(cx,profile.rows,profile.va);
+              return !cx.vpc?.isConnected;
+            });
+            return committed;
+          }finally{
+            if(!committed&&JSON.stringify(S.ind)===replacement){S.ind=JSON.parse(expected);redo();}
+          }
+        }
+        // Preflight every block against its projected input without drawing or
+        // changing the live chart. Slot names always refer to the original list.
+        function plan(changes,expected,positions,used){
+          if(!Array.isArray(changes)||!changes.length||changes.length>8||
+            Reflect.ownKeys(changes).length!==changes.length+1)return invalid();
+          const source=JSON.parse(expected),actions=new Map(),edits=new Map(),groups={add:[],edit:[],replace:[],hide:[],show:[],remove:[]};
+          let profile;
+          for(let i=0;i<changes.length;i++){
+            const change=Object.getOwnPropertyDescriptor(changes,i)?.value;
+            if(!change||typeof change!=='object'||Array.isArray(change))return invalid();
+            const index=Object.getOwnPropertyDescriptor(change,'index')?.value;
+            const action=Object.getOwnPropertyDescriptor(change,'action')?.value;
+            const adding=action==='add';
+            if(typeof action!=='string'||!Object.hasOwn(groups,action)||
+               Reflect.ownKeys(change).length!==(action==='edit'||action==='replace'?3:2))return invalid();
+            if(!adding&&(!Number.isInteger(index)||index<0||index>=slots.length||used.has(index)))return invalid();
+            // New slots follow all original slots. Keep those original indices
+            // stable until the final pass even when a request removes studies.
+            const slot=adding?source.length:positions.indexOf(slots[index]);
+            if(slot<0)return invalid();
+            if(!adding)used.add(index);
+            if(adding)source.push(null);
+            else if(source[slot].t==='vprof')profile=source[slot].p;
+            actions.set(slot,action);
+            if(adding||action==='replace'){
+              const study=Object.getOwnPropertyDescriptor(change,'study')?.value;
+              const spec=studyGroup([study],true,true)?.[0];
+              if(!spec||!spec.p||!C.IND[spec.t]||C.IND[spec.t].mine)return invalid();
+              const old=source[slot];
+              if(!adding&&old.t===spec.t&&Object.keys(spec.p).every(k=>old.p[k]===spec.p[k]))
+                return reject('That indicator already has those settings. No indicators changed.');
+              if(spec.t==='vprof')profile=spec.p;
+              edits.set(slot,spec);
+              groups[action].push(adding?spec.label:choices[index].name+' with '+spec.label);
+            }else if(action==='edit'){
+              const {t,p,off}=source[slot];
+              const patch=nativePatch(nativeKeys(t,p),Object.getOwnPropertyDescriptor(change,'inputs')?.value);
+              if(!patch)return invalid();
+              const item=t==='vwap'?{t,a:p.a,...patch}:{t,...p,...patch};
+              const spec=studyGroup([item],true,true)?.[0];
+              if(!spec)return reject('Check the settings for '+choices[index].name+'. No indicators changed.');
+              edits.set(slot,spec);
+              groups.edit.push(spec.label+(off?' (hidden)':''));
+            }else groups[action].push(choices[index].name);
+          }
+          if(source.length-groups.remove.length>8)return reject('The chart can hold eight indicators. Remove another one first.');
+          const required=[],next=[],plots=[],retained=[];
+          for(const [i,originalStudy] of source.entries()){
+            let x=originalStudy;
+            const action=actions.get(i);
+            if(action==='remove')continue;
+            if(action==='hide')x.off=true;
+            if(action==='show')delete x.off;
+            if(edits.has(i)){
+              const spec=edits.get(i);
+              spec.index=next.length;
+              if(action!=='edit'){
+                // New studies use their own defaults and start visible.
+                const base=S.indDef?.[spec.t]||{};
+                x={...base,t:spec.t,p:{...base.p,...spec.p}};
+                delete x.off;
+              }else Object.assign(x.p,spec.p);
+              if(x.t==='vwap'&&spec.lines===3){
+                x.on=[...(x.on||[])];
+                x.on[1]=x.on[2]=true;
+              }
+              if(!x.off&&x.t!=='vprof')plots.push(spec);
+            }
+            if(!x.off&&x.t!=='vprof')required.push({from:i,to:next.length,verify:action==='show'||edits.has(i)});
+            retained.push(positions[i]??-1);
+            next.push(x);
+          }
+          if(groups.add.length&&next.filter(x=>!x.off&&C.IND[x.t].on==='osc').length>4)
+            return reject('The chart can show four oscillator panes. Hide or remove another oscillator first.');
+          const clean=C.cleanInd(next);
+          if(clean.length!==next.length)return invalid();
+          for(const {t,p,index} of edits.values()){
+            const same=x=>x.t===t&&Object.keys(p).every(k=>x.p[k]===p[k]);
+            if(!same(clean[index])||clean.some((x,j)=>j!==index&&same(x)))
+              return reject('That indicator already exists with those settings. No indicators changed.');
+          }
+          const after=JSON.stringify(clean);
+          if(after===expected)return reject('Those indicators already have the requested settings and visibility.');
+          const words={add:'Added',edit:'Updated',replace:'Replaced',hide:'Hidden',show:'Shown',remove:'Removed'};
+          const text=Object.keys(groups).filter(k=>groups[k].length).map(k=>words[k]+' '+groups[k].join(', ')+'.').join(' ');
+          return {expected,after,required,profile,plots,text,retained,edits};
+        }
+        function commit({expected,after,required,profile,plots,text,edits}){
+          if(!ready()||JSON.stringify(S.ind)!==expected)return stale();
+          // A drawing may have run since planning. Check every panel's
+          // current plots again, including any unrelated visible studies.
+          const original=panels.map(({cell})=>cell.rows.filter(r=>r.x.t!=='vprof'&&usable(r)).map(r=>S.ind.indexOf(r.x)));
+          const visible=original.map(list=>required.filter(x=>x.verify||list.includes(x.from)).map(x=>x.to));
+          if(!swap(expected,after,visible,profile,plots))return reject('I couldn’t verify the indicator changes on every panel. Check the chart.');
+          let done=false;
+          const refresh=edits.size?readExistingStudies(state,()=>!done&&ready(),Array.from(edits.values(),x=>x.index)):null;
+          return {ok:true,text,...refresh,undo(){
+            if(done)return false;
+            try{done=swap(after,expected,original,profile);return done;}catch{return false;}
+          }};
+        }
+        let applied=false;
+        const initialPositions=()=>S.ind.map((_,i)=>i);
+        function apply(changes){
+          try{
+            if(applied||!ready()||JSON.stringify(S.ind)!==before)return stale();
+            const used=new Set(),step=plan(changes,before,initialPositions(),used);
+            if(!step.after)return step;
+            if(!used.size)return invalid();
+            const result=commit(step);
+            if(result.ok)applied=true;
+            return result;
+          }catch{return stale();}
+        }
+        function prepareSequence(groups){
+          try{
+            if(applied||!ready()||JSON.stringify(S.ind)!==before||!Array.isArray(groups)||!groups.length||
+               groups.length>8||Reflect.ownKeys(groups).length!==groups.length+1)return null;
+            const used=new Set(),steps=[];
+            let expected=before,positions=initialPositions(),count=0;
+            for(let i=0;i<groups.length;i++){
+              const changes=Object.getOwnPropertyDescriptor(groups,i)?.value;
+              if(!Array.isArray(changes)||(count+=changes.length)>8)return null;
+              const step=plan(changes,expected,positions,used);
+              if(!step.after)return null;
+              steps.push(step);
+              expected=step.after;
+              positions=step.retained;
+            }
+            if(!used.size)return null;
+            let cursor=0;
+            return steps.map((step,i)=>()=>{
+              if(cursor!==i||(!i&&applied))return stale();
+              cursor=-1;
+              try{
+                const result=commit(step);
+                if(result.ok){applied=true;cursor=i+1;}
+                return result;
+              }catch{return stale();}
+            });
+          }catch{return null;}
+        }
+        return {choices,apply,prepareSequence};
+      }catch{return null;}
+    }
+    // A fresh request may refer to studies added with the chart controls.
+    // Snapshot the visible slots without applying defaults or replaying an add.
+    function chartExistingStudies(state,active=()=>true){
+      return readExistingStudies(state,active);
+    }
+    function readExistingStudies(state,active,editedSlots){
+      try{
+        const grid=currentStudyGrid(state,active);
+        if(!grid)return null;
+        const {panels,permitted}=grid;
+        const wanted=[],specs=[];
+        for(const [index,x] of S.ind.entries()){
+          if(x.off||x.sid||!C.IND[x.t]?.p?.length)continue;
+          if(x.t==='vprof'){
+            if(!panels.every(({cell})=>{
+              const cx=window.msCharts?.list?.find(v=>v.id==='cp'+cell.i&&v.chart===cell.chart);
+              return cx&&window.msVprofVerify?.(cx,x.p.rows,x.p.va)===true;
+            }))continue;
+          }else if(!panels.every(({cell})=>{
+            const row=cell.rows?.find(r=>r.x===x);
+            return row&&!row.bad&&row.vals?.some((v,k)=>v&&!v.hid&&C.lineOn(x,k,v)&&v.v?.some(Number.isFinite));
+          }))continue;
+          // VWAP bands are opt-in. Reading or moving the anchor must not reveal them.
+          const item=x.t==='vwap'?{t:x.t,a:x.p.a}:{t:x.t,...x.p};
+          const spec=studyGroup([item],true,true)?.[0];
+          if(!spec||specs.length===8)return null;
+          specs.push(spec);
+          wanted.push({index});
+        }
+        const result=nativeStudyChoices(specs,wanted,JSON.stringify(S.ind),()=>false,permitted);
+        if(!editedSlots||!result)return result;
+        const editedIndices=editedSlots.map(slot=>wanted.findIndex(x=>x.index===slot));
+        return editedIndices.every(i=>i>=0)&&result.nativeChoices.length===wanted.length?{...result,editedIndices}:null;
+      }catch{return null;}
+    }
+    const localDriver=Object.freeze({
       chartLists,chartData,chartRules,chartScripts,chartScriptAlerts,chartDesktop,chartMarks,
-      chartStudy,
+      chartStudy,chartExistingStudies,chartStudyVisibility,
       chartSetup,
       chartLook,
       can:(what)=>Object.hasOwn(D,what),
@@ -4520,7 +5293,7 @@
       async saturnTrade(command,guard){
         const fail=text=>({ok:false,text});
         if(!canTrade())return fail('Demo trading is unavailable for this account.');
-        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard','account'].includes(command.action))
+        if(!command||!['show','draft','close','cancel','modify','half','breakeven','bulk','preview','adjust','discard','account','inspect','label','findLabel','pick'].includes(command.action))
           return fail('Choose a demo ticket or open orders.');
         const i=S.act,cell=CELLS[i],token=cell?.token,user=ACCT_U,layout=S.n;
         const market=S.cells[i]?.k,frame=S.cells[i]?.tf,review=command.action!=='show';
@@ -4538,64 +5311,144 @@
         if(!panel?.saturn)return fail('The demo trading panel did not load. Try opening Trade on the chart.');
         mountTrade(panel);
         if(!current())return fail('The chart changed before review. No order was sent.');
-        return panel.saturn(request,{current,reviewCurrent,signal:guard.signal});
+        if(guard.draftCurrent&&(!guard.draftCurrent()||!['adjust','preview'].includes(command.action)))
+          return fail('The ticket changed. Say “show my draft” to review it again.');
+        if(command.picked===true && (typeof guard.pickCurrent!=='function'||!['cancel','modify','close','breakeven','half'].includes(command.action)))
+          return fail('Refresh the chart tickets before choosing one.');
+        return panel.saturn(request,{current,reviewCurrent,signal:guard.signal,pickCurrent:guard.pickCurrent});
       },
-      // Local-only transaction. Provider actions cannot supply the two callbacks.
-      // Indicator changes affect every panel, so restore only a matching snapshot.
-      withStudies(list,state,attach){
-        const reject=text=>({ok:false,text});
+      // Load the grid together, then allow drawings only while every panel
+      // still represents the candles that were requested.
+      chartVisiblePanels,
+      async chartBatchPanels(targets,guard,snapshot){
+        const bad=text=>({ok:false,text});
+        const changed='The chart grid changed. Check the panels and ask again.';
         try{
-          if(!Array.isArray(list)||!list.length||list.length>8||typeof attach!=='function'||
-             !Array.from(list).every(w=>w&&['rsi','ema','sma'].includes(w.t)&&Number.isInteger(w.n)&&w.n>=1&&w.n<=500))
-            return reject('Choose RSI, EMA or SMA with a period from 1 to 500.');
-          const i=S.act,cell=CELLS[i],token=cell?.token,{market,frame,layout,activeChart}=state||{};
-          const current=()=>cell&&S.act===i&&CELLS[i]===cell&&cell.token===token&&!cell.replay&&
-            i+1===activeChart&&S.n===layout&&S.cells[i]?.k===market&&S.cells[i]?.tf===frame&&
-            cell.key===market+'|'+frame&&cell.studyKey===cell.key&&cell.bars.length>=5;
-          if(state?.ready===false||!current())return reject('Open the original ready chart and exit replay first.');
-          const before=JSON.stringify(S.ind),next=JSON.parse(before),wanted=[];
-          for(const {t,n} of list){
-            const same=x=>x.t===t&&x.p?.n===n;
-            let index=next.findIndex(x=>same(x)&&!x.off);
-            if(index<0)index=next.findIndex(same);
-            if(index<0){
-              if(next.length>=8)return reject('The chart has no free indicator slots. Nothing changed.');
-              index=next.push(newStudy(t,n))-1;
-            }else delete next[index].off;
-            wanted.push({index,t,n});
-          }
-          const after=JSON.stringify(C.cleanInd(next));
-          if(JSON.stringify(next)!==after)return reject('I could not preserve the exact indicator settings.');
-          function swap(expected,replacement,complete){
-            if(!current()||JSON.stringify(S.ind)!==expected)return false;
-            let committed=false;
-            try{
-              if(expected!==replacement){S.ind=JSON.parse(replacement);redo();}
-              if(current()&&JSON.stringify(S.ind)===replacement)committed=complete()===true;
-              return committed;
-            }finally{
-              if(!committed&&expected!==replacement&&JSON.stringify(S.ind)===replacement){
-                S.ind=JSON.parse(expected);redo();
-              }
+          const permitted=panelPermission(guard);
+          if(!permitted())return bad('Open your signed-in laptop workspace to arrange charts.');
+          if(!Array.isArray(targets)||targets.length<2||targets.length>4||!CELLS[S.act]||S.act>=S.n)
+            return bad('Choose two to four chart panels.');
+          const n=targets.length,base=S.cells[S.act].tf,plans=[];
+          for(const item of targets){
+            if(!item||!Object.hasOwn(item,'market')||!Object.hasOwn(item,'frame')||Object.keys(item).length!==2||
+                typeof item.market!=='string'||!Object.hasOwn(C.BY,item.market))return bad('Check each market before opening the grid.');
+            const k=item.market;
+            let tf=item.frame;
+            if(tf===null){
+              // Preserve the market's visible interval even if panels reorder.
+              const visible=S.cells.slice(0,S.n).filter(x=>x?.k===k&&Object.hasOwn(C.TF,x.tf)&&C.tfOk(k,x.tf));
+              const existing=visible.length>1?visible.find(x=>x===S.cells[plans.length]):visible[0];
+              if(!existing&&visible.length>1)return bad('Specify the timeframe for '+k.toUpperCase()+' because multiple panels match.');
+              tf=existing?.tf??(C.tfOk(k,base)?base:'1h');
             }
+            if(typeof tf!=='string'||!Object.hasOwn(C.TF,tf)||!C.tfOk(k,tf)||!S.cells[plans.length])
+              return bad('Check each timeframe before opening the grid.');
+            plans.push({k,tf});
           }
-          const visible=()=>wanted.every(({index,t,n})=>{
-            const x=S.ind[index];
-            return x?.t===t&&x.p.n===n&&!x.off&&C.lineOn(x,0)&&cell.rows?.some(row=>row.x===x&&!row.bad&&
-              row.vals?.some(line=>!line.hid&&line.v?.some(Number.isFinite)));
-          });
-          if(!swap(before,after,()=>visible()&&attach()))
-            return reject('I could not verify both the indicators and drawing. Check the chart.');
-          let done=false;
-          return {ok:true,undo(detach){
-            if(done||typeof detach!=='function')return false;
-            try{done=swap(after,before,detach);return done;}catch{return false;}
-          }};
-        }catch{return reject('The chart changed or could not refresh. Check the drawing and indicators.');}
+          if(snapshot===undefined&&new Set(plans.map(x=>x.k+'|'+x.tf)).size!==n)return bad('Choose a different market or timeframe for each panel.');
+          if(CELLS.slice(0,Math.max(n,S.n)).some(c=>c.replay||c.past||c.pick))
+            return bad('Leave replay on the affected panels before switching charts.');
+          if(!permitted())return bad(changed);
+          if(snapshot!==undefined){
+            const matches=visibleGrids.get(snapshot);
+            if(!matches||!matches()||snapshot.panels.length!==n||
+                plans.some(({k,tf},i)=>k!==snapshot.panels[i].market||tf!==snapshot.panels[i].frame))return bad(changed);
+          }else{
+            layout(n);
+            if(S.n!==n||!permitted())return bad(changed);
+            plans.forEach(({k,tf},i)=>{market1(i,k);tf1(i,tf);});
+            bar();wl();
+          }
+          const {panels,sameGrid,loaded}=bindPanelGrid(plans,permitted);
+          let active=S.act,expired=false;
+          const unchanged=()=>S.act===active&&sameGrid();
+          await until(()=>{
+            if(!unchanged())fail(changed);
+            return loaded();
+          },15000,'Still waiting for fresh candles on every requested panel. No drawings added.');
+          const valid=()=>{
+            try{if(!expired&&unchanged()&&loaded())return true;}catch{}
+            expired=true;return false;
+          };
+          if(!valid())return bad(changed);
+          const current=i=>Number.isInteger(i)&&i===active&&valid();
+          const select=i=>{
+            if(!Number.isInteger(i)||i<0||i>=n||!valid())return false;
+            try{setAct(i);active=i;return current(i);}catch{expired=true;return false;}
+          };
+          // A later drawing undo can follow a manual panel switch. Keep
+          // execution-time select strict so it still stops on interruptions.
+          const refocus=i=>{
+            try{
+              if(!Number.isInteger(i)||i<0||i>=n||!sameGrid()||!loaded())return false;
+              if(S.act!==i)setAct(i);
+              return S.act===i&&sameGrid()&&loaded();
+            }catch{return false;}
+          };
+          // Indicators share one workspace list. Check all rendered copies
+          // in the same transaction so a hidden or stale panel rolls it back.
+          const studies=(list,signal)=>{
+            try{
+              const specs=studyGroup(list,true);
+              if(!specs)return bad('Choose up to eight supported studies with exact settings.');
+              if(!valid())return bad(changed);
+              const {k:market,tf:frame}=plans[active];
+              const state={market,frame,layout:n,activeChart:active+1};
+              // Undo is shared by every panel and never needs to move focus.
+              const pending=applyStudyGroup(specs,state,valid,panels.map(p=>p.cell),()=>sameGrid()&&loaded(),signal);
+              const describe=result=>{
+                if(!result.ok)return bad(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
+                  'Couldn’t verify the indicators on every panel. Check candles and line visibility.');
+                const labels=[...new Set(specs.map(spec=>spec.label))];
+                return {...result,text:'Showing '+labels.join(', ')+' on all '+n+' panels.'};
+              };
+              return pending?.then?pending.then(describe):describe(pending);
+            }catch{return bad(changed);}
+          };
+          return {ok:true,text:'Showing '+plans.map(nameOf).join(', ')+'.',select,current,studies,refocus};
+        }catch(e){return bad(e?.plain?e.message:'Couldn’t verify the requested chart grid. Check the panels first.');}
+      },
+      chartBatchCaption(list){return studyGroup(list,true)?.map(x=>x.label).join(' + ')||'';},
+      // Only the local chart handoff may request an indicator-only batch.
+      // Keep the same visibility checks and rollback as a combined drawing.
+      chartBatchStudies(list,state,signal,active){
+        const reject=text=>({ok:false,text});
+        const specs=studyGroup(list,true);
+        if(!specs)return reject('Choose up to eight supported studies with exact settings.');
+        const i=S.act,c=CELLS[i],slot=S.cells[i],token=c?.token;
+        const current=()=>c&&slot&&i>=0&&i<S.n&&c.i===i&&CELLS[i]===c&&S.cells[i]===slot&&
+          c.token===token&&c.fresh===true&&!c.stale&&!c.past&&!c.replay&&
+          state?.ready!==false&&state?.activeChart===i+1&&state.layout===S.n&&
+          state.market===slot.k&&state.frame===slot.tf&&c.key===slot.k+'|'+slot.tf&&
+          c.studyKey===c.key&&Array.isArray(c.bars)&&c.bars.length>=5;
+        if(!current())return reject('Wait for fresh candles on the requested panel and exit replay first.');
+        const scope=()=>JSON.stringify([typeof ACCT_U==='undefined'?null:ACCT_U,S.act,S.n,S.lay,
+          S.cells.slice(0,S.n).map(x=>[x.k,x.tf]),typeof lookLayoutRevision==='undefined'?0:lookLayoutRevision]);
+        const original=scope();
+        const undoReady=()=>{
+          if(!current()||scope()!==original||c.pick)return false;
+          const hint=JSON.parse(window.localStorage?.getItem('ms-acct')||'null')?.u;
+          return (!hint||hint===ACCT_U)&&!window.document?.hidden;
+        };
+        const pending=applyStudyGroup(specs,state,()=>current()&&(!active||active()),null,undoReady,signal);
+        const describe=result=>{
+          if(!result.ok)return reject(list.some(x=>x.t==='saved')||result.text.includes('indicator slots')?result.text:
+            specs.some(x=>x.t==='vprof')?'I couldn’t verify the group. Check visible candles, volume and indicator visibility.':
+            'I could not verify every indicator. Check the available candles, chart and line visibility.');
+          const labels=[...new Set(specs.map(spec=>spec.label))];
+          return {...result,text:'Showing '+labels.join(', ')+'.'};
+        };
+        return pending?.then?pending.then(describe):describe(pending);
+      },
+      withStudies(list,state,attach){
+        const specs=studyGroup(list,false);
+        if(!specs||typeof attach!=='function')return {ok:false,text:'Choose RSI, EMA or SMA with a period from 1 to 500.'};
+        return applyStudyGroup(specs,state,attach);
       },
       snap:()=>({s:JSON.stringify(S),lines:drawn.map((x)=>x.slice()),x:switches()}),
       async put(b){clearLines(b.lines.map((x)=>x.slice()));for(const [k,p,colour] of b.lines)paint(k,p,colour);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });
+    return localDriver;
   }
   // what assets/saturn-control.js reads, and the few view moves no button makes. View only: no order, account or saved data is changed here
   // Keep asynchronous moves on the exact chart and feed that requested them.

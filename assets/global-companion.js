@@ -45,6 +45,193 @@ function drawIcon(b){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',d);svg.append(p);b.prepend(svg);
 }
 // a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
+// Only shorten an informational answer at a complete thought. No model
+// request or rewriting is needed to reveal the rest.
+function libraryQuestion(text){
+ const q=String(text||'').trim().toLowerCase().replace(/[?.!]$/,'').replace(/\s+/g,' ');
+ const normalized=q.replace(/^(?:can|could|would) you (?:please )?/,'').replace(/^what (?:does|do) (.+) mean$/,'explain $1').replace(/^how (?:does|do) (.+) work$/,'explain $1').replace(/\bf v g\b/g,'fvg').replace(/\bb o s\b/g,'bos');
+ const m=/^(?:please )?(?:what is|what's|what are|explain|define|teach me about|tell me about|how (?:do i|can i|to) (?:confirm|identify|spot|recognize|recognise|validate)) (?:(my|our|the|an?) )?([a-z][a-z0-9 -]{1,72})$/.exec(normalized);
+ if(!m)return null;
+ const topic=m[2].replace(/ (?:means?|work)$/,'').trim();
+ if(topic.split(' ').length>6||/\b(and then|then|you|me|i|my|our|your|this|that|it|today|now|current|latest|live|news|price|balance|password|account|email|open|close|switch|draw|mark|place|move|plot|buy|sell|cancel|delete|send|remove|add|run|show|set|execute)\b/.test(topic))return null;
+ return {topic,private:m[1]==='my'||m[1]==='our'};
+}
+function lessonSearch(topic){
+ const aliases=[['fvg','fair value gap'],['bos','break of structure'],['choch','change of character'],['ob','order block']];
+ for(const [short,long] of aliases){
+  if(new RegExp('\\b(?:'+short+'s?|'+long+'s?)\\b').test(topic))return topic+' '+short+' '+long+(short==='ob'||short==='fvg'?' '+short+'s '+long+'s':'');
+ }
+ return topic;
+}
+function lessonFollowUp(text){
+ const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
+ if(/^(?:more|tell me more|show more|expand that|what else|go on|continue explaining|more detail|explain further)$/.test(q))return 'more';
+ if(/^(?:how (?:do i|can i|to) confirm (?:it|that|this)|what confirms (?:it|that|this)|and confirmation)$/.test(q))return 'confirm';
+ if(/^(?:what invalidates (?:it|that|this)|when (?:is it invalid|does it fail)|and invalidation)$/.test(q))return 'invalid';
+ if(/^(?:give me an example|an example|for example|any examples)$/.test(q))return 'example';
+ return null;
+}
+function libraryLesson(subject,references,follow=null){
+ const words=text=>text.toLowerCase().replace(/\bfvg(s?)\b/g,'fair value gap$1').replace(/\bbos\b/g,'break of structure').replace(/\bchoch\b/g,'change of character').replace(/\bobs?\b/g,'order block').match(/[a-z0-9]+/g)?.map(w=>w.replace(/([^s])s$/,'$1'))||[];
+ const keys=words(subject);
+ if(!keys.length||!Array.isArray(references))return null;
+ let best=null,score=0;
+ for(const ref of references.slice(0,5)){
+  if(typeof ref?.file!=='string'||typeof ref.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
+  if(follow&&(ref.file!==follow.file||ref.fileId!==follow.fileId||!ref.excerpt.startsWith(follow.anchor,follow.offset-ref.offset)||ref.offset>follow.offset))continue;
+  let adjacent=false,nearby=0;
+  for(const match of ref.excerpt.matchAll(/\S[^\n]*?(?:[.!?](?=\s|$)|(?=\n|$))/g)){
+   const excerpt=match[0].trim();
+   const next=adjacent;
+   adjacent=!!follow&&((ref.offset+match.index===follow.offset&&excerpt===follow.anchor)||(next&&follow.seen.includes(excerpt)));
+   if(adjacent){nearby=3;continue;}
+   const related=nearby>0&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index))&&/\b(it|that|this|its|the setup|the pattern|the gap|for example|for instance)\b/i.test(excerpt);
+   if(nearby>0)nearby--;
+   if(follow?.seen.includes(excerpt))continue;
+   if(excerpt.length>360||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(excerpt))continue;
+   const tokens=words(excerpt);
+   const relevant=keys.every(k=>tokens.includes(k));
+   if(!follow&&(!relevant||tokens.length<keys.length+3))continue;
+   if(follow){
+    if(tokens.length<4||(!next&&!related&&!relevant)||!/[.!?]$/.test(excerpt))continue;
+    if(follow.intent==='confirm'&&!/\b(confirm\w*|require\w*|wait for|must|only after)\b/i.test(excerpt))continue;
+    if(follow.intent==='invalid'&&!/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i.test(excerpt))continue;
+    if(follow.intent==='example'&&!/\b(example|for instance|suppose|imagine)\b/i.test(excerpt))continue;
+   }
+   const phrase=(' '+tokens.join(' ')+' ').includes(' '+keys.join(' ')+' ');
+   const rank=1+Number(next)*8+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
+   if(rank>score){score=rank;best={file:ref.file,offset:ref.offset+match.index,excerpt};}
+  }
+ }
+ return best;
+}
+function swingMemoryRequest(text,tools){
+ const q=text.trim().toLowerCase().replace(/[?.!]+$/,'').replace(/\s+/g,' ').replace(/^(?:hey )?saturn,? /,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'').replace(/\ba *(?:&|and|\/) *v\b/g,'swing');
+ if(/^(?:show|check|read|what are|what's|what is) (?:my |the )?(?:saved |default )?swing (?:settings|defaults?|preferences?|lookback)$/.test(q))return {operation:'read'};
+ if(/^(?:forget|reset|clear) (?:my |the )?(?:saved |default )?swing (?:settings|defaults?|preferences?|lookback)$/.test(q))return {operation:'forget'};
+ if(/^(?:remember|save|keep) (?:these|those|the current) swing (?:settings|defaults?|preferences?)$/.test(q))return {operation:'capture'};
+ const m=/^(?:(?:remember|save|set|change) (?:my )?(?:default )?swing (?:settings|defaults?|lookback|levels)(?: to| as|:)? (.+)|(?:always use|remember (?:that )?i (?:use|prefer)) (.+) for (?:my )?swing levels)$/.exec(q);
+ if(!m)return null;
+ const spec=/^(?:the )?(?:last )?([a-z0-9 -]{1,36}?) (?:closed |completed )?(?:candles|bars)(?:,? (?:only )?(nearest|closest|unbroken|intact|broken|retested|swept|all)(?: levels)?(?: only)?)?$/.exec(m[1]||m[2]);
+ if(!spec)return {operation:'invalid'};
+ const result=tools.swingChartRequest('mark a and v levels over the last '+spec[1]+' candles');
+ const count=Number(/ over the last (\d+) candles$/.exec(result?.drawing||'')?.[1]);
+ if(!Number.isInteger(count)||count<10||count>300)return {operation:'invalid'};
+ const filter=spec[2]||'all';
+ return {operation:'save',count,filter:filter==='all'?null:({closest:'nearest',intact:'unbroken'})[filter]||filter};
+}
+function replyLengthIntent(text){
+ const q=String(text||'').trim().toLowerCase().replace(/[.!]$/,'').replace(/\s+/g,' ').replace(/^please /,'').replace(/ (?:from now on|please)$/,'');
+ if(/^(?:reset (?:my )?reply length|use (?:the )?default reply length)$/.test(q))return 'default';
+ if(/^(?:what(?: is|'s) (?:my |the )?reply length|reply length)\??$/.test(q))return 'status';
+ const m=/^(?:(?:keep|make) (?:your |my )?(?:replies|answers|responses) (brief|short|concise|detailed)|(?:use|i prefer|always give me) (brief|short|concise|detailed) (?:replies|answers|responses)|(?:set )?(?:my )?reply length (?:to )?(short|detailed))$/.exec(q);
+ return m?m.includes('detailed')?'detailed':'short':null;
+}
+function replyLengthSettings(container){
+ const key='aureum.saturn.replyLength.v1.owner';
+ const label=element('label','ac-length','Reply length');
+ const select=element('select','ac-length-choice');
+ for(const [value,title] of [['short','Short'],['default','Default'],['detailed','Detailed']]){
+  const option=element('option','',title);
+  option.value=value;select.append(option);
+ }
+ let current='default',saved=true;
+ try{
+  const stored=localStorage.getItem(key);
+  if(stored==='short'||stored==='detailed')current=stored;
+ }catch{}
+ select.value=current;
+ const hint=element('span','ac-length-hint');
+ hint.setAttribute('role','status');
+ function change(value){
+  if(!['short','default','detailed'].includes(value))return;
+  current=select.value=value;
+  try{
+   if(value==='default')localStorage.removeItem(key);
+   else localStorage.setItem(key,value);
+   saved=true;
+  }catch{saved=false;}
+  hint.textContent=saved?'':'For this session only';
+ }
+ select.onchange=()=>change(select.value);
+ label.append(select,hint);container.append(label);
+ return {get value(){return current;},handle(text){
+  const intent=replyLengthIntent(text);
+  if(!intent)return null;
+  if(intent!=='status')change(intent);
+  return ({short:'Short replies',detailed:'Detailed replies',default:'Default reply length'})[current]+(saved?'.':' for this session only.');
+ }};
+}
+function replyPreview(question,text){
+ if(typeof text!=='string'||typeof question!=='string'||text.length<=240||text.length>5000)return null;
+ if(/\b(?:details?|detailed|fully|full|complete|comprehensive|thorough\w*|depth|long|everything|all|expand|elaborate|steps?|walk me through|breakdown|break it down|list|table|compare|comparison|examples?|sources?|show more|format|exact|verbatim|translate|write|draft|code)\b/i.test(question))return null;
+ if(/(?:\x60{3}|~~~|https?:\/\/|⚠|\b(?:warnings?|caution|urgent|danger\w*|safety|unsafe|emergency|health|harm|help line|private|sensitive|password|permissions?|consent|risks?|loss(?:es)?|orders?|trades?|buy|sell|broker|positions?|execution|executed|confirm\w*|approv\w*|cancel\w*|pending|problem\w*|issues?|fail\w*|errors?|unable|unavailable|missing|not|never|cannot|unverified|outdated|stale|delayed|partial\w*|except|unless|however|but|important|disclaimer|limitations?|[a-z]+n['’]t)\b)/i.test(text))return null;
+ const ends=[];
+ for(const match of text.matchAll(/[.!?。！？](?:["”’)]*)?(?=\s|$)|\n+/gu)){
+  const end=match[0][0]==='\n'?match.index:match.index+match[0].length;
+  if(end>210)break;
+  const part=text.slice(0,end).trimEnd();
+  if(!part||/[:;,–—-]$/.test(part)||/(?:\b(?:Dr|Mr|Ms|Mrs|Prof|vs|etc)|\b[A-Za-z]|\b(?:e\.g|i\.e))\.$/i.test(part))continue;
+  if(part.length>=24&&text.length-part.length>=70&&ends.at(-1)!==part)ends.push(part);
+ }
+ if(!ends.length)return null;
+ return ends[0].length<65&&ends[1]?ends[1]:ends[0];
+}
+// Only simple, successful drawing receipts have a compact view. A warning,
+// partial action, watch, or transfer leaves the complete receipt visible.
+function drawingPreviewText(text){
+ const receipt=/^Added a temporary overlay\. ([a-z0-9._/-]+ [a-z0-9]+) • ([^\n]+)\. Say “undo Saturn drawing” to remove it\.$/i.exec(text);
+ if(!receipt)return null;
+ const chart=receipt[1].replace(/^[^ ]+/,market=>market.toUpperCase())+' · ';
+ const body=receipt[2];
+ const swing=/^(\d+ A highs?(?: and \d+ V lows?)?|\d+ V lows?) over \d+ completed candles$/.exec(body);
+ if(swing)return chart+swing[1].replace(' and ',', ');
+ const filter=/^(intact|broken|swept|retested|nearest) levels over \d+ completed candles\. (?:Last completed close [\d.]+\. )?Showing (all marked|\d+ of \d+) levels · [AV] [\d.]+(?:, [AV] [\d.]+)*$/.exec(body);
+ if(filter)return chart+'Showing '+filter[1]+' levels';
+ const edge=/^\d+ candles • (high|low) at ([\d.]+)$/.exec(body);
+ if(edge)return chart+'Marked '+edge[1]+' at '+edge[2];
+ const parts=/^\d+ (?:visible )?candles • ([^•]+) • (.+)$/.exec(body);
+ if(!parts)return null;
+ const [,tool,values]=parts;
+ if(tool==='pivot wick zones'){
+  if(!/^(?:supply|demand) [\d.]+ to [\d.]+(?:, demand [\d.]+ to [\d.]+)?$/.test(values))return null;
+  return chart+'Marked '+(values.includes(', ')?'supply and demand':values.split(' ')[0]);
+ }
+ if(tool==='Fibonacci extensions'&&/^[\d.]+% at [\d.]+(?:, [\d.]+% at [\d.]+)*$/.test(values))return chart+'Added Fibonacci extensions';
+ if(!/^[\d.]+(?: (?:back to|and|to) [\d.]+)?$/.test(values))return null;
+ const labels={'Fibonacci retracement':'Fibonacci retracement','high and low':'high and low','range box':'range box',
+  'swing high trend line':'high trend line','swing low trend line':'low trend line','nearest swing resistance and support':'support and resistance',
+  'Donchian channel':'Donchian channel','rolling range midpoint':'midpoint'};
+ return Object.hasOwn(labels,tool)?chart+'Marked '+labels[tool]:null;
+}
+function foldReply(row,question,text,rich=false,length,confirmation=null){
+ if(length==='detailed')return;
+ if(!row||row.hidden||row.dataset.role!=='assistant'||!window.matchMedia('(min-width:900px)').matches)return;
+ const preview=confirmation||replyPreview(question,text);
+ const body=preview&&row.querySelector('span');
+ if(!body||row.querySelector('.ac-reply-toggle,.ac-price'))return;
+ const full=Array.from(body.childNodes);
+ const toggle=element('button','ac-reply-toggle');
+ toggle.type='button';
+ const render=open=>{
+  if(open)body.replaceChildren(...full);
+  else if(rich)layOut(body,preview);
+  else body.textContent=preview;
+  toggle.textContent=open?'Show less':confirmation?'Details':'Show more';
+  toggle.setAttribute('aria-expanded',String(open));
+ };
+ render(false);
+ body.after(toggle);
+ toggle.onclick=()=>{
+  const log=row.closest('.ac-log');
+  if(!log)return;
+  const top=row.getBoundingClientRect().top-log.getBoundingClientRect().top;
+  const position=log.scrollTop+top;
+  const open=toggle.getAttribute('aria-expanded')!=='true';
+  render(open);
+  if(top<0||open&&row.offsetHeight+top>log.clientHeight)log.scrollTop=Math.max(0,position-6);
+ };
+}
 function layOut(body,text){
  body.textContent='';
  String(text).split('\n').forEach(line=>{
@@ -258,6 +445,7 @@ async function start(){
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
  const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);summary.title='Tools & settings';options.append(summary,conversationTools);
+ const lengths=who.u==='owner'&&window.matchMedia('(min-width:900px)').matches?replyLengthSettings(conversationTools):null;
  const privateChat=element('input');privateChat.type='checkbox';privateChat.checked=member||own;
  if(who.u!=='owner'){
   const label=element('label','ac-local-mode');
@@ -269,6 +457,27 @@ async function start(){
  options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
  // one slim header: who it is, what it is looking at, the settings and the way out (24 Dec 2026)
  title.append(ctx);close.before(options);
+ if(who.u==='owner'){
+  const size=element('button','ac-size');
+  size.type='button';
+  size.setAttribute('aria-controls',panel.id);
+  const heights=full=>{
+   panel.dataset.chatHeight=full?'full':'auto';
+   size.title=full?'Fit chat to messages':'Use full chat height';
+   size.setAttribute('aria-label',size.title);
+   size.setAttribute('aria-pressed',String(full));
+  };
+  heights(false);
+  size.onclick=()=>{
+   const follow=nearLatest();
+   options.open=false;
+   heights(panel.dataset.chatHeight!=='full');
+   if(follow)scrollLatest();
+   else refreshJump();
+  };
+  close.before(size);
+ }
+
  // before the first word: a greeting in the talk's empty place, in the reader's own hour. Never part of the conversation
  const hour=new Date().getHours(),hello=element('div','ac-hello');const self=element('span','ac-self');self.setAttribute('aria-hidden','true');self.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');
  hello.append(self,element('b','',hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'),element('p','',member?'Ask me about a market. What I can’t answer from the desk goes to a free AI service: only that message, never your trades. You can switch that off under Tools & settings.':'Tell me how it is going, or ask me about a market.'));
@@ -343,9 +552,758 @@ async function start(){
   const bytes=new TextEncoder().encode(JSON.stringify([salt,who.u,material]));
   return Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  }
+ let indexedLessons=false,lessonEpoch=0,hasSwingDefault=false,swingRevision=null;
+ const autoSwing=element('input');autoSwing.type='checkbox';autoSwing.checked=true;
+ const lessons=element('input');
+ lessons.type='checkbox';lessons.checked=true;
+ function clearLessons(){
+  lessonEpoch++;
+  if(typeof dropRoutineChoice==='function')dropRoutineChoice();
+  log.querySelectorAll('.ac-lesson,.ac-doc-routine').forEach(row=>row.remove());
+ }
+ if(lengths&&readerAvailable()){
+  const label=element('label','ac-local-mode');
+  label.append(lessons,' Use Library for questions');conversationTools.append(label);
+  const swingLabel=element('label','ac-local-mode');
+  swingLabel.append(autoSwing,' Use Library swing defaults');conversationTools.append(swingLabel);
+  swingLabel.title='In a Library file, add a line like “Saturn swing levels: last 60 candles, unbroken only”.';
+  try{autoSwing.checked=localStorage.getItem('aureum.saturn.swingDefaults:owner')!=='off';}catch{}
+  autoSwing.onchange=()=>{
+   try{localStorage.setItem('aureum.saturn.swingDefaults:owner',autoSwing.checked?'on':'off');}catch{}
+  };
+  try{lessons.checked=localStorage.getItem('aureum.saturn.lessons:owner')!=='off';}catch{}
+  lessons.onchange=()=>{
+   clearLessons();reader?.reset();
+   try{localStorage.setItem('aureum.saturn.lessons:owner',lessons.checked?'on':'off');}catch{}
+  };
+ }
+ function readerAvailable(){return !!brain&&!!window.AureumPetTasks.sourceReader;}
+ async function libraryTurn(q,stale){
+  if(!lengths||!reader||!lessons.checked||localOnly.checked||panel.hidden||document.hidden)return false;
+  const prior=log.lastElementChild?.privateLesson;
+  const intent=prior&&lessonFollowUp(q);
+  const follow=intent?{...prior,intent}:null;
+  const request=follow?{topic:prior.topic,private:true}:libraryQuestion(q);
+  if(!request||(!indexedLessons&&!request.private))return false;
+  clearLessons();
+  const search=lessonSearch(request.topic);
+  const token=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2800);
+  working(true);
+  try{
+   let result;
+   try{result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u},controller.signal);}
+   catch{result={state:'unavailable'};}
+   if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
+   const lesson=libraryLesson(request.topic,result?.references,follow);
+   if(!lesson&&!request.private&&['matched','no-match'].includes(result?.state))return false;
+   clearRecovery();
+   if(input.value.trim()===q.trim())input.value='';
+   message('user',q,false,false,true,true);
+   latestReply='';message.replayAllowed=false;copy.disabled=true;
+   const card=element('div','ac-message ac-lesson');card.dataset.role='assistant';card.dataset.transient='true';
+   const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.';
+   card.append(element('small','',name),element('span','',lesson?.excerpt||fallback));
+   if(!lesson&&follow&&result?.state==='matched')card.privateLesson=prior;
+   if(lesson){
+    // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
+    const ref=result.references.find(r=>r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
+    card.privateLesson=follow?{...prior,seen:[...prior.seen,lesson.excerpt]}:
+     {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
+    const source=element('button','ac-lesson-source','Library · '+lesson.file);
+    source.type='button';source.title='Read related passages';
+    source.onclick=()=>{
+     if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+search);
+    };
+    card.append(source);
+   }
+   log.append(card);scrollLatest();return true;
+  }finally{clearTimeout(timer);working(false);}
+ }
+ // Strategy files stay in the private Library. Only the validated chart command
+ // can cross into the existing chart driver, never the raw document or a script.
+ function documentPlan(command,triggerGap=false,sessionDrawings=[]){
+  if(typeof command!=='string'||!command.trim()||command.length>480||/[\r\n<>]/.test(command))return null;
+  const tools=window.AureumPetTasks;
+  const plan=tools.swingChartRequest(command)||tools.chartMarkupIntent(command)||tools.chartBatchIntent(command,{nativeEdits:true,routine:true});
+  if(!plan||plan.panels||plan.panelError||plan.adjustment||plan.visibility)return null;
+  if(triggerGap||sessionDrawings.length){
+   const steps=plan.drawing?[{drawing:plan.drawing}]:plan.steps;
+   if(!Array.isArray(steps)||!steps.length||steps.length>8)return null;
+   const tagged=steps.map(step=>({...step}));
+   for(const kind of sessionDrawings){
+    const tool=window.AureumCompanionLibrary.sessionTools[kind];
+    const matches=tagged.filter(s=>s.drawing===tool?.command);
+    if(!tool||matches.length!==1)return null;
+    matches[0].sessionKind=kind;
+   }
+   if(triggerGap){
+    const matches=tagged.filter(s=>s.drawing==='mark fair value gaps');
+    if(matches.length!==1)return null;
+    matches[0].triggerGap=true;
+   }
+   return {market:plan.market,frame:plan.frame,steps:tagged};
+  }
+  if(plan.drawing)return plan;
+  if(!Array.isArray(plan.steps)||!plan.steps.length||plan.steps.length>8)return null;
+  if(plan.steps.some(step=>!step.drawing&&(!step.indicators?.length||step.indicators.some(x=>x.t==='saved'))))return null;
+  return plan;
+ }
+ function documentExecution(result){
+  if(result.unresolved.length)return null;
+  if(!result.branches)return documentPlan(result.command,result.triggerGap,result.sessionDrawings);
+  const branches=result.branches.map(({command,conditions,label,triggerGap,sessionDrawings})=>({intent:documentPlan(command,triggerGap,sessionDrawings),conditions,label}));
+  const first=branches[0]?.intent;
+  if(!first||branches.some(({intent,conditions})=>!intent||intent.track||!conditions?.length||
+    (intent.market||null)!==(first.market||null)||(intent.frame||null)!==(first.frame||null)))return null;
+  return {market:first.market,frame:first.frame,branches};
+ }
+ function documentRoutineRequest(q){
+  const m=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:(?:build|make|create|preview|prepare|compile|open|reopen|load) (?:a |an |the |my )?(?:saved )?(?:chart )?routine (?:from|using|for|called|named) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
+  if(!m){
+   const named=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:open|reopen|preview|load) (?:the |my )?(?:saved )?([\p{L}\d][\p{L}\d _.-]{0,119}?) (?:chart )?routine[.!?]?$/iu.exec(q);
+   if(!named||/\b(?:a|the|my|this|that|chart|saved|and|then|run|apply|execute|cancel|sell|buy|order)\b/i.test(named[1]))return null;
+   return named[1].trim();
+  }
+  return (m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim()||null;
+ }
+ function routineFiles(files,query){
+  const key=query.toLowerCase(),stem=name=>name.replace(/\.[^.]+$/,'');
+  const exact=files.filter(f=>f.name.toLowerCase()===key);
+  if(exact.length)return exact;
+  // Preserve digits and word order. Only fold separators and spoken file
+  // extensions. Never pick a winner between two equivalent readings.
+  const spoken=name=>name.toLowerCase().replace(/[._\s-]+/g,' ').trim()
+   .replace(/ (?:dot )?(p d f|pdf|t x t|txt|d o c x|docx|c s v|csv)$/,(m,ext)=>' '+ext.replace(/ /g,''));
+  const target=spoken(key);
+  return target?files.filter(f=>spoken(f.name)===target||spoken(stem(f.name))===target):[];
+ }
+ function routineSelection(matches,selected){
+  return matches.filter(f=>f.id===selected.id&&f.name===selected.name);
+ }
+ function routineFileType(name){
+  const ext=/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
+  return ({txt:'text',pdf:'PDF',md:'Markdown',csv:'CSV',docx:'Word'})[ext]||'';
+ }
+ function routineFileAnswer(q,files){
+  const text=q.toLowerCase().trim().replace(/[.?!]+$/,'').replace(/,? please$/,'')
+   .replace(/^(?:please )?(?:(?:open|preview|use|pick|choose|i meant|i mean) )?(?:the )?/,'');
+  if(/^(?:cancel|forget|skip|dismiss) (?:the )?(?:file choice|file selection|routine preview)$/.test(text))return -1;
+  const ordinal=/^(first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th) file$/.exec(text);
+  if(ordinal)return /^\d/.test(ordinal[1])?Number(ordinal[1][0])-1:
+   ['first','second','third','fourth','fifth','sixth'].indexOf(ordinal[1]);
+  const type=text.replace(/ (?:file|one|document|version)$/,'').replace(/ /g,'');
+  const kind=({pdf:'PDF',text:'text',txt:'text',markdown:'Markdown',md:'Markdown',csv:'CSV',word:'Word',docx:'Word'})[type];
+  if(typeof kind!=='string')return null;
+  const indices=files.flatMap((file,i)=>routineFileType(file.name)===kind?[i]:[]);
+  return indices.length===1?indices[0]:-2;
+ }
+ let routineChoice=null;
+ function dropRoutineChoice(){
+  if(!routineChoice)return;
+  clearTimeout(routineChoice.timer);routineChoice.card.remove();routineChoice=null;
+ }
+ function chooseRoutineFile(q,clicked=null){
+  const choice=routineChoice;
+  if(!choice)return null;
+  const index=clicked??routineFileAnswer(q,choice.files);
+  if(index===null||!choice.valid()||choice.card!==log.lastElementChild||!choice.card.isConnected||
+    Date.now()<choice.at||Date.now()-choice.at>=30000){
+   dropRoutineChoice();return null;
+  }
+  if(input.value.trim()===q)input.value='';
+  if(index===-1){
+   dropRoutineChoice();status.textContent='File selection cancelled.';
+   return {routineNotice:status.textContent};
+  }
+  const selected=choice.files[index];
+  if(!selected){
+   status.textContent='Pick one of the listed files by number, like “the first file”.';
+   return {routineNotice:status.textContent};
+  }
+  dropRoutineChoice();
+  return buildDocumentRoutine({query:choice.query,selected});
+ }
+ function offerRoutineFiles(query,matches,valid){
+  const files=matches.map(({id,name})=>({id,name}));
+  const types=files.map(f=>routineFileType(f.name));
+  const distinct=types.every(Boolean)&&new Set(types).size===files.length;
+  const prompt=distinct?'Which file do you mean, '+types.slice(0,-1).join(', ')+' or '+types.at(-1)+'?':
+   'Which file? Say “the first file” or choose one below.';
+  const card=element('section','ac-message ac-doc-routine ac-file-choice');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const choice={files,card,valid,query,at:Date.now()};
+  const add=(label,index)=>{
+   const button=element('button','',label);button.type='button';
+   button.onclick=()=>{if(!busy&&routineChoice===choice)chooseRoutineFile('',index);};
+   controls.append(button);
+  };
+  files.forEach((f,i)=>add((i+1)+'. '+f.name,i));add('Cancel',-1);
+  card.append(element('strong','',prompt),controls);log.append(card);scrollLatest();
+  routineChoice=choice;
+  choice.timer=setTimeout(()=>{if(routineChoice===choice)dropRoutineChoice();},30000);
+  return {routineNotice:prompt};
+ }
+ // Only a visible draft may consume a definition. The normal strategy
+ // parser remains authoritative for the entire condition.
+ const routineQuestions=new WeakMap();
+ function routineDefinitionWords(raw,term){
+  if(typeof raw!=='string')return null;
+  let q=raw.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'');
+  const lead=['by '+term+' i mean',term+' means','define '+term+' as','it means','that means','i mean','use this condition'].find(p=>q===p||q.startsWith(p+' '));
+  if(raw.length>410||/[\r\n;]/.test(raw))return lead?{condition:'invalid',explicit:true}:null;
+  if(lead)q=q.slice(lead.length).trim();
+  // Restrict sound-alike repairs to a definition with a numeric period
+  // and comparison. Ambiguous indicator letters never select a study.
+  q=q.replace(/^(?:the |i['’]m )(?=(?:ema|sma|wma|rsi) ?\d{1,3} )/,'')
+   .replace(/\b(?:our si|our s i|are si|our sigh|are sigh|rsi)[ -](\d{1,3})(?= (?:is |crosses )?(?:above|below|over|under|greater than|less than) )/g,'rsi $1')
+   .replace(/^(?:the )?(?:price )?closes? (above|below) (?:the )?(\d{1,3}) (ema|sma|wma)$/,'close $1 $3 $2')
+   .replace(/^(ema|rsi|sma|wma)(?=\d{1,3} )/,'$1 ');
+  const cross=/^(?:the |i['’]m )?(?:mh?\d+|emeem\d+c?|mma ?\d+|moving average) (crosses|as) (above|below) (ema|sma|wma) ?([1-9]\d{0,2})$/.exec(q);
+  if(cross){
+   if(cross[1]!=='crosses'||+cross[4]<2||+cross[4]>300)return {unclear:true};
+   return {unclear:true,repair:{side:'left',direction:cross[2],target:cross[3]+' '+cross[4]}};
+  }
+  const close=/^(?:price )?closes? (above|below) (?:the )?(?:([1-9]\d{0,2})(?:[ -]period)? )?(?:dma|moving average)$/.exec(q);
+  if(close){
+   if(close[2]&&(+close[2]<2||+close[2]>300))return {unclear:true};
+   return {unclear:true,repair:{side:'right',direction:close[1],period:close[2]}};
+  }
+  if(!lead&&!/^(?:rsi|r s i|ema|e m a|sma|s m a|wma|w m a|close|price|previous|bullish|bearish|a bullish|a bearish|[mhdw]\d{1,2})\b/.test(q))return null;
+  const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  const tokens=q.replace(/\b(r s i|e m a|s m a|w m a)\b/g,x=>x.replace(/ /g,''))
+   .replace(/^(?:a |the )(?=bullish |bearish )/,'')
+   .replace(/\b(?:greater than|higher than|over)\b/g,'above')
+   .replace(/\b(?:less than|lower than|under)\b/g,'below')
+   .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=[a-z])/g,'$1 ').split(' ');
+  const out=[];
+  for(let i=0;i<tokens.length;i++){
+   const w=tokens[i],digit=small.indexOf(w),t=tens.indexOf(w);
+   if(t>=0){
+    const unit=small.indexOf(tokens[i+1]);
+    let n=(t+2)*10;
+    if(unit>0&&unit<10){n+=unit;i++;}
+    out.push(n);
+   }else if(digit>=1&&digit<=3&&tokens[i+1]==='hundred'){
+    out.push(digit*100);i++;
+   }else out.push(digit>=0?digit:w);
+  }
+  return {condition:out.join(' '),explicit:!!lead};
+ }
+ function routineAveragePrompt(part){
+  const average=part.period?part.period+'-period moving average':'moving average';
+  if(part.family)return 'Which period should I use for the '+part.family.toUpperCase()+'?';
+  if(part.side==='left')return 'Which '+average+' crosses '+(part.direction==='above'?'up':'down')+' through '+part.target.toUpperCase()+'?';
+  return 'The candle must close '+part.direction+' which '+average+'?';
+ }
+ function completeRoutineAverage(raw,part){
+  if(!part||typeof raw!=='string'||raw.length>100||/[\r\n;?]/.test(raw))return null;
+  const spoken=raw.trim().toLowerCase().replace(/[.!]$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:no|sorry|actually),? )?(?:(?:i mean|i meant|it is|use) )?(?:the )?/,'')
+   .replace(/\b(exponential|simple|weighted)(?: moving average| one)?$/,(m,name)=>({exponential:'ema',simple:'sma',weighted:'wma'})[name])
+   .replace(/[ -]period /,' ').replace(/\b([esw]ma)(?=\d)/,'$1 ');
+  const normalized=routineDefinitionWords('it means '+spoken,'')?.condition;
+  if(!normalized)return null;
+  const name=/^(ema|sma|wma)(?: ([1-9]\d{0,2}))?$/.exec(normalized);
+  const reversed=/^([1-9]\d{0,2}) (ema|sma|wma)$/.exec(normalized);
+  const number=/^[1-9]\d{0,2}$/.test(normalized)?normalized:null;
+  if(!name&&!reversed&&!number)return null;
+  const family=name?.[1]||reversed?.[2]||part.family;
+  const period=name?.[2]||reversed?.[1]||number||part.period;
+  if(period&&(+period<2||+period>300))return {unclear:true,repair:part};
+  if(!family||!period)return {unclear:true,repair:{...part,family,period}};
+  const ma=family+' '+period;
+  return {explicit:true,condition:part.side==='left'?ma+' crosses '+part.direction+' '+part.target:'close '+part.direction+' '+ma};
+ }
+ function answerRoutineQuestion(q,voice=null){
+  const card=log.lastElementChild,question=routineQuestions.get(card);
+  if(!question)return null;
+  const age=Date.now()-question.at;
+  if(age<0||age>45000||!question.active()){routineQuestions.delete(card);return null;}
+  if(voice&&(voice.preview!==routinePreviews.get(card)||!voice.current()))return {routineNotice:'The preview changed. Please repeat your answer.'};
+  const parsed=completeRoutineAverage(q,question.repair)||routineDefinitionWords(q,question.term);
+  question.repair=null;
+  if(!parsed){routineQuestions.delete(card);return null;}
+  if(parsed.unclear){
+   if(input.value.trim()===q)input.value='';
+   question.repair=parsed.repair;
+   const hint=parsed.repair?routineAveragePrompt(parsed.repair):'I missed part of the comparison. Please repeat the full condition.';
+   question.notice.textContent=hint;return {routineNotice:hint};
+  }
+  const {condition,explicit}=parsed;
+  const rules=condition&&window.AureumCompanionLibrary.definitionRules(condition);
+  if(!rules&&!explicit&&!/^(?:rsi|ema|sma|wma|close|price) .*(?:above|below|crosses)\b/.test(condition)){
+   routineQuestions.delete(card);return null;
+  }
+  if(input.value.trim()===q)input.value='';
+  if(!rules){
+   const hint=condition?'Use just a condition, like RSI 14 above 60.':'Go ahead. What condition should I use?';
+   question.notice.textContent=hint;return {routineNotice:hint};
+  }
+  if(question.field.value.trim()){
+   const hint='Finish or clear the definition you’re typing first.';
+   question.notice.textContent=hint;return {routineNotice:hint};
+  }
+  return question.applyAnswer(condition);
+ }
+ const routinePreviews=new WeakMap();
+ function routineHistoryQuestion(q){
+  const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:tell me )?/,'').replace(/,? please$/,'');
+  if(/^(?:why (?:did(?:n't| not)? (?:it|that|this|the setup|the routine) (?:match|trigger|fail)|(?:it|that|this|the setup|the routine) (?:didn't match|did not match|matched|failed)|(?:was there|is there) a conflict)|(?:which|what) (?:rule|condition|check)s? failed|what went wrong|explain (?:this|that|the selected) (?:candle|match|result|conflict|miss))$/.test(text))return {move:'current'};
+  const m=/^(?:(?:show|explain|find|give me|show me|when was|what about) )?(?:the )?(latest|last|previous|prior|next|earlier|following) (match|miss|conflict|unverified candle|candle|one|result)$/.exec(text);
+  if(!m)return null;
+  return {move:/^(?:latest|last)$/.test(m[1])?'latest':/^(?:next|following)$/.test(m[1])?'next':'previous',
+   status:({match:'match',miss:'miss',conflict:'conflict','unverified candle':'unknown'})[m[2]]};
+ }
+ function routineHistoryAnswer(rows,selected,query){
+  const last=rows.length-1;
+  if(last<0)return null;
+  const current=selected>=0&&selected<=last?selected:last;
+  const step=query.move==='next'?1:-1;
+  let index=query.move==='latest'?last:query.move==='current'?current:current+step;
+  if(query.status)while(index>=0&&index<=last&&rows[index].status!==query.status)index+=step;
+  const row=rows[index];
+  if(!row)return {text:'No '+({previous:'earlier ',next:'later '}[query.move]||'')+
+   ({match:'match',miss:'miss',conflict:'conflict',unknown:'unverified candle'}[query.status]||'candle')+' in this check.'};
+  const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ');
+  const lines=row.reason.split('\n');
+  const closes=lines.map(line=>/^(?:([^·]+?) · )?close (above|below) [\d.]+ \(([\d.]+) vs ([\d.]+)\)$/.exec(line));
+  if(row.status==='miss'&&closes.every(Boolean)&&closes.every(m=>m[3]===closes[0][3])){
+   const needs=closes.slice(0,2).map(m=>(m[1]||'The setup')+' needed a close '+m[2]+' '+m[4]+'.');
+   return {index,text:stamp+' UTC. It closed at '+closes[0][3]+'. '+needs.join(' ')+
+    (closes.length>2?' See the remaining checks below.':'')};
+  }
+  const why=lines.join('. ').replace(/\s+/g,' ').replace(/ → /g,' to ').replace(/ vs /g,' versus ').replace(/ · /g,', ').trim();
+  const prefix={miss:'Failed checks. ',conflict:'',unknown:'Unverified. ',match:''}[row.status];
+  return {index,text:stamp+' UTC. '+prefix+(why.length<=200?why:why.slice(0,190).replace(/\s+\S*$/,'')+'… See the full check below.')};
+ }
+ function routineAction(q){
+  const text=q.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?/,'').replace(/,? please$/,'');
+  if(/^(?:run|apply) (?:this|the|that) (?:previewed |chart )?routine(?: (?:on|to) (?:this|the|my|the current) chart)?$/.test(text))return 'run';
+  if(/^(?:check|review|test) (?:(?:this|the) routine (?:on|against|over) )?(?:the )?last (?:50|fifty) (?:closed )?(?:candles|bars)$/.test(text))return 'history';
+  return null;
+ }
+ function sameRoutineChart(a,b){
+  return !!a&&!!b&&a.key===b.key&&a.series===b.series&&a.cx===b.cx;
+ }
+ function requestRoutineAction(q,voice){
+  const card=log.lastElementChild,preview=routinePreviews.get(card);
+  const query=preview?.explain&&routineHistoryQuestion(q);
+  const kind=query?'explain':routineAction(q);
+  if(!kind)return null;
+  if(!preview&&!voice?.preview&&kind==='history')return null;
+  if(input.value.trim()===q)input.value='';
+  const block=text=>{status.textContent=text;return {routineNotice:text};};
+  if(!preview||!preview.active()||voice&&voice.preview!==preview)
+   return block('Open the routine preview again before continuing.');
+  if(input.value.trim())return block('Send or clear your chat draft first.');
+  if(!preview[kind])return block(kind==='history'?'This routine has no candle check available.':'Finish the draft before running it.');
+  const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
+   sameRoutineChart(preview.chart,routineContext());
+  if(!valid())return block('The chart or preview changed. Reopen the routine.');
+  if(query){
+   if(voice&&voice.report!==preview.explain)return block('The candle check changed. Ask again about the new results.');
+   return preview.explain(query);
+  }
+  return preview[kind](valid);
+ }
+ async function buildDocumentRoutine(file){
+  const report=text=>{status.textContent=text;return {routineNotice:text};};
+  if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
+   if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
+   return;
+  }
+  clearLessons();reader?.reset();clearRecovery();
+  const epoch=lessonEpoch,account=who.u;
+  const valid=()=>epoch===lessonEpoch&&who?.u===account&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
+  const read=async signal=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+   const abort=()=>controller.abort();
+   signal?.addEventListener('abort',abort,{once:true});
+   try{
+    const result=await api({action:'companionText',id:file.id,expectedUser:account,routine:true},controller.signal);
+    return result?.id===file.id&&typeof result.text==='string'?result:null;
+   }catch{return null;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
+  };
+  let snapshot;
+  working(true);
+  try{
+   if(file.query){
+    let listing;
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+    try{listing=await api({action:'companionList',expectedUser:who.u},controller.signal);}catch{}finally{clearTimeout(timeout);}
+    if(!valid())return;
+    if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
+    let matches=routineFiles(listing.files,file.query);
+    if(file.selected){
+     matches=routineSelection(matches,file.selected);
+     if(matches.length!==1)return report('That file changed. Ask me to open the routine again.');
+    }else if(matches.length>1&&matches.length<=6)return offerRoutineFiles(file.query,matches,valid);
+    if(matches.length!==1){return report(matches.length?'Several files match. Pick one in Library.':'No matching file. Check its name in Library.');}
+    file=matches[0];
+    if(!file.indexed){return report('Add searchable text or notes to this file in Library first.');}
+   }
+   snapshot=await read();
+  }finally{if(!disposed)working(false);}
+  if(!valid())return;
+  const original=snapshot?.text;
+  if(!original){return report('I couldn’t read the file. Check its searchable text in Library.');}
+  const card=element('section','ac-message ac-doc-routine');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const header=element('strong','','Chart routine · '+file.name);
+  const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
+  notice.setAttribute('role','status');
+  const draft=element('textarea','ac-doc-draft');draft.hidden=true;draft.rows=6;
+  draft.setAttribute('aria-label','Chart routine draft');draft.spellcheck=false;
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const button=(label,handler)=>{
+   const b=element('button','',label);b.type='button';b.onclick=handler;controls.append(b);return b;
+  };
+  card.append(header,summary,draft,notice,controls);
+  log.append(card);latestReply='';copy.disabled=true;message.replayAllowed=false;
+  let compiled=null,plan=null,edited=false;
+  const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
+  let saved=supportsMemory?snapshot.definitions:[],pending=saved;
+  let savedDraft=supportsMemory&&typeof snapshot.draft==='string'?snapshot.draft:null;
+  const initialText=()=>savedDraft??withDefinitions(saved);
+  // Stored strings are never chart commands. Re-validate the names and predicates
+  // against the current compiler before adding them to the preview.
+  function withDefinitions(items){
+   if(!items.length)return original;
+   if(items.length>16||items.some(item=>typeof item?.name!=='string'||!/^[a-z][a-z0-9 -]{0,47}$/.test(item.name)||
+      !window.AureumCompanionLibrary.definitionRules(item.condition)))return null;
+   const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+original;
+   return text.length<=32000?text:null;
+  }
+  async function storeDraft(text){
+   if(!current()||busy||!supportsMemory)return;
+   const removing=text===null;
+   if(!removing&&(!plan||!edited||!text.trim()||text.length>32000))return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+   const payload={action:'companionRoutineDraft',expectedUser:account,id:file.id,revision:snapshot.revision,
+    operation:removing?'forget':'save',...(removing?{}:{text})};
+   let result;
+   working(true);
+   notice.textContent=removing?'Removing saved routine…':'Saving routine…';
+   try{result=await api(payload,controller.signal);}
+   catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+   if(!current())return;
+   if(result?.id!==file.id||result.revision!==snapshot.revision+1||result.draft!==text){
+    // Keep unsaved work available for copying, but never retry against a
+    // new file revision or leave a stale Run button enabled.
+    controls.replaceChildren();summary.replaceChildren();
+    if(!removing){draft.value=text;draft.hidden=false;draft.readOnly=true;}
+    notice.textContent='Couldn’t verify the change. '+(removing?'':'Copy your edits, then ')+'reopen this file in Library.';
+    button('Dismiss',()=>{if(!busy)card.remove();});return;
+   }
+   snapshot.revision=result.revision;savedDraft=text;pending=saved;edited=false;
+   restore();
+  }
+  function restore(){
+   const restored=initialText();
+   if(restored){render(restored);return;}
+   controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
+   notice.textContent='Saved settings are invalid. Forget them to start over.';
+   if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
+   else button('Forget definitions',()=>remember([]));
+   button('Dismiss',()=>{if(!busy)card.remove();});
+  }
+  async function remember(items){
+   if(!current()||busy||!supportsMemory)return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+   let result;
+   working(true);
+   try{
+    result=await api({action:'companionDefinitions',expectedUser:account,id:file.id,revision:snapshot.revision,definitions:items},controller.signal);
+   }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+   if(!current())return;
+   if(result?.id!==file.id||result.revision!==snapshot.revision+1||!Array.isArray(result.definitions)||
+      result.definitions.length!==items.length||items.some((item,i)=>item.name!==result.definitions[i]?.name||item.condition!==result.definitions[i]?.condition)){
+    controls.replaceChildren();summary.replaceChildren();draft.value='';
+    notice.textContent='I couldn’t verify the saved definitions. Rebuild from Library.';return;
+   }
+   snapshot=result;saved=pending=items;edited=false;
+   render(withDefinitions(saved));
+  }
+  const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
+  let previewReply='';
+  const render=text=>{
+   routineQuestions.delete(card);routinePreviews.delete(card);
+   let result;
+   try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
+   catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
+   compiled=result;plan=documentExecution(result);
+   summary.replaceChildren();controls.replaceChildren();draft.hidden=true;
+   if(result.branches?.length){
+    summary.append(element('strong','','Run one matching setup · last closed candle'));
+    for(const branch of result.branches){
+     const group=element('details','ac-doc-setup');group.open=result.branches.length<=2;
+     group.append(element('summary','',branch.label+' · '+branch.conditions.map(c=>c.label).join(' and ')));
+     const steps=element('ol','');
+     for(const line of branch.lines)steps.append(element('li','',line));
+     group.append(steps);summary.append(group);
+    }
+   }
+   if(result.conditions?.length){
+    summary.append(element('strong','','Required on the last closed candle'));
+    const checks=element('ul','');
+    for(const check of result.conditions)checks.append(element('li','',check.label));
+    summary.append(checks);
+   }
+   const list=element('ol','');
+   for(const line of result.lines.slice(0,12))list.append(element('li','',line));
+   if(list.children.length)summary.append(list);
+   if(result.unresolved.length){
+    const issues=element('details','');issues.open=true;
+    issues.append(element('summary','',result.unresolved.length+' unresolved · nothing will run'));
+    const notes=element('ul','');
+    for(const line of result.unresolved.slice(0,8))notes.append(element('li','',String(line).slice(0,180)));
+    issues.append(notes);summary.append(issues);
+   }
+   const runnable=plan&&(chartPage||plan.market&&!result.conditions?.length&&!result.branches)&&!(plan.track&&result.conditions?.length);
+   notice.textContent=runnable?(edited?'Edited draft · original file unchanged. ':'')+'Chart tools only. No orders.':
+    result.branches&&!result.unresolved.length?(!plan?'Use one market and timeframe across setups, without trackers.':'Open X Charts to check the setups.'):
+    plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
+    plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
+   previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
+   if(chartPage){
+    const active=()=>current()&&draft.hidden;
+    const run=runnable&&!plan.track?async valid=>{
+     await execute(valid);
+     if(active())return {routineNotice:notice.textContent};
+    }:null;
+    const history=runnable&&(result.conditions?.length||result.branches?.length)?async valid=>{
+     const report=await checkHistory(valid);
+     if(active()&&valid())return {routineNotice:report||notice.textContent};
+    }:null;
+    const expectsAverage=()=>active()&&!!routineQuestions.get(card)?.repair?.period;
+    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage});
+   }
+   if(runnable)button('Run on chart',()=>execute());
+   if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
+    button('Check last 50 candles',()=>checkHistory());
+   if(edited||savedDraft!==null){
+    const source=element('details','ac-doc-original');
+    const contents=element('pre','');
+    source.append(element('summary','','Original file text'),contents);
+    source.ontoggle=()=>{contents.textContent=source.open&&current()?original:'';};
+    summary.append(source);
+   }
+   if(savedDraft!==null&&text===savedDraft){
+    summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
+    button('Forget routine',()=>storeDraft(null));
+   }
+   const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
+   if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
+    button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
+   if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
+    summary.prepend(element('strong','','Using saved definitions for this file.'));
+   if(supportsMemory&&pending.length&&defining&&plan)
+    button('Remember definitions',()=>remember(pending));
+   if(savedDraft===null&&saved.length&&!edited)button('Forget definitions',()=>remember([]));
+   const term=result.missingTerms?.[0];
+   if(!runnable&&term&&result.unresolved.length){
+    const field=element('input','ac-doc-definition');
+    field.type='text';field.maxLength=360;field.autocomplete='off';
+    field.placeholder='Example: RSI 14 above 60';
+    const question=element('label','ac-doc-question','What does “'+term+'” mean?');
+    question.append(field);summary.append(question);
+    notice.textContent='Define this condition for this draft. The Library file stays unchanged.';
+    const apply=()=>{
+     if(!current()||busy)return;
+     const value=field.value.trim();
+     if(!window.AureumCompanionLibrary.definitionRules(value)){
+      notice.textContent='Use a condition like “close above EMA 20” or “bullish sweep”.';
+      field.setAttribute('aria-invalid','true');field.focus();return;
+     }
+     const updated='Define '+term+' = '+value+'\n'+text;
+     if(updated.length>32000){notice.textContent='This draft is too long. Shorten it in Edit draft.';return;}
+     if(text===withDefinitions(pending))pending=[{name:term,condition:value},...pending];
+     draft.value=updated;edited=true;render(updated);
+    };
+    previewReply='What does “'+term+'” mean in this strategy?';
+    routineQuestions.set(card,{term,field,notice,at:Date.now(),active:()=>current()&&field.isConnected&&draft.hidden&&!busy,
+     applyAnswer(value){
+      field.value=value;apply();
+      if(field.isConnected)return {routineNotice:notice.textContent};
+      return {routineNotice:'I used '+value+'. '+previewReply};
+     }});
+    field.onkeydown=e=>{
+     e.stopPropagation();
+     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();apply();}
+    };
+    button('Check definition',apply);
+   }
+   button('Edit draft',()=>{
+    if(!current()||busy)return;
+    draft.value=text;
+    summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
+    notice.textContent='One chart instruction per line. This edits the draft only.';
+    button('Check draft',()=>{if(current()&&!busy){edited=draft.value!==initialText();render(draft.value);}});
+    button('Reset',()=>{if(current()&&!busy){pending=saved;edited=false;restore();}});
+    scrollLatest();draft.focus();
+   });
+   button('Dismiss',()=>{if(!busy)card.remove();});
+   scrollLatest();
+  };
+  function showHistory(rows,market,frame){
+   const region=element('section','ac-doc-history');
+   region.setAttribute('aria-label','Historical rule checks');
+   region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+rows.length+' closed candles'));
+   const totals=element('div','ac-doc-totals'),events=element('ol','ac-doc-events');
+   const types=[['match','match','matches'],['miss','miss','misses'],['conflict','conflict','conflicts'],['unknown','unverified','unverified']];
+   const labels=new Map(types.map(([key,name])=>[key,name]));
+   const buttons=new Map(),details=new Map();
+   let filter=null,selected=rows.length-1;
+   const display=key=>{
+    filter=key;
+    for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===key));
+    events.replaceChildren();details.clear();
+    for(const row of [...rows].reverse()){
+     if(key&&key!==row.status)continue;
+     const entry=element('li',''),detail=element('details','');
+     const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ');
+     const title=element('summary','',stamp+' · '+(row.status==='match'?row.label||'Match':labels.get(row.status)));
+     entry.dataset.status=row.status;
+     const explanation=row.reason||(row.status==='match'?'All required conditions matched.':'No setup matched.');
+     detail.append(title,element('span','',explanation));
+     details.set(row,detail);
+     detail.ontoggle=()=>{if(detail.open&&detail.isConnected)selected=rows.indexOf(row);};
+     entry.append(detail);events.append(entry);
+    }
+    events.scrollTop=0;
+   };
+   for(const [key,one,many] of types){
+    const n=rows.filter(r=>r.status===key).length;
+    if(!n&&key!=='match')continue;
+    const b=element('button','',n+' '+(n===1?one:many));
+    b.type='button';b.disabled=!n;b.dataset.status=key;
+    b.onclick=()=>{
+     display(filter===key?null:key);
+     selected=rows.indexOf(details.keys().next().value);
+    };
+    buttons.set(key,b);totals.append(b);
+   }
+   display(null);
+   region.append(totals,element('div','','UTC · Select a candle for details.'),events);
+   summary.append(region);scrollLatest();
+   const preview=routinePreviews.get(card);
+   if(preview)preview.explain=query=>{
+    if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
+    const answer=routineHistoryAnswer(rows,selected,query);
+    if(!answer)return {routineNotice:'No candles to explain.'};
+    if(answer.index!==undefined){
+     selected=answer.index;
+     const row=rows[selected];
+     if(!details.has(row))display(null);
+     const target=details.get(row);
+     for(const item of details.values())item.open=item===target;
+     target.scrollIntoView({block:'nearest'});
+    }
+    notice.textContent=answer.text;
+    return {routineNotice:answer.text};
+   };
+  }
+  async function checkHistory(still=null){
+   if(!current()||busy||!plan)return;
+   const context=routineContext(),state=petWorld.chartState?.();
+   if(!context||!state?.market||!state.frame||context.cx.interval&&context.cx.interval()!==state.frame){
+    notice.textContent='Wait for a visible chart outside replay.';return;
+   }
+   const market=plan.market||state.market,frame=plan.frame||state.frame;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+   const preview=routinePreviews.get(card);
+   if(preview)delete preview.explain;
+   summary.querySelector('.ac-doc-history')?.remove();
+   const previous=notice.textContent;
+   notice.textContent='Checking closed candles…';
+   const cancel=button('Stop check',()=>controller.abort());
+   working(true);
+   try{
+    const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
+    const source=await read(controller.signal);
+    if(!active())return;
+    if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+     controls.replaceChildren();summary.replaceChildren();draft.value='';
+     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
+    }
+    const cache=new Map();
+    if(state.market===market)cache.set(state.frame,context.cx.bars()?.map(c=>({...c})));
+    const load=async tf=>{
+     if(!active())return null;
+     if(!cache.has(tf)){
+      const query=new URLSearchParams({sym:market,tf,n:'500'});
+      const response=await fetch('/md/bars?'+query,{credentials:'same-origin',signal:controller.signal});
+      if(!response.ok)return null;
+      const data=await response.json();
+      if(data?.tf!==tf||data.sym&&data.sym!==market)return null;
+      cache.set(tf,data.bars);
+     }
+     return cache.get(tf);
+    };
+    const candles=await load(frame);
+    if(!active())return;
+    const report=await window.AureumCompanionLibrary.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal);
+    if(!active())return;
+    const latest=routineContext();
+    if(latest?.key!==context.key||latest.cx!==context.cx||latest.series!==context.series||
+       state.market===market&&cache.get(state.frame)?.at(-1)?.time!==latest.cx.bars()?.at(-1)?.time){
+     notice.textContent='The chart changed. Check again for current results.';return;
+    }
+    if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
+    showHistory(report.rows,market,frame);
+    notice.textContent='Rule matches only. No chart changes or orders.';
+    const count=key=>report.rows.filter(row=>row.status===key).length;
+    return count('match')+(count('match')===1?' match in ':' matches in ')+report.rows.length+' closed candles.'+
+     (count('conflict')?' Conflicts on '+count('conflict')+'.':'')+
+     (count('unknown')?' I couldn’t verify '+count('unknown')+' candles.':'');
+   }catch{
+    if(current())notice.textContent='History unavailable. No chart changes.';
+   }finally{
+    clearTimeout(timer);cancel.remove();
+    if(!disposed)working(false);
+    if(current()&&(controller.signal.aborted||still&&!still()))notice.textContent='Check stopped. '+previous;
+   }
+  }
+  async function execute(still=null){
+   if(busy||!current()||!plan)return;
+   if(input.value.trim()){notice.textContent='Send or clear your chat draft first.';return;}
+   const before=chartPage?petWorld.chartState():null;
+   if(chartPage&&!before?.market){notice.textContent='Wait for the chart to finish loading.';return;}
+   let source;
+   working(true);
+   try{source=await read();}finally{if(!disposed)working(false);}
+   if(!current())return;
+   if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    controls.replaceChildren();summary.replaceChildren();draft.value='';
+    notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
+   }
+   const now=chartPage?petWorld.chartState():null;
+   if(input.value.trim()||before&&(!now||['market','frame','layout','activeChart','replay'].some(k=>before[k]!==now[k]))){
+    notice.textContent='The active chart or message changed. Check it before running.';return;
+   }
+   if(still&&!still()){notice.textContent='The chart or conversation changed. No routine ran.';return;}
+   const verified=documentExecution(compiled);
+   if(!verified||JSON.stringify(verified)!==JSON.stringify(plan)){notice.textContent='The chart steps changed. Rebuild from Library.';return;}
+   card.remove();
+   await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
+  }
+  restore();
+  if(current())return {routineNotice:previewReply};
+ }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
-  if(body.action==='companionFileDelete'||body.action==='companionIndex'){
+  if(typeof response?.hasSwingDefault==='boolean'&&(!Number.isSafeInteger(response.swingRevision)||response.swingRevision>=swingRevision)){
+   hasSwingDefault=response.hasSwingDefault;
+   if(Number.isSafeInteger(response.swingRevision))swingRevision=response.swingRevision;
+  }
+  if(Array.isArray(response?.files))indexedLessons=response.files.some(f=>f.indexed===true);
+  else if(response?.file?.indexed===true)indexedLessons=true;
+  if(body.action==='companionFileDelete'||body.action==='companionIndex'||body.action==='companionReindex'){
+   clearLessons();
    if(typeof leaveStrategy==='function')leaveStrategy(true);
    reader?.reset();
    try{forgetPractice();}catch{status.textContent='Unable to clear practice data. Clear this site’s browser storage.';}
@@ -8154,7 +9112,7 @@ async function start(){
    if(focusInside&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)close.focus({preventScroll:true});
   }
  });
- localOnly.addEventListener('change',()=>{leaveStrategy(true);reader?.reset();});
+ localOnly.addEventListener('change',()=>{clearLessons();leaveStrategy(true);reader?.reset();});
  const deskReview=window.AureumPetDesk?.readingReview?.();
  function pausedSource(id){
   if(!identityReady||disposed)return null;
@@ -8255,7 +9213,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
+ function resetConversation(){endSwingWatch();if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();window.AureumSaturnMap?.stop?.();message.delivery?.reset();message.opening=!!message.delivery;pausedMenu?.clear();deskReview?.clear();leaveStrategy(true);clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';message.replayAllowed=false;copy.disabled=true;refreshJump();}
  stop.onclick=stopActive;
  // Short, complete social turns in a live call don't need a planner, a
  // market snapshot or a saved conversation. Never match an extra request.
@@ -8325,7 +9283,15 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null,spokenLead=null,playback=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null,spokenLead=null,playback=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}
+  // A new turn supersedes the previous drawing choices, including unrelated replies.
+  if(typeof chartRoutineTurn==='function')chartRoutineTurn.links?.get(log.lastElementChild)?.controls?.remove?.();
+  log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;const controls=swingTurn.watch?.controls;
+   if(controls?.parentNode===log.firstChild){
+    const target=Array.from(log.children).slice(1).reverse().find(item=>item.dataset.role==='assistant');
+    target?.append(controls);
+   }
+   log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}const timing=message.delivery?.delivered(role,!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&!playback?.replay);if(role==='assistant')message.replayAllowed=!!text&&!careMute&&!silent&&(remember||transient)&&!routeStatus?.private&&!playback?.private&&(!spokenLead||spokenLead===text);if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){const restricted=routeStatus?.private||playback?.private;if(!restricted||spokenLead&&spokenLead!==text){if(live?.on())live.reply(restricted?spokenLead:routeStatus==null&&spokenLead||text,routeStatus);else moods?.voice?.reply(spokenLead||text,restricted?{private:true}:timing?{...playback,...timing}:playback);}}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -8356,13 +9322,13 @@ async function start(){
   if(open||soon){const x=open||soon;list.push(chip(x[1],open?'open':'opens in '+x[2].trim(),[open?'ac-live':'',open?x[2].trim()+' left':''],'when does London open'));}
   glance.replaceChildren(...list);glance.hidden=!list.length;if(!list.length)glanced=0;
  }
- function toggle(on){if(disposed||!identityReady)return;if(!on){live?.stopDictation?.();reader?.reset();}panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
+ function toggle(on){if(disposed||!identityReady)return;if(!on){live?.stopDictation?.();reader?.reset();}panel.hidden=!on;swingTurn.watch?.dock?.(!on);pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(!on&&!asking)careMute=false;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  if(chartPage){
-  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Saved drawings','manage Saturn drawings'],['Desktop controls','show chart panel sizes']]){
+  for(const [label,request] of [['Chart colours','list chart themes'],['Chart setups','list my chart setups'],['Timeframes','list my timeframes'],['My indicators','list my chart indicators'],['My watchlists','list my watchlists'],['Demo tickets','list my chart tickets'],['Paper trading','show paper account'],['Condition alerts','list my condition alerts'],['Chart scripts','list my chart scripts'],['Script alerts','list my script alerts'],['Saved drawings','manage Saturn drawings'],['Desktop controls','show chart panel sizes']]){
    const button=element('button','',label);
    button.type='button';
    button.onclick=()=>{
@@ -8512,7 +9478,7 @@ async function start(){
   return market?{intent:'price',market}:null;
  };
  let pendingDeparture=null,carriedRequest=null;
- function queueDeparture(target,source,carried,siteLink=false,ready=null){
+ function queueDeparture(target,source,carried,siteLink=false,ready=null,chartDrawing=false){
   pendingDeparture?.();
   const button=element('button','ac-restore','Stay here'),hold=element('button','ac-restore','Pause navigation');
   hold.type=button.type='button';feedback.append(hold);feedback.append(button);
@@ -8654,7 +9620,8 @@ async function start(){
    status.textContent='Page change paused. Continue within 30 seconds of the request.';
    setTimeout(()=>{if(pendingDeparture===cancel)stop('Paused page request expired. Please ask again.');},30000-elapsed);
   };
-  setTimeout(()=>{if(!paused&&!pressing)proceed();},700);
+  const delay=chartDrawing&&carried&&target==='/pro'?250:700;
+  setTimeout(()=>{if(!paused&&!pressing)proceed();},delay);
  }
  function siteChoices(text){
   const q=text.trim().toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
@@ -8956,22 +9923,1436 @@ async function start(){
   trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
   if(follow)scrollLatest();else refreshJump();
  }
- function showDrawingUndo(row,receipt){
-  const undo=window.AureumPetTasks?.drawingUndo?.(receipt,petWorld);
+ function browseDrawingText(names,index){
+  if(index===null)return 'Choose a number to preview a drawing. Say “done” to close the list.';
+  const compare=names.length>1?' Say “'+(index===names.length-1?'previous':'next')+'” to compare.':'';
+  return 'Previewing '+names[index]+'.'+compare+' Say “remove that one” to remove only this drawing, or “done” to close.';
+ }
+ // Routine commands are handled locally. Replay goes directly through the
+ // chart batch validator and executor, never through chat or the general planner.
+ function chartRoutineStore(user,storage,allowed){
+  const key='saturn.chart.routines.v1.'+encodeURIComponent(user);
+  const valid=name=>typeof name==='string'&&/^[a-z0-9][a-z0-9 -]{0,31}$/i.test(name);
+  function handle(q,parse,capture=null){
+   const text=q.trim().replace(/^(?:hey )?saturn[, ]+/i,'').replace(/^please /i,'').replace(/[.!]$/,'');
+   const list=/^(?:list|show)(?: me)? (?:my |saved )?chart routines\??$/i.test(text);
+   const save=capture?[null,'save',capture.name,capture.command]:/^(save|update|replace) (?:my )?chart routine (.+?)\s*(?::| with | as )\s*(.+)$/i.exec(text);
+   const use=/^(run|apply|show|review|forget|delete) (?:my )?chart routine (.+)$/i.exec(text);
+   const help={text:'Try “save chart routine London: add EMA 20 then draw a blue box”. Use up to eight drawings or built-in indicators.'};
+   if(!list&&!save&&!use)return /^(?:save|update|replace|run|apply|show|review|forget|delete) (?:my )?chart routine\b/i.test(text)?help:null;
+   const name=(save||use)?.[2].trim().replace(/ +/g,' ');
+   if(!list&&!valid(name))return help;
+   const verb=(save||use)?.[1].toLowerCase();
+   try{
+    if(!user||!allowed())return {text:'Chart routines are unavailable in this mode.'};
+    const db=storage(),account=JSON.parse(db.getItem('ms-acct')||'null')?.u;
+    if(account!=null&&account!==user)return {text:'Reopen Saturn for the current account.'};
+    const raw=db.getItem(key)||'[]';
+    if(raw.length>32768)throw Error();
+    const rows=JSON.parse(raw);
+    if(!Array.isArray(rows)||rows.length>12||rows.some(r=>!valid(r?.name)||typeof r.command!=='string'||typeof r.plan!=='string')||
+       new Set(rows.map(r=>r.name.toLowerCase())).size!==rows.length)throw Error();
+    if(list)return rows.length?{text:'Saved chart routines on this browser: '+rows.map(r=>r.name).join(', ')+'. Choose one to review it.',names:rows.map(r=>r.name)}:
+     {text:'No chart routines saved yet. '+help.text};
+    const i=rows.findIndex(r=>r.name.toLowerCase()===name.toLowerCase());
+    const persist=()=>{
+     if(!allowed()||raw!==(db.getItem(key)||'[]'))throw Error();
+     if(!rows.length)db.removeItem(key);
+     else{
+      const data=JSON.stringify(rows);
+      if(data.length>32768)throw Error();
+      db.setItem(key,data);
+     }
+    };
+    if(save){
+     if(i>=0&&verb==='save')return {text:'A routine named '+name+' already exists. Say “update chart routine '+name+':” followed by the new steps.'};
+     if(i<0&&verb!=='save')return {text:'No saved routine named '+name+' to update.'};
+     if(i<0&&rows.length>=12)return {text:'You have 12 routines. Forget one before saving another.'};
+     const command=save[3].trim();
+     const plan=command.length<=480&&parse(command);
+     if(!plan)return help;
+     rows[i<0?rows.length:i]={name,command,plan:JSON.stringify(plan)};
+     persist();
+     return {text:(i<0?'Saved ':'Updated ')+name+' on this browser. Say “run chart routine '+name+'” on the chart you want to use.',name};
+    }
+    if(i<0)return {text:'I couldn’t find a chart routine named '+name+'. Say “list my chart routines”.'};
+    const row=rows[i];
+    if(verb==='forget'||verb==='delete'){
+     rows.splice(i,1);persist();
+     return {text:'Forgot '+row.name+'. Existing marks and indicators stayed in place.'};
+    }
+    const plan=row.command.length<=480&&parse(row.command);
+    if(!plan||JSON.stringify(plan)!==row.plan)return {text:'The steps in '+row.name+' could not be verified. Update the routine before running it.'};
+    if(verb==='run'||verb==='apply')return {intent:plan,name:row.name,command:row.command,current:()=>{
+     try{
+      return allowed()&&db.getItem(key)===raw&&(JSON.parse(db.getItem('ms-acct')||'null')?.u??user)===user;
+     }catch{return false;}
+    }};
+    return {text:row.name+' on the active chart: '+row.command,name:row.name,review:row.command,plan:row.plan};
+   }catch{return {text:'I couldn’t access or verify your saved chart routines. No chart actions ran.'};}
+  }
+  return {handle};
+ }
+ const chartRoutines=chartRoutineStore(who.u,()=>localStorage,()=>identityReady&&!disposed&&!localOnly.checked);
+ function routineContext(){
+  if(!chartPage||!identityReady||disposed||localOnly.checked||document.hidden||panel.hidden||document.querySelector('dialog[open]'))return null;
+  const state=petWorld.chartState?.(),cx=state&&petWorld.drawingChart(state);
+  if(!cx||state.ready===false||cx.replay()||cx.visible?.()===false)return null;
+  return {cx,series:cx.series,key:JSON.stringify([state.market,state.frame,state.layout,state.activeChart])};
+ }
+ function rememberChartRoutine(row,data){
+  try{
+   const chart=routineContext();
+   if(!chart||!row?.isConnected||row!==log.lastElementChild)return;
+   (chartRoutineTurn.links??=new WeakMap()).set(row,{...data,chart,at:Date.now()});
+   return true;
+  }catch{return false;}
+ }
+ // A short market reply continues only the immediately preceding swing request.
+ function swingRestoreControl(link,api){
+  link.restore?.remove?.();
+  if(api?.swingFiltered?.(link.receipt,petWorld)){
+   const group=element('div','ac-shortcuts ac-drawing-controls');
+   const restore=element('button','','Show all A/V levels');
+   restore.type='button';
+   restore.onclick=()=>{
+    if(busy||disposed||!identityReady||panel.hidden||!group.isConnected||link.owner!==who.u)return;
+    if(!routineContext()||!api.swingFiltered(link.receipt,petWorld)){
+     status.textContent='Return to the original chart to show those levels.';return;
+    }
+    const note=api.swingReadback('show them all again',link.receipt,petWorld);
+    if(note)status.textContent=note;
+    if(!api.swingFiltered(link.receipt,petWorld))group.remove();
+   };
+   group.append(restore);log.lastElementChild.append(group);link.restore=group;scrollLatest();
+  }
+ }
+ function rememberSwing(row,intent,current=null,receipt=null){
+  if(!row?.isConnected||row!==log.lastElementChild||!identityReady||disposed)return;
+  const chart=current?routineContext():null;
+  if(current&&!chart)return;
+  const link={intent,current,chart,receipt,at:Date.now(),owner:who.u};
+  (swingTurn.links??=new WeakMap()).set(row,link);
+  if(receipt)swingRestoreControl(link,window.AureumPetTasks);
+  if(receipt&&typeof lengths!=='undefined'&&lengths&&typeof localOnly!=='undefined'&&!localOnly.checked&&
+     !intent.track&&(!intent.librarySwing||intent.swingOverride)&&(intent.filter||intent.drawing.includes(' over the last '))){
+   const group=element('div','ac-shortcuts ac-drawing-controls');
+   const save=element('button','','Remember settings');save.type='button';
+   save.title='Save this candle count and filter for future swing drawings';
+   save.onclick=()=>{
+    if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||localOnly.checked)return;
+    if(input.value.trim()){status.textContent='Finish your message first.';return;}
+    if(row!==log.lastElementChild||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now())){
+     status.textContent='Draw the levels again before saving their settings.';group.remove();return;
+    }
+    group.remove();ask('Remember these swing settings');
+   };
+   group.append(save);row.append(group);scrollLatest();
+  }
+  if(receipt&&intent.track)watchSwingTurns('',window.AureumPetTasks,link,true);
+ }
+ function endSwingWatch(){
+  const watch=swingTurn.watch;
+  if(!watch)return false;
+  swingTurn.watch=null;
+  clearInterval(watch.timer);
+  watch.detach?.();
+  watch.check.restore?.();
+  watch.controls.remove?.();
+  return true;
+ }
+ function eventMarkPlan(intent){
+  if(!intent?.trigger)return '';
+  return 'mark '+(intent.once?'the next ':'each ')+intent.trigger+(intent.then?' and its retest':'');
+ }
+ function eventMarkAction(intent){
+  return intent?.trigger?{trigger:intent.trigger,once:intent.once,...(intent.then?{then:intent.then}:{})}:null;
+ }
+ function eventMarkStatus(active){
+  if(active.pending?.length){
+   const labels=active.pending.map(e=>e.side+' '+e.price);
+   return ' Waiting for a retest of '+labels.join(', ')+'.';
+  }
+  if(active.finished)return ' '+active.finished;
+  return active.action?' I’ll '+eventMarkPlan(active.action)+'.':'';
+ }
+ function trackingCaption(watch){
+  const first=watch.pending?.[0],plan=watch.action;
+  const step=watch.finished?(/expired/i.test(watch.finished)?'Expired':'Complete'):
+   first?'Retest '+first.side+' '+first.price+(watch.pending.length>1?' +'+(watch.pending.length-1):''):
+   plan?(plan.once?'Next ':'Each ')+plan.trigger:
+   watch.tracking?'Tracking':'Watching';
+  return watch.title+' · '+step;
+ }
+ // Keep the active plan outside the transcript. Its controls and recent
+ // changes survive message trimming without adding more chat turns.
+ function mountTrackingBar(watch,stop,queued){
+  const bar=watch.controls;
+  bar.className='ac-track-bar';
+  const strip=element('div','ac-track-strip'),toggle=element('button','ac-track-toggle');
+  const label=element('span','ac-track-label'),mute=element('button','ac-track-mute');
+  const feed=element('ol','ac-track-feed');
+  feed.id='ac-track-history';feed.hidden=true;feed.tabIndex=0;
+  feed.setAttribute('aria-label','Latest chart changes, newest first');
+  toggle.type=mute.type='button';
+  toggle.setAttribute('aria-controls',feed.id);
+  toggle.setAttribute('aria-expanded','false');
+  const badge=element('span','ac-track-count');
+  badge.hidden=true;
+  toggle.append(label,badge);
+  stop.className='ac-track-stop';
+  stop.setAttribute('aria-label',stop.textContent);stop.title=stop.textContent;
+  stop.textContent='Stop';
+  mute.setAttribute('aria-label','Mute tracking alerts');
+  const current=()=>swingTurn.watch===watch&&identityReady&&!disposed&&who.u===watch.owner;
+  const back=element('button','ac-track-return','Return to previous view');
+  back.type='button';back.hidden=true;
+  const note=element('span','ac-track-note');
+  note.setAttribute('role','status');
+  const safe=()=>current()&&!busy&&!document.hidden&&!localOnly.checked&&!document.querySelector('dialog[open]');
+  back.onclick=()=>{
+   if(!safe())return;
+   note.textContent=watch.check.restore()?'':'View changed. Your pan was kept.';
+   back.hidden=true;
+   toggle.focus({preventScroll:true});
+  };
+  function historyItem(entry){
+   const item=element('li');
+   if(!entry.event||watch.link.chart?.cx?.chart?.timeScale?.()?.timeToIndex==null){
+    item.textContent=entry.line;return item;
+   }
+   const jump=element('button','ac-track-event',entry.line);
+   jump.type='button';jump.title='Show this candle';
+   jump.onclick=()=>{
+    if(!safe())return;
+    if(!watch.check.focus(entry.event)){
+     note.textContent='Candle unavailable. Check the original chart.';return;
+    }
+    note.textContent='';
+    back.hidden=false;
+   };
+   item.append(jump);return item;
+  }
+  function refresh(){
+   label.textContent=trackingCaption(watch);
+   toggle.title=label.textContent+' · '+(feed.hidden?'Show':'Hide')+' recent changes';
+   mute.setAttribute('aria-pressed',String(!!watch.muted));
+   mute.textContent=watch.muted?'Unmute':'Mute';
+   mute.title=watch.muted?'Resume chat alerts':'Keep drawing without chat alerts';
+   if(!feed.hidden){
+    const lines=watch.recent.length?watch.recent.slice().reverse():[{line:'Waiting for the first change.'}];
+    feed.replaceChildren(...lines.map(historyItem));
+   }
+  }
+  function clearCount(){
+   badge.hidden=true;badge.textContent='';watch.unread=0;
+  }
+  watch.notify=count=>{
+   if(!panel.hidden||!feed.hidden||watch.muted||!current())return;
+   watch.unread+=count;
+   badge.textContent=watch.unread>99?'99+':String(watch.unread);
+   badge.title=watch.unread+' new chart '+(watch.unread===1?'change':'changes');
+   badge.hidden=false;
+  };
+  function expand(open){
+   if(open)clearCount();
+   feed.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+   refresh();
+  }
+  toggle.onclick=()=>{if(current())expand(feed.hidden);};
+  bar.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||feed.hidden)return;
+   event.stopPropagation();expand(false);toggle.focus();
+  });
+  watch.setMuted=value=>{
+   if(!current())return;
+   watch.muted=value;
+   clearCount();queued.length=0;
+   refresh();
+  };
+  mute.onclick=()=>watch.setMuted(!watch.muted);
+  strip.append(toggle,mute,stop);bar.append(strip,feed,back,note);
+  watch.refresh=refresh;
+  // Move the same controls so minimising never starts a second watcher.
+  watch.dock=minimized=>{
+   if(!current())return;
+   if(localOnly.checked||!petWorld.alertUserReady()){
+    endSwingWatch();return;
+   }
+   clearCount();expand(false);
+   if(minimized)pet.after(bar);
+   else form.before(bar);
+  };
+  watch.dock(panel.hidden);
+ }
+ function watchSwingTurns(q,api,link,automatic=false){
+  const words=q.trim().toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
+  const tracking=automatic||/^(?:start tracking|track|keep tracking) (?:these|those|the|my) levels$/.test(words);
+  const recap=/^(?:what (?:changed|happened) since you started tracking|(?:give me (?:a |the )?)?tracking (?:summary|recap)|recap (?:the )?tracking)\??$/.test(words);
+  const focus=/^(?:(?:only )?(?:alert|notify|tell) me (?:only )?(?:about|on|for) (breaks|sweeps|retests|new swings|everything)|(?:restore|enable) all (?:tracking )?alerts)$/.exec(words);
+  const undoMark=/^(?:undo|remove|delete) (?:the )?last event mark$/.test(words);
+  const cancelMarks=/^(?:stop marking events|cancel event marks)$/.test(words);
+  const change=swingTurn.watch?.tracking&&words.startsWith('mark ')?
+   api.swingChartRequest?.('track a and v levels and '+words):null;
+  const silence=swingTurn.watch?.setMuted&&/^(mute|silence|unmute|resume) (?:tracking|chart) alerts$/.exec(words);
+  const query=!!silence||undoMark||cancelMarks||!!change?.trigger||recap||!!focus&&!!swingTurn.watch||/^(?:what are you tracking|what are you waiting for|tracking status)\??$/.test(words);
+  const stop=/^(?:stop tracking(?: (?:these |those |the |my |a and v )?levels)?|stop watching (?:these|those|the|my|a and v) levels|(?:stop|cancel) (?:the )?(?:a and v|swing) watch)$/.test(words);
+  const start=/^(?:watch (?:these|those|the|my|a and v) levels(?: for breaks)?|(?:alert|tell|notify) me (?:when|if) (?:these levels|they|any of them) break)$/.test(words);
+  if(!stop&&!start&&!tracking&&!query)return false;
+  if(!chartPage||!query&&!stop&&!swingTurn.watch&&!link?.receipt)return false;
+  const reply=text=>{
+   if(automatic){
+    const row=log.lastElementChild;
+    const summary=element('div','ac-track-summary',text);
+    row.insertBefore(summary,row.querySelector('.ac-shortcuts'));
+    scrollLatest();return true;
+   }
+   clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+   status.textContent='Ready';return true;
+  };
+  // A destination change may finish before the old timer gets its next turn.
+  const prior=swingTurn.watch;
+  if(prior&&(query||tracking||start)){
+   const chart=routineContext(),origin=prior.link.chart;
+   if(chart&&(chart.cx!==origin.cx||chart.series!==origin.series||chart.key!==origin.key||
+      prior.owner!==who.u||!api.routineDrawingCurrent(prior.link.receipt,petWorld)))endSwingWatch();
+  }
+  if(query){
+   const active=swingTurn.watch;
+   if(undoMark){
+    const target=active?.link||link;
+    const removed=target?.owner===who.u&&routineContext()&&api.undoSwingEvent?.(target.receipt,petWorld);
+    reply(removed?'Removed the '+removed.kind+' mark at '+removed.price+'.':
+     'No event mark available to undo on this chart.');
+    if(target?.owner===who.u)swingTurn.links.set(log.lastElementChild,target);
+    return true;
+   }
+   if(!active||active.owner!==who.u)return reply('No active A/V tracking on this chart.');
+   if(silence){
+    active.setMuted(['mute','silence'].includes(silence[1]));
+    reply(active.muted?'Alerts muted. Tracking continues.':'Tracking alerts resumed.');
+   }else if(change?.trigger||cancelMarks){
+    const next=cancelMarks?null:eventMarkAction(change);
+    if(!active.tracking||!routineContext()||!active.check.setAction(next))return reply('I couldn’t change event marking on this chart.');
+    active.action=next;active.pending=[];active.finished='';
+    const {trigger,once,then,...base}=active.link.intent;
+    active.link.intent={...base,...next};
+    reply(next?'I’ll '+eventMarkPlan(next)+' on '+active.title+' after the candle closes.':
+     'Marking stopped. Tracking continues.');
+   }else if(focus){
+    if(!active.tracking)return reply('This fixed watch only reports closing breaks.');
+    active.focus=focus[1]||'everything';
+    if(active.muted)active.setMuted(false);
+    reply(active.focus==='everything'?'All tracking alerts are on for '+active.title+'.':
+      'I’ll only alert you about '+active.focus+'.');
+   }else if(recap){
+    const lead=active.total>active.recent.length?'Latest '+active.recent.length+' of '+active.total+' changes':'Since tracking started';
+    reply(active.title+' · '+(active.total?lead+'\n'+active.recent.map(item=>item.line).join('\n'):'No changes recorded since tracking started.'));
+   }else{
+    const plan=eventMarkStatus(active).trim();
+    reply(/^what are you waiting for/.test(words)&&plan?plan:
+     (active.tracking?'Tracking ':'Watching ')+active.title+'.'+
+     (active.muted?' Alerts muted.':active.focus!=='everything'?' Alerts for '+active.focus+' only.':'')+(plan?' '+plan:''));
+   }
+   active.link.at=Date.now();
+   swingTurn.links.set(log.lastElementChild,active.link);
+   if(active.refresh)active.refresh();
+   else log.lastElementChild.append(active.controls);
+   scrollLatest();
+   return true;
+  }
+  if(stop){
+   const stopped=swingTurn.watch;
+   reply(endSwingWatch()?'Tracking stopped. Marks kept.':'I’m not watching any A/V levels.');
+   if(stopped?.owner===who.u)swingTurn.links.set(log.lastElementChild,stopped.link);
+   return true;
+  }
+  if(swingTurn.watch)return reply('Already watching '+swingTurn.watch.title+'. Stop it to switch.');
+  const source=log.lastElementChild;
+  if(!source?.isConnected||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
+   return reply('That chart or drawing changed. Mark the levels again before starting a watch.');
+  const action=automatic?eventMarkAction(link.intent):null;
+  const check=tracking?api.swingTracker?.(link.receipt,petWorld,action):api.swingWatch?.(link.receipt,petWorld);
+  if(!check)return reply('I couldn’t verify the marked levels. No watch started.');
+  if(!tracking&&!check.count)return reply('No visible intact levels to watch. Try showing all the levels.');
+  const state=petWorld.chartState();
+  const title=String(state.market).toUpperCase()+' '+state.frame;
+  const summary=action?(action.once?'Next ':'Each ')+action.trigger+(action.then?' and retest':''):'';
+  reply(tracking?'Tracking '+title+(summary?' · '+summary:'')+'.':
+   'Watching '+check.count+' intact '+(check.count===1?'level':'levels')+' on '+title+' for closing breaks.');
+  const row=log.lastElementChild,controls=element('div','ac-shortcuts'),button=element('button','',tracking?'Stop tracking':'Stop watching');
+  const watch={title,controls,owner:who.u,tracking,link,check,action,total:0,recent:[],focus:'everything'};
+  swingTurn.watch=watch;
+  swingTurn.links.set(row,link);
+  button.type='button';
+  button.onclick=()=>{
+   if(swingTurn.watch!==watch||watch.owner!==who.u)return;
+   endSwingWatch();status.textContent='Stopped watching '+title+'.';
+  };
+  const queued=[];
+  if(tracking&&window.matchMedia('(min-width:900px)').matches)mountTrackingBar(watch,button,queued);
+  else{controls.append(button);row.append(controls);}
+  scrollLatest();
+  function tick(){
+   if(swingTurn.watch!==watch)return;
+   if(disposed||!identityReady||who.u!==watch.owner||!controls.isConnected||localOnly.checked){
+    endSwingWatch();return;
+   }
+   if(document.hidden||busy||document.querySelector('dialog[open]'))return;
+   const result=check.check();
+   if(!result){
+    endSwingWatch();status.textContent='Stopped watching '+title+'. The drawing or chart changed.';return;
+   }
+   if(result.pending){
+    watch.pending=result.pending;
+    if(result.done&&watch.action){
+     watch.finished=result.expired.length?'Retest window expired.':'Break and retest complete.';
+    }
+   }
+   if(!queued.length&&!result.events.length&&!result.added?.length&&!result.expired?.length)return;
+   const changes=[...result.events,...(result.added||[])];
+   changes.sort((a,b)=>(a.time??a.confirmed)-(b.time??b.confirmed));
+   const lines=[];
+   for(const e of changes){
+    const category=e.confirmed?'new swings':e.kind==='sweep'?'sweeps':e.kind==='retest'?'retests':'breaks';
+    const label=e.side+' '+e.price;
+    const marked=result.marked?.some(m=>m.side===e.side&&m.time===e.time&&m.price===e.price&&m.kind===(e.kind||'break'));
+    let line=e.confirmed?'New '+label+'.':
+     e.kind==='sweep'?label+' swept. Close '+e.close+'.':
+     e.kind==='retest'?label+' retested. Close '+e.close+'.':
+     label+' broke. Close '+e.close+'.';
+    if(marked){
+     if(result.pending){
+      line+=e.kind==='retest'?' Pair complete.':' Waiting for retest.';
+     }else{
+      line+=' Marked.';
+      if(watch.action?.once)watch.action=null;
+     }
+    }
+    watch.total++;
+    watch.recent.push({line,event:e});
+    if(watch.recent.length>12)watch.recent.shift();
+    if(watch.focus==='everything'||watch.focus===category)lines.push(line);
+   }
+   for(const e of result.expired||[]){
+    const note=e.side+' '+e.price+' left the tracking window before a retest.';
+    watch.total++;watch.recent.push({line:note});
+    if(watch.recent.length>12)watch.recent.shift();
+    lines.push(note);
+   }
+   if(result.done)watch.action=null;
+   if(lines.length||changes.length)watch.refresh?.();
+   if(watch.muted)return;
+   // Keep chart actions current during typing without interrupting the draft.
+   queued.push(...lines);
+   if(queued.length>3)queued.splice(0,queued.length-2,'More in tracking recap.');
+   if(!queued.length||input.value.trim())return;
+   if(!tracking&&!result.remaining)endSwingWatch();
+   const previous=log.lastElementChild;
+   const alerts=queued.splice(0);
+   const notice=title+' · '+alerts.join(' ')+(tracking||result.remaining?'':' Watch complete.');
+   if(panel.hidden&&watch.notify&&window.matchMedia('(min-width:900px)').matches&&!live?.on()){
+    message('assistant',notice,false);
+    watch.notify(alerts.length);
+   }else speakUp(notice);
+   if(swingTurn.links.get(previous)===link)swingTurn.links.set(log.lastElementChild,link);
+  }
+  // React to a candle change on the next frame. Poll as a fallback for
+  // chart engines without data subscriptions and to flush queued notices.
+  const series=link.chart.series;
+  let frame=0,latest=link.chart.cx.bars().at(-1)?.time;
+  const wake=()=>{
+   if(frame||swingTurn.watch!==watch)return;
+   frame=requestAnimationFrame(()=>{
+    frame=0;
+    if(swingTurn.watch===watch)tick();
+   });
+  };
+  const changed=()=>{
+   if(swingTurn.watch!==watch)return;
+   let time;
+   try{time=link.chart.cx.bars().at(-1)?.time;}catch{wake();return;}
+   if(time!==latest){latest=time;wake();}
+  };
+  let subscribed=false;
+  if(series?.subscribeDataChanged&&series.unsubscribeDataChanged){
+   try{series.subscribeDataChanged(changed);subscribed=true;}catch{}
+  }
+  const flush=()=>{if(queued.length&&!input.value.trim())wake();};
+  input.addEventListener('input',flush);
+  watch.detach=()=>{
+   if(frame)cancelAnimationFrame(frame);
+   if(subscribed)try{series.unsubscribeDataChanged(changed);}catch{}
+   input.removeEventListener('input',flush);
+  };
+  watch.timer=setInterval(tick,1000);
+  return true;
+ }
+ async function swingMemoryTurn(q,request,tools,stale){
+  const reply=text=>{
+   if(input.value.trim()===q)input.value='';
+   message('user',q,false,false,true,true);message('assistant',text,false,false,true,true);
+   status.textContent='Ready';
+  };
+  if(localOnly.checked)return reply('Turn off page-only mode to manage saved swing settings.');
+  if(request.operation==='invalid')return reply('Try “Set my swing defaults to 60 candles, nearest only”. Choose 10–300 candles.');
+  if(request.operation==='capture'){
+   const link=swingTurn.links?.get(log.lastElementChild);
+   if(!link?.receipt||!link.chart||link.owner!==who.u||!routineLinkCurrent(link,routineContext(),Date.now()))
+    return reply('Draw swing levels on this chart first, then ask me to remember the settings.');
+   const count=Number(/ over the last (\d+) candles$/.exec(link.intent.drawing)?.[1]||100);
+   const rule=tools.swingActiveRule(link.receipt,petWorld);
+   request={operation:'save',count,filter:rule==='intact'?'unbroken':rule};
+  }
+  const epoch=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+  const current=()=>!disposed&&identityReady&&!stale()&&!panel.hidden&&!document.hidden&&!localOnly.checked&&epoch===lessonEpoch&&petWorld.alertUserReady();
+  const send=payload=>api({action:'companionSwingDefault',expectedUser:who.u,...payload},controller.signal);
+  working(true);
+  let response;
+  try{
+   if(swingRevision===null&&request.operation!=='read'){
+    const initial=await send({operation:'read'});
+    if(!current())return;
+    if(!Number.isSafeInteger(initial.swingRevision))return reply('I couldn’t read your saved settings. Nothing changed.');
+    swingRevision=initial.swingRevision;
+   }
+   response=await send({...request,revision:swingRevision});
+  }catch(e){
+   if(current())reply(e.message?.startsWith('Swing settings changed')?'Your settings changed elsewhere. Say “Check my swing settings” first.':'I couldn’t verify your swing settings. Say “Check my swing settings” to review.');
+   return;
+  }finally{clearTimeout(timer);if(!disposed)working(false);}
+  const pref=response?.swing;
+  if(!pref||!Number.isSafeInteger(response.swingRevision)){
+   if(current())reply('I couldn’t verify your swing settings.');
+   return;
+  }
+  if(response.swingRevision<swingRevision){
+   if(current())reply('Your settings have changed. Say “Check my swing settings” to see the latest.');
+   return;
+  }
+  swingRevision=response.swingRevision;
+  hasSwingDefault=pref.state!=='missing';
+  if(!current())return;
+  const prefix=request.operation==='save'?'Saved. ':request.operation==='forget'?(response.unchanged?'No chat preference to remove. ':'Chat preference removed. '):'';
+  const description=pref.state==='matched'?(pref.source==='chat'?'Chat':'Library')+' · '+pref.count+' candles · '+(pref.filter||'all')+' levels.':
+   pref.state==='missing'?'Chart default · 100 candles · all levels.':pref.state==='conflict'?'Your Library swing rules disagree.':'Check the swing rule in your Library.';
+  reply(prefix+description+(!autoSwing.checked?' Automatic defaults are off.':''));
+ }
+ function librarySwingTurn(q,tools,stale){
+  if(!lengths||!reader)return;
+  const memory=swingMemoryRequest(q,tools);
+  if(memory)return swingMemoryTurn(q,memory,tools,stale);
+  const explicit=/^(.*?) (?:using|from|according to|based on|with) (?:my |the )?(?:library|playbook|notes)(?: (?:rules|settings))?[.!?]*$/i.exec(q);
+  const prefix=/^(?:use|follow) my (?:library|playbook|notes)(?: (?:rules|settings))? (?:and |to )(.+)$/i.exec(q);
+  const command=explicit?.[1]||prefix?.[1];
+  const automatic=!command;
+  if(automatic&&(!hasSwingDefault||!autoSwing.checked||localOnly.checked))return;
+  const intent=tools.swingChartRequest?.(command||q);
+  if(!intent||intent.track)return;
+  if(automatic&&intent.filter&&intent.drawing.includes(' over the last '))return;
+  if(!chartPage&&!intent.market&&!localOnly.checked)return askSwingMarket(q,{...intent,pendingLibrary:automatic?'auto':'explicit'});
+  return applyLibrarySwing(q,intent,tools,stale,automatic);
+ }
+ async function applyLibrarySwing(q,intent,tools,stale,automatic){
+  const stop=text=>{status.textContent=text;};
+  if(localOnly.checked)return stop('Library lookup is off in page-only mode.');
+  if(!chartPage&&!intent.market)return stop('Name a market or open the chart first.');
+  const before=chartPage?petWorld.chartState():null;
+  if(chartPage&&!before?.market)return stop('Wait for the active chart to load.');
+  const epoch=lessonEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2800);
+  let pref;
+  working(true);
+  try{
+   const response=await api({action:'companionEvidence',preference:'swingLevels',expectedUser:who.u,automatic},controller.signal);
+   pref=response?.swing;
+  }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+  if(disposed||!identityReady||stale()||panel.hidden||document.hidden||localOnly.checked||epoch!==lessonEpoch||!petWorld.alertUserReady())return;
+  if(input.value.trim()&&input.value.trim()!==q)return stop('Your request changed. Nothing drawn.');
+  if(before){
+   const now=petWorld.chartState();
+   if(!now||['market','frame','activeChart','layout','replay'].some(k=>now[k]!==before[k]))return stop('The chart changed. Ask again on the active chart.');
+  }
+  if(automatic&&!autoSwing.checked)return stop('Library defaults turned off. Ask again to use the chart defaults.');
+  if(!pref)return stop('I couldn’t verify your Library settings. Nothing drawn.');
+  if(automatic&&pref.state==='missing'){
+   hasSwingDefault=false;
+   return chartMarkupTurn(q,intent);
+  }
+  if(pref.state==='conflict')return stop('Your Library has conflicting swing settings. Keep one rule and retry.');
+  if(pref.state!=='matched'||!Number.isInteger(pref.count)||pref.count<10||pref.count>300||
+     ![null,'unbroken','broken','swept','retested','nearest'].includes(pref.filter))
+   return stop('Add a line to your Library like “A and V levels: last 60 candles, unbroken only”. Use 10–300 candles.');
+  // The user selects the action, instrument and timeframe. Only two typed values can come from a file.
+  const requestedCount=/ over the last (\d+) candles$/.exec(intent.drawing);
+  const drawing=requestedCount?intent.drawing:intent.drawing+' over the last '+pref.count+' candles';
+  const filter=intent.filter||pref.filter;
+  const verified=tools.swingChartRequest(filter?'mark only '+filter+' '+drawing.slice(5):drawing);
+  if(!verified||verified.drawing!==drawing)return stop('Couldn’t verify those swing settings. Nothing drawn.');
+  const swingOverride=!!requestedCount&&Number(requestedCount[1])!==pref.count||
+   (verified.filter||null)!==(pref.filter==='unbroken'?'intact':pref.filter);
+  return chartMarkupTurn(q,{...intent,...verified,market:intent.market,frame:intent.frame,swingOverride,librarySwing:pref.source==='chat'?'chat':'file'});
+ }
+ function askSwingMarket(q,intent){
+  clearRecovery();input.value='';message('user',q,false);
+  const levels=intent.drawing.slice(5).replace(/\b[av]\b/g,c=>c.toUpperCase());
+  message('assistant','Which market should I use'+(intent.frame?' on '+intent.frame:'')+' for '+(intent.filter?intent.filter+' ':'')+levels+'?',false);
+  status.textContent='Ready';rememberSwing(log.lastElementChild,intent);return true;
+ }
+ function swingTurn(q,api,stale=()=>false){
+  const row=log.lastElementChild,link=swingTurn.links?.get(row);
+  if(watchSwingTurns(q,api,link))return true;
+  let intent=api?.swingChartRequest?.(q);
+  if(!intent&&link&&row.isConnected&&link.owner===who.u){
+   const now=Date.now();
+   if(now>=link.at&&now-link.at<120000&&(!link.current||routineLinkCurrent(link,routineContext(),now))){
+    const answer=link.receipt&&api?.swingReadback?.(q,link.receipt,petWorld);
+    if(answer){
+     clearRecovery();input.value='';message('user',q,false);message('assistant',answer,false);
+     // Preserve the original expiry and chart binding through an explanation.
+     swingTurn.links.set(log.lastElementChild,link);
+     swingRestoreControl(link,api);
+     status.textContent='Ready';return true;
+    }
+    const source=link.receipt?{...link.intent,filter:api?.swingActiveRule?.(link.receipt,petWorld)}:link.intent;
+    intent=api?.swingRetarget?.(q,source);
+    if(intent&&source.pendingLibrary){
+     // Resolve only after the user names the market so a changed file cannot leave stale settings.
+     const automatic=source.pendingLibrary==='auto';
+     if(!intent.market)return askSwingMarket(q,{...intent,pendingLibrary:source.pendingLibrary});
+     if(!automatic||autoSwing.checked&&!localOnly.checked)return applyLibrarySwing(q,intent,api,stale,automatic);
+    }
+    if(intent&&source.librarySwing&&intent.filter===source.filter)
+     intent={...intent,librarySwing:source.librarySwing,swingOverride:source.swingOverride};
+   }
+  }
+  if(!intent)return;
+  if(!chartPage&&!intent.market)return askSwingMarket(q,intent);
+  // Rebuild a portable command for the Desk handoff. Keep the actual reply in chat.
+  return chartMarkupTurn(q,intent);
+ }
+ function captureChartRoutine(row,q,intent,current,receipt=null){
+  try{
+   if(intent?.drawing&&window.AureumPetTasks?.swingChartRequest?.(intent.drawing)&&current())
+    rememberSwing(row,{...intent,frame:petWorld.chartState()?.frame||intent.frame},current,receipt);
+   const command=chartRoutineTurn.repeated?.get(intent)||
+    window.AureumPetTasks?.completedRoutineCommand?.(q,intent);
+   if(command&&current()){
+    rememberChartRoutine(row,{command,current,sourceFrame:petWorld.chartState()?.frame,owner:who.u});
+    const grid=openRoutineGrid();
+    if(grid)rememberPanelDrawing(row,grid,grid.activeChart-1,command,()=>routineLinkCurrent(
+     chartRoutineTurn.links?.get(row),routineContext(),Date.now()));
+   }
+  }catch{/* A completed chart command remains usable without a shortcut. */}
+ }
+ function routineLinkCurrent(link,chart,now){
+  return !!link&&!!chart&&now>=link.at&&now-link.at<120000&&chart.cx===link.chart.cx&&
+   chart.series===link.chart.series&&chart.key===link.chart.key&&(!link.current||link.current());
+ }
+ function routedChartRoutine(q,api,expected=null){
+  if(typeof q!=='string'||!api?.chartRoutineDestination)return null;
+  const destination=api.chartRoutinePanels?.(q)||api.chartRoutineDestination(q);
+  if(!destination)return null;
+  const {market,frame,name}=destination;
+  const stored=chartRoutines.handle('run chart routine '+name,api.chartRoutineIntent);
+  if(!stored?.intent)return {text:stored?.text||'I couldn’t verify that chart routine.'};
+  let intent,signature;
+  if(destination.panels){
+   const count=destination.panels.length;
+   const drawings=stored.intent.steps.filter(step=>step.drawing).length*count;
+   if(drawings>8)return {text:'That routine needs '+drawings+' drawings across '+count+' charts. Choose fewer charts or reduce the routine to eight drawings in total.'};
+   intent=api.chartRoutinePanelIntent?.(q,stored.command);
+   if(!intent?.panelSteps?.length||!intent.panels||JSON.stringify(destination.panels)!==
+      JSON.stringify(intent.panels.map(({market,frame})=>({market,frame}))))
+    return {text:'I couldn’t verify all the routine steps for those charts. No panels changed.'};
+   // Bind the ordered destinations as well as the saved steps across navigation.
+   signature=JSON.stringify([destination.panels,stored.name,stored.command,intent.panelSteps]);
+  }else{
+   intent={...stored.intent,market,frame};
+   signature=JSON.stringify([market,frame,stored.name,stored.command,stored.intent]);
+  }
+  if(expected!==null&&expected!==signature)return {text:'The chart request or routine changed. Review it again before running it.'};
+  return {intent,signature,current:stored.current,name:stored.name};
+ }
+ function openRoutineGrid(){
+  if(!chartPage||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return null;
+  try{return onDesk()?.chartVisiblePanels?.()||null;}catch{return null;}
+ }
+ function rememberPanelDrawing(row,grid,source,command,current){
+  if(!grid?.panels?.[source]||!row?.isConnected||log.lastElementChild!==row)return;
+  const steps=window.AureumPetTasks?.chartRoutineIntent?.(command)?.steps;
+  if(!steps?.length||steps.some(step=>!step.drawing||step.indicators))return;
+  rememberDrawingSources(row,grid,[{source,drawings:steps.map(step=>step.drawing),current}]);
+ }
+ function rememberDrawingSources(row,grid,sources){
+  if(!row?.isConnected||log.lastElementChild!==row||!sources.length)return;
+  (repeatDrawingRequest.links??=new WeakMap()).set(row,{row,grid,sources,at:Date.now()});
+ }
+ function earlierDrawingLink(q,api){
+  if(!api?.earlierDrawingRequest||!/\b(?:earlier|previous|original|first)\b/i.test(q))return null;
+  const grid=openRoutineGrid();
+  const request=api.earlierDrawingRequest(q,grid?.panels||[]);
+  if(!request)return null;
+  if(request.error||!grid)return {panelError:request.error||'Open the original chart layout first.'};
+  return drawingReplyLink(request,grid,api);
+ }
+ function drawingReplyLink(request,grid,api){
+  // Only original reply rows in the active transcript count. Clarification
+  // rows share a link, but must not become new copies of the source.
+  let latest=true,match=null;
+  for(let row=log.lastElementChild;row;row=row.previousElementSibling){
+   const entry=repeatDrawingRequest.links?.get(row);
+   if(!entry||entry.row!==row)continue;
+   if(!latest&&request.order==='current')break;
+   if(latest&&request.order==='latest'){latest=false;continue;}
+   latest=false;
+   const panel=entry.grid.panels[request.source],target=grid.panels[request.source];
+   if(!panel||!target||panel.market!==target.market||panel.frame!==target.frame)continue;
+   const origin=entry.sources.find(item=>item.source===request.source);
+   if(!origin?.drawings.some(drawing=>request.kind===null||api.drawingUndoKind(drawing)===request.kind))continue;
+   match=entry;
+   if(request.order==='latest')break;
+  }
+  if(!match)return {panelError:'I couldn’t find that earlier drawing in this chat. Name the original chart and drawing type.'};
+  // Do not substitute another drawing if the requested one is stale or undone.
+  return {link:match,command:request.command};
+ }
+ function saveDrawingRoutine(q,api){
+  if(!api?.saveDrawingRequest||!/\b(?:save|remember)\b/i.test(q))return null;
+  const grid=openRoutineGrid();
+  const request=api.saveDrawingRequest(q,grid?.panels||[]);
+  if(!request)return null;
+  if(request.error||!grid)return {text:request.error||'Open the original layout before saving those drawings.'};
+  const {link,panelError}=drawingReplyLink(request,grid,api);
+  if(!link)return {text:panelError};
+  const origin=link.sources.find(item=>item.source===request.source);
+  const drawings=origin.drawings.filter(d=>request.kind===null||api.drawingUndoKind(d)===request.kind);
+  if(request.kind&&!request.plural&&drawings.length>1)
+   return {text:'Several drawings match on that panel. Ask for the plural to save them together.'};
+  const command=drawings.join(' then ');
+  // Persist portable drawing instructions only, never layer handles, quotes or a market.
+  const steps=api.chartRoutineIntent(command)?.steps;
+  if(!steps||steps.length!==drawings.length||steps.some((step,i)=>step.indicators||step.drawing!==drawings[i]))
+   return {text:'Those drawings can’t be saved together. Try a shorter selection.'};
+  const age=Date.now()-link.at;
+  try{
+   if(link.row.isConnected&&age>=0&&age<120000&&origin.current())
+    return chartRoutines.handle(q,api.chartRoutineIntent,{name:request.name,command});
+  }catch{}
+  return {text:'The drawing changed or the two-minute shortcut expired. Nothing was saved.'};
+ }
+ function repeatDrawingRequest(q,api){
+  const row=log.lastElementChild,earlier=earlierDrawingLink(q,api);
+  if(earlier?.panelError)return earlier;
+  const link=earlier?.link||repeatDrawingRequest.links?.get(row);
+  if(!link)return null;
+  if(earlier)q=earlier.command;
+  const {grid,sources,at,choices}=link;
+  const same=link.lastSource!=null&&/^(?:from )?(?:the )?same (?:one|source|panel|chart)[.!]?$/i.test(q.trim());
+  const sourcePlans=sources.map(({source,drawings})=>({source,drawings}));
+  const pending=choices?.length?{choices,subject:link.subject,position:link.position}:null;
+  const prior=link.history||[];
+  const revision=pending&&prior.length?api?.reviseSourceReply?.(q,grid.panels,sourcePlans,prior):null;
+  const named=pending&&!revision?.prompt&&api?.combinedSourceReply?.(q,grid.panels,sourcePlans,pending);
+  const combined=named?.command?named:revision||named;
+  const answer=combined||(pending?api?.drawingSourceReply?.(same?'panel '+(link.lastSource+1):q,grid.panels,choices):null);
+  if(answer?.command)q=answer.command;
+  // The parser sees commands and panel numbers. Only this reply can verify the original layers.
+  const sourced=revision?.prompt?revision.prompt:
+   answer?.error?{error:answer.error,choices,subject:link.subject,position:link.position}:
+   api?.sourcedPanelDrawings?.(q,grid.panels,sourcePlans);
+  if(earlier&&(!sourced||sourced.error))return {panelError:sourced?.error||'I couldn’t verify the earlier drawing.'};
+  const single=sources.length===1?sources[0]:null;
+  if(!sourced&&!single)return null;
+  const multi=sourced||api?.multiPanelDrawings?.(q,grid.panels,single.source,single.drawings);
+  const selected=multi||api?.selectedPanelDrawings?.(q,grid.panels,single.source,single.drawings);
+  const request=selected||api?.repeatPanelDrawings?.(q,grid.panels,single.source);
+  if(!request)return null;
+  const stale={panelError:'The drawing or layout changed, or the shortcut expired. Ask for the drawings again.'};
+  const age=Date.now()-at;
+  if(!row.isConnected||!link.row.isConnected||age<0||age>=120000||!openRoutineGrid())return stale;
+  if(request.error){
+   const chosen=answer?.command&&choices?.find(c=>c.command===answer.command);
+   // Preserve the offered commands, not just the market label. Backtracking
+   // can then replay later choices against the corrected original request.
+   const history=revision?.history??(answer?.error?prior:chosen?[...prior,{...pending,source:chosen.source}]:[]);
+   return {panelError:request.error,retry:true,choices:request.choices,subject:request.subject,
+    position:request.position,history,lastSource:history.at(-1)?.source,wrong:answer?.error};
+  }
+  // Resolve every destination before asking the chart driver to change focus.
+  // Keep clause order even when one chart receives several different drawings.
+  let panelSteps;
+  if(multi)panelSteps=multi.steps;
+  else{
+   const {indices}=request,drawings=selected?selected.drawings:single.drawings;
+   if(!indices?.length||!drawings?.length)return stale;
+   panelSteps=drawings.flatMap(drawing=>indices.map(index=>({index,drawing})));
+  }
+  if(!Array.isArray(panelSteps)||!panelSteps.length)return stale;
+  if(panelSteps.length>8)return {panelError:'That would add more than eight drawings. Choose fewer panels or drawings.',retry:true};
+  const panels=grid.panels.map(p=>({...p,drawings:[]}));
+  const required=new Set();
+  for(const step of panelSteps){
+   const {index,drawing}=step;
+   const origin=sourced?sources.find(entry=>entry.source===step.source):single;
+   if(!origin||!Number.isInteger(index)||index===origin.source||!panels[index]||!drawing)return stale;
+   required.add(origin);
+   panels[index].drawings.push(drawing);
+  }
+  try{
+   for(const origin of required)if(!origin.current())return stale;
+  }catch{return stale;}
+  return {panels,panelSteps:panelSteps.map(({index,drawing})=>({index,drawing})),indicators:[],snapshot:grid};
+ }
+ function repeatDrawingTurn(q,api){
+  const previous=log.lastElementChild;
+  const pending=repeatDrawingRequest.links?.get(previous);
+  if(pending?.choices?.length&&/^(?:cancel (?:the )?copy|never mind|nevermind|stop copying)[.!]?$/i.test(q.trim())){
+   pending.controls?.remove?.();repeatDrawingRequest.links.delete(previous);
+   clearRecovery();input.value='';message('user',q,false);message('assistant','Copy cancelled. No drawings were added.',false);
+   status.textContent='Ready';return true;
+  }
+  // In a one-chart layout there is no second panel to copy into.
+  // Let an explicit market or interval follow-up use the active chart.
+  if(pending?.grid?.panels?.length===1&&!pending.choices?.length){
+   const last=chartRoutineTurn.links?.get(previous);
+   if(last?.command&&api?.routineRedirect?.(q,last.command,last.sourceFrame))return null;
+  }
+  const request=repeatDrawingRequest(q,api);
+  if(!request)return null;
+  const link=repeatDrawingRequest.links.get(log.lastElementChild);
+  link?.controls?.remove?.();
+  if(!request.retry)return chartMarkupTurn(q,request);
+  // A short answer resolves only this reply. Preserve the original time and grid.
+  clearRecovery();input.value='';message('user',q,false);
+  const choices=request.choices?.length?request.choices:null;
+  const names=link.sources.filter(item=>!choices||choices.some(c=>c.source===item.source)).map(({source,drawings})=>{
+   const target=link.grid.panels[source];
+   if(choices)return 'panel '+(source+1)+' ('+target.market.toUpperCase()+' '+target.frame+')';
+   const list=drawings.map(d=>d.replace(/^(?:draw|mark|map) /,'').replace(/fibonacci/g,'Fibonacci')).join(' or ');
+   return list+' from panel '+(source+1);
+  });
+  const {subject,position,lastSource,history}=request;
+  const what=(subject||'this drawing').replace(/fibonacci/g,'Fibonacci');
+  const summary=history.map(item=>'panel '+(item.source+1)+' for '+item.subject.replace(/fibonacci/g,'Fibonacci'));
+  const note=request.wrong?request.wrong+' ':summary.length?'I’ll use '+summary.join(', ')+'. ':'';
+  const prompt=!choices?request.panelError+' I can copy '+names.join(', or ')+'.':
+   names.length===1?'Only '+names[0]+' can supply '+what+'. Select it or tell me the panel number.':
+   'Which source should I use for '+what+', '+names.join(' or ')+'?';
+  message('assistant',note+prompt,false);
+  const row=log.lastElementChild;
+  const controls=choices?element('div','ac-shortcuts ac-drawing-controls'):null;
+  repeatDrawingRequest.links.set(row,{...link,choices,controls,subject,position,lastSource,history});
+  if(controls){
+   const option=(label,reply)=>{
+    const button=element('button','',label);
+    button.type='button';
+    button.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask(reply);
+    };
+    controls.append(button);
+   };
+   for(const {source} of choices){
+    const target=link.grid.panels[source];
+    option('Panel '+(source+1)+' · '+target.market.toUpperCase()+' '+target.frame,'From panel '+(source+1));
+   }
+   if(history.length)option('Change previous answer','Change previous answer');
+   option('Cancel copy','Cancel copy');
+   row.append(controls);scrollLatest();
+  }
+  status.textContent='Ready';return true;
+ }
+ function visibleChartRoutine(q,api,review=null){
+  const request=api?.visibleRoutineRequest?.(q);
+  if(!request)return null;
+  const {name,scope}=request;
+  const snapshot=review?review.grid:openRoutineGrid();
+  if(!snapshot)return {text:'Open two to four charts with fresh candles and exit replay first.'};
+  if((scope==='both'||scope==='other')&&snapshot.panels.length!==2)
+   return {text:'“Both” and “the other chart” need exactly two charts. Choose a panel number or say “all open charts”.'};
+  const stored=chartRoutines.handle('run chart routine '+name,api.chartRoutineIntent);
+  if(!stored?.intent)return {text:stored?.text||'I couldn’t verify that routine.'};
+  if(review&&(stored.command!==review.review||JSON.stringify(stored.intent)!==review.plan))
+   return {text:'The saved steps changed. Review the routine again.'};
+  const shared=scope==='all'||scope==='both';
+  const steps=stored.intent.steps;
+  if(!shared&&steps.some(step=>step.indicators))
+   return {text:'Indicators apply to all panels. Run '+name+' on all open charts or choose a drawing-only routine for one panel.'};
+  if(shared&&steps.filter(step=>step.drawing).length*snapshot.panels.length>8)
+   return {text:'That would draw more than eight marks. Choose fewer panels or a shorter routine.'};
+  const plan=api.visibleRoutineIntent(q,stored.command,snapshot);
+  if(!plan?.panelSteps?.length||!stored.current())return {text:'Check the panel number and saved steps. No changes made.'};
+  // Only the chart driver can verify this in-memory snapshot. Never send
+  // it to a different workspace or rebuild it from the visible panel labels.
+  return {intent:{...plan,snapshot},name:stored.name,current:stored.current};
+ }
+ function chartRoutineTurn(q,api){
+  const previous=log.lastElementChild,link=chartRoutineTurn.links?.get(previous);
+  if(link?.choose&&/^(?:cancel(?: (?:that|the change|change))?|never ?mind|leave it|stop)[.!]?$/i.test(q.trim())){
+   link.controls?.remove?.();chartRoutineTurn.links.delete(previous);
+   clearRecovery();input.value='';message('user',q,false);message('assistant','Cancelled. I left the chart and drawings unchanged.',false);
+   status.textContent='Ready';return true;
+  }
+  const save=/^(?:please )?(?:save|remember) (?:that|this|it|this setup|that setup) as (?:a chart routine called |chart routine )?([a-z0-9][a-z0-9 -]{0,31})[.!]?$/i.exec(q);
+  const relative=link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine) ((?:on|to|across) .+)$/i.exec(q);
+  const replay=relative||link?.review&&/^(?:please )?(?:run|apply) (?:it|that|this|that routine|this routine)[.!]?$/i.test(q);
+  let result=saveDrawingRoutine(q,api);
+  const redirect=!result&&link?.command&&link.sourceFrame&&
+   (api?.routineRedirect?.(q,link.command,link.sourceFrame)||
+    link.choose&&api?.routineRedirect?.(link.choose,link.command,link.sourceFrame,q));
+  if(redirect){
+   let valid=false;
+   try{valid=previous.isConnected&&link.owner===who.u&&routineLinkCurrent(link,routineContext(),Date.now());}catch{}
+   link.controls?.remove?.();chartRoutineTurn.links.delete(previous);
+   if(valid&&redirect.choose){
+    clearRecovery();input.value='';message('user',q,false);message('assistant',redirect.text,false);
+    const row=log.lastElementChild,controls=element('div','ac-shortcuts ac-drawing-controls');
+    const pending={...link,choose:redirect.choose,controls};
+    chartRoutineTurn.links.set(row,pending);
+    const option=(label,answer,index)=>{
+     const button=element('button','',label);
+     button.type='button';button.dataset.saturnChoice=String(index);
+     button.onclick=()=>{
+      if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild||
+         chartRoutineTurn.links.get(row)!==pending)return;
+      if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+      ask(answer);
+     };
+     controls.append(button);
+    };
+    redirect.options.forEach((name,i)=>option((i+1)+' · '+name.replace(/^(?:a|an) /,'').replace(/fibonacci/g,'Fibonacci'),'Drawing '+(i+1),i+1));
+    option('Cancel change','Cancel change',0);
+    row.append(controls);scrollLatest();
+    status.textContent='Ready';return true;
+   }
+   if(valid&&redirect.intent){
+    // Carry the verified revision forward only after every step completes.
+    (chartRoutineTurn.repeated??=new WeakMap()).set(redirect.intent,redirect.command);
+    return chartMarkupTurn(q,redirect.intent);
+   }
+   result={text:'That setup changed or expired. Repeat the full chart request to use it again.'};
+  }
+  if(!result&&(save&&link?.command||replay)){
+   result={text:'That chart or routine changed, or the shortcut expired. Review it again on the active chart.'};
+   try{
+    if(previous.isConnected&&routineLinkCurrent(link,routineContext(),Date.now())){
+     if(save)result=chartRoutines.handle(q,api.chartRoutineIntent,{name:save[1],command:link.command});
+     else if(relative)result=visibleChartRoutine('run chart routine '+link.name+' '+relative[1],api,link)||{text:'Choose a visible panel or say “run it on all open charts” after reviewing the routine.'};
+     else{
+      const stored=chartRoutines.handle('run chart routine '+link.name,api.chartRoutineIntent);
+      if(stored?.command===link.review&&JSON.stringify(stored.intent)===link.plan)result=stored;
+     }
+    }
+   }catch{/* Reject a stale shortcut. */}
+   chartRoutineTurn.links.delete(previous);
+   previous.querySelector('[data-run-routine]')?.parentElement?.remove();
+  }else if(!result){
+   const route=visibleChartRoutine(q,api)||routedChartRoutine(q,api);
+   if(route?.intent){
+    if(!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&route.current())
+     return chartMarkupTurn(q,route.intent,null,route);
+    result={text:'Return to the active page and close any dialogs before running the routine.'};
+   }else if(route)result=route;
+   else if(/\b(?:run|apply) (?:my )?chart routine\b/i.test(q)&&
+           /^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:open|load|switch|pull up|go to|bring up|take me to|show me|(?:run|apply) (?:my )?chart routine .+ on .+)\b/i.test(q))
+    result={text:'I couldn’t verify that destination. Try “open Gold 1h and run chart routine London”.'};
+   else result=chartRoutines.handle(q,api?.chartRoutineIntent);
+  }
+  if(!result)return null;
+  if(result.intent&&chartPage&&!panel.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&!petWorld.chartState?.()?.replay)
+   return chartMarkupTurn(q,result.intent,null,result.current?result:null);
+  clearRecovery();input.value='';message('user',q,false);
+  message('assistant',result.text||'Open the target chart, exit replay and close any dialogs before running '+result.name+'.',false);
+  const row=log.lastElementChild;
+  if(result.review)result.grid=openRoutineGrid();
+  if(result.review&&rememberChartRoutine(row,result)){
+   const group=element('div','ac-shortcuts'),button=element('button','','Run routine');
+   button.type='button';button.dataset.runRoutine='true';
+   button.title='Run these steps on the current chart within two minutes.';
+   button.onclick=()=>{
+    if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+    ask('Run it');
+   };
+   group.append(button);
+   if(result.grid){
+    const all=element('button','','Run on all charts');
+    all.type='button';
+    all.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask('Run it on all open charts');
+    };
+    group.append(all);
+   }
+   row.append(group);scrollLatest();
+  }
+  if(result.names?.length){
+   const group=element('div','ac-shortcuts');
+   group.style.flexWrap='wrap';
+   for(const name of result.names){
+    const button=element('button','',name);
+    button.type='button';
+    button.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||!row.isConnected||row!==log.lastElementChild)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask('Show chart routine '+name);
+    };
+    group.append(button);
+   }
+   row.append(group);scrollLatest();
+  }
+  status.textContent='Ready';return true;
+ }
+ // Only explicit defaults are stored. Keep chart content and chat text out of this record.
+ function drawingPreferenceStore(user,storage,allowed){
+  const key='saturn.drawing.colours.v1.'+encodeURIComponent(user);
+  const kinds={box:'boxes',fib:'Fibonacci',supply:'supply',demand:'demand',trend:'trend lines',range:'highs and lows',
+   sr:'support and resistance',gaps:'fair value gaps',levels:'key levels',liquidity:'liquidity'};
+  const colours=new Set('blue red green purple orange gold yellow pink teal white black grey'.split(' '));
+  const aliases=new Map(Object.entries(kinds).map(([key,label])=>[label.toLowerCase(),key]));
+  for(const [name,id] of Object.entries({box:'box',fib:'fib','fibonacci retracements':'fib','trend line':'trend',
+   'supply zones':'supply','demand zones':'demand','supply zone':'supply','demand zone':'demand',range:'range',
+   's/r':'sr',fvgs:'gaps',fvg:'gaps','liquidity maps':'liquidity'}))aliases.set(name,id);
+  const available=()=>{
+   if(!user||!allowed())return null;
+   const db=storage(),account=JSON.parse(db.getItem('ms-acct')||'null')?.u;
+   return account!=null&&account!==user?null:db;
+  };
+  const read=db=>{
+   const raw=db.getItem(key);
+   if(!raw||raw.length>1024)return {};
+   let saved;
+   try{saved=JSON.parse(raw);}catch{return {};}
+   return Object.fromEntries(Object.keys(kinds).filter(k=>Object.hasOwn(saved||{},k)&&colours.has(saved[k])).map(k=>[k,saved[k]]));
+  };
+  const describe=values=>Object.entries(values).map(([k,v])=>kinds[k]+' in '+v).join(', ');
+  const handle=q=>{
+   if(typeof q!=='string'||q.length>320||/[\r\n]/.test(q))return null;
+   const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/^(?:hey )?saturn[, ]+/,'').replace(/^please /,'').replace(/[.!]$/,'').replace(/\bgray\b/g,'grey');
+   const show=/^(?:show|list|what are)(?: me)? (?:my |the )?(?:saved |default )?drawing colou?rs\??$/.test(text);
+   const forget=/^(?:forget|clear|delete) (?:all )?(?:my |the )?(?:saved |default )?(.+?) colou?rs?$/.exec(text);
+   const save=/^(?:always (?:draw|mark|plot)|remember to (?:draw|mark|plot)|set (?:my )?default drawing colou?rs? to) (.+)$/.exec(text);
+   if(!show&&!save&&!forget)return null;
+   const remove=forget&&aliases.get(forget[1]);
+   if(forget&&!remove&&forget[1]!=='drawing')return null;
+   const changes={};
+   if(save){
+    const body=save[1].replace(/\b(support and resistance|highs and lows)\b/g,name=>name.replace(' and ',' & '));
+    for(const item of body.split(/, *(?:and )?| and /)){
+     const part=item.replace(/^(?:draw |mark |plot )?(?:my |the )?/,'').replace(' & ',' and ');
+     const paint=/^(.+?) (?:in |with )?([a-z]+)$/.exec(part);
+     const first=part.split(' ')[0],prefix=colours.has(first);
+     const k=aliases.get(prefix?part.slice(first.length+1):paint?.[1]),v=prefix?first:paint?.[2];
+     if(!k||!colours.has(v)||Object.hasOwn(changes,k))return 'No preferences changed. Try “always draw supply in red and demand in green”.';
+     changes[k]=v;
+    }
+   }
+   try{
+    const db=available();
+    if(!db)return 'Drawing preferences are unavailable for this account or mode.';
+    const values=read(db);
+    if(show)return Object.keys(values).length?'Your drawing colours on this browser are '+describe(values)+'.':'No drawing colours saved on this browser.';
+    if(remove)delete values[remove];
+    if(save)Object.assign(values,changes);
+    if((forget&&!remove)||!Object.keys(values).length)db.removeItem(key);
+    else db.setItem(key,JSON.stringify(values));
+    if(forget)return remove?'Cleared the saved colour for '+kinds[remove]+'.':'Cleared your saved drawing colours. Existing drawings stayed in place.';
+    return 'Saved for new drawings on this browser. I’ll draw '+describe(changes)+'. You can override a colour in any request.';
+   }catch{return 'I couldn’t access saved drawing colours on this browser.';}
+  };
+  return {handle,read(){try{const db=available();return db?read(db):{};}catch{return {};}}};
+ }
+ const drawingPreferences=drawingPreferenceStore(who.u,()=>localStorage,()=>identityReady&&!disposed&&!localOnly.checked);
+ function drawingPreferenceTurn(q){
+  const text=drawingPreferences.handle(q);
+  if(!text)return false;
+  clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+  status.textContent='Ready';return true;
+ }
+ function drawingColourRequest(q){
+  const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'').replace(/^(?:hey )?saturn[, ]+/,'').replace(/^please /,'').replace(/,? please$/,'');
+  const paint=/^(?:make|turn|(?:re)?colou?r|paint|change|set) (.+?) (?:to )?(blue|red|green|purple|orange|gold|yellow|pink|teal|white|black|gr[ae]y)$/.exec(text);
+  const reset=/^(?:reset|restore) (.+?)(?: original)? colou?r$/.exec(text);
+  if(!paint&&!reset)return null;
+  const target=(paint||reset)[1].replace(/^its colou?r$/,'it').replace(/^(?:the )?colou?r of /,'');
+  const colour=paint?paint[2].replace('gray','grey'):'reset';
+  if(/^(?:it|its|that|this|that one|this one|the highlighted (?:one|drawing)|the selected (?:one|drawing))$/.test(target))
+   return {colour,reference:null};
+  if(/^(?:your|(?:my )?saturn(?:['’]s)?) [a-z /-]+$/.test(target))
+   return {colour,reference:'find '+target};
+  if(/^(?:number |#)?[1-9]\d?$/.test(target)||/^(?:the )?(?:first|second|third|fourth|fifth|last|newest|oldest|middle|older|newer) one$/.test(target)||
+     /^(?:the )?[1-9]\d*[ -]candles? (?:range )?box$/.test(target))return {colour,reference:target};
+  return null;
+ }
+ function drawingColourReply(q,names,pinned,pending){
+  const edit=drawingColourRequest(q);
+  if(edit?.reference?.startsWith('find '))return null;
+  if(!edit&&!pending)return null;
+  const choice=edit?edit.reference:q;
+  if(!edit&&(/[?？]/.test(q)||/^(?:please )?(?:remove|show|preview|highlight|point out)\b/i.test(q)))return null;
+  const index=choice===null?pinned:removalAnswer(choice,names,-2);
+  if(choice!==null&&(index===null||index===-1))return null;
+  return {action:'colour',index:index>=0?index:null,colour:edit?.colour||pending};
+ }
+ function colourDrawingTurn(api,receipt,names,index,colour){
+  const instruction=colour==='reset'?'reset to its original colour':'make '+colour;
+  if(index===null){
+   message('assistant','Which drawing should I '+instruction+'? Pick a number or say “cancel”.',false);
+   showRemovalChoices(log.lastElementChild,receipt,null,null,true,colour);
+  }else{
+   let result;
+   try{result=api.styleBrowsedDrawing(receipt,petWorld,index,colour);}catch{}
+   const release=result?.ok&&api.previewNamedRemoval(receipt,petWorld,index);
+   message('assistant',result?.text||'I couldn’t verify that drawing. Open the drawing list again.',false);
+   if(release)showRemovalChoices(log.lastElementChild,receipt,index,release,true);
+  }
+  status.textContent='Ready';return true;
+ }
+ function drawingColourGroup(q){
+  if(typeof q!=='string'||q.length>480||/[?？\r\n]/.test(q))return null;
+  const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'').replace(/^(?:hey )?saturn[, ]+/,'')
+   .replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+  const command=/^(make|turn|(?:re)?colou?r|paint|change|set|reset|restore) (.+)$/.exec(text);
+  if(!command)return null;
+  const reset=/^(?:reset|restore)$/.test(command[1]);
+  let body=command[2].replace(/^(?:the )?colou?rs? of /,'');
+  if(reset){
+   if(!/\bcolou?rs?\b/.test(command[2]))return null;
+   body=body.replace(/(?: original)? colou?rs?$/,'');
+  }
+  if(!/^(?:all (?:of )?)?(?:your|(?:my )?saturn(?:['’]s)?) /.test(body))return null;
+  // Preserve compound tool names. A trailing colour can cover several names,
+  // while an explicit “all” applies only to the noun that follows it.
+  const parts=body.replace(/\b(support and resistance|resistance and support|highs and lows|supply and demand|demand and supply)\b/g,m=>m.replace(' and ',' & '))
+   .split(/, *(?:(?:and|then) )?| (?:and then|then|and|plus) /);
+  if(parts.length>8||parts.length===1&&!body.startsWith('all '))return null;
+  const edits=[];
+  let colour=null;
+  for(let i=parts.length-1;i>=0;i--){
+   let item=parts[i].replace(' & ',' and ');
+   if(!reset)item=item.replace(/^(?:make|turn|(?:re)?colou?r|paint|change|set) /,'');
+   const all=/^all (?:of )?/.test(item);
+   const name=item.replace(/^all (?:of )?/,'').replace(/^(?:your|(?:my )?saturn(?:['’]s)?) /,'');
+   const match=/^(.+?) (?:to )?(blue|red|green|purple|orange|gold|yellow|pink|teal|white|black|gr[ae]y)$/.exec(name);
+   if(reset&&match)return null;
+   if(match)colour=match[2].replace('gray','grey');
+   if(!reset&&!colour)return null;
+   const target=match?match[1]:name;
+   if(!/^[a-z][a-z /-]*$/.test(target)||/\b(?:not|except|without|remove|delete|keep|undo|cancel|buy|sell|trade|order|draw|hide)\b/.test(target))return null;
+   edits.unshift({query:'find your '+target,all,colour:reset?'reset':colour});
+  }
+  return edits;
+ }
+ function drawingGroupTurn(q,api){
+  const row=log.lastElementChild;
+  const undo=/^(?:please )?undo (?:the |those )?colou?rs?(?: changes?)?[.!]?$/i.test(q)&&drawingGroupTurn.actions?.get(row);
+  const edits=undo?null:drawingColourGroup(q);
+  if(!undo&&!edits)return false;
+  clearRecovery();input.value='';message('user',q,false);
+  let result;
+  try{result=undo?api.undoDrawingGroup(undo,petWorld):api.styleDrawingGroup(edits,petWorld);}catch{}
+  message('assistant',result?.text||'I couldn’t verify the colours. Check the active chart.',false);
+  if(undo){
+   drawingGroupTurn.actions.delete(row);
+   row.querySelector('.ac-shortcuts')?.remove();
+  }else if(result?.ok){
+   const answer=log.lastElementChild,group=element('div','ac-shortcuts'),button=element('button','','Undo colours');
+   button.type='button';
+   button.title='Restore the previous colours together on this chart within two minutes.';
+   button.onclick=()=>{
+    if(busy||button.disabled||panel.hidden||disposed||!identityReady||!answer.isConnected||log.lastElementChild!==answer)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+    ask('Undo colours');
+   };
+   (drawingGroupTurn.actions??=new WeakMap()).set(answer,result);
+   group.append(button);answer.append(group);scrollLatest();
+  }
+  status.textContent='Ready';return true;
+ }
+ function browseDrawingTurn(q,api){
+  if(!api?.browseDrawings||!chartPage||localOnly.checked||panel.hidden||document.hidden||document.querySelector('dialog[open]'))return false;
+  if(api.styleDrawingGroup&&drawingGroupTurn(q,api))return true;
+  const edit=drawingColourRequest(q);
+  const named=edit?.reference?.startsWith('find ');
+  const result=api.browseDrawings(named?edit.reference:q,petWorld);
+  if(!result)return false;
+  const {receipt,text}=result;
+  const names=receipt&&api.namedRemovalChoices(receipt,petWorld);
+  clearRecovery();input.value='';message('user',q,false);
+  if(named&&names?.length)return colourDrawingTurn(api,receipt,names,names.length===1?0:null,edit.colour);
+  const release=names?.length===1&&api.previewNamedRemoval(receipt,petWorld,0);
+  const index=release?0:null;
+  message('assistant',release?browseDrawingText(names,index):text,false);
+  if(names?.length)showRemovalChoices(log.lastElementChild,receipt,index,release||null,true);
+  status.textContent='Ready';return true;
+ }
+ function showRemovalChoices(row,receipt,pinned=null,initialRelease=null,browsing=false,pending=null){
+  const names=window.AureumPetTasks?.namedRemovalChoices?.(receipt,petWorld);
+  if(!row?.isConnected||!names?.length){initialRelease?.();return;}
+  const follow=nearLatest(),group=element('div','ac-shortcuts');
+  group.style.flexWrap='wrap';
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',pending?'Choose a drawing to change its colour.':browsing?'Choose a drawing to preview.':'Choose a drawing to remove. Hover or focus to highlight it.');
+  let active=null,release=null,watch;
+  const stop=()=>{
+   clearInterval(watch);
+   const cleanup=release;
+   active=release=null;
+   cleanup?.();
+  };
+  const current=()=>!disposed&&identityReady&&!panel.hidden&&!localOnly.checked&&!document.hidden&&
+   row.isConnected&&log.lastElementChild===row&&!document.querySelector('dialog[open]');
+  const preview=(button,ready=null)=>{
+   if(active===button)return;
+   stop();
+   if(!current()||busy){ready?.();return;}
+   const index=Array.from(group.children).indexOf(button);
+   if(index<0||index>=names.length){ready?.();return;}
+   release=ready||window.AureumPetTasks?.previewNamedRemoval?.(receipt,petWorld,index);
+   if(!release)return;
+   active=button;
+   watch=setInterval(()=>{
+    if(!current()||busy||!window.AureumPetTasks?.namedRemovalChoices?.(receipt,petWorld))stop();
+   },350);
+  };
+  const leave=button=>{
+   if(active!==button)return;
+   if(pinned===null)stop();
+   else preview(group.children[pinned]);
+  };
+  [...names,'Cancel'].forEach((name,i)=>{
+   const button=element('button','',name);
+   button.type='button';
+   if(i<names.length){
+    button.title=pending?'Apply the requested colour change':'Highlight this drawing on the chart';
+    button.onmouseenter=button.onfocus=()=>preview(button);
+    if(i===pinned)button.setAttribute('aria-current','true');
+    button.onmouseleave=button.onblur=()=>leave(button);
+   }
+   button.onclick=()=>{
+    if(busy||button.disabled||panel.hidden||disposed||!identityReady||!row.isConnected||log.lastElementChild!==row)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+    ask(i===names.length?'Cancel':(browsing&&!pending?'Preview number ':'Number ')+(i+1));
+   };
+   group.append(button);
+  });
+  // A pointer hovering over a different choice must not redirect “remove that one”.
+  const selected=()=>pinned!==null&&active===group.children[pinned]?pinned:null;
+  (showRemovalChoices.actions??=new WeakMap()).set(row,{receipt,group,names,stop,selected,browsing,pending});
+  if(pinned!==null)preview(group.children[pinned],initialRelease);
+  row.append(group);if(follow)scrollLatest();else refreshJump();
+ }
+ function removalAnswer(q,names,unresolved=null){
+  const text=q.toLowerCase().replace(/[.!]$/,'').replace(/^please /,'');
+  if(/^(?:cancel|never ?mind|neither|none of them)$/.test(text))return -1;
+  const count=names.length;
+  const box=/^(?:(?:pick|choose|select|remove) )?(?:the )?([1-9]\d*)[ -]candles? (?:range )?box$/.exec(text);
+  if(box){
+   const matches=names.map(name=>/^\d+\. range box, (\d+) candles?(?: \(grouped\))?$/i.exec(name)?.[1]===box[1]);
+   const index=matches.indexOf(true);
+   return index>=0&&matches.lastIndexOf(true)===index?index:unresolved;
+  }
+  const match=/^(?:(?:pick|choose|select|remove) )?(?:the )?(?:number |#)?([a-z]+|[1-9]\d?)(?: one)?$/.exec(text);
+  if(!match)return null;
+  const word=match[1];
+  if(['last','latest','newest'].includes(word))return count-1;
+  if(word==='oldest')return 0;
+  if(word==='older'||word==='newer')return count===2?(word==='older'?0:1):unresolved;
+  if(word==='middle')return count%2?(count-1)/2:unresolved;
+  const index=/^\d+$/.test(word)?Number(word)-1:Math.max(
+   'first second third fourth fifth sixth seventh eighth ninth tenth'.split(' ').indexOf(word),
+   'one two three four five six seven eight nine ten'.split(' ').indexOf(word));
+  return index<0?null:index<count?index:unresolved;
+ }
+ function removalReply(q,names,pinned,browsing=false){
+  const question=/[?？]$/.test(q.trim());
+  const text=q.trim().toLowerCase().replace(/[.!?？]$/,'').replace(/^please /,'');
+  const retry={action:'retry',index:null},cancel={action:'cancel',index:null};
+  const preview=index=>Number.isInteger(index)&&index>=0&&index<names.length?{action:'preview',index}:retry;
+  if(browsing&&/^(?:done|close|stop preview|clear highlight|hide list|stop highlighting)$/.test(text))return cancel;
+  const hasPin=Number.isInteger(pinned)&&pinned>=0&&pinned<names.length;
+  if(/^(?:keep (?:it|this one|that one|them|both|everything)|cancel removal|leave (?:it|them) alone)$/.test(text))return cancel;
+  if(/^(?:remove|delete|erase) (?:that|this|it|that one|this one|the highlighted one)$/.test(text))
+   return hasPin?(question?preview(pinned):{action:'remove',index:pinned}):retry;
+  const show=/^(?:show(?: me)?|highlight|preview|point out) (.+)$/.exec(text);
+  const choice=show?.[1]||text;
+  const relative=/^(?:the )?(next|previous|other)(?: one)?$/.exec(choice);
+  if(relative){
+   if(!hasPin)return retry;
+   if(relative[1]==='other')return names.length===2?preview(1-pinned):retry;
+   return preview(pinned+(relative[1]==='next'?1:-1));
+  }
+  if(show&&/^(?:pick|choose|select|remove) /.test(choice))return null;
+  const index=removalAnswer(choice,names,-2);
+  if(index===null)return null;
+  if(index===-1)return show?null:cancel;
+  if(index===-2)return retry;
+  // In the drawing list, an ordinal is only a request to look.
+  if(show||question||(browsing&&!text.startsWith('remove ')))return preview(index);
+  return {action:'remove',index};
+ }
+ // Only a live response can restore the exact layers it removed. Never
+ // reconstruct a deletion from the transcript or a saved drawing name.
+ function showDrawingRestore(row,receipt){
+  const api=window.AureumPetTasks;
+  if(!row?.isConnected||!api?.canRestoreNamedRemoval?.(receipt,petWorld))return;
+  const group=element('div','ac-shortcuts'),button=element('button','','Restore drawings');
+  button.type='button';
+  button.title='Restore this group on the original chart within two minutes, before other drawing edits.';
+  const restore=()=>{
+   if(disposed||!identityReady||busy||panel.hidden||button.disabled||!row.isConnected)return;
+   if(localOnly.checked||document.hidden||document.querySelector('dialog[open]'))
+    return {ok:false,text:'Return to the original chart and close any open dialog first.'};
+   let result;
+   try{result=api.restoreNamedRemoval(receipt,petWorld);}catch{}
+   if(result?.ok){
+    button.disabled=true;button.textContent='Drawings restored';
+    showDrawingRestore.actions.delete(row);
+    context();
+   }
+   return result||{ok:false,text:'I couldn’t verify the restoration. Check the original chart.'};
+  };
+  button.onclick=()=>{const result=restore();if(result)status.textContent=result.text;};
+  (showDrawingRestore.actions??=new WeakMap()).set(row,restore);
+  group.append(button);row.append(group);
+ }
+ function showDrawingUndo(row,receipt,label='Undo drawing',focus=null,restore=null,grid=null,index=null,kind=null){
+  const api=window.AureumPetTasks,undo=api?.drawingUndo?.(receipt,petWorld);
   if(!row||!undo)return;
-  const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','','Undo drawing');
+  const follow=nearLatest(),group=element('div','ac-shortcuts ac-drawing-controls'),button=element('button','',label);
+  const ready=()=>!disposed&&identityReady&&!busy&&!panel.hidden&&row.isConnected&&!document.hidden&&!document.querySelector('dialog[open]');
+  const actions=showDrawingUndo.actions??=new WeakMap();
+  let batch=actions.get(row);
+  if(!batch){
+   const items=[];
+   const all=element('button','','Undo all drawings');
+   all.type='button';all.title='Remove only the drawings from this reply';
+   const select=(target,filter)=>{
+    const scoped=target!==null;
+    if(scoped&&(!Number.isInteger(target)||!grid?.[target]))return {error:'Choose a panel in the original layout.'};
+    const suffix=scoped?' on panel '+(target+1)+' ('+grid[target].market.toUpperCase()+' '+grid[target].frame+')':' from that reply';
+    const pending=items.filter(item=>!item.done&&(!scoped||item.index===target)&&
+     (!filter||item.kind&&item.kind===filter.kind)).reverse();
+    if(filter){
+     if(!pending.length)return {error:'No matching drawings left in that reply'+(scoped?suffix:'')+'.'};
+     // A singular request may match one drawing per named chart, never several on one chart.
+     if(!filter.plural&&new Set(pending.map(item=>item.index)).size!==pending.length)
+      return {error:'More than one matches on the same chart. Use the individual Undo buttons or ask for all matching drawings in the plural.'};
+    }
+    if(!pending.length)return {error:scoped?'No drawings left from that reply'+suffix+'.':'These drawings have already been removed.'};
+    return {pending,suffix};
+   };
+   const run=(target=null,filter=null)=>{
+    if(!ready()||localOnly.checked)return 'Return to the original charts and turn off “On this page only” to undo.';
+    const multi=Array.isArray(filter);
+    let pending,suffix;
+    if(multi){
+     if(!grid||filter.length<2||filter.length>8)return 'Choose two to eight removals on the original charts.';
+     // Resolve all clauses before touching focus. Overlapping requests share one receipt.
+     const selected=new Set();
+     for(const [i,step] of filter.entries()){
+      if(!step?.kind||typeof step.plural!=='boolean'||step.error)return 'Check removal '+(i+1)+'. Nothing was removed.';
+      const part=select(step.index,step);
+      if(part.error)return 'Nothing was removed. Request '+(i+1)+' - '+part.error;
+      for(const item of part.pending)selected.add(item);
+     }
+     pending=[...selected];suffix=' from that reply';
+    }else{
+     const part=select(target,filter);
+     if(part.error)return part.error;
+     ({pending,suffix}=part);
+    }
+    let original,removed=0,problem='',restored=true;
+    try{
+     if(restore)original=petWorld.chartState()?.activeChart;
+     if(restore&&!Number.isInteger(original))return 'Open the original layout first.';
+     if(!pending.every(item=>item.current()))problem='Check the original panels and show all drawings before retrying.';
+     else for(const item of pending){
+      if(!ready()||!item.current()){problem='The chart changed. I stopped.';break;}
+      const result=item.remove();
+      if(!result.ok){problem=result.text;break;}
+      removed++;
+     }
+    }catch{problem='I couldn’t verify the remaining drawings.';}
+    finally{
+     if(restore&&Number.isInteger(original)){
+      try{restored=restore(original-1);}catch{restored=false;}
+     }
+    }
+    if(multi&&removed){
+     const counts=new Map();
+     for(const {index} of pending.slice(0,removed))counts.set(index,(counts.get(index)||0)+1);
+     suffix=' ('+[...counts].map(([i,n])=>grid[i].market.toUpperCase()+' '+grid[i].frame+' × '+n).join(', ')+')';
+    }
+    return ['Removed '+removed+' of '+pending.length+(filter?' matching':' remaining')+(pending.length===1?' drawing':' drawings')+suffix+'.',problem,
+     restored?'':'Check the active panel. I couldn’t restore focus.'].filter(Boolean).join(' ');
+   };
+   batch={items,all,run,grid};actions.set(row,batch);
+   all.onclick=()=>{status.textContent=run();};
+  }
+  const item={index,kind,done:false,current:()=> (!focus||focus())&&api.canUndoDrawingOnly(receipt,petWorld),remove:()=>{
+   const result=undo();
+   if(result.ok){
+    item.done=true;button.disabled=true;button.textContent='Drawing removed';button.title=result.text;
+    if(batch.items.every(entry=>entry.done)){batch.all.disabled=true;batch.all.textContent='Drawings removed';}
+   }
+   return result;
+  }};
+  batch.items.push(item);
   button.type='button';button.title='Remove only the drawing from this reply';
   button.onclick=()=>{
-   if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
+   if(!ready()||item.done)return;
    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return;}
-   const result=undo();
-   status.textContent=result.text;
-   if(result.ok){button.disabled=true;button.textContent='Drawing removed';button.title=result.text;}
+   let original,restored=true,text='Open the original chart panel to undo this drawing.';
+   try{
+    if(restore)original=petWorld.chartState()?.activeChart;
+    if((!restore||Number.isInteger(original))&&(!focus||focus()))text=item.remove().text;
+   }catch{text='I couldn’t verify the drawing. Check the original chart.';}
+   finally{
+    if(restore&&Number.isInteger(original)){
+     try{restored=restore(original-1);}catch{restored=false;}
+    }
+   }
+   status.textContent=text+(restored?'':' Check the active panel. I couldn’t restore focus.');
   };
   group.append(button);row.append(group);
+  if(batch.items.length===2)group.append(batch.all);
   if(follow)log.scrollTop=log.scrollHeight;
  }
- async function doSteps(steps,before='',voiceCheck=null){
+ function drawingUndoTurn(q,api){
+  if(!/\b(?:remove|undo|erase|delete)\b/i.test(q))return false;
+  const previous=log.lastElementChild;
+  const direct=showDrawingUndo.actions?.get(previous);
+  const linked=showDrawingUndo.followups?.get(previous);
+  const scoped=!api?.lastDrawingUndoIntent?.(q);
+  const batch=direct||(scoped&&linked?.expires>Date.now()?linked.batch:null);
+  let text='Use the Undo buttons on the original drawing reply.';
+  if(scoped){
+   const grid=batch?.grid||[];
+   const active=grid.length?petWorld.chartState()?.activeChart:null;
+   const multi=api?.multiDrawingUndo?.(q,grid,active);
+   const typed=multi||api?.typedDrawingUndo?.(q,grid,active);
+   const choice=typed||api?.scopedDrawingUndo?.(q,grid,active);
+   if(!choice)return false;
+   if(batch){
+    if(choice.error)text=choice.error;
+    else if(Array.isArray(multi?.steps))text=batch.run(null,multi.steps);
+    else if(typed?.kind&&(choice.index===null||Number.isInteger(choice.index)))text=batch.run(choice.index,typed);
+    else if(!typed&&Number.isInteger(choice.index))text=batch.run(choice.index);
+    else text='Choose a panel in the original layout.';
+   }
+  }else if(batch)text=batch.run();
+  clearRecovery();input.value='';message('user',q,false);message('assistant',text,false);
+  if(scoped&&batch?.grid&&batch.items.some(item=>!item.done)){
+   showDrawingUndo.followups??=new WeakMap();
+   showDrawingUndo.followups.set(log.lastElementChild,{batch,expires:linked?.expires??Date.now()+120000});
+  }
+  status.textContent='Ready';return true;
+ }
+ async function doSteps(steps,before='',voiceCheck=null,routineSource=null){
   message.delivery?.stage('Task execution');
   clearTrendHelp();
   const source=location.href;carriedRequest=null;
@@ -8997,9 +11378,30 @@ async function start(){
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
   const spokenLead=(routeStatus&&(single==='routeHabit'||single==='routeLesson')?window.AureumPetTasks.dueSpeechLead?.(done,reply):null)||(single==='chartDrawing'&&['setup','setupAnswer','opportunityReply','setupDiagnostics','keyMap','liquidityMap','approve','pinCandle','freePath','tradeSketch'].includes(steps[0].kind)&&routeStatus?.ok===true?
     window.AureumPetTasks.dueSpeechLead?.(routeStatus,reply):null);
-  message('assistant',reply,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+  const drawing=chartPage&&single==='chartDrawing'&&done?.ok;
+  const length=typeof lengths!=='undefined'&&lengths?.value;
+  const compact=drawing&&length==='short'&&typeof drawingPreviewText==='function'&&drawingPreviewText(reply);
+  const drawn=drawing&&length!=='detailed'&&!compact&&
+   /^Added a temporary overlay\. ([^\n]+?) • (.+?) over (\d+) completed candles\. Say “undo Saturn drawing” to remove it\.$/.exec(reply);
+  const filtered=drawing&&length!=='detailed'&&!compact&&
+   /^Added a temporary overlay\. ([a-z0-9._/-]+ [a-z0-9]+) • (intact|broken|swept|retested|nearest) levels over (\d+) completed candles\. (?:Last completed close [\d.]+\. )?Showing (all marked|\d+ of \d+) levels · ([AV] [\d.]+(?:, [AV] [\d.]+)*)\. Say “undo Saturn drawing” to remove it\.$/i.exec(reply);
+  const brief=filtered?filtered[1].toUpperCase()+' · '+filtered[2]+' levels · '+filtered[3]+' candles\n'+filtered[5]:
+   drawn?(routineSource?.intent?.track?'':drawn[1].toUpperCase()+' · ')+drawn[2]+' · '+drawn[3]+' candles':reply;
+  message('assistant',brief,false,true,true,false,routeStatus,spokenLead,{private:!!done?.private});
+  const laid=log.lastElementChild?.querySelector('span');
+  if(laid){
+   layOut(laid,brief);log.lastElementChild.classList.add('ac-rich');
+   if(compact)foldReply(log.lastElementChild,'',brief,true,length,compact);
+  }
   if(chartPage&&single==='chartDrawing'&&laid){
+   if(done?.ok&&routineSource?.intent?.librarySwing)log.lastElementChild.append(element('small','ac-swing-origin',routineSource.intent.librarySwing==='chat'?'Saved settings':'Library settings'));
    if(done?.ok)showDrawingUndo(log.lastElementChild,done);
+   if(done?.ok&&routineSource&&typeof captureChartRoutine==='function')
+    captureChartRoutine(log.lastElementChild,routineSource.text,routineSource.intent,()=>window.AureumPetTasks?.routineDrawingCurrent?.(done,petWorld),done);
+   if(!done?.ok&&steps[0].kind==='removeNamed'&&typeof showRemovalChoices==='function')
+    showRemovalChoices(log.lastElementChild,done);
+   if(done?.ok&&steps[0].kind==='removeNamed'&&typeof showDrawingRestore==='function')
+    showDrawingRestore(log.lastElementChild,done);
    if(done?.sampleOptions)showSampleChoices(log.lastElementChild,done);
    else if(['chartBrief','panelReading','briefWatch'].includes(steps[0].kind))showBriefChoices(log.lastElementChild,steps[0],done);
    else showTrendHelp(log.lastElementChild,steps[0],done);
@@ -9013,6 +11415,725 @@ async function start(){
  let handoffGeneration=0,handoffEdits=null;
  const studyEditPattern=/^(?:omit indicator (\d+)|set indicator (\d+) period to (\d+)|append indicator ([a-z0-9 ,/.-]{1,64})|convert averages to (ema|sma|wma|hma)) at step (\d+) in$/;
  const shortStudyEdit=mode=>!mode.includes(' at step ')&&mode.endsWith(' in')&&studyEditPattern.test(mode.slice(0,-3)+' at step 1 in');
+ // Keep a chart-and-draw request intact until the actual destination chart exists.
+ // The direct drawing token belongs to a live panel and cannot travel in storage.
+ function visiblePanelRequest(q,api){
+  if(!api?.chartPanelFollowup||!chartPage||!/\b(?:on|to|for|across)\b/i.test(q))return null;
+  // Bind references to the actual visible grid before any asynchronous work.
+  // This snapshot stays in memory and must never be carried to another page.
+  let snapshot;
+  try{
+   snapshot=onDesk()?.chartVisiblePanels?.();
+   const request=snapshot&&api.chartPanelFollowup(q,snapshot);
+   if(request)return {...request,snapshot};
+  }catch{}
+  if(api.chartPanelReference?.(q,snapshot))
+   return {panelError:snapshot?'Check the panel number or market. Indicators apply to all panels. For example, “add RSI 14 to both” or “draw Fibonacci on chart 2”.':'Open two to four charts with fresh candles and exit replay before targeting panels.'};
+  return null;
+ }
+ // Explicit names can also refer to built-ins added by hand. A fresh
+ // snapshot is local to this page and never used to resolve a bare correction.
+ function existingStudyRequest(q,api){
+  if(!chartPage||localOnly.checked||document.hidden||document.querySelector('dialog[open]'))return null;
+  const replace=/\b(?:replace|swap)\b/i.test(q);
+  const visibility=replace||/\b(?:hide|show|unhide|remove)\b/i.test(q);
+  const adding=/\b(?:add|apply|plot|put)\b/i.test(q);
+  if(!visibility&&!/\b(?:set|change|adjust|make)\b/i.test(q))return null;
+  try{
+   const driver=onDesk();
+   const active=()=>!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&driver===onDesk()&&!document.querySelector('dialog[open]');
+   const drawing=api?.chartStudyDrawingChanges&&/\b(?:draw|highlight|map|mark|plot|show|add)\b/i.test(q);
+   if((adding||visibility||drawing)&&api?.chartStudyVisibility&&driver?.chartStudyVisibility){
+    const view=driver.chartStudyVisibility(petWorld.chartState(),active);
+    if(!view)return null;
+    const sequence=drawing&&api.chartOrderedStudyDrawings?.(q,view.choices);
+    if(sequence)return {visibility:{driver,view,sequence}};
+    const combined=drawing&&api.chartStudyDrawingChanges(q,view.choices);
+    if(combined)return {visibility:{driver,view,...combined}};
+    const parse=adding?api.chartAddStudyChanges:replace?api.chartReplaceStudies:api.chartStudyVisibility;
+    if(!parse)return null;
+    const changes=(!adding&&!replace&&api.chartMixedStudies?.(q,view.choices))||parse(q,view.choices);
+    if(changes?.length)return {visibility:{driver,view,changes}};
+    // Only ask for a single ambiguous source. Keep all additions pending
+    // until the user picks the source and the chart revalidates the group.
+    const candidates=view.choices.flatMap((choice,index)=>{
+     const sequence=drawing&&api.chartOrderedStudyDrawings?.(q,[choice]);
+     const match=drawing&&!sequence&&api.chartStudyDrawingChanges(q,[choice]);
+     const plan=sequence?sequence.flatMap(x=>x.changes||[]):match?.changes||parse(q,[choice]);
+     if(!plan)return [];
+     const existing=plan.filter(x=>x.action!=='add');
+     if(existing.length!==1||existing[0].index!==0)return [];
+     return [{index,action:existing[0].action,plan,sequence,drawings:match?.drawings}];
+    });
+    if(candidates.length>1&&candidates.every(x=>JSON.stringify([x.plan,x.drawings,x.sequence])===JSON.stringify([candidates[0].plan,candidates[0].drawings,candidates[0].sequence]))){
+     const names=candidates.map(x=>view.choices[x.index].name);
+     if(new Set(names).size===names.length)return {visibility:{driver,view,candidates,names}};
+     return {panelError:'Those indicators have identical names. Choose a copy in the chart controls.'};
+    }
+    return null;
+   }
+   if(!driver?.chartExistingStudies||!api?.chartExistingEdit)return null;
+   const receipt=driver.chartExistingStudies(petWorld.chartState(),active);
+   if(!receipt?.nativeChoices?.length)return null;
+   const match=api.chartExistingEdit(q,receipt.nativeChoices);
+   if(!match)return null;
+   const previous={driver,receipt,row:log,expires:Date.now()+300000};
+   if(match.edits?.length===1)return {adjustment:{previous,...match.edits[0]}};
+   if(match.edits?.length>1&&receipt.adjustNativeGroup)return {adjustment:{previous,edits:match.edits}};
+   if(match.visible?.length>1&&match.inputs)return {adjustment:{previous,visible:match.visible,inputs:match.inputs}};
+  }catch{}
+  return null;
+ }
+ // A short correction belongs only to the last visible reply in this chat.
+ // Never serialize the chart receipt or infer a target from saved history.
+ function savedStudyFollowup(q,api){
+  const previous=chartMarkupTurn.saved;
+  chartMarkupTurn.saved=null;
+  if(!previous||!chartPage||!previous.row.isConnected||log.lastElementChild!==previous.row)return null;
+  previous.controls?.forEach(b=>{b.disabled=true;});
+  if(previous.selection){
+   if(/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
+    return {panelError:'Cancelled. No indicators changed.'};
+   const {driver,view,candidates}=previous.selection;
+   const pick=api?.chartNativeTarget?.(q,candidates.map(c=>view.choices[c.index]),true);
+   if(!pick||pick.inputs!==null||!candidates[pick.index])return null;
+   if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
+   const {index,plan,drawings,sequence}=candidates[pick.index];
+   const bind=x=>x.action==='add'?x:{...x,index};
+   if(sequence)return {visibility:{driver,view,sequence:sequence.map(x=>x.drawing?x:{changes:x.changes.map(bind)})}};
+   const changes=plan.map(bind);
+   return {visibility:{driver,view,changes,drawings}};
+  }
+  if(previous.restore&&/^(?:undo|revert) (?:that|(?:the |my )?(?:last )?indicator(?:s| changes?| edits?)?)[.!]?$/i.test(q.trim())){
+   if(previous.driver!==onDesk()||Date.now()>previous.expires)return {panelError:'That indicator request expired or the chart changed.'};
+   return {adjustment:{previous,restore:true}};
+  }
+  if(previous.visibility)return null;
+  const native=previous.receipt?.nativeChoices;
+  const choices=native||previous.receipt?.savedChoices;
+  const displayed=previous.visible?.map(i=>native[i])||native;
+  const changes=native&&typeof previous.receipt.adjustNativeGroup==='function'&&api?.chartNativeGroup?.(q,displayed);
+  if(changes?.length){
+   if(previous.driver!==onDesk()||Date.now()>previous.expires)
+    return {panelError:'That indicator request expired or the chart changed. Name the indicators again.'};
+   const edits=changes.map(({index,inputs})=>({index:previous.visible?.[index]??index,inputs}));
+   return {adjustment:{previous,edits}};
+  }
+  const target=native?api?.chartNativeTarget?.(q,displayed,!!previous.pending):
+    choices&&api?.chartSavedTarget?.(q,choices.map(c=>c.name),!!previous.pending);
+  let picked=previous.fieldQuestion&&api?.chartSavedTarget?.(q,previous.fields,true);
+  const options=previous.fieldQuestion?.options;
+  if(options&&!picked){
+   const word=q.trim().toLowerCase();
+   const number=/^(?:number )?([1-9]\d?)$/.exec(word);
+   const matches=options.filter(o=>o.field===word||o.name.toLowerCase()===word);
+   const pos=number?Number(number[1])-1:matches.length===1?options.indexOf(matches[0]):-1;
+   if(options[pos])picked={index:pos,inputs:null};
+  }
+  if((previous.pending||previous.fieldQuestion)&&/^(?:cancel(?: that)?|never mind|nevermind|neither)[.!]?$/i.test(q.trim()))
+   return {panelError:'Cancelled. No indicator settings changed.'};
+  let inputs=target?target.inputs||previous.pending:native?api?.chartNativeFollowup?.(q):api?.chartSavedFollowup?.(q);
+  let pickedStudy;
+  if(!inputs&&picked&&picked.inputs===null&&previous.fields[picked.index]){
+   const option=options?.[picked.index];
+   pickedStudy=option?.index;
+   inputs=[{field:option?.field??previous.fields[picked.index],value:previous.fieldQuestion.value}];
+  }
+  if(!inputs&&native&&previous.field==='anchor'){
+   const anchor=/^(?:make (?:it|that)|actually,?) (day|week|month|daily|weekly|monthly)[.!]?$/i.exec(q.trim());
+   if(anchor)inputs=api?.chartNativeFollowup?.('set anchor to '+anchor[1]);
+  }
+  const correction=!inputs&&api?.chartSavedCorrection?.(q);
+  const restore=!inputs&&!correction&&/^(?:please )?(?:undo|revert) (?:that|the last|my last) (?:setting|input)(?: change)?[.!]?$/i.test(q.trim());
+  if(!inputs&&!correction&&!restore)return null;
+  if(previous.driver!==onDesk()||Date.now()>previous.expires)
+   return {panelError:'That indicator request expired or the chart changed. Name the indicator again.'};
+  if(!previous.receipt)return {panelError:'Name the saved indicator you want to change so I can target the right one.'};
+  if(correction&&previous.field&&!(native&&previous.field==='anchor'))inputs=[{field:previous.field,value:correction.value}];
+  let index=target?.index==null?pickedStudy??previous.index:previous.visible?.[target.index]??target.index;
+  let visible;
+  if(native&&inputs){
+   visible=native.flatMap((choice,i)=>inputs.every(({field})=>
+    (choice.fields||['length']).includes(field==='period'?'length':field))?[i]:[]);
+   if(!visible.length)return null;
+   if(target&&index!=null&&!visible.includes(index))return {panelError:'That indicator does not have this setting.'};
+   if(!visible.includes(index))index=visible.length===1?visible[0]:null;
+  }
+  if(index!=null&&!choices?.[index])return {panelError:'Check the indicator name and try again.'};
+  const fieldQuestion=correction&&!inputs&&native&&(index!=null||previous.options)&&previous.fields?.length?
+    {value:correction.value,fields:previous.fields,options:previous.options}:null;
+  return {adjustment:{previous,inputs,restore,index,visible,fieldQuestion}};
+ }
+ async function chartMarkupTurn(q,intent,arrival=null,routine=null,conditions=null){
+  chartMarkupTurn.saved=null;
+  const api=window.AureumPetTasks;
+  const say=(text,spoken=null)=>{
+   if(!disposed&&identityReady){
+    status.textContent='Ready';
+    if(spoken)message('assistant',text,false,true,true,false,null,spoken);
+    else message('assistant',text,false);
+   }
+  };
+  if(!arrival){
+   clearRecovery();clearPageRun();input.value='';message('user',q,false);
+  }
+  if(localOnly.checked)return say('Turn off “On this page only” to open X Charts and draw.');
+  if(intent.panelError)return say(intent.panelError);
+  const {frame,panels,snapshot}=intent;
+  let {drawing,steps:batch}=intent;
+  if(intent.branches&&!chartPage)return say('Open X Charts to check the setups.');
+  const targets=panels?.map(({market,frame})=>({market,frame}));
+  const market=intent.market||targets?.[0]?.market||(chartPage&&petWorld.chartState()?.market);
+  if(!market)return say('Tell me which market to open, or ask on the active chart.');
+  if(!chartPage){
+   try{
+    if(sessionStorage.getItem(carryKey))return say('You already have a pending chart request. Resume or cancel it in X Charts first.');
+    const portable=intent.track?'track '+(intent.filter?'only '+intent.filter+' ':'')+drawing.slice(5)+' on '+market+(frame?' '+frame:'')+(intent.trigger?' and '+eventMarkPlan(intent):''):
+     api?.swingChartRequest?.(drawing)&&(intent.librarySwing||!api.swingChartRequest(q))?
+     'open '+market+(frame?' '+frame:'')+' and '+(intent.filter?'mark only '+intent.filter+' '+drawing.slice(5):drawing):q;
+    const task={do:'chartMarkup',text:portable};
+    if(routine)task.routine=routine.signature;
+    if(!petWorld.carry([task],[],targets?{panels:targets}:{market,frame}))throw Error();
+    say(routine&&targets?'Opening X Charts. I’ll check all '+targets.length+' panels before running '+routine.name+'.':targets?'Opening X Charts. I’ll load all '+targets.length+' panels first.':batch?'Opening X Charts. I’ll run the chart steps in order.':'Opening X Charts. I’ll '+drawing+' once the candles load.');
+    // A symbol query opens a restricted pop-out. Use the normal workspace.
+    queueDeparture('/pro',location.href,carriedRequest,false,null,true);
+   }catch{say('I couldn’t open X Charts with this drawing. Open the chart and repeat your request.');}
+   return;
+  }
+  let stopped=false,finished=false;
+  const alive=()=>!stopped&&!disposed&&identityReady&&!localOnly.checked&&!document.hidden&&!document.querySelector('dialog[open]')&&
+   (finished||(!arrival||arrival.current())&&(!routine||routine.current()));
+  const caption=task=>task.drawing||onDesk()?.chartBatchCaption?.(task.indicators)||task.indicators.map(x=>{
+   switch(x.t){
+    case 'macd':return 'MACD '+[x.f,x.s,x.g].join('/');
+    case 'ichi':return 'Ichimoku '+[x.a,x.b,x.c].join('/');
+    case 'stoch':return 'Stochastic '+x.n+'/'+x.d;
+    case 'st':return 'SuperTrend '+x.n+'/'+x.k;
+    case 'kc':return 'Keltner channel '+x.n+'/'+x.k;
+    case 'bb':return 'Bollinger Bands '+x.n+'/'+x.k;
+    case 'vwap':return 'VWAP '+['day','week','month'][x.a];
+    case 'obv':return 'OBV';
+    case 'mom':return 'Momentum '+x.n;
+    default:return [(x.t==='donch'?'Donchian':x.t.toUpperCase()),Object.keys(x).filter(k=>k!=='t').map(k=>x[k]).join('/')].join(' ').trim();
+   }
+  }).join(' + ');
+  const applyStudies=async(list,run)=>{
+   if(!list.some(x=>x.t==='saved'))return run();
+   const controller=new AbortController();
+   const pending=run(controller.signal);
+   if(!pending?.then)return pending;
+   status.textContent='Calculating saved indicators…';
+   const read=await interruptibleRead(pending,21000,()=>controller.abort());
+   return read.reason?{ok:false,text:read.reason==='stop'?'Stopped the indicator request.':'Indicator calculation timed out.'}:read.value;
+  };
+  const studyChanges=[];
+  const savedStudies=(intent.panelSteps||batch||[]).flatMap(step=>step.indicators?.filter(x=>x.t==='saved')||[]);
+  const savedCount=savedStudies.length;
+  let latestStudy;
+  const rememberStudy=(driver,receipt,inputs=savedCount===1?savedStudies[0]?.inputs:null,expires=Date.now()+300000,index=null)=>{
+   const row=log.lastElementChild,field=inputs?.length===1?inputs[0].field:null;
+   const fields=receipt?.nativeChoices&&inputs?.map(x=>x.field).filter(f=>f!=='anchor');
+   if(row?.isConnected)chartMarkupTurn.saved={driver,receipt,row,expires,field,index,fields};
+  };
+  const rememberEdits=(driver,result,edits)=>{
+   if(edits.length===1)return rememberStudy(driver,result,edits[0].inputs,undefined,edits[0].index);
+   rememberStudy(driver,result,[]);
+   const saved=chartMarkupTurn.saved;
+   if(saved){
+    saved.options=edits.flatMap(({index,inputs})=>inputs.filter(x=>x.field!=='anchor').map(({field})=>
+     ({index,field,name:result.nativeChoices[index].name+' '+field})));
+    saved.fields=saved.options.map(o=>o.name);
+   }
+  };
+  const rememberGroup=driver=>{
+   if(!savedCount&&latestStudy?.nativeChoices?.length){
+    const hasLength=latestStudy.nativeChoices.every(c=>!c.fields||c.fields.includes('length'));
+    rememberStudy(driver,latestStudy,hasLength?[{field:'length'}]:[]);
+    return;
+   }
+   const unique=savedCount===1&&latestStudy?.adjustSaved;
+   const complete=savedCount>1&&latestStudy?.savedChoices?.length===savedCount;
+   rememberStudy(driver,unique||complete?latestStudy:null);
+  };
+  const showStudyUndo=(row,driver)=>{
+   if(!row||!studyChanges.length)return;
+   const follow=nearLatest(),group=element('div','ac-shortcuts'),button=element('button','','Undo indicators');
+   button.type='button';
+   const describe=()=>{
+    button.title='Restore the previous indicator settings for this step. '+studyChanges.at(-1).text;
+    button.textContent='Undo indicators'+(studyChanges.length>1?' ('+studyChanges.length+' steps left)':'');
+   };
+   describe();
+   const restore=()=>{
+    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected||button.disabled)return false;
+    if(localOnly.checked){status.textContent='Turn off “On this page only” to change the chart.';return false;}
+    let restored=false;
+    try{restored=alive()&&driver===onDesk()&&studyChanges.at(-1).undo()===true;}catch{}
+    if(!restored){status.textContent='Couldn’t restore indicators. Check the original chart and undo any newer indicator changes first.';return;}
+    const removed=studyChanges.pop();
+    if(chartMarkupTurn.saved?.receipt===removed)chartMarkupTurn.saved=null;
+    status.textContent='Previous indicators restored. Drawings kept.';
+    if(studyChanges.length)describe();
+    else{button.disabled=true;button.textContent='Indicators restored';button.title=status.textContent;}
+    return true;
+   };
+   button.onclick=restore;
+   // A correction can undo its own setting, never the original multi-study group.
+   if((intent.adjustment||intent.visibility)&&chartMarkupTurn.saved?.row===row)chartMarkupTurn.saved.restore=restore;
+   group.append(button);row.append(group);
+   if(follow)log.scrollTop=log.scrollHeight;
+  };
+  const ready=()=>{
+   const state=petWorld.chartState();
+   if(!state?.activeChart||state.ready===false)return;
+   const cx=petWorld.drawingChart(state);
+   return cx?.visible?.()?{state:{...state},cx}:null;
+  };
+  const showStudyChoices=(question,names)=>{
+   const follow=nearLatest(),group=element('div','ac-shortcuts');
+   if(group.style)group.style.flexWrap='wrap';
+   question.controls=[...names,'Cancel'].map((name,i)=>{
+    const button=element('button','',i===names.length?'Cancel':(i+1)+'. '+name);
+    button.type='button';
+    if(button.style)Object.assign(button.style,{maxWidth:'100%',whiteSpace:'normal',overflowWrap:'anywhere'});
+    button.onclick=()=>{
+     if(busy||button.disabled||panel.hidden||disposed||!identityReady||chartMarkupTurn.saved!==question||
+        !question.row.isConnected||log.lastElementChild!==question.row)return;
+     if(input.value.trim()){status.textContent='Send or clear your draft first.';return;}
+     ask(i===names.length?'Cancel':'Number '+(i+1));
+    };
+    group.append(button);
+    return button;
+   });
+   question.row.append(group);
+   if(follow)log.scrollTop=log.scrollHeight;
+  };
+  if(intent.visibility){
+   const {driver,view,changes}=intent.visibility;
+   if(!alive()||driver!==onDesk())return say('The chart changed. Name the indicators again.');
+   if(intent.visibility.candidates){
+    const {names,candidates}=intent.visibility;
+    const prompt='Which indicator should I '+candidates[0].action+'?';
+    say(prompt,prompt+' '+names.map((name,i)=>(i+1)+'. '+name).join('. '));
+    const row=log.lastElementChild;
+    if(row?.isConnected){
+     chartMarkupTurn.saved={selection:intent.visibility,driver,row,expires:Date.now()+300000};
+     showStudyChoices(chartMarkupTurn.saved,names);
+    }
+    return;
+   }
+   const sequence=intent.visibility.sequence;
+   const drawings=sequence?sequence.filter(x=>x.drawing).map(x=>x.drawing):intent.visibility.drawings||[];
+   const receipts=[],completed=[],applied=[];
+   let lastChanges=changes;
+   const restoreStudies=()=>{
+    while(applied.length){
+     if(applied.at(-1).undo()!==true)return false;
+     applied.pop();
+    }
+    return true;
+   };
+   const drawingLabel=name=>name.replace(/^(draw|mark|plot|highlight|map|show|add) /,'').replace(/\bfibonacci\b/g,'Fibonacci');
+   let result;
+   if(drawings.length){
+    const start=ready();
+    const same=()=>{
+     const now=ready();
+     return alive()&&driver===onDesk()&&start&&now&&now.cx===start.cx&&now.state.market===start.state.market&&
+      now.state.frame===start.state.frame&&now.state.activeChart===start.state.activeChart&&now.state.layout===start.state.layout&&
+      now.cx.market()===market&&!now.cx.replay()&&(!now.cx.interval||now.cx.interval()===start.state.frame)&&now.cx.bars()?.length>=5;
+    };
+    let failure='',uncertain=false;
+    working(true);
+    try{
+     if(!same())return say('Wait for fresh candles on the original chart and exit replay. Nothing changed.');
+     window.AureumSaturnPlanner?.release?.(petWorld);
+     const plans=drawings.map(name=>api.directDrawing(name,petWorld));
+     if(plans.some(plan=>plan?.length!==1||plan[0].do!=='chartDrawing'||plan[0].indicators)||!same())
+      return say('I couldn’t prepare every drawing. No indicators changed.');
+     const steps=sequence||[{changes},...drawings.map(drawing=>({drawing}))];
+     const groups=steps.filter(x=>x.changes).map(x=>x.changes);
+     const operations=sequence?view.prepareSequence?.(groups):[()=>view.apply(changes)];
+     if(!operations||operations.length!==groups.length)return say('I couldn’t verify the indicator sequence. Nothing changed.');
+     let studyIndex=0,drawingIndex=0;
+     for(const step of steps){
+      if(!same()){failure='The active chart changed.';break;}
+      if(step.changes){
+       const update=operations[studyIndex++]();
+       if(!update?.ok){failure=update?.text||'I couldn’t verify the indicator changes.';break;}
+       lastChanges=step.changes;
+       applied.push(update);
+       completed.push(update.text);
+       result={...update,undo:restoreStudies};
+       continue;
+      }
+      const i=drawingIndex++,plan=plans[i];
+      status.textContent='Drawing '+(i+1)+' of '+plans.length+'…';
+      uncertain=true;
+      const run=()=>api.run(plan,petWorld);
+      const receipt=typeof stoppable==='function'?await stoppable(run,()=>{stopped=true;return true;},'Stop drawing'):await run();
+      const undo=receipt?.ok&&api.drawingUndo?.(receipt,petWorld);
+      if(!undo){
+       uncertain=receipt?.ok!==false;
+       failure=receipt?.ok===false&&receipt.text||'I couldn’t verify the drawing.';
+       break;
+      }
+      receipts.push({receipt,undo,name:drawings[i]});
+      completed.push('Drew '+drawingLabel(drawings[i])+'.');
+      uncertain=false;
+      if(stopped){failure='Stopped the drawing request.';break;}
+      if(!same()){failure='The active chart changed.';break;}
+     }
+    }catch{failure='I couldn’t verify that chart request.';}
+    finally{if(!disposed&&identityReady&&busy)working(false);}
+    if(failure){
+     for(let i=receipts.length-1;i>=0;i--){
+      try{if(receipts[i].undo()?.ok)receipts.splice(i,1);}catch{}
+     }
+     let restored=false;
+     try{restored=restoreStudies();}catch{}
+     if(disposed||!identityReady)return;
+     say(failure+' '+(restored?(result?'Previous indicators restored.':'No indicators changed.'):'Check the original chart for indicator changes.')+
+      (uncertain||receipts.length?' Check the chart for remaining drawings.':''));
+     if(!restored&&result?.undo){studyChanges.push(result);showStudyUndo(log.lastElementChild,driver);}
+     for(const {receipt,name} of receipts)showDrawingUndo(log.lastElementChild,receipt,'Undo '+drawingLabel(name));
+     return;
+    }
+    finished=true;
+   }else{
+    try{result=view.apply(changes);}catch{}
+   }
+   say(completed.length?completed.join(' '):result?.text||'I couldn’t verify the indicator changes. Check the chart.');
+   for(const {receipt,name} of receipts)showDrawingUndo(log.lastElementChild,receipt,'Undo '+drawingLabel(name));
+   if(result?.ok&&typeof result.undo==='function'){
+    const row=log.lastElementChild;
+    if(row?.isConnected){
+     // Removals can shift indices. Only use the chart's verified post-edit slots.
+     const edits=lastChanges.filter(x=>x.action==='edit'||x.action==='replace'||x.action==='add');
+     const indices=result.editedIndices;
+     if(edits.length&&indices?.length===edits.length&&indices.every(i=>result.nativeChoices?.[i]))
+      rememberEdits(driver,result,edits.map(({inputs},i)=>{
+       const index=indices[i],fields=result.nativeChoices[index].fields||[];
+       return {index,inputs:inputs||fields.map(field=>({field}))};
+      }));
+     else chartMarkupTurn.saved={visibility:true,driver,receipt:result,row,expires:Date.now()+300000};
+     studyChanges.push(result);
+     showStudyUndo(row,driver);
+    }
+    context();
+   }
+   return;
+  }
+  if(intent.adjustment){
+   const {previous,inputs,restore,index,visible,fieldQuestion,edits}=intent.adjustment,{driver,receipt,row}=previous;
+   const active=()=>alive()&&row.isConnected&&driver===onDesk();
+   if(restore){
+    if(!previous.restore)return say('There isn’t a separate setting change to undo in that reply.');
+    if(!active()||!previous.restore())return say('I couldn’t restore that setting. Check the chart for newer edits.');
+    say('Restored the previous indicator settings. Drawings kept.');
+    context();return;
+   }
+   if(!edits&&!inputs&&!fieldQuestion){
+    const fields=receipt.nativeChoices?.[index]?.fields;
+    say(fields?.length?'Which setting should I change? Choose '+fields.join(', ')+'.':'Which input should I change? Try “change the length to 20”.');
+    if(active())rememberStudy(driver,receipt,[],previous.expires,index);
+    return;
+   }
+   const choices=receipt.nativeChoices||receipt.savedChoices;
+   if(fieldQuestion||(!edits&&choices&&index==null)){
+    if(!active())return say('The original chart changed. Name the indicator again.');
+    const names=fieldQuestion?fieldQuestion.fields:visible?visible.map(i=>choices[i].name):choices.map(c=>c.name);
+    const prompt=fieldQuestion?'Which setting should I change to '+fieldQuestion.value+'?':receipt.nativeChoices?'Which indicator should I change?':'Which saved indicator should I change?';
+    say(prompt,prompt+' '+names.map((name,i)=>(i+1)+'. '+name).join('. '));
+    rememberStudy(driver,receipt,inputs,previous.expires,index);
+    const question=chartMarkupTurn.saved;
+    if(!question)return;
+    if(fieldQuestion){
+     question.fields=fieldQuestion.fields;
+     question.fieldQuestion=fieldQuestion;
+     question.options=fieldQuestion.options;
+     question.restore=previous.restore;
+    }
+    question.pending=inputs;
+    question.visible=visible;
+    showStudyChoices(question,names);
+    return;
+   }
+   const selected=index==null?receipt:choices[index];
+   working(true);status.textContent='Checking the indicator settings…';
+   try{
+    if(!active())return say('The original chart changed. Name the indicator again.');
+    const result=edits?receipt.adjustNativeGroup(edits,null,active):receipt.nativeChoices?selected.adjust(inputs,null,active):
+      await applyStudies([{t:'saved'}],signal=>selected.adjustSaved(inputs,signal,active));
+    if(!row.isConnected||disposed||!identityReady)return;
+    finished=true;
+    say(result?.text||'I couldn’t verify the indicator settings.');
+    if(!result?.ok){
+     if(active()){
+      if(edits)chartMarkupTurn.saved={...previous,row:log.lastElementChild,controls:null};
+      else rememberStudy(driver,receipt,inputs,previous.expires,index);
+     }
+     return;
+    }
+    if(edits&&result.nativeChoices?.length)rememberEdits(driver,result,edits);
+    else if(typeof result.adjustSaved==='function'||result.nativeChoices?.length)rememberStudy(driver,result,inputs,undefined,index);
+    if(typeof result.undo==='function')studyChanges.push(result);
+    showStudyUndo(log.lastElementChild,driver);
+    context();
+   }catch{if(row.isConnected)say('I couldn’t verify the settings. Check the saved indicator on the chart.');}
+   finally{if(!disposed&&identityReady&&busy)working(false);}
+   return;
+  }
+  working(true);status.textContent='Loading chart candles…';
+  try{
+   const load=async()=>{
+    let start;
+    for(let n=0;n<100&&alive()&&!(start=ready());n++)await new Promise(ok=>setTimeout(ok,100));
+    if(!start||!alive()||start.cx.replay())return;
+    const driver=onDesk();
+    if(targets){
+     const result=await driver?.chartBatchPanels?.(targets,()=>alive()&&driver===onDesk(),snapshot);
+     if(alive()&&driver===onDesk())return result;
+     return;
+    }
+    await petWorld.chart(market,frame);
+    if(!alive()||driver!==onDesk())return;
+    const dest=ready();
+    if(!dest||dest.cx!==start.cx||dest.state.activeChart!==start.state.activeChart||dest.state.layout!==start.state.layout||
+       dest.state.market!==market||dest.cx.market()!==market||dest.cx.replay()||
+       frame&&dest.state.frame!==frame||dest.cx.interval&&dest.cx.interval()!==dest.state.frame||
+       !(dest.cx.bars()?.length>=5))return;
+    return dest;
+   };
+   const read=await interruptibleRead(load(),18000,()=>{stopped=true;});
+   if(read.reason)return say(read.reason==='stop'?'Stopped before drawing.':'The chart took too long to load. No drawing was added.');
+   if(targets){
+    const view=read.value;
+    if(!view?.ok||!alive())return say(view?.text||'I couldn’t verify all the requested panels. Nothing drawn.');
+    const total=panels.reduce((n,p)=>n+p.drawings.length,0),receipts=[],lines=[];
+    const driver=onDesk();
+    const matches=(i,active)=>{
+     const target=targets[i];
+     return active?.state.layout===targets.length&&active.state.activeChart===i+1&&
+      active.state.market===target.market&&active.cx.market()===target.market&&
+      (!target.frame||active.state.frame===target.frame)&&(!active.cx.interval||active.cx.interval()===active.state.frame)&&
+      !active.cx.replay()&&active.cx.bars()?.length>=5;
+    };
+    let problem='';
+    window.AureumSaturnPlanner?.release?.(petWorld);
+    const work=intent.panelSteps||panels.map(({drawings},index)=>({index,drawings}));
+    const applied=[],byPanel=panels.map(()=>[]);
+    outer:for(const step of work){
+     if(step.indicators){
+      status.textContent='Checking '+caption(step)+' on all '+panels.length+' panels…';
+      try{
+       if(!alive()||driver!==onDesk()){problem='The chart grid changed.';break;}
+       const result=await applyStudies(step.indicators,signal=>view.studies?.(step.indicators,signal));
+       if(!result?.ok){problem='Stopped at “'+caption(step)+'”. '+(result?.text||'Couldn’t verify the indicators on every panel.');break;}
+       latestStudy=result;
+       if(typeof result.undo==='function')studyChanges.push(result);
+       applied.push(result.text);
+      }catch{problem='Couldn’t verify the shared indicators.';break;}
+      continue;
+     }
+     const i=step.index,request=panels[i];
+     const name=window.CPC?.labelOf?.(request.market)||request.market.toUpperCase();
+     try{
+      if(!alive()||!view.select(i)||!view.current(i)||!matches(i,ready())){
+       problem='Couldn’t verify panel '+(i+1)+' for '+name+'.';break;
+      }
+      const start=ready(),done=byPanel[i];
+      for(const drawing of step.drawings||[step.drawing]){
+       status.textContent='Panel '+(i+1)+' · '+drawing;
+       if(!alive()||!view.current(i)||!matches(i,ready())||ready()?.cx!==start.cx){
+        problem='Panel '+(i+1)+' changed.';break outer;
+       }
+       const plan=api.directDrawing(drawing,petWorld);
+       if(plan?.length!==1||plan[0].do!=='chartDrawing'){
+        problem='Couldn’t prepare “'+drawing+'” on '+name+'.';break outer;
+       }
+       const receipt=await api.run(plan,petWorld);
+       if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
+        problem=name+' · '+(receipt?.text||'No drawing confirmed.');break outer;
+       }
+       const short=drawing.replace(/^(?:draw|mark|plot) /,'').replace(/\bfibonacci\b/g,'Fibonacci');
+       const focus=()=>{
+        try{
+         if(!alive()||driver!==onDesk())return false;
+         if(view.refocus?!view.refocus(i):ready()?.state.activeChart!==i+1&&!view.select(i))return false;
+         const active=ready();
+         return matches(i,active)&&active.cx===start.cx&&active.state.frame===start.state.frame;
+        }catch{return false;}
+       };
+       receipts.push({receipt,focus,drawing,index:i,kind:api.drawingUndoKind?.(drawing),label:'Undo '+(i+1)+' · '+short});
+       done.push(short);
+       lines[i]=(i+1)+'. '+name+' '+start.state.frame+' · '+done.join(', ');
+      }
+     }catch{problem='Couldn’t verify the drawing on panel '+(i+1)+'.';break;}
+    }
+    if(disposed||!identityReady)return;
+    if(!problem&&alive()){
+     const original=snapshot?snapshot.activeChart-1:0;
+     if(!view.select(original))problem='Check the active panel. I couldn’t restore chart focus.';
+    }
+    finished=true;
+    if(!total&&!problem)for(const [i,panel] of panels.entries()){
+     lines[i]=(i+1)+'. '+(window.CPC?.labelOf?.(panel.market)||panel.market.toUpperCase())+(panel.frame?' '+panel.frame:'');
+    }
+    const targetCount=total&&!intent.indicators?.length?panels.filter(p=>p.drawings.length).length:panels.length;
+    say([routine?routine.name+' · '+targetCount+(targetCount===1?' chart':' charts'):'',total===1?(receipts.length?'Drawing complete.':'Nothing drawn.'):total?receipts.length+' of '+total+' drawings complete.':'',
+      ...applied,...lines,problem].filter(Boolean).join('\n'));
+    const row=log.lastElementChild;
+    const grid=receipts.length?driver?.chartVisiblePanels?.():null;
+    const undoGrid=grid?.panels;
+    if(!problem&&grid&&receipts.length===total&&total&&!work.some(step=>step.indicators)&&
+       typeof rememberDrawingSources==='function'){
+     const sources=[];
+     for(const source of new Set(receipts.map(item=>item.index))){
+      const group=receipts.filter(item=>item.index===source);
+      const drawings=group.map(item=>item.drawing);
+      const current=()=>{
+       const original=grid.activeChart-1;
+       if(petWorld.chartState()?.activeChart!==grid.activeChart||!view.refocus)return false;
+       let valid=false,restored=false;
+       try{
+        valid=group[0].focus()&&group.every(item=>api.routineDrawingCurrent?.(item.receipt,petWorld));
+       }finally{restored=view.refocus(original);}
+       return valid&&restored;
+      };
+      sources.push({source,drawings,current});
+     }
+     rememberDrawingSources(row,grid,sources);
+    }
+    for(const item of receipts)showDrawingUndo(row,item.receipt,item.label,item.focus,
+     i=>view.refocus?view.refocus(i):view.select(i),undoGrid,item.index,item.kind);
+    if(!problem&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
+    showStudyUndo(row,driver);
+    context();return;
+   }
+   const verified=ready();
+   if(!alive()||!read.value||verified?.cx!==read.value.cx||verified.state.market!==market||
+      verified.state.frame!==read.value.state.frame||verified.state.activeChart!==read.value.state.activeChart||
+      verified.state.layout!==read.value.state.layout||verified.cx.market()!==market||verified.cx.replay())return say('I couldn’t verify the requested chart and candles. Nothing drawn. Check the active panel and exit replay.');
+   const checks=intent.branches?.flatMap(branch=>branch.conditions)||conditions||[];
+   if(checks.length&&verified.cx.interval&&verified.cx.interval()!==verified.state.frame)
+    return say('The chart interval is changing. Run the routine again.');
+   const chartBars=checks.length?verified.cx.bars():null;
+   let frames;
+   if(checks.length&&window.AureumCompanionLibrary.conditionLeaves(checks).some(rule=>rule.frame)){
+    const controller=new AbortController(),cutoff=chartBars?.at(-1)?.time;
+    const loadFrame=async tf=>{
+     const response=await fetch('/md/bars?sym='+encodeURIComponent(market)+'&tf='+tf+'&n=500',{credentials:'same-origin',signal:controller.signal});
+     if(!response.ok)return null;
+     const data=await response.json();
+     return data?.tf===tf&&(!data.sym||data.sym===market)?data.bars:null;
+    };
+    status.textContent='Checking closed candles across timeframes…';
+    const work=window.AureumCompanionLibrary.strategyFrames(checks,verified.state.frame,chartBars,loadFrame).catch(()=>null);
+    const lookup=await interruptibleRead(work,6500,()=>controller.abort());
+    controller.abort();
+    if(lookup.reason==='stop')return say('Stopped before applying the setup.');
+    frames=lookup.value;
+    if(!frames)return say('I couldn’t align the closed candles across timeframes. No indicators or drawings added.');
+    const latest=ready();
+    if(!alive()||localOnly.checked||!petWorld.alertUserReady()||latest?.cx!==verified.cx||latest.cx.replay()||
+       latest.state.market!==market||latest.state.frame!==verified.state.frame||latest.state.layout!==verified.state.layout||
+       latest.state.activeChart!==verified.state.activeChart||latest.cx.bars()?.at(-1)?.time!==cutoff||
+       latest.cx.interval&&latest.cx.interval()!==latest.state.frame)
+     return say('The chart or candle changed during the check. Run the routine again.');
+   }
+   let matchedLabel='';
+   if(intent.branches){
+    const selection=window.AureumCompanionLibrary.matchStrategyBranches(intent.branches,chartBars,window.CPC,frames,verified.state.frame);
+    if(selection.reason)return say(selection.reason+' No indicators or drawings added.');
+    const branch=intent.branches[selection.index];
+    intent=branch.intent;conditions=branch.conditions;matchedLabel=branch.label;
+    drawing=intent.drawing;batch=intent.steps;
+   }else if(conditions?.length){
+    const result=window.AureumCompanionLibrary.checkStrategyConditions(conditions,chartBars,window.CPC,frames,verified.state.frame);
+    if(!result&&window.AureumCompanionLibrary.conditionLeaves(conditions).some(rule=>rule.range))
+     return say('I couldn’t verify the setup. Check that candles cover the whole session, align with both boundaries and include a closed candle afterwards. Nothing drawn.');
+    if(!result)return say('Not enough verified closed candles for this routine. No indicators or drawings added.');
+    if(result.reason)return say(result.reason+' No indicators or drawings added.');
+    const veto=result.results.find(r=>r.excluded);
+    if(veto)return say('Skipped this setup. The last closed candle matched '+veto.excluded+'. No indicators or drawings added.');
+    if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
+   }
+   if(batch){
+    const needsSession=batch.some(task=>task.sessionKind);
+    const sessionSnapshot=needsSession?window.AureumCompanionLibrary.strategySessionSnapshot(conditions,chartBars,verified.state.frame):null;
+    if(needsSession&&!sessionSnapshot)return say('I need one verified session range on the drawing timeframe. Nothing added.');
+    if(sessionSnapshot&&batch.some(task=>task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind].kind==='fib')){
+     const candles=sessionSnapshot.bars.filter(b=>b[0]<sessionSnapshot.to);
+     if(candles.findLastIndex(b=>b[1]===sessionSnapshot.high)===candles.findLastIndex(b=>b[2]===sessionSnapshot.low))
+      return say('The session high and low are on the same candle. Use a smaller timeframe to separate the anchors. Nothing added.');
+    }
+    const triggerSnapshot=batch.some(task=>task.triggerGap)?window.AureumCompanionLibrary.strategyGapSnapshot(conditions,chartBars):null;
+    const receipts=[],completed=[],driver=onDesk();
+    const same=()=>{
+     const active=ready();
+     return alive()&&onDesk()===driver&&active?.cx===verified.cx&&active.state.market===market&&
+      active.state.frame===verified.state.frame&&active.state.layout===verified.state.layout&&
+      active.state.activeChart===verified.state.activeChart&&active.cx.market()===market&&!active.cx.replay()&&
+      (!active.cx.interval||active.cx.interval()===verified.state.frame);
+    };
+    let reason='';
+    window.AureumSaturnPlanner?.release?.(petWorld);
+    for(const task of batch){
+     const name=task.sessionKind?window.AureumCompanionLibrary.sessionTools[task.sessionKind].label.toLowerCase():task.triggerGap?'mark triggering gap':caption(task);
+     status.textContent='Step '+(completed.length+1)+' of '+batch.length+' · '+name;
+     try{
+      if(!same()){reason='The active chart changed.';break;}
+      if(task.indicators){
+       const result=await applyStudies(task.indicators,signal=>driver.chartBatchStudies?.(task.indicators,verified.state,signal,same));
+       if(!result?.ok){reason=result?.text||'Couldn’t verify the indicators.';break;}
+       latestStudy=result;
+       if(typeof result.undo==='function')studyChanges.push(result);
+       completed.push((result.text||name).replace(/[.]$/,''));
+      }else{
+       if(task.triggerGap&&!triggerSnapshot){reason='Missing gap candles.';break;}
+       const sessionTool=task.sessionKind&&window.AureumCompanionLibrary.sessionTools[task.sessionKind];
+       const target=sessionTool?{...sessionSnapshot,...sessionTool.options}:null;
+       const plan=api.directDrawing(task.drawing,petWorld,null,task.triggerGap?triggerSnapshot:null,target);
+       if(plan?.length!==1||plan[0].do!=='chartDrawing'){reason='Couldn’t prepare the requested drawing.';break;}
+       if(task.sessionKind&&(plan[0].kind!==(sessionTool.kind||task.sessionKind)||JSON.stringify(plan[0].sessionSnapshot)!==JSON.stringify(target))){
+        reason='Couldn’t verify the session range.';break;
+       }
+       if(task.triggerGap){
+        if(plan[0].kind!=='markGaps'||plan[0].triggerSnapshot!==triggerSnapshot){reason='Couldn’t verify the triggering gap.';break;}
+       }
+       const receipt=await api.run(plan,petWorld);
+       if(!receipt?.ok||!api.drawingUndo?.(receipt,petWorld)){
+        reason=receipt?.text||'No drawing was confirmed.';break;
+       }
+       receipts.push([receipt,name]);completed.push(name.replace(/^(draw|mark|plot) /,'').replace(/\bfibonacci\b/g,'Fibonacci'));
+      }
+     }catch{reason='The chart couldn’t verify this step.';break;}
+    }
+    if(disposed||!identityReady)return;
+    finished=true;
+    const title=(window.CPC?.labelOf?.(market)||market.toUpperCase())+' '+verified.state.frame;
+    const progress=(matchedLabel?matchedLabel+' · ':'')+title+' · '+completed.length+' of '+batch.length+' steps complete.';
+    const summary=completed.length?'\n'+completed.join(' · '):'';
+    say(progress+summary+(reason?'\nStopped at “'+caption(batch[completed.length])+'”. '+reason:''));
+    const row=log.lastElementChild;
+    for(const [receipt,name] of receipts)showDrawingUndo(row,receipt,'Undo '+name.replace(/^(draw|mark|plot) /,''));
+    if(!reason&&(savedCount||latestStudy?.nativeChoices?.length))rememberGroup(driver);
+    showStudyUndo(row,driver);
+    if(!conditions?.length&&!reason&&completed.length===batch.length&&typeof captureChartRoutine==='function'){
+     const edits=studyChanges.length;
+     captureChartRoutine(row,q,intent,()=>same()&&edits===studyChanges.length&&
+      receipts.every(([receipt])=>api.routineDrawingCurrent?.(receipt,petWorld)));
+    }
+    context();return;
+   }
+   const steps=api.directDrawing(drawing,petWorld,intent.filter);
+   if(steps?.length!==1||steps[0].do!=='chartDrawing')return say('The chart opened, but I couldn’t prepare that drawing.');
+   window.AureumSaturnPlanner?.release?.(petWorld);
+   await doSteps(steps,'',null,conditions?.length?null:{text:q,intent});
+  }catch{say('I couldn’t verify the chart drawing. Check the active market and timeframe.');}
+  finally{if(!disposed&&identityReady&&busy)working(false);}
+ }
  async function carryOn(mode='auto'){
   if(!chartPage||disposed||!identityReady)return;
   const generation=++handoffGeneration;
@@ -9039,6 +12160,25 @@ async function start(){
     sessionStorage.removeItem(carryKey);return sessionStorage.getItem(carryKey)===null;
    }catch{return false;}
   };
+  if(Array.isArray(left?.steps)&&left.steps.length===1&&left.steps[0]?.do==='chartMarkup'){
+   const q=left.steps[0].text;
+   const api=window.AureumPetTasks;
+   const token=left.steps[0].routine;
+   const routed=typeof routedChartRoutine==='function'&&routedChartRoutine(q,api,token);
+   const intent=routed||token!==undefined?
+    (typeof token==='string'&&routed?.intent):typeof q==='string'&&(api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q));
+   const matches=intent?.panels?JSON.stringify(left.target?.panels)===JSON.stringify(intent.panels.map(({market,frame})=>({market,frame}))):
+    intent?.market&&left.target?.market===intent.market&&left.target?.frame===intent.frame;
+   if(!fresh()||!matches){
+    take();report(routed?.text||'Chart drawing request expired or invalid. Ask again.');return;
+   }
+   if(!['auto','resume'].includes(mode)||busy||input.value.trim()||document.hidden||document.querySelector('dialog[open]')||localOnly.checked){
+    report('Drawing pending. Say “resume chart handoff” or “cancel chart handoff”.');return;
+   }
+   if(!take())return;
+   await chartMarkupTurn(q,intent,{current:()=>generation===handoffGeneration&&fresh()&&!input.value.trim()&&!sessionStorage.getItem(carryKey)},routed||null);
+   return;
+  }
   if(!fresh()||!Array.isArray(left?.steps)||!left.steps.length||
     !left.steps.every(s=>s&&/^(chart|charts|ind|unind|level|mark|unmark|replay|layout|tool|sight|ask)$/.test(s.do))){
    take();report('Chart handoff expired or invalid. Request a fresh setup.');return;
@@ -11077,6 +14217,9 @@ async function start(){
    return {action:'help'};
   const command=window.AureumPetTasks?.tradeControlIntent?.(q);
   if(command)return command;
+  // Keep even malformed label requests (and their private names) off the planner.
+  if(/\b(?:demo|live|real)\b/i.test(q)&&/\b(?:rename|label(?:led|ed)?|named|called)\b/i.test(q))
+   return {action:'clarify',text:'Use one demo account and one short label. Try “rename demo 1234 to London” or “show demo account named London”.'};
   if(/\b(?:demo|live|real)(?: account)?(?: ending(?: in)?)?\s*#?\d{4,}\b/i.test(q))
    return {action:'clarify',text:'Use one demo account and its last four digits. Ask for one change at a time.'};
   // Questions and compound requests bypass the order grammar. Keep ticket IDs out of the remote planner too.
@@ -11084,35 +14227,68 @@ async function start(){
      /\b(?:order|ticket|trade|position|cancel|breakeven|close half)\b/i.test(q))
    return {action:'clarify',text:'Ask for one demo ticket at a time. Try “show open orders” or “cancel order” followed by its ID.'};
  }
- async function tradeTurn(command,stale,guarded){
+ async function tradeTurn(command,stale,guarded,draftCurrent=null,pickCurrent=null){
+  if(typeof log!=='undefined')log.querySelector?.('[data-pick-buttons]')?.remove();
+  let picker,demoCard;
+  if(typeof log!=='undefined'){
+   const previous=log.querySelector?.('[data-demo-review]');
+   if(previous){previous.dispatchEvent?.(new Event('saturn-review-end'));previous.remove();}
+  }
+  if(typeof log!=='undefined')log.querySelector?.('[data-draft-buttons]')?.remove();
+  let draft;
   const controller=new AbortController(),driver=window.AureumPageCompanion?.pet;
   const current=()=>!disposed&&identityReady&&!stale()&&!controller.signal.aborted&&
     driver===window.AureumPageCompanion?.pet&&!localOnly.checked;
   clearRecovery();clearPageRun();input.value='';
   // Never send a ticket ID, size or price to the planner or saved chat.
-  message('user',command.action==='show'?'Show demo trading':'Review demo trade request',false,false,true,true);
+  message('user',command.action==='pick'?'List my chart tickets':command.action==='show'?'Show demo trading':command.action==='inspect'?'Show my demo draft':'Review demo trade request',false,false,true,true);
   working(true);status.textContent='Opening demo trading…';
   let answer,spoken='Check my reply on screen. No order was sent.';
   try{
    if(guarded)answer='Finish the current voice review, then ask again on the chart.';
    else if(command.action==='help'){
-    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Confirm in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, say “show open orders” and use the full ticket ID. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Review the affected accounts and confirm in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
+    answer='Say “place a trade” to open a demo ticket, or give a side and stop price. For a limit or stop order, include the entry price.\n\nSay “show my draft” to review an unsent ticket. Try “switch my draft to market” or “change this ticket to a pending order at 19500”. Check the new entry and size in Trade.\n\nBefore sending, say “set the draft target to 2R”, “set ticket size to 0.2 lots”, “check my ticket” or “discard my draft order”. Check each account and click the demo confirmation here or in Trade.\n\nTry “cancel my pending order”, “move my stop to breakeven” or “close half my position”. I’ll look for one match on this chart. If several match, choose a ticket below or say “list my chart tickets”. Review the selected action in Trade. Say “cancel all pending orders”, “close all positions” or “flatten this chart” for a group review. These stay on this chart unless you explicitly say “across all markets”. Check the affected accounts and confirm using the demo review button here or in Trade.\n\nSay “rename demo 1234 to London” or “show demo account named London”. Account labels sync across devices. Try “label my buy position on demo 1234 as Breakout” to name one position on this device. Confirm a label change in Trade.\n\nFor account controls, say “show demo 1234” using the last four digits. You can review changes to the role, risk per trade or daily loss limit.';
     spoken='I can prepare a demo ticket or find a pending order on this chart. You confirm changes in Trade.';
    }
    else if(command.action==='clarify')answer=command.text;
    else if(localOnly.checked)answer='Trade needs the account connection. Turn off “On this page only” to open it.';
    else if(!driver?.saturnTrade)answer='Demo trading controls are unavailable on this chart.';
    else {
-    const pending=driver.saturnTrade(command,{current,signal:controller.signal});
+    const pending=driver.saturnTrade(command,{current,signal:controller.signal,draftCurrent,pickCurrent});
     const result=await interruptibleRead(pending,8500,()=>controller.abort());
     if(result.reason)answer=result.reason==='stop'?'Stopped the review. No order was sent.':'The trading panel took too long. No order was sent.';
     else {
      answer=result.value?.text||'Check the demo panel. I could not verify this request.';
+     if(result.value?.ok&&typeof result.value.mountDemoReview==='function'&&
+        (['draft','preview','cancel','close','half','breakeven','modify'].includes(command.action)||
+         command.action==='bulk'&&(['cancel','positions','flatten'].includes(command.mode)||
+          ['combined','breakeven','half','halfProtect'].includes(command.mode)&&typeof result.value.groupLabel==='string'&&result.value.groupLabel.length>0)&&
+          (['chart','all'].includes(command.scope)||command.mode==='combined'&&command.scope==='named')))demoCard=result.value;
+     if(result.value?.ok&&typeof result.value.current==='function'&&['market','limit','stop'].includes(result.value.kind)&&
+        (command.action==='inspect'||command.action==='adjust'&&command.kind))draft=result.value;
      if(result.value?.ok)spoken=({
+      label:'Review the label in Trade before saving.',findLabel:'The matching demo account is highlighted in Trade.',
+      inspect:'Your unsent ticket is on screen. Nothing changed.',
       show:'The demo panel is open.',account:command.field==='show'?'Look under Accounts in Trade.':'Review the proposed setting in Trade. Nothing saved yet.',adjust:'Draft updated. Check the size again before confirming.',discard:'Draft cleared. Existing orders are unchanged.',preview:'Check the estimated sizes in Trade. Nothing sent.',bulk:'Check the group of demo trades in Trade. Nothing has changed yet.',cancel:'Review the cancellation in Trade. Nothing cancelled yet.',
       close:'Review the close in Trade. Nothing closed yet.',half:'Review the half close in Trade. Nothing closed yet.',
       modify:'Check the new levels in Trade before saving.',breakeven:'Review the move to breakeven in Trade.'
      })[command.action]||'Check the demo ticket and account sizes in Trade. Nothing sent.';
+     if(demoCard&&command.action==='bulk'){
+      const action=demoCard.groupLabel||{cancel:'Cancel pending orders',positions:'Close open positions',flatten:'Close positions and cancel pending orders'}[command.mode];
+      const scope=command.scope==='named'?'':command.scope==='all'?' across all markets':' on this chart';
+      answer=action+scope+'? Review every demo ticket below or in Trade before confirming. Nothing sent yet.';
+      spoken=action.replaceAll(' → ', ', then ')+scope+'? Review the demo tickets on screen before confirming.';
+     }else if(demoCard){
+      answer=['draft','preview'].includes(command.action)?
+       'Estimated sizes are ready. Review the demo order below or in Trade.':
+       'Review the selected demo ticket below or in Trade.';
+      spoken='Review the demo details on screen before confirming.';
+     }
+     if((command.action==='pick'||command.unique===true)&&Array.isArray(result.value?.choices)&&
+        result.value.choices.length&&typeof result.value.current==='function'){
+      picker=result.value;
+      spoken='Choose a demo ticket on screen. You confirm the action in Trade.';
+     }else if(command.action==='pick'&&result.value?.ok)spoken='No matching demo tickets on this chart.';
     }
    }
   }catch{answer='I couldn’t open the demo review. No order was sent.';}
@@ -11120,11 +14296,120 @@ async function start(){
    controller.abort();
    if(!disposed&&identityReady){
     working(false);
-    if(!stale()){status.textContent='Ready';message('assistant',answer,false,false,true,false,null,spoken,{private:true});}
+    if(!stale()){
+     status.textContent='Ready';
+     message('assistant',answer,false,false,true,false,null,spoken,{private:true});
+     if(demoCard&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
+      const row=log.lastElementChild;
+      const active=()=>!disposed&&identityReady&&!stale()&&!busy&&!localOnly.checked&&!input.value.trim()&&
+       !panel.hidden&&row.isConnected&&log.lastElementChild===row&&driver===window.AureumPageCompanion?.pet;
+      try{if(demoCard.mountDemoReview(row,active))scrollLatest();}catch{}
+     }
+     if(picker&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
+      const row=log.lastElementChild,controls=element('div','ac-shortcuts');
+      controls.dataset.pickButtons='true';
+      controls.setAttribute('role','group');controls.setAttribute('aria-label','Review one demo ticket');
+      controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px;overflow:visible';
+      const labels={cancel:'Review cancel',modify:'Edit levels',half:'Review half close',close:'Review full close',breakeven:'Breakeven'};
+      const render=page=>{
+       controls.replaceChildren();
+       const add=(label,action,choice,full=false)=>{
+        const b=element('button','',label);
+        b.type='button';b.dataset.pickAction=action;
+        b.style.cssText='min-width:0;justify-content:center;padding:5px;min-height:31px;font-size:12px;white-space:normal';
+        if(full)b.style.gridColumn='1 / -1';
+        if(choice)b.setAttribute('aria-label',label+' · '+choice.label);
+        b.onclick=()=>{
+         if(busy||disposed||!identityReady||stale()||!b.isConnected||!row.isConnected)return;
+         if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+         if(row!==log.lastElementChild||driver!==window.AureumPageCompanion?.pet||localOnly.checked){
+          controls.remove();status.textContent='Ask for the current chart tickets again.';return;
+         }
+         if(action==='next'||action==='prev')return render(page+(action==='next'?1:-1));
+         let next,verify;
+         if(action==='refresh')next=command.action==='pick'?command:{action:'pick',filter:'all'};
+         else{
+          try{
+           if(picker.current()&&typeof choice.matches==='function')next=choice.select(action);
+          }catch{}
+          if(!next||next.action!==action||next.picked!==true){
+           status.textContent='Ticket changed. Refresh the list first.';return;
+          }
+          verify=t=>picker.current()&&choice.matches(t);
+         }
+         live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+         return tradeTurn(next,stale,false,null,verify);
+        };
+        controls.append(b);
+       };
+       const visible=picker.choices.slice(page*3,page*3+3);
+       (tradeTurn.replies??=new WeakMap()).set(row,{visible,controls,page,picker,driver});
+       for(const [i,choice] of visible.entries()){
+        const title=element('div','',(i+1)+'. '+choice.label);
+        title.style.cssText='grid-column:1 / -1;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin-top:4px';
+        controls.append(title);
+        const actions=choice.actions.filter(a=>Object.hasOwn(labels,a));
+        for(const action of actions)add(labels[action],action,choice,actions.length===1);
+       }
+       if(page>0)add('Previous','prev');
+       if(page*3+3<picker.choices.length)add('Next','next');
+       add('Refresh tickets','refresh',null,true);
+       scrollLatest();
+      };
+      row.append(controls);render(0);
+     }
+     if(draft&&typeof log!=='undefined'&&log.lastElementChild?.dataset.role==='assistant'){
+      const row=log.lastElementChild,controls=element('div','ac-shortcuts');
+      controls.dataset.draftButtons='true';
+      controls.setAttribute('role','group');controls.setAttribute('aria-label','Unsent demo ticket');
+      controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px;overflow:visible';
+      const add=(label,next)=>{
+       const b=element('button','',label);
+       b.type='button';b.dataset.draftAction=next.kind||next.action;
+       b.style.cssText='min-width:0;justify-content:center;padding:6px;min-height:34px;font-size:12px;white-space:normal';
+       if(next.action==='preview')b.style.gridColumn='1 / -1';
+       b.onclick=()=>{
+        if(busy||disposed||!identityReady||stale()||!b.isConnected||!row.isConnected)return;
+        if(input.value.trim()){status.textContent='Send or clear your draft first.';input.focus();return;}
+        let valid=false;
+        try{valid=driver===window.AureumPageCompanion?.pet&&row===log.lastElementChild&&draft.current();}catch{}
+        if(!valid){controls.remove();status.textContent='Ticket changed. Say “show my draft” again.';return;}
+        live?.stopDictation?.();moods?.voice?.stop();clearBacktest();
+        return tradeTurn(next,stale,false,draft.current);
+       };
+       controls.append(b);
+      };
+      for(const kind of ['market','limit','stop'])if(draft.kind!==kind)
+       add('Switch to '+kind,{action:'adjust',kind});
+      add('Recheck size',{action:'preview'});
+      row.append(controls);scrollLatest();
+     }
+    }
    }
   }
  }
- async function ask(q,voiceCheck=null,trendToken=null){
+ // A spoken row number belongs to the last visible page only. It never substitutes
+ // for a broker ID, and a general selection cannot infer an action.
+ function ticketReply(q,stale,guarded){
+  const view=tradeTurn.replies?.get(log.lastElementChild);
+  if(!view||!view.controls.isConnected)return;
+  const text=q.trim().toLowerCase().replace(/^(?:saturn[, ]+)?(?:please )?/,'').replace(/[.!]$/,'');
+  const pick=/^(?:choose|select|review) (?:the )?(?:chart ticket |ticket |number )?(1|2|3|one|two|three|first|second|third)(?: one)?(?: for (cancellation|cancel|half close|full close|breakeven|editing))?$/.exec(text);
+  if(!pick)return;
+  const i=({1:0,2:1,3:2,one:0,two:1,three:2,first:0,second:1,third:2})[pick[1]];
+  const choice=view.visible[i],actions=choice?.actions||[];
+  const action=pick[2]?({cancellation:'cancel',cancel:'cancel','half close':'half','full close':'close',breakeven:'breakeven',editing:'modify'})[pick[2]]:
+   actions.length===1?actions[0]:null;
+  const explain=text=>tradeTurn({action:'clarify',text},stale,guarded);
+  if(guarded||localOnly.checked||view.driver!==window.AureumPageCompanion?.pet)
+   return explain('Refresh the chart tickets before choosing one.');
+  if(!action||!actions.includes(action))return explain('Say “list my chart tickets” again and choose a specific action on a visible row. Nothing sent.');
+  let next;
+  try{if(view.picker.current())next=choice.select(action);}catch{}
+  if(next?.picked!==true||next.action!==action)return explain('The ticket changed. Ask for the current chart tickets again.');
+  return tradeTurn(next,stale,false,null,t=>view.picker.current()&&choice.matches(t));
+ }
+ async function ask(q,voiceCheck=null,trendToken=null,routineVoice=null){
   // stale(): a person at risk was answered after this request began, so it stops where it is
   const era=typeof careEra==='number'?careEra:0,stale=()=>typeof careEra==='number'&&era!==careEra;
   // a person at risk is answered before anything else, also while something is running (assets/saturn-talk.js)
@@ -11134,6 +14419,107 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof requestRoutineAction==='function'&&typeof lengths!=='undefined'&&lengths){
+   const action=requestRoutineAction(q,routineVoice);
+   if(action)return action;
+  }
+  if(!voiceCheck&&!trendToken&&typeof answerRoutineQuestion==='function'&&typeof lengths!=='undefined'&&lengths){
+   const definition=answerRoutineQuestion(q,routineVoice);
+   if(definition)return definition;
+  }
+  if(!voiceCheck&&!trendToken&&typeof chooseRoutineFile==='function'&&routineChoice){
+   const selected=chooseRoutineFile(q);
+   if(selected)return selected;
+  }
+  if(!voiceCheck&&!trendToken&&typeof lengths!=='undefined'&&lengths){
+   const updated=lengths.handle(q);
+   if(updated){
+    input.value='';message('user',q,false);message('assistant',updated,false);
+    status.textContent='Ready';message.delivery?.end(message.clockToken);return;
+   }
+  }
+  if(!voiceCheck&&!trendToken&&/^(?:show (?:more|less)|expand (?:that|your answer)|collapse (?:that|your answer))[.!]?$/i.test(q)){
+   const toggle=log.lastElementChild?.querySelector?.('.ac-reply-toggle');
+   if(toggle&&toggle.getAttribute('aria-expanded')!==String(/^(?:show more|expand)/i.test(q))){
+    input.value='';toggle.click();status.textContent='Ready';
+    message.delivery?.end(message.clockToken);return;
+   }
+  }
+  if(!voiceCheck&&!trendToken&&typeof chartMarkupTurn==='function'){
+   const api=window.AureumPetTasks;
+   if(typeof showRemovalChoices==='function'&&showRemovalChoices.actions?.has(log.lastElementChild)){
+    const row=log.lastElementChild,{receipt,group,names,stop,selected,browsing,pending}=showRemovalChoices.actions.get(row);
+    const pinned=selected();
+    const reply=(browsing&&drawingColourReply(q,names,pinned,pending))||removalReply(q,names,pinned,browsing);
+    stop();
+    showRemovalChoices.actions.delete(row);
+    group.remove();
+    if(reply){
+     const {action,index}=reply;
+     const current=row.isConnected&&!localOnly.checked&&!document.hidden&&!panel.hidden&&!document.querySelector('dialog[open]');
+     clearRecovery();input.value='';message('user',q,false);
+     let steps;
+     if(current&&action==='colour'&&api?.namedRemovalChoices?.(receipt,petWorld)?.length===names.length)
+      return colourDrawingTurn(api,receipt,names,index,reply.colour);
+     if(current&&action==='remove'){
+      try{steps=api?.selectNamedRemoval?.(receipt,petWorld,index);}catch{}
+     }
+     if(current&&(action==='preview'||action==='retry')&&api?.namedRemovalChoices?.(receipt,petWorld)?.length===names.length){
+      const summary=api.namedRemovalSummary?.(receipt,petWorld);
+      const release=action==='preview'&&summary&&api.previewNamedRemoval?.(receipt,petWorld,index);
+      const text=browsing?browseDrawingText(names,release?index:null):release?'Previewing '+names[index]+'. Nothing removed. Say “'+(index===names.length-1?'previous':'next')+'” to compare, “remove that one” to finish removing '+summary+', or “keep it” to cancel.':
+       'I couldn’t match just one drawing. Say “show me the first one” to preview, or pick a number to remove.';
+      message('assistant',text,false);
+      showRemovalChoices(log.lastElementChild,receipt,release?index:null,release||null,browsing);
+      status.textContent='Ready';return;
+     }
+     if(!steps?.length){
+      message('assistant',action==='cancel'?(browsing?'Preview closed. All drawings stayed in place.':'Cancelled. I left the drawings in place.'):'I couldn’t verify that choice. Ask again on the original chart.',false);
+      status.textContent='Ready';return;
+     }
+     working(true);
+     try{await doSteps(steps);}finally{if(!disposed&&busy)working(false);}
+     return;
+    }
+   }
+   if(typeof documentRoutineRequest==='function'&&lengths){
+    const query=documentRoutineRequest(q);
+    if(query){if(input.value.trim()===q)input.value='';return buildDocumentRoutine({query});}
+   }
+   const fromLibrary=typeof librarySwingTurn==='function'&&librarySwingTurn(q,api,stale);
+   if(fromLibrary)return fromLibrary;
+   const swing=typeof swingTurn==='function'&&swingTurn(q,api,stale);
+   if(swing)return swing;
+   if(typeof drawingUndoTurn==='function'&&drawingUndoTurn(q,api))return;
+   const repeated=typeof repeatDrawingTurn==='function'&&repeatDrawingTurn(q,api);
+   if(repeated)return repeated;
+   if(typeof chartRoutineTurn==='function'){
+    const routine=chartRoutineTurn(q,api);
+    if(routine)return routine;
+   }
+   if(typeof drawingPreferenceTurn==='function'&&drawingPreferenceTurn(q))return;
+   if(typeof browseDrawingTurn==='function'&&browseDrawingTurn(q,api))return;
+   if(typeof showDrawingRestore==='function'&&showDrawingRestore.actions?.has(log.lastElementChild)&&
+      /^(?:please )?(?:restore (?:the |my )?(?:removed )?drawings|undo (?:that|the removal))[.!]?$/i.test(q)){
+    const result=showDrawingRestore.actions.get(log.lastElementChild)();
+    if(result){
+     clearRecovery();input.value='';message('user',q,false);message('assistant',result.text,false);
+     status.textContent='Ready';return;
+    }
+   }
+   const edit=typeof savedStudyFollowup==='function'&&savedStudyFollowup(q,api);
+   if(edit)return chartMarkupTurn(q,edit);
+   const existing=typeof existingStudyRequest==='function'&&existingStudyRequest(q,api);
+   if(existing)return chartMarkupTurn(q,existing);
+   const follow=visiblePanelRequest(q,api);
+   if(follow)return chartMarkupTurn(q,follow);
+   const intent=api?.chartPanelsIntent?.(q)||api?.chartMarkupIntent?.(q)||api?.chartBatchIntent?.(q,{nativeEdits:chartPage});
+   if(intent?.panels)return chartMarkupTurn(q,intent);
+   if(intent&&(intent.market||chartPage)){
+    const legacy=chartPage&&!intent.market&&!intent.frame&&api.directDrawing?.(q,petWorld)?.[0];
+    if(!legacy||!legacy.indicators&&!['drawingGroup','tradeSketch'].includes(legacy.kind))return chartMarkupTurn(q,intent);
+   }
+  }
   if(typeof chartPage!=='undefined'&&chartPage&&typeof chartPaperTurn==='function'){
    const paper=window.AureumPetTasks?.chartPaperIntent?.(q);
    if(paper)return chartPaperTurn(q,voiceCheck||trendToken?{action:'invalid'}:paper);
@@ -11181,6 +14567,10 @@ async function start(){
    if(look||box)return chartAppearanceTurn(q,look||box,!!box);
   }
   if(typeof chartPage!=='undefined'&&chartPage&&typeof tradeTurn==='function'&&typeof demoTradeRequest==='function'){
+   if(typeof ticketReply==='function'){
+    const selected=ticketReply(q,stale,!!(voiceCheck||trendToken));
+    if(selected)return selected;
+   }
    const command=demoTradeRequest(q);
    if(command)return tradeTurn(command,stale,!!(voiceCheck||trendToken));
   }
@@ -11205,7 +14595,7 @@ async function start(){
     if((drawing[0]?.kind==='tradeSketch'||drawing[0]?.indicators)&&typeof clearPageRun==='function')clearPageRun();
     window.AureumSaturnPlanner?.release?.(petWorld);
     clearRecovery();message('user',q,false);input.value='';working(true);
-    try{await doSteps(drawing);}finally{if(!disposed&&busy)working(false);}
+    try{await doSteps(drawing,'',null,{text:q,intent:{drawing:q}});}finally{if(!disposed&&busy)working(false);}
     return;
    }
   }
@@ -11431,6 +14821,7 @@ async function start(){
    if(reader.handle(q)){brain?.clearMistakeFocus?.();if(localOnly.checked){status.textContent='Private Library unavailable in page-only mode.';return;}input.value='';clearRecovery();return;}
    reader.reset();
   }
+  if(typeof libraryTurn==='function'&&!voiceCheck&&!trendToken&&await libraryTurn(q,stale))return;
   if(siteChoices(q))return;
   if(chartPage&&/^(?:please )?(?:run (?:the |my )?(?:current |selected )?chart backtest|(?:review|prepare|preview) (?:the )?chart backtest(?: setup)?)[?!. ]*$/i.test(q)){
    clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
@@ -11553,7 +14944,9 @@ async function start(){
    if(stale()){working(false);return;}
    talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?(text.trim().match(/^[\s\S]*?\.(?=\s|$)/)||[text.trim()])[0]:'the desk figures could not be read just then');
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
-   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
+   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');
+    if(who.u==='owner'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,text,true,lengths?.value);
+    endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
    if(text&&reader&&!panel.hidden&&!localOnly.checked&&panel.dataset.view!=='files')reader.related(deskAsk.market,deskAsk.intent,(subject,search)=>{
     const row=log.lastElementChild;
@@ -11603,7 +14996,8 @@ async function start(){
    const now=talkInput.now;
    if(disposed||!identityReady)return;
    message.delivery?.stage('Planner response');
-   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+   const length=typeof lengths!=='undefined'&&lengths?.value;
+   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:length&&length!=='default'?{replyLength:length}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady||stale())return;
    if(generation!==pageGeneration)return;
    message.delivery?.stage('Result handling');
@@ -11619,7 +15013,10 @@ async function start(){
    }
    // Action plans speak through their execution results. A planner's draft
    // can claim success even if the chart changed or a tool is unavailable.
-   if(!p.actions.length&&p.reply)message('assistant',p.reply);
+   if(!p.actions.length&&p.reply){
+    message('assistant',p.reply);
+    if(who.u==='owner'&&p.source==='ai'&&typeof foldReply==='function')foldReply(log.lastElementChild,q,p.reply,false,length);
+   }
    if(p.actions.length&&(plannedUrl!==location.href||plannedTarget!==pageTarget())){
     pageNotice('Page selection changed during planning. No steps applied.');return;
    }
@@ -12212,11 +15609,11 @@ async function start(){
  root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
  const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
  const suggestion=panel.querySelector('.ac-insight');if(suggestion)transcript.before(suggestion);
- vault=member?null:window.AureumCompanionLibrary?.mount({panel,api:libraryApi,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
+ vault=member?null:window.AureumCompanionLibrary?.mount({panel,api:libraryApi,name,account:who.u,onBuildRoutine:buildDocumentRoutine,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   if(view!=='chat')reader?.reset();
-  const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
+  const changed=panel.dataset.view!==view;if(changed)clearLessons();panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
- },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){message.replayAllowed=false;latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){if(typeof chartMarkupTurn==='function')chartMarkupTurn.saved=null;moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){message.replayAllowed=false;latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));
  // the world the tasks act in: this device's storage and the page's own controls
  const memoryKey='aureum.pet.tasks.v1:'+who.u;
@@ -12297,6 +15694,7 @@ async function start(){
    return after?.layout===layout&&after.activeChart===number;
   },
   allowMarketHistory:()=>!disposed&&identityReady&&!localOnly.checked,
+  drawingColours:()=>drawingPreferences.read(),
   drawingChart:state=>!disposed&&identityReady&&onDesk()&&state?.activeChart&&window.msCharts?.list?.find(cx=>cx.id==='cp'+(state.activeChart-1)),
   briefingSnapshot:()=>!disposed&&identityReady&&onDesk()?.snap(),
   initialBriefingProgress(done,total,cancel,current){
@@ -12321,12 +15719,20 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
+ live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,routinePreview:()=>routinePreviews.get(log.lastElementChild),ask:(q,check,routineVoice)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
    const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta|trace|connect|sketch|circle|point|pin|outline) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
-   const heard=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'&&chartPage?
-    window.AureumPetTasks?.spokenDrawing?.(spoken)??spoken:spoken;
-   return ask(heard,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
- live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
+   const api=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'?window.AureumPetTasks:null;
+   const routed=api?.spokenChartRequest?.(spoken,chartPage)??spoken;
+   const heard=routed===spoken&&api&&chartPage?api.spokenDrawing?.(spoken)??spoken:routed;
+   return ask(heard,check,null,routineVoice);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+ live?.resume();
+ // Drawing requests already wait for a real chart and candle readiness.
+ let drawOnLoad=false;
+ if(chartPage)try{
+  const pending=JSON.parse(sessionStorage.getItem(carryKey)||'null');
+  drawOnLoad=pending?.steps?.length===1&&pending.steps[0]?.do==='chartMarkup';
+ }catch{}
+ setTimeout(()=>{if(!handoffGeneration)carryOn();},drawOnLoad?0:300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){
   if(disposed||!identityReady)return;message('assistant',t,false);headsItem=null;heads.textContent=t;heads.hidden=!panel.hidden||!!live?.on();clearTimeout(headsTimer);headsTimer=setTimeout(()=>{heads.hidden=true;},60000);
@@ -12472,7 +15878,7 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;if(typeof endSwingWatch==='function')endSwingWatch();if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);window.AureumSaturnControl?.drop?.(petWorld);window.AureumSaturnIndicators?.drop?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);stopActive();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   if(typeof chartScriptAlertsTurn==='function')chartScriptAlertsTurn.pending?.abort();if(typeof chartScriptsTurn==='function')chartScriptsTurn.pending?.abort();if(typeof chartRulesTurn==='function')chartRulesTurn.pending?.abort();
   clearTrendHelp();leaveStrategy(true);

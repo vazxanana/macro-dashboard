@@ -230,6 +230,84 @@ test('reviewed cancel accepts all matching waiting copies', async () => {
   const r = await ask(B, x.db, { action: 'chart-manage', trade: TK, act: 'cancel', expectedKeys: keys });
   assert.deepEqual(r.body.results.map(y => y.state), ['cancelled', 'cancelled']);
 });
+// Exercise the reviewed position controls against the demo endpoint with the fake broker above.
+async function positionReview(act, ids = [11,12]) {
+  const B = broker(), x = await desk(B, ids), expectedKeys = ids.map(K);
+  await CT.submit(x, BUY, TK, expectedKeys);
+  const snapshot = await CT.book(x);
+  assert.equal(snapshot.checkedHalfRemainders,true);
+  const copies = snapshot.trades[0].copies;
+  const expectedLots = Object.fromEntries(copies.map(c => [c.key, c.lots]));
+  const go = (extra = {}) => ask(B, x.db, { action:'chart-manage', trade:TK, act, expectedKeys, expectedLots, ...extra });
+  B.bid = 4005; B.ask = 4005.2;
+  return { B, x, go, expectedLots, writes: () => B.sent.filter(m => [T.amend,T.close].includes(m.type)) };
+}
+test('verified half-close remainders can protect the same copies only at the new size', async () => {
+  const {go,writes,x}=await positionReview('half');
+  const result=await go();
+  assert.equal(result.code,200);
+  const expectedLots=Object.fromEntries(result.body.results.map(r=>[r.key,r.remainingLots]));
+  assert.equal((await go({act:'breakeven'})).code,409);
+  assert.equal(writes().length,2);
+  const fresh=await CT.book(x);
+  assert.deepEqual(Object.fromEntries(fresh.trades[0].copies.map(c=>[c.key,c.lots])),expectedLots);
+  const moved=await go({act:'breakeven',expectedLots});
+  assert.equal(moved.code,200);
+  assert.deepEqual(moved.body.results.map(r=>[r.state,r.stop]),[['moved',4000.2],['moved',4000.2]]);
+  assert.deepEqual(writes().map(w=>w.type),[T.close,T.close,T.amend,T.amend]);
+});
+for (const act of ['half','breakeven']) {
+  test('guarded '+act+' rejects stale or missing lots across the entire set', async () => {
+    const {B,go,expectedLots,writes} = await positionReview(act);
+    const sent = B.sent.length;
+    for (const bad of [undefined,null,{}, {...expectedLots,[K(11)]:'1'}])
+      assert.equal((await go({expectedLots:bad})).code,400);
+    assert.equal(B.sent.length,sent);
+    B.acc[12].positions[0].tradeData.volume -= 100;
+    assert.equal((await go()).code,409);
+    B.acc[12].positions = [];
+    assert.equal((await go()).code,409);
+    assert.equal(writes().length,0);
+  });
+  test('guarded '+act+' verifies the remaining demo positions and prevents a repeated change', async () => {
+    const {B,x,go,writes} = await positionReview(act);
+    const r = await go();
+    assert.equal(r.code,200);
+    assert.equal(r.body.results.length,2);
+    for (const v of r.body.results) {
+      assert.equal(v.state,act==='half'?'part':'moved');
+      if (act==='breakeven') assert.equal(v.stop,4000.2);
+      else assert.equal(v.remainingLots,(await CT.book(x)).trades[0].copies.find(c=>c.key===v.key).lots);
+    }
+    await go();
+    assert.equal(writes().length,2);
+    for (const id of [11,12]) assert.ok(B.acc[id].positions[0].tradeData.volume>0);
+  });
+}
+test('simultaneous guarded half requests cannot both execute in one worker', async () => {
+  const {go,writes} = await positionReview('half',[11]);
+  const responses = await Promise.all([go(),go()]);
+  assert.deepEqual(responses.map(r => r.code).sort(),[200,409]);
+  assert.equal(writes().length,1);
+});
+for (const [act,problem] of [['half','gone'],['half','overfilled'],['breakeven','gone'],['breakeven','no stop'],['breakeven','invalid stop']]) {
+  test('guarded '+act+' does not claim success after '+problem, async () => {
+    const {B,go,writes} = await positionReview(act,[11]);
+    const send = B.WS.prototype.send;
+    B.WS.prototype.send = function(text) {
+      send.call(this,text);
+      if (![T.close,T.amend].includes(JSON.parse(text).payloadType)) return;
+      const list = B.acc[11].positions;
+      if (problem==='gone') list.pop();
+      else if (problem==='overfilled') list[0].tradeData.volume -= 100;
+      else list[0].stopLoss = problem==='no stop' ? undefined : 'unknown';
+    };
+    const r = await go();
+    assert.equal(writes().length,1);
+    assert.ok(r.body.results[0].why);
+    assert.equal(r.body.results[0].state,undefined);
+  });
+}
 test('an account switched off, or an approval for viewing only, sends nothing', async () => {
   const B = broker(), x = await desk(B, [11]); await CT.set(x.db, { key: K(11), accountId: '11', on: false, riskBps: 50, dayBps: 300, now: 2 }); assert.deepEqual(await CT.submit(x, BUY, TK, [K(11)]), []);
   B.scope = 0; const y = await desk(B, [11]); await assert.rejects(CT.submit(y, BUY, TK, [K(11)]), /trading access/);
@@ -255,10 +333,15 @@ test('only the owner, from the site itself; settings are kept to their limits an
   assert.equal((await ask(B, db, { action: 'chart-book' }, { scope: 'view' })).body.state, 'reconnect');
   const { stop, ...bare } = BUY; assert.equal((await ask(B, db, { action: 'chart-preview', ...bare })).code, 400);
   const p = await ask(B, db, { action: 'chart-preview', ...BUY }); assert.equal(p.body.plans[0].ok, true); assert.ok(p.body.ticket); assert.equal(orders(B).length, 0, 'a check sends nothing');
+  assert.match(p.body.reviewId, /^[A-Za-z0-9_-]{16}$/);
+  assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.reviewId })).code, 400);
+  assert.equal(orders(B).length, 0);
   assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket.slice(0, -2) + 'xx' })).code, 400);
   const s = await ask(B, db, { action: 'chart-send', ticket: p.body.ticket }); assert.equal(s.body.results[0].state, 'open', JSON.stringify(s.body));
   assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket })).body.results[0].state, 'skipped');
   const b = await ask(B, db, { action: 'chart-book' }); assert.equal(b.body.trades.length, 1); assert.doesNotMatch(JSON.stringify([p.body, s.body, b.body]), /tok-private|ref-private|secret-app/);
+  assert.equal(b.body.trades[0].ticket, p.body.reviewId);
+  assert.equal(JSON.stringify(b.body).includes(p.body.ticket), false);
   assert.equal((await ask(B, db, { action: 'chart-manage', trade: b.body.trades[0].ticket, act: 'close' })).body.results[0].state, 'closed');
 });
 test('reviewed demo settings reject stale limits, enabled copies and master roles without side effects', async () => {
@@ -346,7 +429,7 @@ test('the owner chooses a master: a demo account, switched on with it; without r
   assert.equal((await pick(l.accounts.find((a) => a.kind === 'live').key)).code, 403); assert.equal((await pick('x')).code, 400); assert.equal((await pick(K(1))).code, 404); assert.equal((await ask(B, db, { action: 'chart-master' })).code, 400);
   let r = (await pick(by('5011'))).body; assert.equal(r.master.key, by('5011')); assert.equal(r.accounts.find((a) => a.tail === '5011').on, true); assert.ok(r.accounts.every((a) => !('id' in a) && !('login' in a)));
   await ask(B, db, { action: 'chart-set', account: by('5012'), on: true, riskBps: 50, dayBps: 300 }); assert.ok((await ask(B, db, { action: 'chart-preview', ...BUY })).body.ticket);
-  B.acc[11].balance = 100; r = (await ask(B, db, { action: 'chart-preview', ...BUY })).body; assert.equal(r.ticket, undefined); assert.equal(r.plans.filter((p) => p.ok).length, 1); assert.deepEqual((await ask(B, db, { action: 'chart-book' })).body.missed, []);
+  B.acc[11].balance = 100; r = (await ask(B, db, { action: 'chart-preview', ...BUY })).body; assert.equal(r.ticket, undefined); assert.equal(Object.hasOwn(r,'reviewId'), false); assert.equal(r.plans.filter((p) => p.ok).length, 1); assert.deepEqual((await ask(B, db, { action: 'chart-book' })).body.missed, []);
   r = (await ask(B, db, { action: 'chart-set', account: by('5011'), on: false, riskBps: 25, dayBps: 300 })).body; assert.equal(r.master, null);
 });
 test('an open trade is changed on every copy at once: stop closer, target moved or taken off; a looser stop changes nothing', async () => {
@@ -443,4 +526,277 @@ test('shared labels and limits stay per member and never switch on orders',async
   await save({dayBps:75});
   const after=await read();
   assert.equal(after.on,true);assert.equal(after.riskBps,50);assert.equal(after.dayBps,75);
+});
+
+// Load an independent manager and D1 wrapper for each request. Both instances
+// share only the injected SQLite store and fake broker, bypassing LINK's Set.
+function independentManage(x, request) {
+  const path = require.resolve('../api/_chart-trade.js'), previous = require.cache[path];
+  let worker;
+  delete require.cache[path];
+  try { worker = require(path); } finally { require.cache[path] = previous; }
+  return worker.manage({ ...x, db: { prepare: sql => x.db.prepare(sql) } }, structuredClone(request));
+}
+async function reviewedTicket(act) {
+  const B = broker(), x = await desk(B, [11]), expectedKeys = [K(11)];
+  const order = act === 'cancel' ? { ...BUY, kind: 'limit', entry: 3995 } : BUY;
+  const [result] = await CT.submit(x, order, TK, expectedKeys);
+  assert.equal(result.state, act === 'cancel' ? 'resting' : 'open');
+  B.bid = 4005; B.ask = 4005.2;
+  const request = { ticket: TK, act, expectedKeys };
+  if (act === 'half' || act === 'breakeven') request.expectedLots = { [K(11)]: 0.04 };
+  const writes = () => B.sent.filter(m => [T.close, T.cancel, T.amend].includes(m.type));
+  return { B, x, request, writes };
+}
+function denied(result) {
+  if (result.status === 'rejected') assert.equal(result.reason.chartConflict, true, result.reason.stack);
+  else {
+    assert.equal(result.value.length, 1);
+    assert.ok(result.value[0].why, JSON.stringify(result.value));
+  }
+}
+for (const [act, state] of [['half','part'],['breakeven','moved'],['cancel','cancelled'],['close-open','closed']]) {
+  test('independent managers cannot both submit a reviewed '+act+' on a shared ticket', async () => {
+    const { x, request, writes } = await reviewedTicket(act);
+    const results = await Promise.allSettled([independentManage(x, request), independentManage(x, request)]);
+    assert.equal(writes().length, 1);
+    const success = results.filter(r => r.status === 'fulfilled' && r.value[0]?.state === state && !r.value[0].why);
+    assert.equal(success.length, 1, JSON.stringify(results));
+    denied(results.find(r => r !== success[0]));
+  });
+}
+test('a lost half-close acknowledgement cannot repeat a write against an unchanged broker snapshot', async () => {
+  const { B, x, request, writes } = await reviewedTicket('half');
+  const send = B.WS.prototype.send;
+  B.WS.prototype.send = function(text) {
+    const m = JSON.parse(text);
+    if (m.payloadType === T.close) {
+      B.sent.push({ type: T.close, p: m.payload });
+      return; // Delivery unknown, broker still shows the pre-request size.
+    }
+    return send.call(this, text);
+  };
+  const [first] = await independentManage(x, request);
+  assert.ok(first.why);
+  assert.equal(writes().length, 1);
+  B.WS.prototype.send = send;
+  const [retry] = await Promise.allSettled([independentManage(x, request)]);
+  denied(retry);
+  assert.equal(writes().length, 1);
+});
+test('another reviewed half-close is possible only at the new smaller size', async () => {
+  const { B, x, request, writes } = await reviewedTicket('half');
+  assert.equal((await independentManage(x, request))[0].state, 'part');
+  const position = B.acc[11].positions[0];
+  assert.equal(position.tradeData.volume, 200);
+  position.tradeData.volume = 400; // Simulate an out-of-date broker replica.
+  const [replay] = await Promise.allSettled([independentManage(x, request)]);
+  denied(replay);
+  assert.equal(writes().length, 1);
+  position.tradeData.volume = 200;
+  const copy = (await CT.book(x)).trades[0].copies[0];
+  assert.equal(copy.lots, 0.02);
+  const next = { ...request, expectedLots: { [copy.key]: copy.lots } };
+  assert.equal((await independentManage(x, next))[0].state, 'part');
+  assert.equal(position.tradeData.volume, 100);
+  assert.deepEqual(writes().map(m => m.p.volume), [200, 100]);
+});
+
+test('a reviewed full close and a half-close cannot race on the same position', async () => {
+  const { x, request, writes } = await reviewedTicket('half');
+  const close = { ticket: TK, act: 'close-open', expectedKeys: request.expectedKeys };
+  const results = await Promise.allSettled([independentManage(x, request), independentManage(x, close)]);
+  assert.equal(writes().length, 1);
+  const success = results.filter(r => r.status === 'fulfilled' && ['part','closed'].includes(r.value[0]?.state));
+  assert.equal(success.length, 1);
+  denied(results.find(r => r !== success[0]));
+});
+test('distinct ticket confirmations can execute concurrently within one demo account', async () => {
+  const { x, request, writes } = await reviewedTicket('half');
+  const ticket = 'ticketticket0002';
+  const other = { ticket, act: 'cancel', expectedKeys: request.expectedKeys };
+  const order = { ...BUY, kind: 'limit', entry: 3995, px: 4005.1 };
+  assert.equal((await CT.submit(x, order, ticket, request.expectedKeys))[0].state, 'resting');
+  const [half, cancel] = await Promise.all([independentManage(x, request), independentManage(x, other)]);
+  assert.equal(half[0].state, 'part');
+  assert.equal(cancel[0].state, 'cancelled');
+  assert.equal(writes().length, 2);
+});
+
+test('a paused manager cannot write through a replacement lease or delete it on exit', async () => {
+  const { x, request, writes } = await reviewedTicket('breakeven');
+  const q = x.db.q, prepare = x.db.prepare;
+  let replace = true;
+  x.db.prepare = sql => {
+    if (replace && sql.startsWith('UPDATE chart_review_locks')) {
+      replace = false;
+      q.prepare("UPDATE chart_review_locks SET holder='replacement' WHERE ticket=?").run(TK);
+    }
+    return prepare(sql);
+  };
+  const [first] = await Promise.allSettled([independentManage(x,request)]);
+  denied(first);
+  assert.equal(q.prepare('SELECT holder FROM chart_review_locks WHERE ticket=?').get(TK).holder,'replacement');
+  await assert.rejects(independentManage(x,request),{chartConflict:true});
+  assert.equal(writes().length,0);
+  q.prepare('UPDATE chart_review_locks SET expires=unixepoch()-1 WHERE ticket=?').run(TK);
+  assert.equal((await independentManage(x,request))[0].state,'moved');
+  assert.equal(writes().length,1);
+  assert.equal(q.prepare('SELECT count(*) AS n FROM chart_review_locks').get().n,0);
+});
+
+test('storage failures before the half-close reservation leave the position untouched', async () => {
+  const { x, request, writes } = await reviewedTicket('half');
+  const prepare=x.db.prepare;
+  x.db.prepare = sql => {
+    if (sql.startsWith('INSERT INTO chart_half_claims')) throw Error('store offline');
+    return prepare(sql);
+  };
+  denied((await Promise.allSettled([independentManage(x,request)]))[0]);
+  assert.equal(writes().length,0);
+  x.db.prepare=prepare;
+  assert.equal((await independentManage(x,request))[0].state,'part');
+  assert.equal(writes().length,1);
+});
+
+async function reviewedEdit(kind='now',ids=[11,12]) {
+  const B=broker(), x=await desk(B,ids), expectedKeys=ids.map(K);
+  const order=kind==='now'?BUY:kind==='limit'?{...BUY,kind,entry:3995,stop:3985}:{...BUY,kind,entry:4010,stop:4000,target:4040};
+  await CT.submit(x,order,TK,expectedKeys);
+  const copies=(await CT.book(x)).trades[0].copies;
+  assert.equal(copies.length,ids.length);
+  const expectedEdit=Object.fromEntries(copies.map(({key,state,lots,price,stop,target})=>[key,{state,lots,price,stop,target}]));
+  const go=extra=>ask(B,x.db,{action:'chart-manage',trade:TK,act:'edit',expectedKeys,expectedEdit,...extra});
+  const writes=()=>B.sent.filter(m=>[T.amend,T.change,T.cancel,T.close].includes(m.type));
+  const at=id=>(kind==='now'?B.acc[id].positions:B.acc[id].orders)[0];
+  return {B,go,expectedEdit,at,writes};
+}
+
+test('reviewed edit rejects malformed snapshots and open entry changes before broker contact',async()=>{
+  const {B,go,expectedEdit}=await reviewedEdit();
+  const n=B.sent.length;
+  for(const extra of [{entry:4001},{account:K(11)},{expectedKeys:undefined},{expectedEdit:undefined},
+      {expectedEdit:{[K(11)]:expectedEdit[K(11)]}},{expectedLots:{[K(11)]:1,[K(12)]:2}}]){
+    const r=await go({stop:3995,...extra});
+    assert.equal(r.code,400,JSON.stringify(extra));
+  }
+  assert.equal(B.sent.length,n);
+});
+
+test('reviewed edit tightens both open stops and removes targets, leaving manual control available',async()=>{
+  const {go,at,writes}=await reviewedEdit();
+  const r=await go({stop:3995,target:null});
+  assert.equal(r.code,200,JSON.stringify(r.body));
+  assert.equal(r.body.results.length,2);
+  for(const item of r.body.results)assert.deepEqual([item.state,item.stop,item.target],['moved',3995,null]);
+  for(const id of [11,12])assert.deepEqual([at(id).stopLoss,at(id).takeProfit],[3995,undefined]);
+  assert.equal((await go({stop:3996})).code,409);
+  assert.equal(writes().length,2);
+  const manual=await go({expectedKeys:undefined,expectedEdit:undefined,account:K(11),target:4040});
+  assert.equal(manual.body.results[0].state,'moved');
+  assert.equal(at(11).takeProfit,4040);
+  assert.equal(at(12).takeProfit,undefined);
+});
+
+for(const kind of ['limit','stop'])test('reviewed edit preserves '+kind+' type and verifies the new price, levels and account size',async()=>{
+  const {go,at}=await reviewedEdit(kind);
+  const entry=kind==='stop'?4020:3990, stop=entry-20;
+  const r=await go({entry,stop,target:4050});
+  assert.equal(r.code,200,JSON.stringify(r.body));
+  assert.equal(r.body.results.length,2);
+  for(const id of [11,12]){
+    const v=r.body.results.find(item=>item.key===K(id)), o=at(id);
+    assert.deepEqual([v.state,v.price,v.stop,v.target,v.lots],['moved',entry,stop,4050,o.tradeData.volume/10000]);
+    assert.equal(o[kind+'Price'],entry);
+    assert.equal(o.orderType,kind==='stop'?3:2);
+  }
+  assert.equal(at(11).tradeData.volume,200);
+});
+
+for(const kind of ['now','limit']){
+  test('reviewed edit blocks the entire '+kind+' set if one copy has changed',async()=>{
+    const {go,at,writes}=await reviewedEdit(kind);
+    for(const [obj,key] of [[at(12),'stopLoss'],[at(12),'takeProfit'],[at(12),kind==='now'?'price':'limitPrice'],[at(12).tradeData,'volume']]){
+      const original=obj[key];
+      obj[key]+=key==='volume'?100:1;
+      const r=await go({target:4050});
+      assert.equal(r.code,409,key+' '+JSON.stringify(r.body));
+      assert.equal(writes().length,0);
+      obj[key]=original;
+    }
+  });
+
+  test('reviewed edit does not claim a successful '+kind+' change on an unverified copy',async()=>{
+    const {B,go,at,writes}=await reviewedEdit(kind);
+    const send=B.WS.prototype.send;
+    B.WS.prototype.send=function(text){
+      send.call(this,text);
+      const m=JSON.parse(text);
+      if([T.amend,T.change].includes(m.payloadType)&&m.payload.ctidTraderAccountId===12)at(12).stopLoss=undefined;
+    };
+    const r=await go({target:4050});
+    assert.equal(r.code,200,JSON.stringify(r.body));
+    assert.equal(r.body.results.find(v=>v.key===K(11)).state,'moved');
+    const failed=r.body.results.find(v=>v.key===K(12));
+    assert.ok(failed.why,JSON.stringify(failed));
+    assert.notEqual(failed.state,'moved');
+    assert.equal(writes().filter(m=>[T.amend,T.change].includes(m.type)).length,2);
+  });
+}
+
+test('reviewed edit of a filled order cannot switch to editing the new position',async()=>{
+  const {B,go,writes}=await reviewedEdit('limit');
+  const a=B.acc[12],o=a.orders.pop();
+  a.positions.push({positionId:991,price:o.limitPrice,stopLoss:o.stopLoss,takeProfit:o.takeProfit,tradeData:o.tradeData});
+  a.deals.push({orderId:o.orderId,positionId:991});
+  assert.equal((await go({target:4050})).code,409);
+  assert.equal(writes().length,0);
+});
+
+for(const kind of ['now','limit'])test('reviewed edit rechecks '+kind+' levels after the quote and before writing',async()=>{
+  const {B,go,at,writes}=await reviewedEdit(kind,[11]);
+  const send=B.WS.prototype.send;
+  let changed=false;
+  B.WS.prototype.send=function(text){
+    send.call(this,text);
+    if(JSON.parse(text).payloadType===T.spots){
+      at(11).takeProfit=4030;
+      changed=true;
+    }
+  };
+  const r=await go({target:4050});
+  assert.equal(changed,true);
+  assert.equal(r.code,200);
+  assert.ok(r.body.results[0].why);
+  assert.equal(at(11).takeProfit,4030);
+  assert.equal(writes().length,0);
+});
+
+test('reviewed edit refuses to loosen a single open stop or silently round a proposed level',async()=>{
+  const {go,expectedEdit,at,writes}=await reviewedEdit();
+  expectedEdit[K(12)].stop=at(12).stopLoss=3997;
+  for(const extra of [{stop:3995},{target:4020.345}]){
+    assert.equal((await go(extra)).code,409);
+    assert.equal(writes().length,0);
+  }
+});
+
+for(const kind of ['now','limit'])test('reviewed edit preserves the size of a matching '+kind+' copy while editing its sibling',async()=>{
+  const {go,expectedEdit,at,writes}=await reviewedEdit(kind);
+  const original={...expectedEdit[K(11)]};
+  if(kind==='limit') {
+    at(11).tradeData.volume=100;
+    original.lots=expectedEdit[K(11)].lots=0.01;
+  }
+  expectedEdit[K(12)].target=at(12).takeProfit=4030;
+  const r=await go({target:4020});
+  assert.equal(r.code,200);
+  const same=r.body.results.find(c=>c.key===K(11));
+  const moved=r.body.results.find(c=>c.key===K(12));
+  assert.deepEqual(same,{key:K(11),...original,state:'same'});
+  assert.equal(at(11).tradeData.volume,original.lots*10000);
+  assert.equal(writes().length,1);
+  assert.equal(writes()[0].p.ctidTraderAccountId,12);
+  assert.deepEqual([moved.state,moved.price,moved.lots,moved.stop,moved.target],
+    ['moved',expectedEdit[K(12)].price,at(12).tradeData.volume/10000,expectedEdit[K(12)].stop,4020]);
 });

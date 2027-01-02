@@ -7,7 +7,9 @@ import {talk35} from './helpers/talk.mjs';
 import tasks from '../assets/pet-tasks.js';
 
 const src=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
-const route=src.slice(src.indexOf('  const routeStatus=single==='),src.indexOf("  message('assistant',reply",src.indexOf('  const routeStatus=single===')));
+const routeStart=src.indexOf('  const routeStatus=single==='),routeEnd=src.indexOf('  const spokenLead=',routeStart);
+assert.ok(routeStart>=0&&routeEnd>routeStart,'Missing routing decision');
+const route=src.slice(routeStart,routeEnd);
 const handoff=runInNewContext('(steps,done,reply=done.text,before="")=>{const single=!before&&steps.length===1?steps[0].do:null;'+route+'return routeStatus;}',{window:{AureumPetTasks:tasks}});
 test('real page forwards a wick preview and signed slope to Talk',async t=>{
  const p=historyPage(),heard=[];

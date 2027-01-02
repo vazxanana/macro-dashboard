@@ -8,6 +8,16 @@ const bad=(msg,status=400)=>Object.assign(new Error(msg),{status});
 const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const idOk=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const meta=f=>({id:f.id,name:f.name,type:f.type,size:f.size,at:f.at,indexed:!!f.text,characters:f.text?.length||0});
+// Definitions and drafts share one revision per indexed file. Neither belongs in search or listings.
+const vocabulary=f=>({id:f.id,revision:f.definitionRevision||0,definitions:f.definitions||[]});
+function replaceIndex(f,text){
+ if(f.text!==text){
+  delete f.definitions;
+  delete f.routineDraft;
+  f.definitionRevision=(f.definitionRevision||0)+1;
+  f.text=text;
+ }
+}
 const chatMeta=c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.messages.length});
 const tokens=s=>[...new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[])].slice(0,40);
 function contentType(b){
@@ -22,9 +32,30 @@ function parseFile(b){
  if(typeof b.data!=='string'||b.data.length>Math.ceil(MAX_FILE/3)*4||! /^[A-Za-z0-9+/]*={0,2}$/.test(b.data))throw bad('File must be base64 and under 4 MB',413);
  const bytes=Buffer.from(b.data,'base64');if(!bytes.length||bytes.length>MAX_FILE)throw bad('File must be under 4 MB',413);
  let type=contentType(bytes),text='';
- if(!type&&/\.(txt|md|csv|json|pine|py)$/i.test(name)){try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw bad('Invalid UTF-8 text file');}if(text.includes('\u0000'))throw bad('Invalid text file');type='text/plain';}
+ if(!type&&/\.(txt|md|csv|tsv|json|pine|py)$/i.test(name)){try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw bad('Invalid UTF-8 text file');}if(text.includes('\u0000'))throw bad('Invalid text file');type='text/plain';}
  if(!type)throw bad('Supported files: PDF, PNG, JPEG, WebP and UTF-8 text/code');
  return {name,type,size:bytes.length,bytes,text:clean(text,MAX_TEXT)};
+}
+// Only read a complete, labelled preference. Document text never becomes a command.
+const automaticSwingLabel=/^[ \t]*(?:[-*•][ \t]*)?saturn[ \t]+(?:a[ \t]*(?:and|&|\/)[ \t]*v|swing)[ \t]+(?:levels|settings|lookback)[ \t]*[:=]/im;
+function swingPreference(files,automatic=false){
+ let choice=null;
+ for(const file of files){
+  if(!file.text||automatic&&!automaticSwingLabel.test(file.text))continue;
+  for(const raw of file.text.split(/[\r\n]+/)){
+   const line=raw.trim().toLowerCase().replace(/^[-*•]\s*/,'').replace(/\s+/g,' ');
+   const label=/^(?:my |saturn )?(?:a *(?:and|&|\/) *v|swing) (?:levels|settings|lookback)\s*[:=]\s*/.exec(line);
+   if(!label||automatic&&!line.startsWith('saturn '))continue;
+   const match=/^(?:use )?(?:the )?(?:last )?([1-9]\d{1,2}) (?:completed |closed )?(?:candles|bars)(?:[,;] *(?:only )?(intact|unbroken|broken|swept|retested|nearest|closest|all)(?: levels)?(?: only)?)?\.?$/.exec(line.slice(label[0].length));
+   if(!match||Number(match[1])>300)return {state:'invalid'};
+   const kind=match[2]||'all';
+   const filter=kind==='all'?null:({intact:'unbroken',closest:'nearest'})[kind]||kind;
+   const count=Number(match[1]);
+   if(choice&&(choice.count!==count||choice.filter!==filter))return {state:'conflict'};
+   choice={count,filter};
+  }
+ }
+ return choice?{state:'matched',...choice}:{state:'missing'};
 }
 function selectEvidence(files,prompt,limit=7000){
  // Whole tokens retain short market symbols (NQ, ES, M1) without matching substrings.
@@ -109,15 +140,45 @@ async function service(account,b,env,d={}){
   });
  }
  const filePath=id=>prefix+'files/'+id+'.json';
- const listing=data=>({files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
+ // This hint avoids a second request for accounts with no automatic rule.
+ const currentSwing=data=>data.swingDefault?{state:'matched',...data.swingDefault,source:'chat'}:swingPreference(data.files,true);
+ const swingHint=data=>account.u==='owner'&&['companionList','companionUpload','companionFileDelete','companionIndex','companionReindex'].includes(b.action)?
+  {hasSwingDefault:!!data.swingDefault||data.files.some(file=>file.text&&automaticSwingLabel.test(file.text)),swingRevision:data.swingRevision||0}:{};
+ if(b.action==='companionSwingDefault'){
+  if(account.u!=='owner')throw bad('Not found',404);
+  if(b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  const describe=data=>({swing:currentSwing(data),swingRevision:data.swingRevision||0});
+  if(b.operation==='read')return describe((await read()).data);
+  if(!['save','forget'].includes(b.operation))throw bad('Unknown setting');
+  return serial(path,async()=>{
+   const {prior,data}=await read();
+   if(b.revision!==(data.swingRevision||0))throw bad('Swing settings changed. Check your swing settings and retry.',409);
+   if(b.operation==='save'){
+    if(!Number.isInteger(b.count)||b.count<10||b.count>300||
+       ![null,'nearest','unbroken','swept','retested','broken'].includes(b.filter))throw bad('Invalid swing settings');
+    data.swingDefault={count:b.count,filter:b.filter};
+   }else if(data.swingDefault)delete data.swingDefault;
+   else return {...describe(data),unchanged:true};
+   data.swingRevision=(data.swingRevision||0)+1;
+   await store.put(path,data,prior);
+   return describe(data);
+  });
+ }
+ const listing=data=>({...swingHint(data),files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
  if(b.action==='companionList'){
+  if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   const {data}=await read(),result=listing(data);
   // Resolve only within the authenticated account's snapshot.
   if(idOk(b.resume))result.resumed=data.chats.find(c=>c.id===b.resume)||null;
   return result;
  }
  if(b.action==='companionEvidence'){
+  if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   const {data}=await read();
+  if(b.preference==='swingLevels'){
+   if(account.u!=='owner'||b.expectedUser!=='owner')throw bad('Not found',404);
+   return {swing:b.automatic===true?currentSwing(data):swingPreference(data.files)};
+  }
   const prompt=clean(b.prompt,2000),single=Object.hasOwn(b,'fileId');
   if(single&&!idOk(b.fileId))throw bad('Invalid file');
   const chosen=single?data.files.find(f=>f.id===b.fileId):null;
@@ -128,11 +189,51 @@ async function service(account,b,env,d={}){
   return {references,files:data.files.map(meta),state,scope:{files:scope.length,indexed}};
  }
  // the indexed text of one of the account's own documents (assets/saturn-strategy.js reads rules from it on the device)
- if(b.action==='companionText'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);return {id:f.id,text:f.text||''};}
+ if(b.action==='companionText'){
+  if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);if(b.routine===true&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  return {id:f.id,text:f.text||'',...(b.routine===true?vocabulary(f):{}),
+   ...(b.routine===true&&typeof f.routineDraft==='string'?{draft:f.routineDraft}:{})};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
  return serial(path,async()=>{
   const {prior,data}=await read();
+  if(b.action==='companionDefinitions'||b.action==='companionRoutineDraft'){
+   if(b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+   if(!idOk(b.id))throw bad('Invalid file');
+   const f=data.files.find(x=>x.id===b.id);
+   if(!f?.text)throw bad('File not found',404);
+   if(b.revision!==(f.definitionRevision||0))throw bad('This routine changed. Rebuild from Library.',409);
+   if(b.action==='companionRoutineDraft'){
+    if(b.operation==='save'){
+     // Keep line endings and tabs for tables, reject hidden controls rather than
+     // silently altering what the user reviewed or truncating a final condition.
+     if(typeof b.text!=='string'||b.text.length>32000||!b.text.trim()||
+        /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/.test(b.text))
+      throw bad('Invalid routine draft');
+     f.routineDraft=b.text;
+    }else if(b.operation==='forget'&&!Object.hasOwn(b,'text'))delete f.routineDraft;
+    else throw bad('Invalid routine draft operation');
+    f.definitionRevision=(f.definitionRevision||0)+1;
+    await store.put(path,data,prior);
+    return {id:f.id,revision:f.definitionRevision,draft:f.routineDraft??null};
+   }
+   const items=b.definitions,names=new Set();
+   if(!Array.isArray(items)||items.length>16)throw bad('Invalid definitions');
+   const definitions=items.map(item=>{
+    const {name,condition}=item||{};
+    if(typeof name!=='string'||!/^[a-z][a-z0-9 -]{0,47}$/.test(name)||name.trim()!==name||names.has(name)||
+       typeof condition!=='string'||!condition.trim()||condition.length>360||/[;\x00-\x1f\x7f\u2028\u2029]/.test(condition))
+     throw bad('Invalid definition');
+    names.add(name);
+    return {name,condition};
+   });
+   if(definitions.length)f.definitions=definitions;
+   else delete f.definitions;
+   f.definitionRevision=(f.definitionRevision||0)+1;
+   await store.put(path,data,prior);
+   return vocabulary(f);
+  }
   if(b.action==='companionUpload'){
    const f=parseFile(b);if(data.files.length>=MAX_FILES||data.files.reduce((n,x)=>n+x.size,0)+f.size>MAX_TOTAL)throw bad('Library storage limit reached',413);
    let text=f.text;
@@ -157,12 +258,12 @@ async function service(account,b,env,d={}){
    const raw=await store.get(filePath(f.id));if(!raw)throw bad('File storage unavailable',503);
    let text;try{text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);}catch{throw bad('Document conversion failed; the previous index is unchanged',503);}
    if(!text)throw bad('No searchable text was found; the previous index is unchanged',400);
-   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+   replaceIndex(f,text);await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionIndex'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
    const text=clean(b.text,MAX_TEXT);if(!text)throw bad('Provide extracted document text or image description');
-   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+   replaceIndex(f,text);await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionFileDelete'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);

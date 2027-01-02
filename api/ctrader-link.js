@@ -554,7 +554,7 @@ const DEMO_STORE = 'obsidian-demo-test-owner-v1';
 // owner's accounts (V3, Original, the breakouts, their risk, the demo test, the record) answers the owner alone.
 const NOT_YOURS = 'These run on the owner\'s own accounts';
 const execKey = (u) => (u === 'owner' ? OWNER_EXEC_LINK : OWNER_EXEC_LINK + ':' + u);
-const ownTables = (db, u) => (u === 'owner' || !db ? db : { prepare: (sql) => db.prepare(sql.replace(/\b(chart_accounts|chart_orders|copy_master|copy_left)\b/g, '$1_' + u)) });
+const ownTables = (db, u) => (u === 'owner' || !db ? db : { prepare: (sql) => db.prepare(sql.replace(/\b(chart_accounts|chart_orders|chart_review_locks|chart_half_claims|copy_master|copy_left)\b/g, '$1_' + u)) });
 const OWNER_EXEC_LINK = 'obsidian-owner-execution-link-v1';
 async function ownerLiveLink(store, env, u = 'owner') {
   const saved = await store.get(execKey(u));
@@ -1188,9 +1188,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
       const tk = b.action === 'chart-send' ? typeof b.ticket === 'string' && b.ticket.length <= 4000 && verify(env, b.ticket) : null;
       if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== who.u || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
-      if (b.action === 'chart-manage' && !CT.expectedKeysOk(b.expectedKeys, b.act, b.account))
+      if (b.action === 'chart-manage' && !CT.expectedKeysOk(b.expectedKeys, b.act, b.account, b.expectedLots, b.expectedEdit))
         return res.status(400).json({ error: 'Choose the reviewed copies of one ticket.' });
-      if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'close-open', 'cancel', 'half', 'breakeven', 'stop', 'edit'].includes(b.act) || (b.act === 'edit' && !CT.editOk(b)) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
+      if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'close-open', 'cancel', 'half', 'breakeven', 'stop', 'edit'].includes(b.act) || (b.act === 'edit' && (!CT.editOk(b) || (b.expectedEdit && b.entry !== undefined && b.expectedEdit[b.expectedKeys[0]].state === 'open'))) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
         return res.status(400).json({ error: 'Choose a trade' });
       if (b.action === 'chart-set' && (!CT.keyOk(b.account) || typeof b.on !== 'boolean' || !CT.between(b.riskBps, CT.LIM.risk) || !CT.between(b.dayBps, CT.LIM.day)))
         return res.status(400).json({ error: `Risk is ${CT.LIM.risk.min / 100}% to ${CT.LIM.risk.max / 100}% a trade, the daily limit ${CT.LIM.day.min / 100}% to ${CT.LIM.day.max / 100}%` });
@@ -1273,14 +1273,20 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           if (!keys.length) return res.status(200).json({ state: 'ok', plans });
           const config = sizing(checked, keys, x.master);
           await checkSizing(await CT.list(mine), keys, config);
-          const ticket = sign(env, { k: 'chart-trade', u: who.u, id: crypto.randomBytes(12).toString('base64url'), o, keys, config, exp: Date.now() + CT.LIM.ticketMs });
-          return res.status(200).json({ state: 'ok', plans, ticket });
+          // The book exposes this ID. Only the signed ticket authorizes submission.
+          const reviewId = crypto.randomBytes(12).toString('base64url');
+          const ticket = sign(env, { k: 'chart-trade', u: who.u, id: reviewId, o, keys, config, exp: Date.now() + CT.LIM.ticketMs });
+          return res.status(200).json({ state: 'ok', plans, ticket, reviewId });
         }
         if (b.action === 'chart-send') {
           const bound = { ...x, checkSizing: accounts => checkSizing(accounts, tk.keys, tk.config) };
           return res.status(200).json({ state: 'ok', results: await CT.submit(bound, tk.o, tk.id, tk.keys) });
         }
-        if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, expectedKeys: b.expectedKeys, entry: b.entry, stop: b.stop, target: b.target }) });
+        if (b.action === 'chart-manage') {
+          const results = await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, expectedKeys: b.expectedKeys,
+            expectedLots: b.expectedLots, expectedEdit: b.expectedEdit, entry: b.entry, stop: b.stop, target: b.target });
+          return res.status(200).json({ state: 'ok', results });
+        }
         return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(mine, Date.now()), ...await CM.skipped(mine, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
       } catch (e) { return res.status(e.chartConflict ? 409 : 502).json({ error: e.say || 'cTrader could not be read' }); }
       finally { release(); }

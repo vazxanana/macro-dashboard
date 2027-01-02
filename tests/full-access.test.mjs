@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { createRequire } from 'node:module';
 const R = createRequire(import.meta.url), A = R('../api/_accounts.js'), S = R('../api/_session.js'), U = R('../api/users.js'), P = R('../api/_password.js');
 const env = { CTRADER_LINK_KEY: '32-test-character-ctrader-link-key', BLOB_READ_WRITE_TOKEN: 'blob', CTRADER_CLIENT_ID: 'cid', CTRADER_CLIENT_SECRET: 'secret' };
@@ -48,6 +49,31 @@ test('cTrader: macro signs in for its own accounts; the owner\'s connection, bot
   // the copier: each on its own approval and its own tables
   const st = { get: async (k) => saved.get(k) || null }; assert.equal(await L.readOwnerTradeToken(env, st, 'macro'), 'mac-tok'); assert.equal(await L.readOwnerTradeToken(env, st), 'own-tok');
   const sql = []; const db = { prepare: (q) => (sql.push(q), q) }; assert.equal(L.ownTables(db, 'owner'), db); L.ownTables(db, 'macro').prepare('SELECT * FROM chart_orders, chart_accounts, copy_master, copy_left, obsidian_v3'); assert.equal(sql[0], 'SELECT * FROM chart_orders_macro, chart_accounts_macro, copy_master_macro, copy_left_macro, obsidian_v3');
+});
+
+test('demo ticket locks and half-close claims are isolated for the owner and each member', () => {
+  const { ownTables } = R('../api/ctrader-link.js');
+  const db = new DatabaseSync(':memory:');
+  try {
+    const users = ['owner', 'macro', 'ana'];
+    const scopes = users.map(u => ownTables(db, u));
+    assert.equal(scopes[0], db);
+    // Exercise the table-name mapping independently of the broker or login permissions.
+    for (const table of ['chart_review_locks', 'chart_half_claims']) {
+      const claim = scope => scope.prepare('INSERT OR IGNORE INTO ' + table + ' (ticket, volume) VALUES (?, ?)').run('same-ticket', 250).changes;
+      for (const scope of scopes) {
+        scope.prepare('CREATE TABLE IF NOT EXISTS ' + table + ' (ticket TEXT, volume INTEGER, PRIMARY KEY(ticket, volume))').run();
+        assert.equal(claim(scope), 1);
+        assert.equal(claim(scope), 0);
+      }
+      assert.deepEqual(db.prepare('SELECT name FROM sqlite_master WHERE type = ? AND name GLOB ? ORDER BY name').all('table', table + '*').map(row => row.name),
+        [table, table + '_ana', table + '_macro']);
+      assert.equal(scopes[1].prepare('DELETE FROM ' + table + ' WHERE ticket = ?').run('same-ticket').changes, 1);
+      assert.deepEqual(scopes.map(claim), [0, 1, 0]);
+    }
+  } finally {
+    db.close();
+  }
 });
 
 test('each keeps its own: password, class link, licensed data, email address', async () => {

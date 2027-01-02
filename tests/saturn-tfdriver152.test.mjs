@@ -9,7 +9,7 @@ const code=part('  function tf1(','  // ---- layout and sync')+part('  function 
 function fixture(markets=['xau']){
  const S={n:markets.length,act:0,syn:{tf:false},favTf:[],myTf:[],cells:markets.map(k=>({k,tf:'1m'}))};
  const CELLS=markets.map((k,i)=>({i,key:k+'|1m',bars:[{close:42}]}));
- const ctx={S,C,CELLS,ACCT_U:'tester',VT:false,VIEW:false,POP:false,lookLayoutRevision:0,saves:0,paints:0,loads:[],
+ const ctx={window:{},S,C,CELLS,ACCT_U:'tester',VT:false,VIEW:false,POP:false,lookLayoutRevision:0,saves:0,paints:0,loads:[],
   keep(){},bar(){},load(c){ctx.loads.push(c.i);},
   save(){ctx.saves++;if(ctx.offline)throw Error('save');},
   favAll(){ctx.paints++;if(ctx.broken)throw Error('paint');}};

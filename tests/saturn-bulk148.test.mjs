@@ -9,7 +9,7 @@ const trade=(id,market,state)=>({market,side:'buy',kind:'limit',ticket:id.repeat
 function review(mode='cancel',scope='chart'){
  const book={bad:[],checkedGroups:true,incomplete:false,trades:[trade('c','eth','resting'),trade('b','nq','open'),trade('a','nq','resting')]};
  const writes=[];
- const ctx={H:{C:{BY:{nq:{},eth:{}}},},busy:'',offline:false,el:{hidden:false},small:false,document:{hidden:false},tab:'open',BK:book,
+ const ctx={AbortController,setTimeout,clearTimeout,H:{C:{BY:{nq:{},eth:{}}},},busy:'',offline:false,el:{hidden:false},small:false,document:{hidden:false},tab:'open',BK:book,
   root:{msConfirm:async()=>true},run:async(_,fn)=>fn(),readBook:async()=>{},ask:async(action,payload)=>{
    if(action==='chart-book')return book;
    assert.equal(action,'chart-manage');writes.push(payload);

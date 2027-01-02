@@ -115,19 +115,75 @@
     const own = pyInputs(code).filter((q) => over && typeof over[q.k] === typeof q.def && over[q.k] !== q.def); if (!own.length) return code;
     return code + '\n\nINPUTS.update({' + own.map((q) => JSON.stringify(q.k) + ': ' + (q.kind === 'bool' ? (over[q.k] ? 'True' : 'False') : JSON.stringify(q.kind === 'int' ? Math.round(over[q.k]) : over[q.k]))).join(', ') + '})\n';
   }
-  const pyCache = new Map(), pyPend = new Set(), pyErr = new Map(), okCol = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
+  const pyCache = new Set(), pyPend = new Set(), pyErr = new Map(), okCol = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
+  let pyOwner = 0;
+  function resetPython() {
+    pyOwner++; pyCache.clear(); pyPend.clear(); pyErr.clear();
+  }
+  // Time boundaries alone match many markets. Compare the exact worker
+  // snapshot, including edited candles inside the window and input overrides.
+  function samePythonBars(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = b.length - 1; i >= 0; i--) {
+      const x = a[i], y = b[i];
+      if (x.time !== y.time || x.open !== y.open || x.high !== y.high || x.low !== y.low ||
+          x.close !== y.close || x.volume !== (Number.isFinite(y.volume) ? y.volume : undefined)) return false;
+    }
+    return true;
+  }
+  function pythonJob(B, sc, over) {
+    const code = pyCode(sc.code, over);
+    const matches = k => k.id === sc.id && k.at === sc.at && k.code === code && k.source === sc.code &&
+      k.name === sc.name && k.osc === sc.osc && samePythonBars(k.bars, B);
+    for (const k of pyCache) if (matches(k)) {
+      pyCache.delete(k); pyCache.add(k);
+      return k;
+    }
+    for (const k of pyPend) if (matches(k)) return k;
+    if (!window.CPPY?.run) return null;
+    const bars = B.map(({time,open,high,low,close,volume}) => ({time,open,high,low,close,...(Number.isFinite(volume)?{volume}:{})}));
+    const k = {id:sc.id, at:sc.at, name:sc.name, osc:sc.osc, source:sc.code, code, bars, owner:pyOwner};
+    pyPend.add(k);
+    let task;
+    try { task = window.CPPY.run(code, bars, 'indicator'); }
+    catch (e) { task = Promise.reject(e); }
+    k.ready = Promise.resolve(task).then(r => {
+      if (!Array.isArray(r?.plots) || r.plots.some(p => !Array.isArray(p?.values) || p.values.length !== bars.length ||
+          p.values.some(v => v !== null && !Number.isFinite(v)))) throw Error('Invalid Python indicator plot.');
+      k.oscResult = typeof r.overlay === 'boolean' ? !r.overlay : !!k.osc;
+      k.lines = r.plots.map((p, i) => ({ t: String(p.title || k.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    }).catch(e => {
+      k.lines = Object.assign([], {error:String(e?.message || e || 'Python indicator failed.')});
+    }).then(() => {
+      if (k.owner !== pyOwner) return;
+      pyPend.delete(k); pyGen++;
+      if (pyCache.size >= 40) pyCache.delete(pyCache.keys().next().value);
+      pyCache.add(k);
+      const current = drawn(k.id);
+      if (current?.lang !== 'python' || current.code !== k.source || current.at !== k.at) return;
+      if (k.lines.error) pyErr.set(k.id, k.lines.error); else pyErr.delete(k.id);
+      try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: k.id } })); } catch (e) {}
+    });
+    return k;
+  }
   function pyCalc(B, sc, over) {
-    const code = pyCode(sc.code, over), k = [sc.id, sc.at, code.slice(sc.code.length), B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
-    if (!pyPend.has(k) && window.CPPY) { pyPend.add(k);
-      const bars = B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
-      window.CPPY.run(code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
-        pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
-        .catch((e) => { const error = String((e && e.message) || e); pyErr.set(sc.id, error); pyCache.set(k, Object.assign([], { error })); })
-        .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
-    return [];
+    return pythonJob(B, sc, over)?.lines || [];
+  }
+  async function preparePython(B, id, over) {
+    const sc = drawn(id);
+    if (sc?.lang !== 'python' || sc.ran || !Array.isArray(B) || B.length < 2) throw Error('Check the saved Python indicator and candles.');
+    const k = pythonJob(B, sc, over);
+    if (!k) throw Error('The Python runner did not load.');
+    await k.ready;
+    const q = drawn(id);
+    if (k.owner !== pyOwner || q?.lang !== 'python' || q.ran || q.code !== k.source || q.at !== k.at ||
+        q.name !== k.name || q.osc !== k.osc || pyCode(q.code, over) !== k.code || !samePythonBars(k.bars, B))
+      throw Error('The chart or Python indicator changed.');
+    if (k.lines.error || !k.lines.some(line => line.v.some(Number.isFinite))) throw Error('The Python indicator has no usable plot.');
+    return {osc:k.oscResult};
   }
   // own pane or on the price, as the script itself says (a script saved without a run does not know yet)
-  const paneOf = (B, id, baseSec, context) => { const r = res(B, id, null, baseSec, context), q = get(id); return r && !r.error ? oscOf(r) : !!(q && q.osc); };
+  const paneOf = (B, id, baseSec, context, over) => { const r = res(B, id, over, baseSec, context), q = get(id); return r && !r.error ? oscOf(r) : !!(q && q.osc); };
   const oscOf = (r) => !r.overlay && Boolean(!r.strategy || r.plots.some((p) => !p.hidden) || r.hlines.length || r.drawings?.length);
   function calc(B,id,over,baseSec,context) {
     { const sc0 = drawn(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
@@ -648,5 +704,5 @@
   // a script written by Saturn's planner: the same code is used again, a full library is said; the member can open and edit it like any other
   function put(name, code) { const L = list(), old = L.find((q) => q.lang === 'pine' && q.code === code); if (old) return { id: old.id, own: false }; if (L.length >= MAX) return null;
     const rec = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: String(name).slice(0, 40), lang: 'pine', code, osc: false, at: Date.now() }; save(L.concat(rec)); return get(rec.id) ? { id: rec.id, own: true } : null; }
-  window.CPS = { put, rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { put, rows, libraries, stock, setAccount(u,name){if(account!==String(u||''))resetPython();account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, preparePython, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;resetPython();who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();
