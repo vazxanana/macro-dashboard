@@ -1,11 +1,11 @@
-// The OANDA practice connection (api/oanda.js, api/_oanda.js), offline: a stand-in for OANDA and node:sqlite for D1.
+// The OANDA practice connection (api/oanda.js, api/_oanda-practice.js), offline: a stand-in for OANDA and node:sqlite for D1.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 
 const require = createRequire(import.meta.url);
-const O = require('../api/_oanda.js');
+const O = require('../api/_oanda-practice.js');
 const api = require('../api/oanda.js');
 
 const d1 = () => {

@@ -1,9 +1,9 @@
-// /api/oanda: the owner's OANDA PRACTICE account from X Charts (api/_oanda.js does the work).
+// /api/oanda: the owner's OANDA PRACTICE account from X Charts (api/_oanda-practice.js does the work).
 //   GET  ?job=watch   the every-minute cron (bearer CRON_SECRET): checks open trades still have their stops
 //   POST { action: 'book' | 'place' | 'move' | 'close' }
 // Secret: OANDA_PRACTICE_TOKEN (a practice account's personal token). There is no sign-in page.
 'use strict';
-const O = require('./_oanda');
+const O = require('./_oanda-practice');
 const SES = require('./_session');
 const G = require('./_guard');
 

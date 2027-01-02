@@ -2624,6 +2624,6 @@ same request; a trade found without a working stop is closed. Needs the Worker s
 tastytrade's sandbox sits beside it ("tastytrade sandbox"): `api/tasty.js`, `api/_tasty.js`, design in
 `docs/superpowers/specs/2027-01-01-tastytrade-sandbox-design.md`, MGC and MNQ front month from their own charts. Worker secrets
 `TASTY_CLIENT_SECRET` and `TASTY_REFRESH_TOKEN` (a sandbox personal grant). Not yet tried against tastytrade.
-OANDA's practice account is the third ("OANDA practice", 2 Jan 2027): `api/oanda.js`, `api/_oanda.js`, design in
+OANDA's practice account is the third ("OANDA practice", 2 Jan 2027): `api/oanda.js`, `api/_oanda-practice.js`, design in
 `docs/superpowers/specs/2027-01-02-oanda-practice-design.md`, gold and NAS100, stop and target inside the order. Worker secret
 `OANDA_PRACTICE_TOKEN`, not the market data's `OANDA_TOKEN`. Not yet tried against OANDA.

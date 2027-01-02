@@ -383,7 +383,7 @@ export default {
     const keeping = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.SAXO_APP_KEY ? handle(new Request('https://cron.internal/api/saxo?job=renew', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('saxo', r.status); }, () => console.log('saxo: failed')) : null;
     // the same check for tastytrade's open trades (api/_tasty.js); its key needs no renewing
     const checking = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.TASTY_REFRESH_TOKEN ? handle(new Request('https://cron.internal/api/tasty?job=watch', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('tasty', r.status); }, () => console.log('tasty: failed')) : null;
-    // and for OANDA's practice trades (api/_oanda.js)
+    // and for OANDA's practice trades (api/_oanda-practice.js)
     const looking = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.OANDA_PRACTICE_TOKEN ? handle(new Request('https://cron.internal/api/oanda?job=watch', { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}` } }), env, ctx).then((r) => { if (r.status !== 200) console.log('oanda', r.status); }, () => console.log('oanda: failed')) : null;
     if (event.cron === EVERY_MINUTE) {
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
