@@ -361,6 +361,8 @@
     eom: { name: 'Ease of movement (tick volume)', on: 'osc', p: [['n', 'Length', 14]], lv: [0], out: (B, p) => one('EOM ' + p.n, X.eom(B, p.n)) },
     // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
     vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
+    // drawn by assets/charts-pro.js (tpoPaint): each day's time at price
+    tpo: { name: 'Market profile (TPO, intraday)', on: 'price', cum: true, vp: 1, p: [['va', 'Value area %', 70, 10, 99]], out: () => [] },
     // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
     custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B,p,x,baseSec,ctx) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B,x.sid,x.in,baseSec,ctx) : []) },
     customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B,p,x,baseSec,ctx) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B,x.sid,x.in,baseSec,ctx) : []) },
@@ -527,6 +529,25 @@
   // session breaks (25 Dec 2026): the candles of B from a to z that open a new trading day. The day turns at 17:00 New York, as forex, metals and indices do; at midnight UTC for crypto
   const NYOFF = new Map(), nyOff = (t) => { const d = Math.floor(t / 86400); if (!NYOFF.has(d)) { if (NYOFF.size > 20000) NYOFF.clear(); NYOFF.set(d, zoneOffset('America/New_York', d * 86400 + 43200)); } return NYOFF.get(d); };
   const tradeDay = (t, all) => Math.floor((all ? t : t + nyOff(t) + 7 * 3600) / 86400);
+  // market profile (TPO): for each trading day that reaches into B[a..z], how many 30-minute periods traded at each of 24 price rows,
+  // the busiest row (POC, nearest the middle on a tie) and the rows around it that hold va % of the periods
+  function marketProfile(B, a, z, all, va = 70, rows = 24) {
+    const day = (j) => tradeDay(B[j].time, all), out = [];
+    let j = Math.max(0, a); while (j > 0 && day(j - 1) === day(j)) j--;
+    while (j <= z && j < B.length) {
+      let k = j, lo = B[j].low, hi = B[j].high; while (k + 1 < B.length && day(k + 1) === day(j)) { k++; lo = Math.min(lo, B[k].low); hi = Math.max(hi, B[k].high); }
+      if (hi > lo) {
+        const step = (hi - lo) / rows, row = (p) => Math.min(rows - 1, Math.floor((p - lo) / step)), seen = new Set(), n = Array(rows).fill(0);
+        for (let i = j; i <= k; i++) { const half = Math.floor(B[i].time / 1800); for (let r = row(B[i].low); r <= row(B[i].high); r++) { const key = half + ':' + r; if (!seen.has(key)) { seen.add(key); n[r]++; } } }
+        let poc = 0; for (let r = 1; r < rows; r++) if (n[r] > n[poc] || (n[r] === n[poc] && Math.abs(r - rows / 2) < Math.abs(poc - rows / 2))) poc = r;
+        const all_ = n.reduce((s, v) => s + v, 0); let vlo = poc, vhi = poc, acc = n[poc];
+        while (acc < all_ * va / 100 && (vlo > 0 || vhi < rows - 1)) { const dn = vlo > 0 ? n[vlo - 1] : -1, up = vhi < rows - 1 ? n[vhi + 1] : -1; if (up >= dn) acc += n[++vhi]; else acc += n[--vlo]; }
+        out.push({ a: j, z: k, lo, step, n, max: n[poc], poc, vlo, vhi });
+      }
+      j = k + 1;
+    }
+    return out;
+  }
   function dayBreaks(B, a, z, all) { const o = []; for (let j = Math.max(1, a); j <= z && j < B.length; j++) if (tradeDay(B[j].time, all) !== tradeDay(B[j - 1].time, all)) o.push(j); return o; }
   function dayRange(days, n = 14, all = false) {
     const D = tradeDays(days, all);
@@ -587,7 +608,7 @@
     sma: ['trend', 'The average close of the last candles'], ema: ['trend', 'An average that weighs recent closes more'], wma: ['trend', 'An average weighted step by step to the newest close'], hma: ['trend', 'A smooth average with less delay'], st: ['trend', 'A line that flips side when the trend turns'],
     ichi: ['trend', 'Conversion and base lines with their cloud'], adx: ['trend', 'How strong a trend is, and which side leads'], rsi: ['mom', 'Speed of the moves, 0 to 100'], macd: ['mom', 'The gap between two averages, with its signal'], stoch: ['mom', 'Where the close sits in the recent range'],
     cci: ['mom', 'Distance of the price from its own average'], willr: ['mom', 'The close against the recent high'], bb: ['vola', 'An average with bands that widen when the price moves more'], kc: ['vola', 'An average with bands set by the true range'], donch: ['vola', 'The highest high and lowest low of the last candles'], atr: ['vola', 'The size of a usual candle'],
-    vwap: ['vol', 'The day\'s average price, weighted by volume'], mfi: ['vol', 'Speed of the moves, weighted by volume'], obv: ['vol', 'Volume added on up closes, taken off on down closes'], vprof: ['vol', 'Where the volume traded, by price'],
+    vwap: ['vol', 'The day\'s average price, weighted by volume'], mfi: ['vol', 'Speed of the moves, weighted by volume'], obv: ['vol', 'Volume added on up closes, taken off on down closes'], vprof: ['vol', 'Where the volume traded, by price'], tpo: ['vol', 'How long price stayed at each level, day by day'],
     psar: ['trend', 'Dots that trail the price and flip when it turns'], kama: ['trend', 'An average that slows down in a quiet market'], chand: ['trend', 'A trailing line set by the true range'], aroon: ['trend', 'How long since the last high and the last low'],
     stochrsi: ['mom', 'Where the RSI sits in its own range'], ao: ['mom', 'A fast average less a slow one, as bars'], fisher: ['mom', 'Turning points of the price, sharpened'], zscore: ['mom', 'How unusual the price is against its average'],
     chop: ['vola', 'High in a range, low in a trend'], sqz: ['vola', 'Quiet bands, then the push out of them'], rexp: ['vola', 'This candle\'s range against a usual one'],
@@ -805,7 +826,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, FUT, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek, MAX_LISTS, MAX_WATCH, cleanLists, sortWatch, cleanFlags, cleanSizes, tracks, moveTrack, tradeDay, dayBreaks };
+  const api = { marketProfile, noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, FUT, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek, MAX_LISTS, MAX_WATCH, cleanLists, sortWatch, cleanFlags, cleanSizes, tracks, moveTrack, tradeDay, dayBreaks };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

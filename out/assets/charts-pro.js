@@ -266,7 +266,7 @@
       }
     });
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
-    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
+    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.tpo || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
     for (const ev of ['pointermove', 'pointerdown']) host.addEventListener(ev, (e) => { if (!c.pick) return; const t = chart.timeScale().coordinateToTime(e.clientX - host.getBoundingClientRect().left); if (t != null) { c.pickT = t - tzOf(c); shadePaint(c); } }, { passive: true });
     host.addEventListener('contextmenu', (e) => { let pw = 0; try { pw = chart.priceScale('right').width(); } catch (x) {} const r = host.getBoundingClientRect(); if (pw > 0 && e.clientX >= r.right - pw) { e.preventDefault(); e.stopImmediatePropagation(); scaleMenu(c, e); } }, true);
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
@@ -570,7 +570,7 @@
     if (c.opening) return;
     tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (window.CPLens) window.CPLens.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
     const sec=tfOf(c).sec;
-    if(!c.fills && (!(S.brk&&sec<86400||S.sess&&sec<=3600)||built(c))){
+    if(!c.fills && !c.tpo && (!(S.brk&&sec<86400||S.sess&&sec<=3600)||built(c))){
       if(c.sessCv.width)c.sessCv.width=c.sessCv.height=0;
       return;
     }
@@ -580,6 +580,7 @@
     const B = shown(c), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!B.length || !r) return;
     const plotW = w - c.chart.priceScale('right').width(), plotH = paneH(c), half = (ts.options().barSpacing || 6) / 2, a = Math.max(0, Math.floor(r.from)), z = Math.min(B.length - 1, Math.ceil(r.to));
     if (c.fills) fillsPaint(c, x, a, z, plotW, plotH, ts);
+    if (c.tpo && tfOf(c).sec <= 3600 && !built(c)) tpoPaint(c, x, a, z, plotW, plotH, ts, half);
     // session breaks: a fine dashed line where each trading day starts, through every pane; left out where the days would stand too close to read
     if (S.brk && tfOf(c).sec < 86400 && !built(c)) { const J = C.dayBreaks(B, a, z, C.CRYPTO.has(S.cells[c.i].k)), sp = half * 2; if (!(J.length > 1 && (J[J.length - 1] - J[0]) / (J.length - 1) * sp < 14)) { let foot = 0; try { foot = ts.height(); } catch (e) {} x.save(); x.strokeStyle = alpha(hexOf(LK.faint), 0.55); x.lineWidth = 1; x.setLineDash([4, 4]); x.beginPath(); for (const j of J) { const X = Math.round(ts.logicalToCoordinate(j) - half) + 0.5; if (X > 0 && X < plotW) { x.moveTo(X, 0); x.lineTo(X, h - foot); } } x.stroke(); x.restore(); } }
     if (!S.sess || tfOf(c).sec > 3600 || built(c)) return;
@@ -600,6 +601,17 @@
         for (let j = a; j <= z; j++) { const u = U.v[j], l = D.v[j]; if (u == null || l == null || !Number.isFinite(u) || !Number.isFinite(l)) continue; const X = ts.logicalToCoordinate(j), yu = c.series.priceToCoordinate(u), yl = c.series.priceToCoordinate(l); if (X == null || yu == null || yl == null) continue; up.push([X, yu]); dn.push([X, yl]); }
         if (up.length > 1) { x.beginPath(); up.forEach(([X, Y], k) => (k ? x.lineTo(X, Y) : x.moveTo(X, Y))); for (let k = dn.length - 1; k >= 0; k--) x.lineTo(dn[k][0], dn[k][1]); x.closePath(); x.fill(); } } }
       x.restore(); }
+  }
+  // market profile: each day's rows grow to the right from its first candle, with POC (solid) and the value area's edges (dashed)
+  function tpoPaint(c, x, a, z, plotW, plotH, ts, half) {
+    const B = shown(c), col = (c.tpo.c && c.tpo.c[0]) || '#f29900', y = (p) => c.series.priceToCoordinate(p);
+    x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip();
+    for (const d of C.marketProfile(B, a, z, C.CRYPTO.has(S.cells[c.i].k), c.tpo.p.va)) {
+      const x0 = ts.logicalToCoordinate(d.a) - half, x1 = ts.logicalToCoordinate(d.z) + half, wide = (x1 - x0) * 0.6;
+      d.n.forEach((n, r) => { const top = y(d.lo + (r + 1) * d.step), bot = y(d.lo + r * d.step); if (!n || top == null || bot == null) return; x.fillStyle = alpha(col, r >= d.vlo && r <= d.vhi ? 0.3 : 0.13); x.fillRect(x0, top, (wide * n) / d.max, Math.max(1, bot - top - 1)); });
+      for (const [p, dash] of [[d.lo + (d.poc + 0.5) * d.step, []], [d.lo + (d.vhi + 1) * d.step, [4, 4]], [d.lo + d.vlo * d.step, [4, 4]]]) { const yy = y(p); if (yy == null) continue; x.setLineDash(dash); x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(x0, yy); x.lineTo(x1, yy); x.stroke(); }
+    }
+    x.restore();
   }
   // the indicator lines are made once per setting; after that a tick moves only their last point and a new candle sets their data
   // (removing and adding series on every tick made the chart stutter)
@@ -714,6 +726,7 @@
     const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width, o.look?.k, o.look?.base, o.look?.dash, o.look?.loc, o.dp, o.fmt, o.row ? 1 : 0, o.look?.over ? 1 : 0])]));
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + LK.bg + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
+    c.tpo = S.ind.find((x) => x.t === 'tpo' && !x.off && !tfHide(x, c));
     if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
     c.rows = []; margins(c); if (B.length < 5) return;
     // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
@@ -770,7 +783,7 @@
       c.rows.push(row);
     }
     if (make) { try { const P = c.chart.panes(); P.forEach((p, i) => p.setStretchFactor(i ? Math.min(0.26, 0.64 / Math.max(1, P.length - 1)) : 1)); } catch (e) {} c.olK = ''; }
-    c.indMeta = meta; c.indCache = cache; if (c.fills) sessSoon(c);
+    c.indMeta = meta; c.indCache = cache; if (c.fills || c.tpo) sessSoon(c);
   }
   // a phone (6 Dec 2026): the levels' tags sat on the price scale's numbers; there the line keeps no scale label and a short tag
   // with its price sits inside the plot by the line (tagPaint), above it, or below when two would touch
@@ -2291,7 +2304,7 @@
     c.shooting = true; if (window.MSDraw && window.MSDraw.unselect) window.MSDraw.unselect();
     try {
       let T = []; const tags = () => { let at = 1e9; T = (c.lvT || []).map((q) => ({ t: q.t + ' ' + f(q.price), y: c.series.priceToCoordinate(q.price), right: w - c.chart.priceScale('right').width() - 2 })).filter((q) => q.y != null && q.y > 18 && q.y < paneH(c)).sort((a, b) => b.y - a.y).map((q) => { q.y = Math.min(q.y, at - 15); at = q.y; return q; }); };   // from the lowest up, never on each other
-      const layers = window.MXHires.at(c.chart, c.host, k, () => { margins(c); tagPaint(c); const g = c.chart.takeScreenshot(); const under = S.sess || S.brk || c.fills; if (under) sessPaint(c); tags(); const a = under ? copy(c.sessCv) : null; if (window.MSDraw) window.MSDraw.unselect(); return [a, g, window.MSDraw && window.MSDraw.saved(m.k).length ? copy(c.host.querySelector('.ms-dr-cv')) : null]; });
+      const layers = window.MXHires.at(c.chart, c.host, k, () => { margins(c); tagPaint(c); const g = c.chart.takeScreenshot(); const under = S.sess || S.brk || c.fills || c.tpo; if (under) sessPaint(c); tags(); const a = under ? copy(c.sessCv) : null; if (window.MSDraw) window.MSDraw.unselect(); return [a, g, window.MSDraw && window.MSDraw.saved(m.k).length ? copy(c.host.querySelector('.ms-dr-cv')) : null]; });
       return window.MXPicture.card({ w, h, k, look: { bg: LK.bg, ink: LK.ink, dim: LK.faint, line: LK.line }, label: m.label, name: m.name, tf: tfOf(c).l, ohlc: [['O', f(b.open)], ['H', f(b.high)], ['L', f(b.low)], ['C', f(b.close)]],
         change: { t: `${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)`, c: ch >= 0 ? LK.up : LK.dn }, layers,
         inds: c.rows.filter((r) => !r.pane).map((r) => [{ t: nm(r) }, ...rowSeen(r).map((v) => ({ t: val(v, j), c: v.color }))]), panes: c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => ({ y: tops[r.pane], t: nm(r) + ' ' + rowSeen(r).map((v) => val(v, j)).join(' ') })),
@@ -5040,9 +5053,9 @@
                 x.on=[...(x.on||[])];
                 x.on[1]=x.on[2]=true;
               }
-              if(!x.off&&x.t!=='vprof')plots.push(spec);
+              if(!x.off&&!C.IND[x.t].vp)plots.push(spec);
             }
-            if(!x.off&&x.t!=='vprof')required.push({from:i,to:next.length,verify:action==='show'||edits.has(i)});
+            if(!x.off&&!C.IND[x.t].vp)required.push({from:i,to:next.length,verify:action==='show'||edits.has(i)});
             retained.push(positions[i]??-1);
             next.push(x);
           }
