@@ -438,15 +438,16 @@ function strategySessionSnapshot(conditions,candles,frame,swingKind=null){
   const rule=swingDrawingSource(conditions);
   if(!rule||rule.frame&&rule.frame!==frame||!Array.isArray(candles)||
    swingKind!==swingDrawingKind(rule))return null;
-  const bars=candles.slice(-rule.swing.count-2,-1),to=candles.at(-1)?.time;
-  if(bars.length!==rule.swing.count+1||!Number.isSafeInteger(to)||to<=bars.at(-1).time||
+  const total=rule.swing.count+1+(rule.swing.confirm||0);
+  const bars=candles.slice(-total-1,-1),to=candles.at(-1)?.time;
+  if(bars.length<rule.swing.count+1||!Number.isSafeInteger(to)||to<=bars.at(-1).time||
    !bars.every((b,i)=>Number.isSafeInteger(b.time)&&(!i||b.time>bars[i-1].time)&&b.live!==true&&b.complete!==false))return null;
   const match=swingCloseResult(rule,bars);
   if(!match?.pass)return null;
   const pivot=bars.findIndex(b=>b.time===match.pivotTime);
   if(pivot<2)return null;
   const {high,low}=bars[pivot];
-  return {from:bars[0].time,to,high,low,bars:bars.map(b=>[b.time,b.high,b.low,b.open,b.close]),pivot};
+  return {from:bars[0].time,to,high,low,bars:bars.map(b=>[b.time,b.high,b.low,b.open,b.close]),pivot,...(match.delay?{delay:match.delay}:{})};
  }
  const source=sessionSource(conditions);
  if(!source||source.frame&&source.frame!==frame||!Array.isArray(candles)||candles.length<3)return null;
@@ -476,6 +477,18 @@ function swingCloseRule(text){
   (side==='high'?'A high':'V low')+' · '+count+' prior bars'};
 }
 function swingSweepRule(text){
+ const follow=/^(.+?) (?:then|followed by) (?:a |the first |first |price )?closes? (above|below) (?:the )?sweep (?:candle|bar)(?:['’]s)? (high|low) (?:within (?:the next )?([1-9]|10|one|two|three|four|five|six|seven|eight|nine|ten) (?:bars?|candles?)|on the next (?:bar|candle))$/i.exec(text.trim());
+ if(follow){
+  if(/\b(?:then|followed by)\b/i.test(follow[1]))return null;
+  const source=swingSweepRule(follow[1]);
+  if(!source)return null;
+  const above=source.swing.side==='low';
+  if(follow[2].toLowerCase()!==(above?'above':'below')||follow[3].toLowerCase()!==(above?'high':'low'))return null;
+  const count=follow[4]?.toLowerCase()||'1';
+  const confirm=Number(count)||'one two three four five six seven eight nine ten'.split(' ').indexOf(count)+1;
+  return {...source,swing:{...source.swing,confirm},label:source.label+' then first close '+
+   (above?'above sweep high':'below sweep low')+' within '+confirm+' bar'+(confirm===1?'':'s')};
+ }
  const m=/^(?:the )?(first )?(?:(?:price|the candle) )?(?:liquidity )?sweeps? (?:of )?(.+)$/i.exec(text.trim());
  if(!m)return null;
  const target=swingCloseRule('close above '+m[2])||swingCloseRule('close below '+m[2]);
@@ -535,6 +548,37 @@ function swingCloseResult(rule,closed){
  const {side,count,first}=rule.swing;
  if(!Number.isInteger(count)||count<10||count>300||closed.length<=count||
     !['high','low'].includes(side)||rule.op!==(side==='high'?'above':'below'))return null;
+ if(rule.swing.confirm!==undefined){
+  const {confirm,...swing}=rule.swing;
+  if(!swing.sweep||!Number.isInteger(confirm)||confirm<1||confirm>10)return null;
+  const threshold=side==='high'?'low':'high',now=closed.at(-1);
+  if(![now.open,now.high,now.low,now.close].every(Number.isFinite)||
+     now.low>Math.min(now.open,now.close)||now.high<Math.max(now.open,now.close))return null;
+  let evaluated=false;
+  for(let delay=1;delay<=confirm;delay++){
+   const previous=closed.slice(-count-1-delay,-delay);
+   const signal=swingCloseResult({...rule,swing},previous);
+   if(!signal){
+    // A pivot can roll out of a later window while an earlier sweep is still eligible.
+    if(previous.length!==count+1||!previous.every(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&
+       c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+    continue;
+   }
+   evaluated=true;
+   if(!signal.pass)continue;
+   const trigger=previous.at(-1),level=trigger[threshold];
+   const qualifies=b=>side==='high'?b.close<level:b.close>level;
+   const intervening=closed.slice(-delay,-1);
+   const expired=intervening.some(qualifies);
+   const invalid=intervening.some(b=>side==='high'?b.close>signal.level:b.close<signal.level);
+   const reason=expired?'already confirmed':invalid?'swept level broken before confirmation':
+    !qualifies(now)?'waiting for confirmation':'confirmed';
+   const stamp=new Date(trigger.time*1000).toISOString().slice(0,16).replace('T',' ');
+   return {...signal,delay,pass:!expired&&!invalid&&qualifies(now),
+    label:signal.label+' · sweep '+stamp+' UTC · '+threshold+' '+level+' · later close '+now.close+' · '+reason};
+  }
+  return evaluated?{pass:false,label:rule.label+' · no qualifying sweep in the prior window'}:null;
+ }
  const bars=closed.slice(-count-1);
  if(!bars.every(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&
   c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;

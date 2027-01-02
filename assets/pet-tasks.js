@@ -57188,17 +57188,23 @@
   function sessionDrawingGeometry(snapshot,bars,frame,kind){
     const {from,to,high,low,bars:rows,direction,edge,pivot}=snapshot;
     if(pivot!==undefined){
-      if(kind!=='range'||direction!==undefined||!['high','low'].includes(edge)||!Array.isArray(rows)||
-         rows.length<11||rows.length>301||!Number.isInteger(pivot)||pivot<2||pivot>rows.length-4||
+      const delay=snapshot.delay??0;
+      if(!Number.isInteger(delay)||delay<0||delay>10||delay&&snapshot.sweep!==true||
+         kind!=='range'||direction!==undefined||!['high','low'].includes(edge)||!Array.isArray(rows)||
+         rows.length<11+delay||rows.length>311||(!delay&&rows.length>301)||!Number.isInteger(pivot)||pivot<2||pivot>rows.length-4-delay||
          !Array.isArray(bars)||bars.length<=rows.length||bars.at(-1).time!==to||rows[0]?.[0]!==from)return null;
       const sample=bars.slice(-rows.length-1,-1);
       if(!sample.every((c,i)=>validDrawingCandle(c,i?sample[i-1].time:0)&&c.live!==true&&c.complete!==false&&
         Array.isArray(rows[i])&&rows[i].length===5&&[c.time,c.high,c.low,c.open,c.close].every((v,j)=>rows[i][j]===v)))return null;
-      const anchor=sample[pivot],last=sample.at(-1);
+      const anchor=sample[pivot],last=sample.at(-1),trigger=sample.at(-1-delay);
+      if(delay){
+        const confirmed=c=>edge==='high'?c.close<trigger.low:c.close>trigger.high;
+        if(!confirmed(last)||sample.slice(-delay,-1).some(c=>confirmed(c)||(edge==='high'?c.close>high:c.close<low)))return null;
+      }
       if(anchor.high!==high||anchor.low!==low||!Number.isSafeInteger(to)||to<=last.time||
          ![-2,-1,1,2].every(k=>edge==='high'?high>sample[pivot+k].high:low<sample[pivot+k].low)||
          (snapshot.sweep===true?
-          !(edge==='high'?last.open<=high&&last.high>high&&last.close<high:last.open>=low&&last.low<low&&last.close>low):
+          !(edge==='high'?trigger.open<=high&&trigger.high>high&&trigger.close<high:trigger.open>=low&&trigger.low<low&&trigger.close>low):
           !(edge==='high'?last.close>high:last.close<low)))return null;
       return {from:anchor.time,to:last.time,high,low,edge};
     }
@@ -57316,7 +57322,7 @@
          !sessionDrawingGeometry(sessionSnapshot,cx.bars(),state.frame,step.kind))return;
       const {from,to,high,low,bars,direction,edge,pivot}=sessionSnapshot;
       step.sessionSnapshot=Object.freeze({from,to,high,low,bars:Object.freeze(bars.map(row=>Object.freeze([...row]))),
-        ...(pivot!==undefined?{pivot}:{}),...(direction?{direction}:{}),...(edge?{edge}:{}),...(sessionSnapshot.sweep===true?{sweep:true}:{})});
+        ...(pivot!==undefined?{pivot}:{}),...(sessionSnapshot.delay?{delay:sessionSnapshot.delay}:{}),...(direction?{direction}:{}),...(edge?{edge}:{}),...(sessionSnapshot.sweep===true?{sweep:true}:{})});
     }
     if(triggerSnapshot!==null){
       if(step.kind!=='markGaps'||!Array.isArray(triggerSnapshot)||triggerSnapshot.length<3||triggerSnapshot.length>53)return;
