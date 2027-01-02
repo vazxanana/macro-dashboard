@@ -19,7 +19,12 @@ input string InpNasdaq = "NAS100";                             // your broker's 
 
 string g_done = "";
 
-bool Demo() { return (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO; }
+bool DemoOnly() {
+   if (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO) return true;
+   Print("X Charts refused: account ", AccountInfoInteger(ACCOUNT_LOGIN), " is not a demo account. Nothing was sent.");
+   ExpertRemove();
+   return false;
+}
 string Mark(long id) { return "AUX_" + (string)AccountInfoInteger(ACCOUNT_LOGIN) + "_" + (string)id; }   // kept in this terminal only
 void Done(long id, string what, bool ok, string why) { StringReplace(why, ",", " "); g_done += "done," + (string)id + "," + what + "," + (ok ? "ok" : "no") + "," + why + "\n"; }
 
@@ -104,6 +109,7 @@ void Place(long id, string market, string side, double stop, double target, doub
    double start = GlobalVariableGet(day);
    if(MathMax(0.0, start - equity) + AtRisk() + lots * perLot > start * dayBps / 10000.0 * 0.85) { Done(id, "place", false, "Daily loss limit"); return; }
    int slip = (int)MathMax(10.0, entry * MAX_GAP / MarketInfo(sym, MODE_POINT));
+   if (!DemoOnly()) return;
    int ticket = OrderSend(sym, buy ? OP_BUY : OP_SELL, lots, entry, slip, stop, target);   // a broker that refuses a stop here opens nothing
    if(ticket < 0) { Done(id, "place", false, "The broker refused it: error " + (string)GetLastError()); return; }
    GlobalVariableSet(Mark(id), (double)ticket);
@@ -127,7 +133,8 @@ void CloseTrade(long id)
 
 void OnTimer()
 {
-   if(!Demo() || !TerminalInfoInteger(TERMINAL_CONNECTED)) return;   // still loading: forget nothing
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED)) return;   // still loading: forget nothing
+   if (!DemoOnly()) return;
    Guard();
    string login = (string)AccountInfoInteger(ACCOUNT_LOGIN);
    string body = "hello,1,mt4,demo," + StringSubstr(login, MathMax(0, StringLen(login) - 4)) + "\n" + g_done;
@@ -150,9 +157,8 @@ void OnTimer()
       else if(m == 2 && f[0] == "close") CloseTrade(StringToInteger(f[1]));
    }
 }
-int OnInit()
-{
-   if(!Demo()) { Alert("X Charts: demo accounts only."); return INIT_FAILED; }
+int OnInit() {
+   if (!DemoOnly()) return INIT_FAILED;
    if(StringLen(InpKey) < 20) { Alert("X Charts: paste your key in the program's inputs."); return INIT_FAILED; }
    EventSetTimer(3);
    return INIT_SUCCEEDED;

@@ -77,3 +77,7 @@ under its daily limit; at either one the copies are closed and no more are opene
 the same market. The daily start is the higher of balance and equity when the program first runs on that server day, so keep it running. It
 still refuses any account MetaTrader does not call a demo, and some firms' simulated accounts are not called one: then it does nothing there.
 Your own source code is what FundingPips and The5ers ask for; at FundedNext (CFD) only accounts under $50,000 may use a bot.
+
+## XChartsBridge (2 Jan 2027)
+`XChartsBridge.mq5` (and `../mt4/XChartsBridge.mq4`) places the orders the site's owner clicks on X Charts, on a demo account,
+with the same demo guard as the others. Setup is in the panel (X Charts, More, MetaTrader demo). Not yet compiled.

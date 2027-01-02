@@ -8,14 +8,14 @@ import fs from 'node:fs';
 
 const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const list = (dir, ext) => fs.readdirSync(new URL('../' + dir, import.meta.url)).filter((f) => f.endsWith(ext)).map((f) => dir + '/' + f);
-const MQ = list('mt5', '.mq5'), CS = list('ctrader', '.cs');
+const MQ = [...list('mt5', '.mq5'), ...list('mt4', '.mq4')], CS = list('ctrader', '.cs');
 const ORDER_MQ = /\btrade\.(Buy|Sell|BuyLimit|SellLimit|BuyStop|SellStop|PositionOpen|OrderOpen)\s*\(|\bOrderSend(Async)?\s*\(/g;
 const ORDER_CS = /\b(ExecuteMarketOrder|PlaceLimitOrder|PlaceStopOrder|PlaceStopLimitOrder|ExecuteMarketOrderAsync|PlaceLimitOrderAsync|PlaceStopOrderAsync)\s*\(/g;
 // the code line before an order call (skipping comment lines) must be the guard
 const prevCode = (src, i) => { const lines = src.slice(0, i).split('\n'); lines.pop(); while (lines.length && /^\s*(\/\/.*)?$/.test(lines[lines.length - 1])) lines.pop(); return lines[lines.length - 1] || ''; };
 
 test('every order-placing program is covered: the bridges', () => {
-  assert.deepEqual(MQ.sort(), ['mt5/CouncilBridge.mq5', 'mt5/ObsidianBridge.mq5']);
+  assert.deepEqual(MQ.sort(), ['mt4/XChartsBridge.mq4', 'mt5/CouncilBridge.mq5', 'mt5/ObsidianBridge.mq5', 'mt5/XChartsBridge.mq5']);
   assert.deepEqual(CS.sort(), ['ctrader/CouncilBridge.cs', 'ctrader/ObsidianBridge.cs']);
   for (const f of [...MQ, ...CS]) assert.ok([...rd(f).matchAll(f.endsWith('.cs') ? ORDER_CS : ORDER_MQ)].length > 0, f + ' sends orders');
 });

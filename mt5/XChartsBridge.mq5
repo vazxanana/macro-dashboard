@@ -21,7 +21,12 @@ input string InpNasdaq = "NAS100";                             // your broker's 
 CTrade trade;
 string g_done = "";
 
-bool Demo() { return (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO; }
+bool DemoOnly() {
+   if (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO) return true;
+   Print("X Charts refused: account ", AccountInfoInteger(ACCOUNT_LOGIN), " is not a demo account. Nothing was sent.");
+   ExpertRemove();
+   return false;
+}
 string Mark(long id) { return "AUX_" + (string)AccountInfoInteger(ACCOUNT_LOGIN) + "_" + (string)id; }   // kept in this terminal only
 void Done(long id, string what, bool ok, string why) { StringReplace(why, ",", " "); g_done += "done," + (string)id + "," + what + "," + (ok ? "ok" : "no") + "," + why + "\n"; }
 
@@ -93,6 +98,7 @@ void Place(long id, string market, string side, double stop, double target, doub
    if(MathMax(0.0, start - equity) + AtRisk() + lots * perLot > start * dayBps / 10000.0 * 0.85) { Done(id, "place", false, "Daily loss limit"); return; }
    trade.SetTypeFillingBySymbol(sym);
    trade.SetDeviationInPoints((ulong)MathMax(10.0, entry * MAX_GAP / SymbolInfoDouble(sym, SYMBOL_POINT)));
+   if (!DemoOnly()) return;
    bool ok = buy ? trade.Buy(lots, sym, 0, stop, target, NULL) : trade.Sell(lots, sym, 0, stop, target, NULL);
    if(!ok || (trade.ResultRetcode() != TRADE_RETCODE_DONE && trade.ResultRetcode() != TRADE_RETCODE_DONE_PARTIAL)) { Done(id, "place", false, trade.ResultRetcodeDescription()); return; }
    for(int i = 0; i < 20 && !PositionSelect(sym); i++) Sleep(100);
@@ -118,7 +124,8 @@ void CloseTrade(long id)
 
 void OnTimer()
 {
-   if(!Demo() || !TerminalInfoInteger(TERMINAL_CONNECTED)) return;   // still loading: forget nothing
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED)) return;   // still loading: forget nothing
+   if (!DemoOnly()) return;
    Guard();
    string login = (string)AccountInfoInteger(ACCOUNT_LOGIN);
    string body = "hello,1,mt5,demo," + StringSubstr(login, MathMax(0, StringLen(login) - 4)) + "\n" + g_done;
@@ -141,9 +148,8 @@ void OnTimer()
       else if(m == 2 && f[0] == "close") CloseTrade(StringToInteger(f[1]));
    }
 }
-int OnInit()
-{
-   if(!Demo()) { Alert("X Charts: demo accounts only."); return INIT_FAILED; }
+int OnInit() {
+   if (!DemoOnly()) return INIT_FAILED;
    if(StringLen(InpKey) < 20) { Alert("X Charts: paste your key in the program's inputs."); return INIT_FAILED; }
    EventSetTimer(3);
    return INIT_SUCCEEDED;
