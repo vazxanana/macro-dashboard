@@ -1097,9 +1097,9 @@ async function start(){
  function routineRowSection(citation,snapshot){
   if(!snapshot||!citation?.worksheet||snapshot.worksheet!==citation.worksheet||snapshot.id!==citation.id||
    !Number.isSafeInteger(citation.revision)||snapshot.revision!==citation.revision||(typeof citation.setup!=='string'&&!Number.isInteger(citation.setup))||snapshot.pageStarts?.length)return null;
-  const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup);
+  const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup,true);
   if(!hit||hit.row!==citation.row||hit.offset!==citation.offset||hit.excerpt!==citation.excerpt)return null;
-  return {label:'Row '+hit.row,text:snapshot.text.split('\n',1)[0]+'\n'+hit.excerpt};
+  return {label:'Row '+hit.row,text:hit.source,shared:hit.shared};
  }
  function verifiedRoutineCitation(citation,snapshot){
   if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
@@ -2025,8 +2025,8 @@ async function start(){
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
    if(section){
-    const headingNote=tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
-    summary.prepend(element('small','',(tableSection?.heading||tableSection?.shared)?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+    const headingNote=rowSection?.shared||tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
+    summary.prepend(element('small','',(rowSection?.shared||tableSection?.heading||tableSection?.shared)?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
    if(tableSection?.plain){
     const raw=element('details','ac-doc-original'),quote=element('pre','');

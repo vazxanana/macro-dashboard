@@ -574,11 +574,41 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
  return {pass:results.every(r=>r.pass),results};
 }
 // Headings define alternatives. Unlabelled conditions inside one setup remain conjunctive.
+// Excel pads short rows to the sheet width. Unwrap only leading single-cell or labelled
+// instructions, never a missing value inside the setup table.
+function worksheetPrefix(lines){
+ const rules=[];
+ let width;
+ for(const line of lines){
+  if(!line.includes('\t'))return null;
+  const cells=strategyCells(line,'\t');
+  if(!cells||cells.length<2||cells.length>16||width&&width!==cells.length)return null;
+  width=cells.length;
+  if(cells[1]&&!cells.slice(2).some(Boolean)&&
+   /^(?:time ?frame|market|symbol|instrument|session|condition|filter|bias|trigger|confirmation|unless|skip if):?$/i.test(cells[0])&&
+   !/^(?:setup|scenario|case|name|setup name)$/i.test(cells[1])){
+   rules.push(cells[0].replace(/:$/,'')+': '+cells[1]);
+   continue;
+  }
+  if(cells.slice(1).some(Boolean)){
+   if(!cells.some(c=>/^(?:setup|scenario|case|name|setup name)$/i.test(c)))return null;
+   if(rules.length&&strategySections(rules).groups?.length!==0)return null;
+   return rules;
+  }
+  if(!cells[0]||/^(?:setup|scenario|case|name|setup name)$/i.test(cells[0]))return null;
+  rules.push(cells[0]);
+ }
+ return null;
+}
+function validSheetRows(rows,n){
+ return Array.isArray(rows)&&rows.length===n&&rows.every((r,i)=>Number.isInteger(r)&&r>0&&r<=1048576&&(!i||rows[i-1]<r));
+}
 function compileStrategyDocument(text,tools){
  if(typeof text!=='string'||text.length>32000)return compileSingleStrategy(text,tools);
  const vocabulary={terms:new Map(),missing:new Set(),used:new Set()},body=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
- for(const row of text.split(/\r\n?|\n/)){
+ const input=text.split(/\r\n?|\n/),rules=worksheetPrefix(input);
+ for(const row of rules?.length?[...rules,...input.slice(rules.length)]:input){
   const match=/^\s*define\s+(.{1,48}?)\s*(?:=|:|means )\s*(.+?)\.?\s*$/i.exec(row);
   if(!match){body.push(row);continue;}
   const name=termName(match[1]),rules=definitionRules(match[2]);
@@ -719,14 +749,19 @@ function plainDocumentSection(doc,setup,tools){
 }
 function documentSetups(doc,withSource=false,tools){
  if(typeof doc?.text!=='string'||doc.text.length>160000)return [];
- const table=strategyRecords(doc.text,doc.pageStarts);
+ const lines=doc.worksheet?doc.text.split('\n'):null;
+ const sheetPrefix=lines?worksheetPrefix(lines):null;
+ if(lines&&(!sheetPrefix||lines.length>4000||!validSheetRows(doc.sheetRows,lines.length)))return [];
+ const skip=sheetPrefix?.length||0;
+ const table=strategyRecords(skip?lines.slice(skip).join('\n'):doc.text,doc.pageStarts);
  if(table?.records.length){
-  if(doc.worksheet&&(table.shared||!Array.isArray(doc.sheetRows)||doc.sheetRows.length!==doc.text.split('\n').length))return [];
+  if(lines&&table.shared)return [];
+  const heading=skip?lines.slice(0,skip+1).join('\n'):table.header;
   const counts=new Map();
   for(const {name} of table.records)counts.set(name.toLowerCase(),(counts.get(name.toLowerCase())||0)+1);
   return table.records.map(({name,index,location,line})=>{
-   const row=doc.worksheet?doc.sheetRows[index]:null;
-   const source=withSource?()=>table.header+'\n'+line:null;
+   const row=doc.worksheet?doc.sheetRows[index+skip]:null;
+   const source=withSource?()=>heading+'\n'+line:null;
    return {...(source?{source}:{}),name,location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
   });
  }
@@ -778,7 +813,7 @@ function compareDocumentSetups(doc,pair,tools){
   let text;
   if(doc.worksheet){
    const hit=worksheetAnswer(doc,item.setup);
-   if(hit)text=doc.text.split('\n',1)[0]+'\n'+hit.excerpt;
+   if(hit)text=item.source();
   }else text=item.source();
   if(!text)return null;
   const result=compileStrategyDocument(text,tools);
@@ -843,11 +878,12 @@ async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load
   if(!feeds.has(tf))feeds.set(tf,Promise.resolve().then(()=>load(tf)).then(data=>data?.map(c=>({...c}))));
   return feeds.get(tf);
  };
+ const headerRows=doc.worksheet?doc.sheetRows.slice(0,1+worksheetPrefix(doc.text.split('\n')).length):null;
  const compile=item=>{
   if(item.duplicate)return {error:'Duplicate setup name.'};
   try{
    const text=item.source();
-   if(doc.worksheet&&!worksheetAnswer({text,worksheet:doc.worksheet,sheetRows:[doc.sheetRows[0],item.setup]},item.setup))
+   if(doc.worksheet&&!worksheetAnswer({text,worksheet:doc.worksheet,sheetRows:[...headerRows,item.setup]},item.setup))
     return {error:'Check the worksheet row.'};
    const result=compileStrategyDocument(text,tools);
    if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)
@@ -869,28 +905,36 @@ async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load
  const misses=results.filter(r=>r.status==='miss').length;
  return {results,matches,misses,unknown:results.length-matches-misses,time:bars.at(-1).time};
 }
-function worksheetAnswer(doc,setup){
+function worksheetAnswer(doc,setup,includeSource=false){
  if(!doc?.worksheet||typeof doc.text!=='string'||doc.text.length>160000||!Array.isArray(doc.sheetRows))return null;
  const lines=doc.text.split('\n');
- if(lines.length!==doc.sheetRows.length||lines.length>4000)return null;
- const header=strategyCells(lines[0],'\t');
+ if(!validSheetRows(doc.sheetRows,lines.length)||lines.length>4000)return null;
+ const rules=worksheetPrefix(lines);
+ if(!rules)return null;
+ const first=rules.length;
+ const header=strategyCells(lines[first],'\t');
  if(!header||header.length<2||header.some(h=>!h||h.length>60)||new Set(header.map(h=>h.toLowerCase())).size!==header.length)return null;
  const labels=header.flatMap((h,i)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h)?[i]:[]);
  if(labels.length!==1)return null;
  const byRow=Number.isInteger(setup)&&setup>0&&setup<=1048576;
  const key=typeof setup==='string'?setup.trim().toLowerCase():'';
  if(!byRow&&!key)return null;
- let offset=lines[0].length+1,match=null;
- for(let i=1;i<lines.length;i++){
+ const heading=lines.slice(0,first+1).join('\n');
+ let offset=heading.length+1,match=null;
+ for(let i=first+1;i<lines.length;i++){
   const excerpt=lines[i],cells=strategyCells(excerpt,'\t');
   if(!cells||cells.length!==header.length)return null;
   if(byRow?doc.sheetRows[i]===setup:cells[labels[0]].toLowerCase()===key){
    if(!cells[labels[0]])return null;
    if(match||excerpt.length>1200||!Number.isInteger(doc.sheetRows[i]))return null;
    const fields=header.map((h,j)=>h+' — '+(cells[j]||'blank'));
-   const display=fields.join('\n');
+   const display=[...rules.map((v,k)=>'Row '+doc.sheetRows[k]+' — '+v),...fields].join('\n');
    if(display.length>1400||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(display))return null;
    match={offset,excerpt,display,row:doc.sheetRows[i]};
+   if(includeSource){
+    match.source=heading+'\n'+excerpt;
+    match.shared=first>0;
+   }
   }
   offset+=excerpt.length+1;
  }
