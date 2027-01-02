@@ -2643,3 +2643,10 @@ The setup steps for every broker are on the site at `/brokers` (`brokers.html`).
 MetaTrader 4 and 5 are the sixth ("MetaTrader demo", 2 Jan 2027): `api/mt.js`, `api/_mt.js`, the programs
 `mt5/XChartsBridge.mq5` and `mt4/XChartsBridge.mq4` (copied to `out/mt/` by the build), design in
 `docs/superpowers/specs/2027-01-02-metatrader-design.md`. The program must be running. Never compiled or run in MetaTrader yet.
+
+## X Charts: order flow for crypto (2 Jan 2027, owner: "apply all", after two videos of tools)
+- Tools, Order flow, on a Bitcoin, Ether, Solana or XRP chart: `assets/cp-footprint.js`, a side panel of its own, loaded when asked.
+  A footprint of the current 1m or 5m candle, bought minus sold for the last six, trades of $25,000 and over, liquidations.
+- Data: Kraken's public websockets, spot trades and futures liquidations, straight from the browser, only since the panel was opened.
+  Nothing is stored and no order reads it (`/privacy` names Kraken). The idea follows open-source order-flow screeners; no code copied.
+- Reading only: `research/edge/order-flow` found no order-flow rule that pays its costs. Never wire it to a trade.
