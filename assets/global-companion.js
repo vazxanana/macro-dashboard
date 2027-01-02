@@ -784,7 +784,7 @@ async function start(){
  }
  function worksheetRoutineRequest(query){
   // “Setup A” is a section label, distinct from Excel row 1.
-  query=query.replace(/^(?:the )?(?:setup|scenario|case) ([a-f1-6])(?= (?:in|from|of) |$)/i,'$1 setup');
+  query=query.replace(/^(?:the )?(?:setup|scenario|case) ([a-f]|[1-9]\d{0,3})(?= (?:in|from|of) |$)/i,'$1 setup');
   const short=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case))$/iu.exec(query);
   if(short&&!/\b(?:and|then|run|execute|place|buy|sell|cancel|that|this|cited)\b/i.test(short[2]||''))return {setup:short[1]?Number(short[1]):short[2]};
   const m=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case)) (?:in|from|of) (?:my |the )?(?:workbook )?["“]?([\p{L}\d][\p{L}\d ._-]{0,119}?)["”]?$/iu.exec(query);
@@ -1099,7 +1099,7 @@ async function start(){
    !Number.isSafeInteger(citation.revision)||snapshot.revision!==citation.revision||(typeof citation.setup!=='string'&&!Number.isInteger(citation.setup))||snapshot.pageStarts?.length)return null;
   const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup,true);
   if(!hit||hit.row!==citation.row||hit.offset!==citation.offset||hit.excerpt!==citation.excerpt)return null;
-  return {label:'Row '+hit.row,text:hit.source,shared:hit.shared};
+  return {label:'Row '+hit.row,text:hit.source,shared:hit.shared,numbered:hit.numbered};
  }
  function verifiedRoutineCitation(citation,snapshot){
   if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
@@ -1406,7 +1406,7 @@ async function start(){
   if(!subject||subject.length>75||/\b(?:then|and|execute|cancel|sell|buy|order)\b/i.test(subject))return null;
   const position=/^(first|second|third|fourth|fifth) (?:one|setup|scenario)$/i.exec(subject);
   if(position&&!file)return {index:['first','second','third','fourth','fifth'].indexOf(position[1].toLowerCase())};
-  const numbered=/^(?:setup|scenario|case) ([a-f1-6])$/i.exec(subject);
+  const numbered=/^(?:setup|scenario|case) ([a-f]|[1-9]\d{0,3})$/i.exec(subject);
   const row=/^row (\d{1,7})$/i.exec(subject);
   const named=/^([\p{L}\d][\p{L}\d _-]{0,63}) (?:setup|scenario|case|one)$/iu.exec(subject);
   if(!numbered&&!row&&!named)return null;
@@ -1945,7 +1945,7 @@ async function start(){
   const render=text=>{
    routineQuestions.delete(card);routinePreviews.delete(card);
    let result;
-   try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
+   try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks,section?.numbered);}
    catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
    compiled=result;plan=documentExecution(result);
    summary.replaceChildren();controls.replaceChildren();draft.hidden=true;
@@ -2008,7 +2008,7 @@ async function start(){
      if(revision.error)return say(revision.error);
      let checked,nextResult;
      try{
-      nextResult=window.AureumCompanionLibrary.compileStrategyDocument(revision.next,window.AureumPetTasks);
+      nextResult=window.AureumCompanionLibrary.compileStrategyDocument(revision.next,window.AureumPetTasks,section?.numbered);
       checked=documentExecution(nextResult);
      }catch{}
      if(!checked||revision.next.length>32000||

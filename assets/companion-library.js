@@ -584,6 +584,7 @@ function worksheetPrefix(lines){
   const cells=strategyCells(line,'\t');
   if(!cells||cells.length<2||cells.length>16||width&&width!==cells.length)return null;
   width=cells.length;
+  if(numberedTable(cells))return rules.length&&strategySections(rules).groups?.length!==0?null:rules;
   if(cells[1]&&!cells.slice(2).some(Boolean)&&
    /^(?:time ?frame|market|symbol|instrument|session|condition|filter|bias|trigger|confirmation|unless|skip if):?$/i.test(cells[0])&&
    !/^(?:setup|scenario|case|name|setup name)$/i.test(cells[1])){
@@ -603,7 +604,7 @@ function worksheetPrefix(lines){
 function validSheetRows(rows,n){
  return Array.isArray(rows)&&rows.length===n&&rows.every((r,i)=>Number.isInteger(r)&&r>0&&r<=1048576&&(!i||rows[i-1]<r));
 }
-function compileStrategyDocument(text,tools){
+function compileStrategyDocument(text,tools,numbered){
  if(typeof text!=='string'||text.length>32000)return compileSingleStrategy(text,tools);
  const vocabulary={terms:new Map(),missing:new Set(),used:new Set()},body=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
@@ -618,6 +619,9 @@ function compileStrategyDocument(text,tools){
   vocabulary.terms.set(name,rules);
  }
  const result=compileStrategyBody(wrappedCandleRules(body.join('\n')),tools,vocabulary);
+ // An isolated unnamed table row keeps its position in the original document.
+ if(/^Setup [1-9]\d{0,3}$/.test(numbered)&&result.branches?.length===1&&result.branches[0].label==='Setup 1')
+  result.branches[0].label=numbered;
  const unused=[...vocabulary.terms.keys()].filter(key=>!vocabulary.used.has(key));
  if(unused.length){
   result.command=null;
@@ -663,8 +667,11 @@ function strategyRecords(text,markers){
    const fields=strategyCells(line,sep);
    if(!fields||fields.length<2||fields.length>16||fields.some(h=>!h))return null;
    const labels=fields.flatMap((h,k)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h.replace(/\*\*/g,'').trim())?[k]:[]);
-   if(!labels.length&&!/[|\t]/.test(line))continue;
-   if(labels.length!==1)return null;
+   if(!labels.length&&!numberedTable(fields)){
+    if(!/[|\t]/.test(line))continue;
+    return null;
+   }
+   if(labels.length>1)return null;
    headerIndex=i;
    header=line;label=labels[0];count=fields.length;
    continue;
@@ -674,27 +681,27 @@ function strategyRecords(text,markers){
    return null;
   }
   const cells=strategyCells(line,sep);
-  if(!cells||cells.length!==count||!cells[label])return null;
+  if(!cells||cells.length!==count||(label!==undefined&&!cells[label]))return null;
   if(sep==='|'&&i===headerIndex+1&&cells.every(v=>/^:?-{2,}:?$/.test(v)))continue;
   const page=markers?.find((pair,k)=>pair[0]<=offset&&offset+line.length<=(markers[k+1]?.[0]??text.length))?.[1];
   if(markers?.length&&(!Number.isInteger(page)||text.includes('\r')))return null;
-  records.push({name:cells[label],index:i,location:page?'page '+page:'line '+(i+1),line});
+  records.push({name:label===undefined?'Setup '+(records.length+1):cells[label],index:i,location:page?'page '+page:'line '+(i+1),line});
  }
  if(!header)return null;
  const prefix=lines.slice(0,headerIndex);
  if(strategySections(prefix).groups?.length!==0)return null;
  // Every consumer must recompile the same complete preamble with the chosen row.
  const shared=prefix.some(row=>row.trim());
- return {header:shared?[...prefix,header].join('\n'):header,records,shared};
+ return {header:shared?[...prefix,header].join('\n'):header,records,shared,numbered:label===undefined};
 }
 function documentTableSetup(text,setup,markers){
  if(typeof setup!=='string'||!setup.trim())return null;
  const table=strategyRecords(text,markers);
  if(!table)return null;
- const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key);
+ const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key||table.numbered&&r.name==='Setup '+key);
  if(matches.length!==1||matches[0].line.length+1+table.header.length>32000)return null;
  const {line,name,location}=matches[0];
- return {text:table.header+'\n'+line,label:name+' · '+location,...(table.shared?{shared:true}:{})};
+ return {text:table.header+'\n'+line,label:name+' · '+location,...(table.shared?{shared:true}:{}),...(table.numbered?{numbered:name}:{})};
 }
 function inlineRules(text){
   const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
@@ -762,7 +769,7 @@ function documentSetups(doc,withSource=false,tools){
   return table.records.map(({name,index,location,line})=>{
    const row=doc.worksheet?doc.sheetRows[index+skip]:null;
    const source=withSource?()=>heading+'\n'+line:null;
-   return {...(source?{source}:{}),name,location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
+   return {...(source?{source}:{}),name,...(table.numbered?{numbered:name}:{}),location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
   });
  }
  if(doc.worksheet||doc.text.includes('\t'))return [];
@@ -783,7 +790,7 @@ function documentSetups(doc,withSource=false,tools){
 function findDocumentSetup(items,word,worksheet){
  if(typeof word!=='string')return null;
  const row=worksheet&&/^row (\d+)$/i.exec(word);
- const matches=items.filter(item=>row?item.setup===Number(row[1]):(item.name.toLowerCase()===word.toLowerCase()||item.name.toLowerCase()==='setup '+word.toLowerCase()&&item.setup===word.toLowerCase()));
+ const matches=items.filter(item=>row?item.setup===Number(row[1]):(item.name.toLowerCase()===word.toLowerCase()||item.name.toLowerCase()==='setup '+word.toLowerCase()&&(item.numbered||item.setup===word.toLowerCase())));
  return matches.length===1&&!matches[0].duplicate?matches[0]:null;
 }
 function explainDocumentSetup(doc,word,tools){
@@ -791,7 +798,7 @@ function explainDocumentSetup(doc,word,tools){
  const item=findDocumentSetup(items,word,doc.worksheet);
  if(!item)return null;
  if(doc.worksheet&&!worksheetAnswer(doc,item.setup))return null;
- const text=item.source(),result=compileStrategyDocument(text,tools);
+ const text=item.source(),result=compileStrategyDocument(text,tools,item.numbered);
  const incomplete=result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1;
  const branch=incomplete?null:result.branches[0];
  const steps=branch?.lines.slice()||[];
@@ -816,7 +823,7 @@ function compareDocumentSetups(doc,pair,tools){
    if(hit)text=item.source();
   }else text=item.source();
   if(!text)return null;
-  const result=compileStrategyDocument(text,tools);
+  const result=compileStrategyDocument(text,tools,item.numbered);
   if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)return {incomplete:item.name};
   const branch=result.branches[0];
   const destination=/^(?:open |switch to )/i.test(branch.lines[0])?branch.lines[0]:'';
@@ -885,7 +892,7 @@ async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load
    const text=item.source();
    if(doc.worksheet&&!worksheetAnswer({text,worksheet:doc.worksheet,sheetRows:[...headerRows,item.setup]},item.setup))
     return {error:'Check the worksheet row.'};
-   const result=compileStrategyDocument(text,tools);
+   const result=compileStrategyDocument(text,tools,item.numbered);
    if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)
     return {error:'Review the setup rules.'};
    const branch=result.branches[0];
@@ -915,7 +922,8 @@ function worksheetAnswer(doc,setup,includeSource=false){
  const header=strategyCells(lines[first],'\t');
  if(!header||header.length<2||header.some(h=>!h||h.length>60)||new Set(header.map(h=>h.toLowerCase())).size!==header.length)return null;
  const labels=header.flatMap((h,i)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h)?[i]:[]);
- if(labels.length!==1)return null;
+ const numbered=!labels.length&&numberedTable(header);
+ if(!numbered&&labels.length!==1)return null;
  const byRow=Number.isInteger(setup)&&setup>0&&setup<=1048576;
  const key=typeof setup==='string'?setup.trim().toLowerCase():'';
  if(!byRow&&!key)return null;
@@ -924,8 +932,10 @@ function worksheetAnswer(doc,setup,includeSource=false){
  for(let i=first+1;i<lines.length;i++){
   const excerpt=lines[i],cells=strategyCells(excerpt,'\t');
   if(!cells||cells.length!==header.length)return null;
-  if(byRow?doc.sheetRows[i]===setup:cells[labels[0]].toLowerCase()===key){
-   if(!cells[labels[0]])return null;
+  const name=numbered?'Setup '+(i-first):cells[labels[0]];
+  if(numbered&&excerpt.trim()===lines[first].trim())return null;
+  if(byRow?doc.sheetRows[i]===setup:name.toLowerCase()===key||numbered&&name==='Setup '+key){
+   if(!name)return null;
    if(match||excerpt.length>1200||!Number.isInteger(doc.sheetRows[i]))return null;
    const fields=header.map((h,j)=>h+' — '+(cells[j]||'blank'));
    const display=[...rules.map((v,k)=>'Row '+doc.sheetRows[k]+' — '+v),...fields].join('\n');
@@ -934,13 +944,14 @@ function worksheetAnswer(doc,setup,includeSource=false){
    if(includeSource){
     match.source=heading+'\n'+excerpt;
     match.shared=first>0;
+    if(numbered)match.numbered=name;
    }
   }
   offset+=excerpt.length+1;
  }
  return match;
 }
-function strategyTable(rows,vocabulary){
+function strategyColumns(headings){
  const fields={
   label:/^(?:setup|scenario|case|name|setup name)$/,
   market:/^(?:market|symbol|instrument|pair|ticker)$/,
@@ -958,13 +969,21 @@ function strategyTable(rows,vocabulary){
   if(scoped)return {kind:'gate',scope:cell.replace(/\*\*/g,'').trim().split(' ')[0]};
   return {kind:Object.keys(fields).find(k=>fields[k].test(title))};
  };
+ return headings.map(column);
+}
+function numberedTable(fields){
+ const kinds=strategyColumns(fields).map(c=>c.kind);
+ return kinds.every(Boolean)&&!kinds.includes('label')&&
+  kinds.some(k=>['gate','exclude','session'].includes(k))&&kinds.some(k=>['study','drawing','action'].includes(k));
+}
+function strategyTable(rows,vocabulary){
  for(let start=0;start<rows.length;start++){
   const header=rows[start].trim();
   if(!/[|,;\t]/.test(header))continue;
   const sep=['|','\t',';',','].find(c=>header.includes(c));
   const headings=strategyCells(header,sep);
   if(!headings)continue;
-  const columns=headings.map(column),kinds=columns.map(c=>c.kind);
+  const columns=strategyColumns(headings),kinds=columns.map(c=>c.kind);
   if(!kinds.some(k=>k==='gate'||k==='exclude'||k==='session')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
   const fail=error=>({error:'Strategy table · '+error});
   if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
