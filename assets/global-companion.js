@@ -1339,6 +1339,54 @@ async function start(){
   log.append(card);scrollLatest();
   return notice('Compared two setups. The chart is unchanged.');
  }
+ function setupExplanationRequest(q){
+  const text=q.trim().replace(/[.?!]+$/,'').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
+  if(/^(?:(?:explain|describe|walk me through) (?:it|(?:this|that) (?:setup|one))|what does (?:it|(?:this|that) setup) (?:need|require|check|look for))$/i.test(text))return {current:true};
+  const normalized=text.replace(/^(what does .+?) ((?:in|from) .+\.(?:pdf|docx|md|csv|txt|tsv|xlsx)["”]?) (require|need|check|look for)$/i,'$1 $3 $2');
+  const file=/ (?:in|from|of) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(normalized);
+  const phrase=file?normalized.slice(0,file.index):normalized;
+  const ask=/^(?:explain|describe|walk me through|what are the rules for) (?:the )?(.+)$/i.exec(phrase);
+  const need=/^what does (?:the )?(.+?) (?:need|require|check|look for)$/i.exec(phrase);
+  const follow=!file&&/^(?:what about|how about|and) (?:the )?(.+?)$/i.exec(phrase);
+  const subject=(ask||need||follow)?.[1];
+  if(!subject||subject.length>75||/\b(?:then|and|execute|cancel|sell|buy|order)\b/i.test(subject))return null;
+  const position=/^(first|second|third|fourth|fifth) (?:one|setup|scenario)$/i.exec(subject);
+  if(position&&!file)return {index:['first','second','third','fourth','fifth'].indexOf(position[1].toLowerCase())};
+  const numbered=/^(?:setup|scenario|case) ([a-f1-6])$/i.exec(subject);
+  const row=/^row (\d{1,7})$/i.exec(subject);
+  const named=/^([\p{L}\d][\p{L}\d _-]{0,63}) (?:setup|scenario|case|one)$/iu.exec(subject);
+  if(!numbered&&!row&&!named)return null;
+  return {word:numbered?'Setup '+numbered[1]:row?'row '+row[1]:named[1],query:file?.[1],follow:!!follow,need:!!need};
+ }
+ function showSetupExplanation(file,snapshot,word,valid){
+  const notice=text=>{status.textContent=text;return {routineNotice:text};};
+  const info=window.AureumCompanionLibrary.explainDocumentSetup(snapshot,word,window.AureumPetTasks);
+  if(!info)return notice('I couldn’t identify a unique setup. Ask for the setup list.');
+  const card=element('section','ac-message ac-doc-routine ac-setup-explanation');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(snapshot.worksheet)card.sheetContext={...ref,file:file.name};
+  else card.tableContext=ref;
+  card.setupWord=word;
+  const where=file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')+' · '+info.location;
+  const description=info.incomplete?'I couldn’t verify all conditions and chart steps. Review the source before using this setup.':
+   (info.destination?'Chart · '+info.destination+'\n':'')+'Required · '+info.rules.join(' and ')+'\nChart steps · '+info.steps.join(' → ');
+  const body=element('div','ac-doc-summary',description);body.style.whiteSpace='pre-line';
+  const source=element('details','ac-doc-original'),quote=element('pre','');
+  source.append(element('summary','',info.original?'Original document text':'Selected strategy text'),quote);
+  source.ontoggle=()=>{quote.textContent=source.open&&valid()?info.source:'';};
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
+  const preview=element('button','','Preview '+info.name);preview.type='button';
+  card.previewExplained=()=>{if(active())return buildDocumentRoutine({...ref,pick:info.setup});};
+  preview.onclick=card.previewExplained;
+  const list=element('button','','List setups');list.type='button';
+  list.onclick=()=>{if(active())buildDocumentRoutine({...ref,listSetups:true});};
+  controls.append(preview,list);
+  card.append(element('strong','',info.name),element('small','',where),body,source,controls);
+  log.append(card);scrollLatest();status.textContent='Ready';
+  return {routineNotice:info.name+'. '+description.replace(/\n/g,'. ')};
+ }
  function showDocumentSetups(file,snapshot,valid,read,scan){
   const items=window.AureumCompanionLibrary.documentSetups(snapshot,false,window.AureumPetTasks);
   if(!items.length)return null;
@@ -1359,6 +1407,12 @@ async function start(){
    controls.replaceChildren();
    const visible=ordered.slice(start,start+5);
    if(items.length>5)title.textContent=summary+' · '+(start+1)+'–'+(start+visible.length);
+   card.explainPosition=index=>{
+    if(!active())return;
+    const item=visible[index];
+    if(!item||item.duplicate)return notice('Choose a unique setup on this page.');
+    return buildDocumentRoutine({...ref,listSetups:true,explain:snapshot.worksheet?item.location:item.name});
+   };
    card.chooseSetup=choice=>{
     if(!active())return;
     const say=text=>{status.textContent=text;return {routineNotice:text};};
@@ -1425,7 +1479,7 @@ async function start(){
    if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
-  const {listSetups,compare,scan,pick,matchGuard,revision:expectedRevision}=file;
+  const {listSetups,compare,scan,explain,pick,matchGuard,revision:expectedRevision}=file;
   const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
   const priorTable=!file.selected&&log.lastElementChild?.tableContext;
   clearLessons();reader?.reset();clearRecovery();
@@ -1465,7 +1519,7 @@ async function start(){
      matches=exact(file.query);
      if(!matches.length&&/^my /i.test(file.query))matches=exact(file.query.slice(3));
     }else matches=routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
-    if((compare||scan===true)&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
+    if((compare||explain||scan===true)&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
     if(contextual&&!file.selected&&!priorTable){
      if(priorSheet){
       matches=matches.filter(f=>f.id===priorSheet.id&&f.name===priorSheet.file&&f.worksheet===priorSheet.worksheet);
@@ -1495,6 +1549,7 @@ async function start(){
    if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.worksheet!==file.worksheet||
       (expectedRevision!==undefined&&expectedRevision!==snapshot.revision))
     return report('The document changed. Ask for its setups again.');
+   if(explain)return showSetupExplanation(file,snapshot,explain,valid);
    if(compare)return showSetupComparison(file,snapshot,compare,valid,read);
    if(listSetups)return showDocumentSetups(file,snapshot,valid,read,scan)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
    worksheetRequest={name:file.name,setup:pick};
@@ -1532,6 +1587,8 @@ async function start(){
   card.dataset.role='assistant';card.dataset.transient='true';
   if(!snapshot.worksheet)card.tableContext={id:file.id,name:file.name,revision:snapshot.revision};
   else card.sheetContext={file:file.name,id:file.id,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(rowSection)card.setupWord='row '+file.citation.row;
+  else if(tableSection)card.setupWord=worksheetRequest.setup;
   const header=element('strong','','Chart routine · '+file.name+(snapshot.worksheet?' · '+snapshot.worksheet:''));
   const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
   notice.setAttribute('role','status');
@@ -15170,6 +15227,29 @@ async function start(){
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
     const menu=log.lastElementChild;
+    if(menu?.previewExplained&&/^(?:preview (?:it|this setup|that setup)|build a (?:chart )?routine from (?:that|this) setup)[.?!]*$/i.test(q.trim())){
+     if(input.value.trim()===q)input.value='';
+     return menu.previewExplained();
+    }
+    const explanation=typeof setupExplanationRequest==='function'&&setupExplanationRequest(q);
+    if(explanation){
+     const ref=menu?.tableContext||menu?.sheetContext;
+     if(explanation.current&&menu?.setupWord&&ref){
+      if(input.value.trim()===q)input.value='';
+      return buildDocumentRoutine({...ref,name:ref.name||ref.file,listSetups:true,explain:String(menu.setupWord)});
+     }
+     if(explanation.index!==undefined&&menu?.explainPosition){
+      if(input.value.trim()===q)input.value='';
+      return menu.explainPosition(explanation.index);
+     }
+     const workbook=explanation.query?/\.xlsx$/i.test(explanation.query):!!menu?.sheetContext;
+     const existing=workbook&&!explanation.need&&worksheetQuestion(q,menu?.sheetContext);
+     if(!existing&&explanation.word&&(explanation.query||ref)){
+      if(input.value.trim()===q)input.value='';
+      const target=explanation.query?{query:explanation.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
+      return buildDocumentRoutine({...target,listSetups:true,explain:explanation.word});
+     }
+    }
     const combined=typeof scanAndDrawRequest==='function'&&scanAndDrawRequest(q);
     if(combined){
      if(input.value.trim()===q)input.value='';
