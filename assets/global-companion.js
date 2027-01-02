@@ -739,6 +739,60 @@ async function start(){
   choice.timer=setTimeout(()=>{if(routineChoice===choice)dropRoutineChoice();},30000);
   return {routineNotice:prompt};
  }
+ // Only a visible draft may consume a definition. The normal strategy
+ // parser remains authoritative for the entire condition.
+ const routineQuestions=new WeakMap();
+ function routineDefinitionWords(raw,term){
+  if(typeof raw!=='string')return null;
+  let q=raw.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'');
+  const lead=['by '+term+' i mean',term+' means','define '+term+' as','it means','that means','i mean','use this condition'].find(p=>q===p||q.startsWith(p+' '));
+  if(raw.length>410||/[\r\n;]/.test(raw))return lead?{condition:'invalid',explicit:true}:null;
+  if(lead)q=q.slice(lead.length).trim();
+  if(!lead&&!/^(?:rsi|r s i|ema|e m a|sma|s m a|wma|w m a|close|price|previous|bullish|bearish|a bullish|a bearish|[mhdw]\d{1,2})\b/.test(q))return null;
+  const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  const tokens=q.replace(/\b(r s i|e m a|s m a|w m a)\b/g,x=>x.replace(/ /g,''))
+   .replace(/^(?:a |the )(?=bullish |bearish )/,'')
+   .replace(/\b(?:greater than|higher than|over)\b/g,'above')
+   .replace(/\b(?:less than|lower than|under)\b/g,'below')
+   .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=[a-z])/g,'$1 ').split(' ');
+  const out=[];
+  for(let i=0;i<tokens.length;i++){
+   const w=tokens[i],digit=small.indexOf(w),t=tens.indexOf(w);
+   if(t>=0){
+    const unit=small.indexOf(tokens[i+1]);
+    let n=(t+2)*10;
+    if(unit>0&&unit<10){n+=unit;i++;}
+    out.push(n);
+   }else if(digit>=1&&digit<=3&&tokens[i+1]==='hundred'){
+    out.push(digit*100);i++;
+   }else out.push(digit>=0?digit:w);
+  }
+  return {condition:out.join(' '),explicit:!!lead};
+ }
+ function answerRoutineQuestion(q){
+  const card=log.lastElementChild,question=routineQuestions.get(card);
+  if(!question)return null;
+  const age=Date.now()-question.at;
+  if(age<0||age>45000||!question.active()){routineQuestions.delete(card);return null;}
+  const parsed=routineDefinitionWords(q,question.term);
+  if(!parsed){routineQuestions.delete(card);return null;}
+  const {condition,explicit}=parsed;
+  const rules=condition&&window.AureumCompanionLibrary.definitionRules(condition);
+  if(!rules&&!explicit&&!/^(?:rsi|ema|sma|wma|close|price) .*(?:above|below|crosses)\b/.test(condition)){
+   routineQuestions.delete(card);return null;
+  }
+  if(input.value.trim()===q)input.value='';
+  if(!rules){
+   const hint=condition?'Use just a condition, like RSI 14 above 60.':'Go ahead. What condition should I use?';
+   question.notice.textContent=hint;return {routineNotice:hint};
+  }
+  if(question.field.value.trim()){
+   const hint='Finish or clear the definition you’re typing first.';
+   question.notice.textContent=hint;return {routineNotice:hint};
+  }
+  return question.applyAnswer(condition);
+ }
  async function buildDocumentRoutine(file){
   const report=text=>{status.textContent=text;return {routineNotice:text};};
   if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
@@ -858,7 +912,9 @@ async function start(){
    render(withDefinitions(saved));
   }
   const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
+  let previewReply='';
   const render=text=>{
+   routineQuestions.delete(card);
    let result;
    try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
    catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
@@ -895,6 +951,7 @@ async function start(){
     result.branches&&!result.unresolved.length?(!plan?'Use one market and timeframe across setups, without trackers.':'Open X Charts to check the setups.'):
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
+   previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
    if(runnable)button('Run on chart',execute);
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',checkHistory);
@@ -937,6 +994,13 @@ async function start(){
      if(text===withDefinitions(pending))pending=[{name:term,condition:value},...pending];
      draft.value=updated;edited=true;render(updated);
     };
+    previewReply='What does “'+term+'” mean in this strategy?';
+    routineQuestions.set(card,{term,field,notice,at:Date.now(),active:()=>current()&&field.isConnected&&draft.hidden&&!busy,
+     applyAnswer(value){
+      field.value=value;apply();
+      if(field.isConnected)return {routineNotice:notice.textContent};
+      return {routineNotice:'I used '+value+'. '+previewReply};
+     }});
     field.onkeydown=e=>{
      e.stopPropagation();
      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();apply();}
@@ -1070,7 +1134,7 @@ async function start(){
    await chartMarkupTurn(compiled.conditions?.length?'Run conditional chart routine':compiled.command||'Run matching chart setup',verified,null,null,compiled.conditions);
   }
   restore();
-  if(current())return {routineNotice:plan?'Your routine is ready to review. No chart changes yet.':'I opened the draft. Some instructions need your help.'};
+  if(current())return {routineNotice:previewReply};
  }
  async function libraryApi(body,signal){
   const response=await api(body,signal);
@@ -14197,6 +14261,10 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof answerRoutineQuestion==='function'&&typeof lengths!=='undefined'&&lengths){
+   const definition=answerRoutineQuestion(q);
+   if(definition)return definition;
+  }
   if(!voiceCheck&&!trendToken&&typeof chooseRoutineFile==='function'&&routineChoice){
    const selected=chooseRoutineFile(q);
    if(selected)return selected;
