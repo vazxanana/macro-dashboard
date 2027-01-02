@@ -446,6 +446,53 @@ function swingCloseRule(text){
  return {swing:{side,count,first},op,label:(first?'first close ':'close ')+op+' last confirmed '+
   (side==='high'?'A high':'V low')+' · '+count+' prior bars'};
 }
+function swingRetestRule(text){
+ const m=/^(?:(?:the|a) )?(first )?retest of (?:the )?(?:broken )?(.+?)(?: within ([1-9]|[1-9]\d) (?:candles?|bars?) (?:of|after) (?:the )?breakout| after (?:the |a )?breakout)?$/i.exec(text.trim());
+ if(!m)return null;
+ const target=swingCloseRule('close above '+m[2])||swingCloseRule('close below '+m[2]);
+ if(!target)return null;
+ const {side,count}=target.swing,first=!!m[1],within=Number(m[3]||0);
+ if(within>count)return null;
+ const label=(first?'first ':'')+'retest of broken '+(side==='high'?'A high':'V low')+' · '+count+' prior bars'+
+  (within?' · within '+within+' bars of breakout':'');
+ return {swing:{side,count,first,retest:true,within},op:target.op,label};
+}
+function swingRetestResult(rule,bars){
+ const {side,count,first,within}=rule.swing,upper=side==='high';
+ const outside=(bar,level)=>upper?bar.close>level:bar.close<level;
+ const touches=(bar,level)=>bar.low<=level&&bar.high>=level;
+ let pivot=null,broken=null;
+ // Confirm each pivot before testing a later close. A new pivot alone cannot
+ // replace the last broken level or bring back an already consumed first touch.
+ for(let j=5;j<count;j++){
+  const i=j-3,level=bars[i][side];
+  if([-2,-1,1,2].every(k=>upper?level>bars[i+k].high:level<bars[i+k].low))
+   pivot={index:i,level,broke:false};
+  if(!pivot)continue;
+  const bar=bars[j];
+  if(broken&&(touches(bar,broken.level)||!outside(bar,broken.level)))broken.consumed=true;
+  if(!pivot.broke&&outside(bar,pivot.level)){
+   pivot.broke=true;
+   broken={...pivot,at:j,consumed:false};
+  }
+ }
+ if(!pivot){
+  const i=count-3,level=bars[i][side];
+  if(![-2,-1,1,2].every(k=>upper?level>bars[i+k].high:level<bars[i+k].low))return null;
+ }
+ if(!broken)return {label:rule.label,pass:false,excluded:'no earlier breakout close'};
+ const {level,index,at,consumed}=broken,trigger=bars[count];
+ const excluded=within&&count-at>within?'breakout window expired':
+  first&&consumed?'first retest already used':
+  !outside(bars[count-1],level)?'prior close back inside':
+  !touches(trigger,level)?'no touch of '+level:
+  !outside(trigger,level)?'close did not hold beyond '+level:null;
+ const stamp=i=>new Date(bars[i].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+ const label=rule.label+' · pivot '+stamp(index)+' · breakout '+stamp(at)+' · level '+level+
+  ' · '+(upper?'low ':'high ')+(upper?trigger.low:trigger.high)+' · close '+trigger.close;
+ return {label,pass:!excluded,pivotTime:bars[index].time,confirmedTime:bars[index+2].time,
+  breakoutTime:bars[at].time,level,...(excluded?{excluded}: {})};
+}
 function swingCloseResult(rule,closed){
  const {side,count,first}=rule.swing;
  if(!Number.isInteger(count)||count<10||count>300||closed.length<=count||
@@ -453,6 +500,7 @@ function swingCloseResult(rule,closed){
  const bars=closed.slice(-count-1);
  if(!bars.every(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)&&
   c.low<=Math.min(c.open,c.close)&&c.high>=Math.max(c.open,c.close)))return null;
+ if(rule.swing.retest)return swingRetestResult(rule,bars);
  // Same strict two-neighbour pivot as X Charts. Confirmation must predate the trigger.
  for(let i=count-3;i>=2;i--){
   const level=bars[i][side],above=side==='high';
@@ -466,7 +514,7 @@ function swingCloseResult(rule,closed){
  return null;
 }
 function strategyCondition(text){
- const swing=swingCloseRule(text);
+ const swing=swingCloseRule(text)||swingRetestRule(text);
  if(swing)return swing;
  const windowRule=candleWindow(text);
  if(windowRule){
@@ -1401,6 +1449,7 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
  const rows=[],cache=new Map(),rules=setups.flatMap(s=>s.conditions);
  const values=pair=>pair.map(x=>Number(x.toPrecision(8))).join(' vs ');
  const explain=result=>{
+  if(result.excluded&&result.breakoutTime)return result.label+' · '+result.excluded;
   if(result.excluded)return 'Excluded by '+result.excluded;
   if(result.qualified)return result.label+' ('+result.hits+' of '+result.qualified.length+' met, oldest first: '+
    result.observations.map((pair,i)=>(result.qualified[i]?'✓ ':'× ')+values(pair)).join(' → ')+')';
@@ -1570,7 +1619,9 @@ function compileSingleStrategy(text,tools,vocabulary){
   const timed=/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?((?:between|from) \d{1,2}:\d\d .+)$/i.exec(raw);
   if(timed&&sessionRule(timed[2]))raw='If '+timed[2]+', '+timed[1];
   const breakout=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:the )?first .+)$/i.exec(raw);
-  if(breakout&&(swingCloseRule(breakout[2])||sessionRangeRule(breakout[2])))raw='If '+breakout[2]+', '+breakout[1];
+  if(breakout&&(swingCloseRule(breakout[2])||swingRetestRule(breakout[2])||sessionRangeRule(breakout[2])))raw='If '+breakout[2]+', '+breakout[1];
+  const onRetest=raw.length<=440&&/^((?:draw|mark|add|plot|highlight) .+?) (?:only )?on ((?:(?:the|a) )?retest of .+)$/i.exec(raw);
+  if(onRetest&&swingRetestRule(onRetest[2]))raw='If '+onRetest[2]+', '+onRetest[1];
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
