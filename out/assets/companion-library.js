@@ -793,6 +793,21 @@ function findDocumentSetup(items,word,worksheet){
  const matches=items.filter(item=>row?item.setup===Number(row[1]):(item.name.toLowerCase()===word.toLowerCase()||item.name.toLowerCase()==='setup '+word.toLowerCase()&&(item.numbered||item.setup===word.toLowerCase())));
  return matches.length===1&&!matches[0].duplicate?matches[0]:null;
 }
+// Only authored guidance goes into chat and speech. Raw document fragments
+// remain in the source viewer, never in a spoken repair suggestion.
+function setupRepair(result){
+ if(result.repair)return result.repair;
+ if(result.missingTerms?.length)return 'Define the custom condition using a measurable rule before the setup.';
+ if(result.unresolved.some(r=>/needs its own condition/.test(r)))return 'Give this setup its own condition and a chart action.';
+ if(result.unresolved.some(r=>/definition/i.test(r)))return 'Check that every definition is valid, unique and used by this setup.';
+ if(result.unresolved.some(r=>/too long/i.test(r)))return 'Split this setup into shorter routines.';
+ return 'Check the source for unsupported rules. Use one condition or chart step per line.';
+}
+function fieldRepair(kind,index,blank=false){
+ const field={frame:'Timeframe',market:'Market',gate:'Condition',exclude:'Exclusion',session:'Session',study:'Indicator',drawing:'Drawing',action:'Action'}[kind];
+ const hint={frame:'Use a chart interval such as M15.',market:'Use a supported chart symbol.',gate:'Use a measurable rule such as close above EMA 20.',exclude:'Specify a measurable condition to skip.',session:'Include hours and a zone, for example 08:00-11:00 London.',study:'Give the indicator and its settings, for example EMA 20.',drawing:'Name a supported drawing such as Fibonacci.',action:'Use a chart action such as draw Fibonacci.'}[kind];
+ return field+' · column '+(index+1)+(blank?' is blank. ':'. ')+hint;
+}
 function explainDocumentSetup(doc,word,tools){
  const items=documentSetups(doc,true,tools);
  const item=findDocumentSetup(items,word,doc.worksheet);
@@ -806,7 +821,7 @@ function explainDocumentSetup(doc,word,tools){
  const synthetic=!doc.worksheet&&!strategyRecords(doc.text,doc.pageStarts)?.records.length&&
   !strategySections(doc.text.split(/\r\n?|\n/)).groups?.length;
  return {name:item.name,location:item.location,setup:item.setup,destination,
-  rules:branch?.conditions.map(r=>r.label)||[],steps,incomplete:!!incomplete,
+  rules:branch?.conditions.map(r=>r.label)||[],steps,incomplete:!!incomplete,...(incomplete?{repair:setupRepair(result)}:{}),
   source:synthetic?doc.text:text,original:synthetic};
 }
 function compareDocumentSetups(doc,pair,tools){
@@ -824,7 +839,7 @@ function compareDocumentSetups(doc,pair,tools){
   }else text=item.source();
   if(!text)return null;
   const result=compileStrategyDocument(text,tools,item.numbered);
-  if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)return {incomplete:item.name};
+  if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)return {incomplete:item.name,location:item.location,repair:setupRepair(result)};
   const branch=result.branches[0];
   const destination=/^(?:open |switch to )/i.test(branch.lines[0])?branch.lines[0]:'';
   const rules=branch.conditions.map(c=>({key:JSON.stringify([destination,c]),label:c.label}));
@@ -894,7 +909,7 @@ async function scanDocumentSetups(doc,tools,makePlan,market,frame,bars,core,load
     return {error:'Check the worksheet row.'};
    const result=compileStrategyDocument(text,tools,item.numbered);
    if(result.unresolved.length||result.missingTerms?.length||result.branches?.length!==1)
-    return {error:'Review the setup rules.'};
+    return {error:setupRepair(result)};
    const branch=result.branches[0];
    return {branch,plan:makePlan(branch.command,branch.triggerGap,branch.sessionDrawings)};
   }catch{return {error:'Check the setup format.'};}
@@ -985,8 +1000,8 @@ function strategyTable(rows,vocabulary){
   if(!headings)continue;
   const columns=strategyColumns(headings),kinds=columns.map(c=>c.kind);
   if(!kinds.some(k=>k==='gate'||k==='exclude'||k==='session')||!kinds.some(k=>['study','drawing','action'].includes(k)))continue;
-  const fail=error=>({error:'Strategy table · '+error});
-  if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.');
+  const fail=(error,repair)=>({error:'Strategy table · '+error,repair});
+  if(kinds.includes(undefined))return fail('Unknown column “'+headings[kinds.indexOf(undefined)].slice(0,64)+'”.','Unknown heading in column '+(kinds.indexOf(undefined)+1)+'. Use a supported strategy column.');
   if(columns.length>16||['label','market','frame'].some(k=>kinds.filter(v=>v===k).length>1))
    return fail('Check duplicate columns or reduce the table to 16 columns.');
   const groups=[],names=new Set();
@@ -1003,28 +1018,31 @@ function strategyTable(rows,vocabulary){
    const name=kinds.includes('label')?values[kinds.indexOf('label')]:'Setup '+(groups.length+1);
    if(!name||name.length>64||names.has(name.toLowerCase()))return fail(where+'Use a unique setup name.');
    names.add(name.toLowerCase());
-   const context=[],checks=[],actions=[];
+   const context=[],checks=[],actions=[],fields=new Map();
    for(const [j,{kind,scope}] of columns.entries()){
     const value=values[j];
+    const problem=message=>fail(where+message,fieldRepair(kind,j,!value));
     if(kind==='label')continue;
     if(!value&&['study','drawing','action'].includes(kind))continue;
     if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
-     return fail(where+'Check the '+headings[j]+' cell.');
+     return problem('Check the '+headings[j]+' cell.');
     if(kind==='session'){
-     if(!sessionRule(value))return fail(where+'Give a time range and zone, e.g. 08:00-11:00 London.');
+     if(!sessionRule(value))return problem('Give a time range and zone, e.g. 08:00-11:00 London.');
      checks.push('Condition: '+value);
     }else if(kind==='gate'||kind==='exclude'){
      const rule=(scope?scope+' ':'')+value.replace(/^(?:if|when|only if)\s+/i,'').replace(/[.!]$/,'');
      if(!scopedConditions(rule,vocabulary,true).every(Boolean))
-      return fail(where+'Check the '+headings[j]+' condition. Put chart actions in a separate column.');
+      return problem('Check the '+headings[j]+' condition. Put chart actions in a separate column.');
      checks.push((kind==='exclude'?'Unless: ':'Condition: ')+rule);
     }else if(kind==='frame'||kind==='market')context.push((kind==='frame'?'Timeframe: ':'Market: ')+value);
     else if(kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value))actions.push('Draw: '+value);
     else actions.push(value);
+    const line=['market','frame'].includes(kind)?context.at(-1):['gate','exclude','session'].includes(kind)?checks.at(-1):actions.at(-1);
+    fields.set(line,fields.has(line)?null:{kind,j});
    }
-   if(!actions.length)return fail(where+'Add a chart action.');
+   if(!actions.length)return fail(where+'Add a chart action.','The action cells are blank. Add an indicator or drawing.');
    if(groups.length>=6)return fail('Use up to six alternative setups per routine.');
-   groups.push({name,rows:[...context,...checks,...actions],table:true});
+   groups.push({name,rows:[...context,...checks,...actions],table:true,fields});
   }
   if(!groups.length)return fail('Add a setup row.');
   const prefix=strategySections(rows.slice(0,start));
@@ -1135,7 +1153,7 @@ function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
  const table=strategyTable(rows,vocabulary);
- if(table?.error)return invalid(table.error);
+ if(table?.error)return {...invalid(table.error),...(table.repair?{repair:table.repair}:{})};
  if(table){shared.push(...table.shared);groups.push(...table.groups);}
  else{
   const sections=strategySections(rows);
@@ -1152,11 +1170,24 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  if(groups.length>6)return invalid('Use up to six alternative setups per routine.');
  const branches=[],unresolved=[];
+ let repair;
  for(const group of groups){
   const label=group.table?group.name:group.name[0].toUpperCase()+group.name.slice(1);
   const own=group.rows.join('\n');
   const result=compileSingleStrategy(shared.join('\n')+'\n'+own,tools,vocabulary);
   if(result.unresolved.length){
+   if(groups.length===1){
+    for(const raw of result.unresolved){
+     const field=group.fields?.get(raw);
+     const common=shared.some(line=>line.trim()===raw);
+     if(common&&group.rows.some(line=>line.trim()===raw))continue;
+     if(common)repair='Check the shared rules above the setup. Use one measurable condition per line.';
+     else if(field)repair=fieldRepair(field.kind,field.j);
+     else if(/^(?:buy|sell|place|cancel|execute|order)\b/i.test(raw))repair='This routine supports indicators and drawings. Remove order instructions from the chart steps.';
+     else if(/^(?:if|when|condition|unless|filter|trigger)\b/i.test(raw))repair='Use a measurable condition such as close above EMA 20.';
+     if(repair)break;
+    }
+   }
    unresolved.push(...result.unresolved.map(reason=>label+' · '+reason));continue;
   }
   if(!result.conditions?.length||!compileSingleStrategy(own,tools,vocabulary).conditions?.length){
@@ -1164,7 +1195,7 @@ function compileStrategyBody(text,tools,vocabulary){
   }
   branches.push({label,...result});
  }
- return {command:null,lines:[],branches,unresolved};
+ return {command:null,lines:[],branches,unresolved,...(repair?{repair}:{})};
 }
 function matchStrategyBranches(branches,candles,core,frames,baseFrame){
  const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames,baseFrame));

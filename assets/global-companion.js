@@ -1341,7 +1341,7 @@ async function start(){
   try{report=window.AureumCompanionLibrary.compareDocumentSetups(snapshot,pair,window.AureumPetTasks);}catch{}
   const notice=text=>{status.textContent=text;return {routineNotice:text};};
   if(!report)return notice('Choose two distinct setup names or two Excel row numbers from the list.');
-  if(report.incomplete)return notice('I couldn’t verify all the rules for '+report.incomplete.slice(0,64)+'. Preview that setup to review it.');
+  if(report.incomplete)return notice(report.incomplete.slice(0,64)+' · '+report.location+' · '+report.repair);
   const card=element('section','ac-message ac-doc-routine ac-setup-comparison');
   card.dataset.role='assistant';card.dataset.transient='true';
   const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
@@ -1423,7 +1423,7 @@ async function start(){
   else card.tableContext=ref;
   card.setupWord=word;
   const where=file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')+' · '+info.location;
-  const description=info.incomplete?'I couldn’t verify all conditions and chart steps. Review the source before using this setup.':
+  const description=info.incomplete?'Unverified · '+info.repair:
    (info.destination?'Chart · '+info.destination+'\n':'')+'Required · '+info.rules.join(' and ')+'\nChart steps · '+info.steps.join(' → ');
   const body=element('div','ac-doc-summary',description);body.style.whiteSpace='pre-line';
   const source=element('details','ac-doc-original'),quote=element('pre','');
@@ -1969,10 +1969,14 @@ async function start(){
    for(const line of result.lines.slice(0,12))list.append(element('li','',line));
    if(list.children.length)summary.append(list);
    if(result.unresolved.length){
+    if(result.repair)summary.append(element('div','',result.repair));
     const issues=element('details','');issues.open=true;
     issues.append(element('summary','',result.unresolved.length+' unresolved · nothing will run'));
     const notes=element('ul','');
-    for(const line of result.unresolved.slice(0,8))notes.append(element('li','',String(line).slice(0,180)));
+    for(const line of result.unresolved.slice(0,8)){
+     const note=(rowSection||tableSection)&&!edited?String(line).replace(/^Strategy table · Row \d+ · /,''):String(line);
+     notes.append(element('li','',note.slice(0,180)));
+    }
     issues.append(notes);summary.append(issues);
    }
    const runnable=plan&&(chartPage||plan.market&&!result.conditions?.length&&!result.branches)&&!(plan.track&&result.conditions?.length);
@@ -15488,7 +15492,8 @@ async function start(){
       return menu.explainPosition(explanation.index);
      }
      const workbook=explanation.query?/\.xlsx$/i.test(explanation.query):!!menu?.sheetContext;
-     const existing=workbook&&!explanation.need&&worksheetQuestion(q,menu?.sheetContext);
+     const explainSetup=/^explain (?!row \d+\b)/i.test(q.trim())||explanation.follow&&menu?.classList?.contains('ac-setup-explanation');
+     const existing=workbook&&!explainSetup&&!explanation.need&&worksheetQuestion(q,menu?.sheetContext);
      if(!existing&&explanation.word&&(explanation.query||ref)){
       if(input.value.trim()===q)input.value='';
       const target=explanation.query?{query:explanation.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
