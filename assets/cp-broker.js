@@ -1,5 +1,5 @@
 /* The owner's practice accounts at brokers, on X Charts (1 Jan 2027): one small panel beside the chart, for Saxo's simulator,
-   tastytrade's sandbox, OANDA's practice account and a MetaTrader demo account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
+   tastytrade's sandbox, OANDA's practice account, a Capital.com demo account and a MetaTrader demo account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
    window.CPBroker = { mount(host), toggle(broker) }. */
 (function (root) {
   'use strict';
@@ -12,6 +12,10 @@
       setup: 'OANDA is not set up yet. Add OANDA_PRACTICE_TOKEN to the site’s server.',
       connect: '<p class="ct-n">OANDA refused the saved key. Make a new practice token and replace OANDA_PRACTICE_TOKEN.</p>',
       send: 'Send to OANDA practice', hint: 'A market order, now', off: false },
+    capital: { name: 'Capital.com', demo: 'Demo', api: '/api/capital', on: ['xau', 'nas100'], only: 'Capital.com takes gold and the Nasdaq 100 here. Open one of those charts.',
+      setup: 'Capital.com is not set up yet. Add CAPITAL_API_KEY, CAPITAL_IDENTIFIER and CAPITAL_PASSWORD to the site’s server.',
+      connect: '<p class="ct-n">Capital.com refused the saved key. Make a new demo API key and replace the three CAPITAL_ values.</p>',
+      send: 'Send to Capital.com demo', hint: 'A market order, now', off: false },
     mt: { name: 'MetaTrader', demo: 'Demo', api: '/api/mt', on: ['xau', 'nas100'], only: 'MetaTrader takes gold and the Nasdaq 100 here. Open one of those charts.',
       setup: 'MetaTrader is not set up on the site’s server.',
       connect: (s) => `<p class="ct-n">Not connected. On your computer, once:</p><ol class="ct-n"><li>Download the program: <a href="/mt/XChartsBridge.mq5" download>MetaTrader 5</a> or <a href="/mt/XChartsBridge.mq4" download>MetaTrader 4</a>.</li><li>In MetaTrader: File, Open Data Folder, MQL5 (or MQL4), Experts. Put it there, open it in MetaEditor and press Compile.</li><li>Tools, Options, Expert Advisors: allow WebRequest for ${esc(location.origin)}</li><li>Drag it onto one chart of a demo account, paste the key, and allow algo trading.</li></ol><div class="ct-f"><label>Your key (keep it private)<input type="text" readonly value="${esc(s.key)}"></label></div><div class="ct-act"><button type="button" data-a="check">Check again</button><button type="button" data-a="newkey">New key</button></div>`,
