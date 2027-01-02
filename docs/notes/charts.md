@@ -2650,3 +2650,8 @@ MetaTrader 4 and 5 are the sixth ("MetaTrader demo", 2 Jan 2027): `api/mt.js`, `
 - Data: Kraken's public websockets, spot trades and futures liquidations, straight from the browser, only since the panel was opened.
   Nothing is stored and no order reads it (`/privacy` names Kraken). The idea follows open-source order-flow screeners; no code copied.
 - Reading only: `research/edge/order-flow` found no order-flow rule that pays its costs. Never wire it to a trade.
+
+## X Charts: market profile (2 Jan 2027, owner: "Build market profile")
+- Indicators, "Market profile (TPO, intraday)": one profile a trading day on charts up to 1 hour, every market. 24 price rows; a row counts each
+  30-minute period that traded in it (on 1h candles, each candle). POC solid, value area (70 %) dashed. No TPO letters, no initial balance.
+- `C.marketProfile` (`assets/cp-core.js`) computes; `tpoPaint` (`assets/charts-pro.js`) draws on the session canvas. Display only.
