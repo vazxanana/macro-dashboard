@@ -17004,7 +17004,7 @@ function mount(H){
  }
  // ---- hearing: a pause for breath cuts a sentence in two; the halves are put together before anything is answered ----
  let hearing=0,missed=false,discarding=false,quickBackup=null,waitGeneration=0;
- let missingTopicAt=null,heldSetup=null,speechOrigin=null,speechRoutine=null,speechPreview=null,traceAnswer=null,chartPhrase=null;
+ let missingTopicAt=null,heldSetup=null,speechOrigin=null,speechRoutine=null,speechReport=null,speechPreview=null,traceAnswer=null,chartPhrase=null;
  let priceReview=null,symbolDraft=null;
  const zoneSounds=new Map();
  let zoneQuestion=null;
@@ -20373,7 +20373,7 @@ function mount(H){
   zoneQuestion=null;
   chartPhrase=null;speechPreview=null;traceAnswer=null;traceSound=null;spokenComparison=null;
   setupPauses=null;
-  speechOrigin=null;speechRoutine=null;
+  speechOrigin=null;speechRoutine=null;speechReport=null;
   heldSetup=null;
   pendingStudy=null;pendingEdit=null;pendingGoal=null;
   missingTopicAt=null;
@@ -28070,7 +28070,7 @@ function mount(H){
    (phase==='running'?studyGoal===goalBefore&&samePanel():!guard||!!guard()):undefined;
   measuring=timing?{...timing,mine,preview:!!submitting,drawing:zone?.drawing}:null;
   try{
-   const routineVoice=H.routinePreview?{preview:speechRoutine,current:()=>call===callId&&mine===turn&&on()&&H.alive()&&!deaf&&!paused&&!ear?.speaking()}:undefined;
+   const routineVoice=H.routinePreview?{preview:speechRoutine,report:speechReport,current:()=>call===callId&&mine===turn&&on()&&H.alive()&&!deaf&&!paused&&!ear?.speaking()}:undefined;
    const previewConfirmed=await H.ask(text,check,routineVoice);
    if(previewConfirmed?.routineNotice&&call===callId&&mine===turn&&on()&&H.alive()&&!paused&&state==='thinking')
     reply(previewConfirmed.routineNotice);
@@ -28133,7 +28133,7 @@ function mount(H){
    phraseRhythm=earlyRecognition&&!over&&!pending&&!held&&!paused&&!missed&&!H.busy()?
     {owner:rhythm,short:null,long:null}:null;
    phraseStart=audioFrame-ear.onset()+1;
-   if(!pending&&!held){speechOrigin=speechPanel();speechRoutine=H.routinePreview?.();speechPreview=H.zonePreview?.();chartPhrase=null;
+   if(!pending&&!held){speechOrigin=speechPanel();speechRoutine=H.routinePreview?.();speechReport=speechRoutine?.explain;speechPreview=H.zonePreview?.();chartPhrase=null;
     const trace=speechOrigin&&H.traceChoice?.();
     traceAnswer=trace?{trace,panel:speechOrigin,at:Date.now()}:null;}
    waitGeneration++;clearTimeout(more);clearTimeout(idle);

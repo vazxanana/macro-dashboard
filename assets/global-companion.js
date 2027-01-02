@@ -848,6 +848,37 @@ async function start(){
   return question.applyAnswer(condition);
  }
  const routinePreviews=new WeakMap();
+ function routineHistoryQuestion(q){
+  const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:tell me )?/,'').replace(/,? please$/,'');
+  if(/^(?:why (?:did(?:n't| not)? (?:it|that|this|the setup|the routine) (?:match|trigger|fail)|(?:it|that|this|the setup|the routine) (?:didn't match|did not match|matched|failed)|(?:was there|is there) a conflict)|(?:which|what) (?:rule|condition|check)s? failed|what went wrong|explain (?:this|that|the selected) (?:candle|match|result|conflict|miss))$/.test(text))return {move:'current'};
+  const m=/^(?:(?:show|explain|find|give me|show me|when was|what about) )?(?:the )?(latest|last|previous|prior|next|earlier|following) (match|miss|conflict|unverified candle|candle|one|result)$/.exec(text);
+  if(!m)return null;
+  return {move:/^(?:latest|last)$/.test(m[1])?'latest':/^(?:next|following)$/.test(m[1])?'next':'previous',
+   status:({match:'match',miss:'miss',conflict:'conflict','unverified candle':'unknown'})[m[2]]};
+ }
+ function routineHistoryAnswer(rows,selected,query){
+  const last=rows.length-1;
+  if(last<0)return null;
+  const current=selected>=0&&selected<=last?selected:last;
+  const step=query.move==='next'?1:-1;
+  let index=query.move==='latest'?last:query.move==='current'?current:current+step;
+  if(query.status)while(index>=0&&index<=last&&rows[index].status!==query.status)index+=step;
+  const row=rows[index];
+  if(!row)return {text:'No '+({previous:'earlier ',next:'later '}[query.move]||'')+
+   ({match:'match',miss:'miss',conflict:'conflict',unknown:'unverified candle'}[query.status]||'candle')+' in this check.'};
+  const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ');
+  const lines=row.reason.split('\n');
+  const closes=lines.map(line=>/^(?:([^·]+?) · )?close (above|below) [\d.]+ \(([\d.]+) vs ([\d.]+)\)$/.exec(line));
+  if(row.status==='miss'&&closes.every(Boolean)&&closes.every(m=>m[3]===closes[0][3])){
+   const needs=closes.slice(0,2).map(m=>(m[1]||'The setup')+' needed a close '+m[2]+' '+m[4]+'.');
+   return {index,text:stamp+' UTC. It closed at '+closes[0][3]+'. '+needs.join(' ')+
+    (closes.length>2?' See the remaining checks below.':'')};
+  }
+  const why=lines.join('. ').replace(/\s+/g,' ').replace(/ → /g,' to ').replace(/ vs /g,' versus ').replace(/ · /g,', ').trim();
+  const prefix={miss:'Failed checks. ',conflict:'',unknown:'Unverified. ',match:''}[row.status];
+  return {index,text:stamp+' UTC. '+prefix+(why.length<=200?why:why.slice(0,190).replace(/\s+\S*$/,'')+'… See the full check below.')};
+ }
  function routineAction(q){
   const text=q.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?/,'').replace(/,? please$/,'');
@@ -859,9 +890,10 @@ async function start(){
   return !!a&&!!b&&a.key===b.key&&a.series===b.series&&a.cx===b.cx;
  }
  function requestRoutineAction(q,voice){
-  const kind=routineAction(q);
-  if(!kind)return null;
   const card=log.lastElementChild,preview=routinePreviews.get(card);
+  const query=preview?.explain&&routineHistoryQuestion(q);
+  const kind=query?'explain':routineAction(q);
+  if(!kind)return null;
   if(!preview&&!voice?.preview&&kind==='history')return null;
   if(input.value.trim()===q)input.value='';
   const block=text=>{status.textContent=text;return {routineNotice:text};};
@@ -872,6 +904,10 @@ async function start(){
   const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
    sameRoutineChart(preview.chart,routineContext());
   if(!valid())return block('The chart or preview changed. Reopen the routine.');
+  if(query){
+   if(voice&&voice.report!==preview.explain)return block('The candle check changed. Ask again about the new results.');
+   return preview.explain(query);
+  }
   return preview[kind](valid);
  }
  async function buildDocumentRoutine(file){
@@ -1120,12 +1156,12 @@ async function start(){
    const totals=element('div','ac-doc-totals'),events=element('ol','ac-doc-events');
    const types=[['match','match','matches'],['miss','miss','misses'],['conflict','conflict','conflicts'],['unknown','unverified','unverified']];
    const labels=new Map(types.map(([key,name])=>[key,name]));
-   const buttons=new Map();
-   let filter=null;
+   const buttons=new Map(),details=new Map();
+   let filter=null,selected=rows.length-1;
    const display=key=>{
     filter=key;
     for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===key));
-    events.replaceChildren();
+    events.replaceChildren();details.clear();
     for(const row of [...rows].reverse()){
      if(key&&key!==row.status)continue;
      const entry=element('li',''),detail=element('details','');
@@ -1134,6 +1170,8 @@ async function start(){
      entry.dataset.status=row.status;
      const explanation=row.reason||(row.status==='match'?'All required conditions matched.':'No setup matched.');
      detail.append(title,element('span','',explanation));
+     details.set(row,detail);
+     detail.ontoggle=()=>{if(detail.open&&detail.isConnected)selected=rows.indexOf(row);};
      entry.append(detail);events.append(entry);
     }
     events.scrollTop=0;
@@ -1143,12 +1181,31 @@ async function start(){
     if(!n&&key!=='match')continue;
     const b=element('button','',n+' '+(n===1?one:many));
     b.type='button';b.disabled=!n;b.dataset.status=key;
-    b.onclick=()=>display(filter===key?null:key);
+    b.onclick=()=>{
+     display(filter===key?null:key);
+     selected=rows.indexOf(details.keys().next().value);
+    };
     buttons.set(key,b);totals.append(b);
    }
    display(null);
    region.append(totals,element('div','','UTC · Select a candle for details.'),events);
    summary.append(region);scrollLatest();
+   const preview=routinePreviews.get(card);
+   if(preview)preview.explain=query=>{
+    if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
+    const answer=routineHistoryAnswer(rows,selected,query);
+    if(!answer)return {routineNotice:'No candles to explain.'};
+    if(answer.index!==undefined){
+     selected=answer.index;
+     const row=rows[selected];
+     if(!details.has(row))display(null);
+     const target=details.get(row);
+     for(const item of details.values())item.open=item===target;
+     target.scrollIntoView({block:'nearest'});
+    }
+    notice.textContent=answer.text;
+    return {routineNotice:answer.text};
+   };
   }
   async function checkHistory(still=null){
    if(!current()||busy||!plan)return;
@@ -1158,6 +1215,8 @@ async function start(){
    }
    const market=plan.market||state.market,frame=plan.frame||state.frame;
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+   const preview=routinePreviews.get(card);
+   if(preview)delete preview.explain;
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';
