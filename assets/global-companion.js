@@ -65,6 +65,8 @@ function lessonSearch(topic){
 }
 function worksheetQuestion(text,prior){
  const q=text.trim().replace(/[?!.]+$/,'');
+ const row=/^(?:show(?: me)?|read|explain|what(?:'s| is) (?:in|on)|what about|how about|and) row (\d{1,7})(?: (?:in|from|of) (?:my )?([\p{L}\d][\p{L}\d ._-]{0,110}\.xlsx))?$/iu.exec(q);
+ if(row&&(row[2]||prior))return {...(row[2]?{file:row[2]}:prior),setup:Number(row[1])};
  const explicit=/^(?:show|read|explain|what (?:is|are)(?: the rules for)?) (?:me )?(?:the )?([\p{L}\d][\p{L}\d _-]{0,60}?) (?:setup|scenario|case) (?:in|from|of) (?:my )?([\p{L}\d][\p{L}\d ._-]{0,110}\.xlsx)$/iu.exec(q);
  if(explicit)return {setup:explicit[1],file:explicit[2]};
  const follow=prior&&/^(?:what about|how about|and) (?:the )?([\p{L}\d][\p{L}\d _-]{0,60}?) (?:setup|scenario|case|one)$/iu.exec(q);
@@ -632,7 +634,7 @@ async function start(){
   const intent=switchSide?prior.lastIntent:choice?prior.pendingIntent:prior&&lessonFollowUp(q);
   const seen=switchSide&&side!==prior.side?[prior.anchor]:prior?.seen;
   const follow=intent?{...prior,intent,side,seen,pendingIntent:null}:null;
-  const request=sheet?{topic:sheet.setup,private:true}:follow?{topic:prior.topic,private:true}:libraryQuestion(q);
+  const request=sheet?{topic:String(sheet.setup),private:true}:follow?{topic:prior.topic,private:true}:libraryQuestion(q);
   if(!request||(!indexedLessons&&!request.private))return false;
   clearLessons();
   const search=lessonSearch(request.topic);
@@ -781,6 +783,8 @@ async function start(){
   return (m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim()||null;
  }
  function worksheetRoutineRequest(query){
+  const short=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case))$/iu.exec(query);
+  if(short&&!/\b(?:and|then|run|execute|place|buy|sell|cancel|that|this|cited)\b/i.test(short[2]||''))return {setup:short[1]?Number(short[1]):short[2]};
   const m=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case)) (?:in|from|of) (?:my |the )?(?:workbook )?["“]?([\p{L}\d][\p{L}\d ._-]{0,119}?)["”]?$/iu.exec(query);
   if(!m||/\b(?:and then|then|execute|place an order)\b/i.test(m[3]))return null;
   return {setup:m[1]?Number(m[1]):m[2],name:m[3]};
@@ -797,7 +801,7 @@ async function start(){
   return target?files.filter(f=>spoken(f.name)===target||spoken(stem(f.name))===target):[];
  }
  function routineSelection(matches,selected){
-  return matches.filter(f=>f.id===selected.id&&f.name===selected.name);
+  return matches.filter(f=>f.id===selected.id&&f.name===selected.name&&(!selected.worksheet||selected.worksheet===f.worksheet));
  }
  function routineFileType(name){
   const ext=/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
@@ -810,6 +814,10 @@ async function start(){
   const ordinal=/^(first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th) file$/.exec(text);
   if(ordinal)return /^\d/.test(ordinal[1])?Number(ordinal[1][0])-1:
    ['first','second','third','fourth','fifth','sixth'].indexOf(ordinal[1]);
+  if(files.every(f=>/\.xlsx$/i.test(f.name))){
+   const match=routineFiles(files,text);
+   if(match.length)return match.length===1?files.indexOf(match[0]):-2;
+  }
   const type=text.replace(/ (?:file|one|document|version)$/,'').replace(/ /g,'');
   const kind=({pdf:'PDF',text:'text',txt:'text',markdown:'Markdown',md:'Markdown',csv:'CSV',word:'Word',docx:'Word',excel:'Excel',xlsx:'Excel',workbook:'Excel'})[type];
   if(typeof kind!=='string')return null;
@@ -840,18 +848,20 @@ async function start(){
    return {routineNotice:status.textContent};
   }
   dropRoutineChoice();
-  return buildDocumentRoutine({query:choice.query,selected});
+  return buildDocumentRoutine({query:choice.query,selected,...(choice.fileOnly?{fileOnly:true}:{})});
  }
- function offerRoutineFiles(query,matches,valid){
-  const files=matches.map(({id,name})=>({id,name}));
+ function offerRoutineFiles(query,matches,valid,fileOnly=false){
+  const files=matches.map(({id,name,worksheet})=>({id,name,worksheet}));
   const types=files.map(f=>routineFileType(f.name));
   const distinct=types.every(Boolean)&&new Set(types).size===files.length;
-  const prompt=distinct?'Which file do you mean, '+types.slice(0,-1).join(', ')+' or '+types.at(-1)+'?':
+  const sheet=!fileOnly&&worksheetRoutineRequest(query);
+  const prompt=sheet&&!sheet.name?
+   'Which workbook should I use? Choose below or say the file name.':distinct?'Which file do you mean, '+types.slice(0,-1).join(', ')+' or '+types.at(-1)+'?':
    'Which file? Say “the first file” or choose one below.';
   const card=element('section','ac-message ac-doc-routine ac-file-choice');
   card.dataset.role='assistant';card.dataset.transient='true';
   const controls=element('div','ac-shortcuts ac-drawing-controls');
-  const choice={files,card,valid,query,at:Date.now()};
+  const choice={files,card,valid,query,fileOnly,at:Date.now()};
   const add=(label,index)=>{
    const button=element('button','',label);button.type='button';
    button.onclick=()=>{if(!busy&&routineChoice===choice)chooseRoutineFile('',index);};
@@ -1120,6 +1130,7 @@ async function start(){
    if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
+  const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
   clearLessons();reader?.reset();clearRecovery();
   const epoch=lessonEpoch,account=who.u;
   const valid=()=>epoch===lessonEpoch&&who?.u===account&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
@@ -1142,13 +1153,24 @@ async function start(){
     if(!valid())return;
     if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
     requested=routinePageRequest(file.query);
-    worksheetRequest=!requested&&worksheetRoutineRequest(file.query);
+    worksheetRequest=!file.fileOnly&&!requested&&worksheetRoutineRequest(file.query);
     const candidates=worksheetRequest?listing.files.filter(f=>/\.xlsx$/i.test(f.name)):listing.files;
-    let matches=routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
+    const contextual=worksheetRequest&&!worksheetRequest.name;
+    let matches=contextual?candidates.filter(f=>f.indexed&&f.worksheet):routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
+    if(contextual&&!file.selected){
+     if(priorSheet){
+      matches=matches.filter(f=>f.id===priorSheet.id&&f.name===priorSheet.file&&f.worksheet===priorSheet.worksheet);
+      if(matches.length!==1)return report('The workbook changed. Ask again with its file name.');
+     }else{
+      if(!matches.length)return report('Read and index an Excel worksheet in Library first.');
+      if(matches.length>6)return report('Which workbook? Include the file name with the setup or row number.');
+      return offerRoutineFiles(file.query,matches,valid);
+     }
+    }
     if(file.selected){
      matches=routineSelection(matches,file.selected);
      if(matches.length!==1)return report('That file changed. Ask me to open the routine again.');
-    }else if(matches.length>1&&matches.length<=6)return offerRoutineFiles(file.query,matches,valid);
+    }else if(matches.length>1&&matches.length<=6)return offerRoutineFiles(file.query,matches,valid,file.fileOnly);
     if(matches.length!==1){return report(matches.length?'Several files match. Pick one in Library.':'No matching file. Check its name in Library.');}
     file=matches[0];
     if(!file.indexed){return report('Add searchable text or notes to this file in Library first.');}
@@ -1159,6 +1181,8 @@ async function start(){
   if(worksheetRequest){
    if(!snapshot?.sheetRows||!snapshot.worksheet||snapshot.worksheet!==file.worksheet)
     return report('Choose a worksheet and save its search index in Library first.');
+   if(!worksheetRequest.name&&priorSheet&&(!Number.isSafeInteger(priorSheet.revision)||snapshot.revision!==priorSheet.revision))
+    return report('The worksheet changed. Ask again with its file name.');
    const setup=worksheetRequest.setup;
    const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,setup);
    if(!hit)return report('I couldn’t identify one setup. Check its name or use the Excel row number.');
@@ -14813,7 +14837,11 @@ async function start(){
      return buildDocumentRoutine({id:citation.id,name:citation.name,citation});
     }
     const query=documentRoutineRequest(q);
-    if(query){if(input.value.trim()===q)input.value='';return buildDocumentRoutine({query});}
+    if(query){
+     if(input.value.trim()===q)input.value='';
+     const fileOnly=/\broutine (?:called|named)\b|\b(?:from|using|for) (?:the |my )?(?:library )?(?:file|document) /i.test(q);
+     return buildDocumentRoutine({query,fileOnly});
+    }
    }
    const fromLibrary=typeof librarySwingTurn==='function'&&librarySwingTurn(q,api,stale);
    if(fromLibrary)return fromLibrary;
