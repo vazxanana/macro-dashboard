@@ -1153,6 +1153,71 @@ async function start(){
   }
   return {query,pair};
  }
+ function setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display,timeout=9000}){
+  return async()=>{
+   if(!active())return;
+   output.replaceChildren();
+   const ctx=routineContext(),state=petWorld.chartState?.();
+   if(!ctx||!state?.market||!state.frame||ctx.cx.interval&&ctx.cx.interval()!==state.frame)
+    return notice('Wait for a visible chart outside replay.');
+   const bars=ctx.cx.bars()?.map(b=>({...b}));
+   if(!bars?.length)return notice('Wait for chart candles.');
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+   const same=()=>{
+    const now=routineContext(),latest=now?.cx.bars();
+    return now?.key===ctx.key&&now.cx===ctx.cx&&now.series===ctx.series&&
+     latest?.length===bars.length&&latest.at(-1)?.time===bars.at(-1).time&&
+     bars.slice(0,-1).every((bar,i)=>['time','open','high','low','close','volume','live','complete'].every(k=>Object.is(bar[k],latest[i]?.[k])))&&
+     petWorld.allowMarketHistory?.()!==false;
+   };
+   const load=async tf=>{
+    if(!valid()||!same()||controller.signal.aborted)return null;
+    const query=new URLSearchParams({sym:state.market,tf,n:'500'});
+    const response=await fetch('/md/bars?'+query,{credentials:'same-origin',signal:controller.signal});
+    if(!response.ok)return null;
+    const data=await response.json();
+    return data?.tf===tf&&(!data.sym||data.sym===state.market)?data.bars:null;
+   };
+   const original=check.textContent,action=check.onclick;
+   let cancelled=false;
+   check.onclick=()=>{cancelled=true;controller.abort();};
+   check.textContent='Stop check';
+   const interrupted=()=>{
+    output.replaceChildren();
+    return notice(cancelled?'Check stopped. No chart changes.':'The check timed out. Try again.');
+   };
+   working(true);output.textContent='Checking closed candles…';
+   try{
+    const source=await read(controller.signal);
+    if(!valid())return;
+    if(controller.signal.aborted)return interrupted();
+    if(!source||source.text!==snapshot.text||source.revision!==ref.revision||source.worksheet!==ref.worksheet||
+      JSON.stringify(source.sheetRows)!==JSON.stringify(snapshot.sheetRows)||JSON.stringify(source.pageStarts)!==JSON.stringify(snapshot.pageStarts)){
+     output.replaceChildren();return notice('I couldn’t verify the document. Open the setups again.');
+    }
+    const result=await evaluate(state,bars,load,controller.signal,()=>valid()&&card.isConnected&&log.lastElementChild===card);
+    if(!valid()||!card.isConnected||log.lastElementChild!==card)return;
+    output.replaceChildren();
+    if(controller.signal.aborted)return interrupted();
+    if(!same())return notice('The chart changed. Check again.');
+    if(!result)return notice('I couldn’t verify the candles. Check again.');
+    return display(result,state);
+   }catch{
+    if(valid()&&controller.signal.aborted)return interrupted();
+    if(valid()){output.replaceChildren();return notice('Check unavailable. Try again.');}
+   }finally{
+    clearTimeout(timer);check.textContent=original;check.onclick=action;
+    if(!disposed)working(false);
+   }
+  };
+ }
+ function setupScanRequest(q){
+  const m=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:(?:which|what) (?:setups?|strategies) (?:in|from) (.+?) (?:match(?:es)?|fit(?:s)?|apply)(?: now| here| on (?:the |this )?chart| right now)?|(?:check|scan) (?:all )?(?:setups|strategies) (?:in|from) (.+?)(?: on (?:the |this )?chart| now)?)[?!.]*$/i.exec(q.trim());
+  if(!m)return null;
+  const name=(m[1]||m[2]).replace(/^["“]|["”]$/g,'');
+  if(!/^[\p{L}\d][\p{L}\d ._-]{0,125}$/iu.test(name)||/\b(?:then|execute|place|cancel)\b/i.test(name))return null;
+  return /^(?:this|that|the same) (?:file|document|workbook|sheet|pdf)$/i.test(name)?{current:true}:{query:name};
+ }
  function showSetupComparison(file,snapshot,pair,valid,read){
   let report;
   try{report=window.AureumCompanionLibrary.compareDocumentSetups(snapshot,pair,window.AureumPetTasks);}catch{}
@@ -1182,44 +1247,11 @@ async function start(){
    const check=element('button','','Check both on chart');check.type='button';
    const output=element('div','ac-comparison-result');output.setAttribute('role','status');
    summary.append(output);
-   const run=async()=>{
-    if(!active())return;
-    output.replaceChildren();
-    const ctx=routineContext(),state=petWorld.chartState?.();
-    if(!ctx||!state?.market||!state.frame||ctx.cx.interval&&ctx.cx.interval()!==state.frame)
-     return notice('Wait for a visible chart outside replay.');
-    const bars=ctx.cx.bars()?.map(b=>({...b}));
-    if(!bars?.length)return notice('Wait for chart candles.');
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
-    const same=()=>{
-     const now=routineContext(),latest=now?.cx.bars();
-     return now?.key===ctx.key&&now.cx===ctx.cx&&now.series===ctx.series&&
-      latest?.length===bars.length&&latest.at(-1)?.time===bars.at(-1).time&&
-      bars.slice(0,-1).every((bar,i)=>['time','open','high','low','close','volume','live','complete'].every(k=>Object.is(bar[k],latest[i]?.[k])))&&
-      petWorld.allowMarketHistory?.()!==false;
-    };
-    const load=async tf=>{
-     if(!valid()||!same()||controller.signal.aborted)return null;
-     const query=new URLSearchParams({sym:state.market,tf,n:'500'});
-     const response=await fetch('/md/bars?'+query,{credentials:'same-origin',signal:controller.signal});
-     if(!response.ok)return null;
-     const data=await response.json();
-     return data?.tf===tf&&(!data.sym||data.sym===state.market)?data.bars:null;
-    };
-    working(true);check.disabled=true;output.textContent='Checking closed candles…';
-    try{
-     const source=await read(controller.signal);
-     if(!valid())return;
-     if(!source||source.text!==snapshot.text||source.revision!==ref.revision||source.worksheet!==ref.worksheet||
-       JSON.stringify(source.sheetRows)!==JSON.stringify(snapshot.sheetRows)||JSON.stringify(source.pageStarts)!==JSON.stringify(snapshot.pageStarts)){
-      output.replaceChildren();return notice('I couldn’t verify the document. Compare the setups again.');
-     }
+   const evaluate=(state,bars,load,signal)=>{
      const sides=report.sides.map(({branch})=>({branch,plan:documentPlan(branch.command,branch.triggerGap,branch.sessionDrawings)}));
-     const result=await window.AureumCompanionLibrary.checkComparedSetups(sides,state.market,state.frame,bars,window.CPC,load,controller.signal);
-     if(!valid()||!card.isConnected||log.lastElementChild!==card)return;
-     output.replaceChildren();
-     if(!same())return notice('The chart changed. Check again.');
-     if(!result)return notice('I couldn’t verify the candles. Check again.');
+     return window.AureumCompanionLibrary.checkComparedSetups(sides,state.market,state.frame,bars,window.CPC,load,signal);
+   };
+   const display=(result,state)=>{
      const winner=report.sides[result.results.findIndex(r=>r.status==='match')]?.item;
      const label=winner&&report.sides.every(s=>s.item.name===winner.name)?winner.name+' · '+winner.location:winner?.name;
      const title=({unknown:'Incomplete check',both:'Both setups match',neither:'Neither setup matches',one:label+' matches'})[result.outcome];
@@ -1232,12 +1264,8 @@ async function start(){
        element('div','',(r.time&&r.time!==result.time?timestamp(r.time)+' · ':'')+r.reason));
      });
      scrollLatest();return notice(title+'. Last closed candles only. No chart changes.');
-    }catch{
-     if(valid()){output.replaceChildren();return notice('Check unavailable. Try again.');}
-    }finally{
-     clearTimeout(timer);check.disabled=false;if(!disposed)working(false);
-    }
    };
+   const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display});
    card.checkComparison=run;check.onclick=run;controls.append(check);
   }
   const dismiss=element('button','','Dismiss');dismiss.type='button';
@@ -1246,7 +1274,7 @@ async function start(){
   log.append(card);scrollLatest();
   return notice('Compared two setups. The chart is unchanged.');
  }
- function showDocumentSetups(file,snapshot,valid){
+ function showDocumentSetups(file,snapshot,valid,read,scan){
   const items=window.AureumCompanionLibrary.documentSetups(snapshot);
   if(!items.length)return null;
   const card=element('section','ac-message ac-doc-routine ac-setup-list');
@@ -1258,9 +1286,13 @@ async function start(){
   const controls=element('div','ac-shortcuts ac-drawing-controls');
   const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
   const title=element('strong','',summary);
+  const output=element('div','ac-setup-results');output.setAttribute('role','status');
+  const check=element('button','','Check all on chart');check.type='button';
+  const notice=text=>{status.textContent=text;return {routineNotice:text};};
+  let ordered=items;
   const render=start=>{
    controls.replaceChildren();
-   const visible=items.slice(start,start+5);
+   const visible=ordered.slice(start,start+5);
    if(items.length>5)title.textContent=summary+' · '+(start+1)+'–'+(start+visible.length);
    card.chooseSetup=choice=>{
     if(!active())return;
@@ -1280,16 +1312,44 @@ async function start(){
    };
    for(const item of visible){
     const label=item.name.slice(0,64)+' · '+item.location;
+    if(item.check){
+     const r=item.check;
+     const details=element('details','ac-doc-setup');
+     details.style.cssText='flex:1 0 100%;min-width:0;overflow-wrap:anywhere';
+     const state=({match:'Matched',miss:'Missed',unknown:'Unverified',conflict:'Ambiguous'})[r.status];
+     details.append(element('summary','',state+' · '+label+' · '+r.frame),element('div','',r.reason));
+     controls.append(details);
+    }
     add(item.duplicate?label+' · duplicate':'Preview '+label,item.duplicate?null:()=>buildDocumentRoutine({...ref,pick:item.setup}));
    }
+   if(chartPage)controls.append(check);
    if(items.length===2&&!items.some(i=>i.duplicate))
     add('Compare both',()=>buildDocumentRoutine({...ref,listSetups:true,compare:[]}));
    if(start)add('Previous',()=>render(start-5));
    if(start+5<items.length)add('Next',()=>render(start+5));
    add('Dismiss',()=>card.remove());
   };
-  card.append(title,controls);render(0);
+  if(chartPage){
+   const evaluate=(state,bars,load,signal,visible)=>{
+    return window.AureumCompanionLibrary.scanDocumentSetups(snapshot,window.AureumPetTasks,documentPlan,
+     state.market,state.frame,bars,window.CPC,load,signal,(n,total)=>{if(!visible())return false;output.textContent='Checked '+n+' of '+total+'…';});
+   };
+   const display=(result,state)=>{
+    const priority={match:0,unknown:1,conflict:1,miss:2};
+    ordered=items.map((item,i)=>({...item,check:result.results[i]})).sort((a,b)=>priority[a.check.status]-priority[b.check.status]);
+    const stamp=new Date(result.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    const text=result.matches+' matched · '+result.misses+' missed · '+result.unknown+' unverified';
+    output.append(element('strong','',text),element('div','',state.market+' · as of '+stamp));
+    render(0);scrollLatest();return notice(text+'. No chart changes.');
+   };
+   const timeout=Math.min(60000,9000+items.length*12);
+   const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display,timeout});
+   card.scanSetups=()=>{if(!active())return;ordered=items;render(0);return run();};
+   check.onclick=card.scanSetups;
+  }
+  card.append(title,output,controls);render(0);
   log.append(card);scrollLatest();status.textContent='Choose a setup to preview.';
+  if(scan)return card.scanSetups?card.scanSetups():notice('Open X Charts to check the setups.');
   return {routineNotice:summary+'. Choose a setup to preview.'};
  }
  async function buildDocumentRoutine(file){
@@ -1298,7 +1358,7 @@ async function start(){
    if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
-  const {listSetups,compare,pick,revision:expectedRevision}=file;
+  const {listSetups,compare,scan,pick,revision:expectedRevision}=file;
   const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
   const priorTable=!file.selected&&log.lastElementChild?.tableContext;
   clearLessons();reader?.reset();clearRecovery();
@@ -1334,7 +1394,7 @@ async function start(){
      if(matches.length!==1)return report('The document changed. Ask again with its file name.');
     }else if(contextual)matches=candidates.filter(f=>f.indexed&&f.worksheet);
     else matches=routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
-    if(compare&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
+    if((compare||scan)&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
     if(contextual&&!file.selected&&!priorTable){
      if(priorSheet){
       matches=matches.filter(f=>f.id===priorSheet.id&&f.name===priorSheet.file&&f.worksheet===priorSheet.worksheet);
@@ -1362,7 +1422,7 @@ async function start(){
       (expectedRevision!==undefined&&expectedRevision!==snapshot.revision))
     return report('The document changed. Ask for its setups again.');
    if(compare)return showSetupComparison(file,snapshot,compare,valid,read);
-   if(listSetups)return showDocumentSetups(file,snapshot,valid)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
+   if(listSetups)return showDocumentSetups(file,snapshot,valid,read,scan)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
    worksheetRequest={name:file.name,setup:pick};
   }
   if(worksheetRequest&&/\.(?:docx|csv|tsv|md|pdf|txt)$/i.test(file.name)){
@@ -15023,6 +15083,21 @@ async function start(){
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
     const menu=log.lastElementChild;
+    if(menu?.scanSetups&&/^(?:check (?:all|again|all setups|all on chart)|scan (?:all|again)|which (?:setups|ones) match(?: now)?)[.?!]*$/i.test(q.trim())){
+     if(input.value.trim()===q)input.value='';
+     return menu.scanSetups();
+    }
+    const scan=typeof setupScanRequest==='function'&&setupScanRequest(q);
+    if(scan){
+     if(input.value.trim()===q)input.value='';
+     const ref=menu?.tableContext||menu?.sheetContext;
+     if(scan.current&&!ref){
+      status.textContent='Which Library file should I check?';
+      return {routineNotice:status.textContent};
+     }
+     const target=scan.current?{...ref,name:ref.name||ref.file}:{query:scan.query,fileOnly:true};
+     return buildDocumentRoutine({...target,listSetups:true,scan:true});
+    }
     if(menu?.checkComparison&&/^(?:which (?:one|setup|strategy)(?: of (?:these|them))? (?:matches|fits|applies)(?: (?:now|here|right now|on (?:this|the) chart))?|check (?:them )?both(?: on (?:the |this )?chart)?|check both setups|check again)[.?!]*$/i.test(q.trim())){
      if(input.value.trim()===q)input.value='';
      return menu.checkComparison();
