@@ -986,6 +986,25 @@ function strategyColumns(headings){
  };
  return headings.map(column);
 }
+// The preview supplies a single verified table record. Keep the shared
+// rules and headings intact and require a round trip for all cell values.
+function reviseSetupCell(text,cell,field,value){
+ const kind=({condition:'gate',drawing:'drawing',indicator:'study',timeframe:'frame',session:'session',exclusion:'exclude'})[field];
+ if(!kind||kind!==cell?.kind||!Number.isInteger(cell.j)||typeof text!=='string'||text.length>32000||
+    typeof value!=='string'||value.length>120||!value.trim()||/[\x00-\x1f;"|•▪]|\b(?:then|also|execute|order|trade|buy|sell|cancel|run|delete|remove|clear|switch|open|send|save)\b|[.!?](?:\s|$)/i.test(value))return null;
+ if(['drawing','study'].includes(kind)&&/[,+:]|\b(?:and|or|unless|when|if|instead|change|set|market|timeframe)\b/i.test(value))return null;
+ const lines=text.split('\n'),header=lines.at(-2);
+ const sep=['|','\t',';',','].find(c=>header?.includes(c));
+ if(!sep||value.includes(sep))return null;
+ const fields=strategyCells(header,sep),values=strategyCells(lines.at(-1),sep);
+ if(!fields||!values||values.length!==fields.length||strategyColumns(fields)[cell.j]?.kind!==kind)return null;
+ values[cell.j]=value.trim();
+ const row=values.map(v=>sep==='|'?v:!v||v.includes('"')||v.includes(sep)?'"'+v.replaceAll('"','""')+'"':v).join(sep);
+ if(JSON.stringify(strategyCells(row,sep))!==JSON.stringify(values))return null;
+ lines[lines.length-1]=row;
+ const next=lines.join('\n');
+ return next!==text&&next.length<=32000?next:null;
+}
 function numberedTable(fields){
  const kinds=strategyColumns(fields).map(c=>c.kind);
  return kinds.every(Boolean)&&!kinds.includes('label')&&
@@ -1021,7 +1040,7 @@ function strategyTable(rows,vocabulary){
    const context=[],checks=[],actions=[],fields=new Map();
    for(const [j,{kind,scope}] of columns.entries()){
     const value=values[j];
-    const problem=message=>fail(where+message,fieldRepair(kind,j,!value));
+    const problem=message=>({...fail(where+message,fieldRepair(kind,j,!value)),cell:{kind,j}});
     if(kind==='label')continue;
     if(!value&&['study','drawing','action'].includes(kind))continue;
     if(!value||value.length>400||kind!=='action'&&/[;•▪]|[.!](?=\s+\S)/.test(value))
@@ -1153,7 +1172,7 @@ function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
  const table=strategyTable(rows,vocabulary);
- if(table?.error)return {...invalid(table.error),...(table.repair?{repair:table.repair}:{})};
+ if(table?.error)return {...invalid(table.error),...(table.repair?{repair:table.repair}:{}),...(table.cell?{cell:table.cell}:{})};
  if(table){shared.push(...table.shared);groups.push(...table.groups);}
  else{
   const sections=strategySections(rows);
@@ -1170,7 +1189,7 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  if(groups.length>6)return invalid('Use up to six alternative setups per routine.');
  const branches=[],unresolved=[];
- let repair;
+ let repair,cell;
  for(const group of groups){
   const label=group.table?group.name:group.name[0].toUpperCase()+group.name.slice(1);
   const own=group.rows.join('\n');
@@ -1182,7 +1201,7 @@ function compileStrategyBody(text,tools,vocabulary){
      const common=shared.some(line=>line.trim()===raw);
      if(common&&group.rows.some(line=>line.trim()===raw))continue;
      if(common)repair='Check the shared rules above the setup. Use one measurable condition per line.';
-     else if(field)repair=fieldRepair(field.kind,field.j);
+     else if(field){repair=fieldRepair(field.kind,field.j);cell=field;}
      else if(/^(?:buy|sell|place|cancel|execute|order)\b/i.test(raw))repair='This routine supports indicators and drawings. Remove order instructions from the chart steps.';
      else if(/^(?:if|when|condition|unless|filter|trigger)\b/i.test(raw))repair='Use a measurable condition such as close above EMA 20.';
      if(repair)break;
@@ -1195,7 +1214,7 @@ function compileStrategyBody(text,tools,vocabulary){
   }
   branches.push({label,...result});
  }
- return {command:null,lines:[],branches,unresolved,...(repair?{repair}:{})};
+ return {command:null,lines:[],branches,unresolved,...(repair?{repair}:{}),...(cell?{cell}:{})};
 }
 function matchStrategyBranches(branches,candles,core,frames,baseFrame){
  const checks=branches.map(branch=>checkStrategyConditions(branch.conditions,candles,core,frames,baseFrame));
@@ -3851,5 +3870,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

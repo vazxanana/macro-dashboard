@@ -1020,13 +1020,19 @@ async function start(){
  function sameRoutineChart(a,b){
   return !!a&&!!b&&a.key===b.key&&a.series===b.series&&a.cx===b.cx;
  }
- function routineStudyEdit(q){
+ function routineStudyEdit(q,allowCell=false){
   if(q.length>170||/[\r\n;]/.test(q))return null;
   const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'')
    .replace(/^in (?:this|the|my) (?:draft|routine|preview),? /,'')
    .replace(/ in (?:this|the|my) (?:draft|routine|preview)$/,'');
   if(/^(?:undo|revert) (?:that|the last|my last|last) (?:draft |routine )?(?:edit|change)$/.test(text))return {undo:true};
+  const cell=/^(?:set|change|replace|fix) (?:the )?(?:draft )?(condition|drawing|indicator|timeframe|time frame|session|exclusion) (?:to|with) (.+)$/.exec(text);
+  if(cell&&allowCell){
+   const field=cell[1].replace(' ','');
+   const value=['condition','exclusion','indicator'].includes(field)?routineDefinitionWords('it means '+cell[2],'')?.condition:cell[2];
+   return {field,value};
+  }
   const m=/^(?:change|replace|switch) (?:the )?(?:(first|second|both|all) )?([esw] ?m ?a|r ?s ?i) ?(.+?) (?:to|with) (.+)$/.exec(text);
   if(!m)return null;
   const family=m[2].replace(/ /g,'');
@@ -1058,7 +1064,7 @@ async function start(){
  function requestRoutineAction(q,voice){
   const card=log.lastElementChild,preview=routinePreviews.get(card);
   const query=preview?.explain&&routineHistoryQuestion(q);
-  const change=(preview||voice?.preview)&&routineStudyEdit(q);
+  const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
   const kind=change||pick?'edit':query?'explain':routineAction(q);
   if(preview?.choice&&!pick)preview.choice=null;
@@ -1984,6 +1990,9 @@ async function start(){
     result.branches&&!result.unresolved.length?(!plan?'Use one market and timeframe across setups, without trackers.':'Open X Charts to check the setups.'):
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
+   const fixField=!runnable&&chartPage&&(rowSection||tableSection&&!tableSection.heading&&!tableSection.plain)&&
+    ({gate:'condition',drawing:'drawing',study:'indicator',frame:'timeframe',session:'session',exclude:'exclusion'})[result.cell?.kind];
+   if(fixField)notice.textContent='Say “Set the '+fixField+' to …” to correct this draft.';
    previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
    if(section)previewReply=section.label+' · '+previewReply;
    if(chartPage){
@@ -1999,7 +2008,7 @@ async function start(){
     const expectsAverage=()=>active()&&!!routineQuestions.get(card)?.repair?.period;
     const edit=change=>{
      const say=msg=>{notice.textContent=msg;return {routineNotice:msg};};
-     if(!active()||busy||!plan)return say('Finish the current draft first.');
+     if(!active()||busy)return say('Finish the current draft first.');
      if(change.error)return say(change.error);
      if(change.undo){
       if(!priorDraft)return say('There’s no draft edit to undo.');
@@ -2007,6 +2016,17 @@ async function start(){
       draft.value=old;edited=old!==initialText();render(old);
       return say('I undid the draft edit. The chart stayed unchanged.');
      }
+     if(change.field){
+      if(!fixField||change.field!==fixField)return say(fixField?'Set the '+fixField+' first.':'Select a setup with a flagged cell first.');
+      const library=window.AureumCompanionLibrary;
+      const next=library.reviseSetupCell(text,result.cell,fixField,change.value);
+      const check=next&&library.compileStrategyDocument(next,window.AureumPetTasks,section?.numbered);
+      if(!check||check.branches?.length!==1||check.unresolved.length||check.missingTerms?.length||!documentExecution(check))
+       return say('I couldn’t verify the full setup. The draft stayed unchanged. '+(check?.repair||result.repair));
+      priorDraft=text;draft.value=next;edited=true;render(next);
+      return say('Updated the '+fixField+' in this draft. Review it before running. The chart and file are unchanged.');
+     }
+     if(!plan)return say('Finish the current draft first.');
      const revision=reviseRoutineStudy(text,change);
      if(revision.choose)routinePreviews.get(card).choice={at:Date.now(),edit:change};
      if(revision.error)return say(revision.error);
@@ -2022,7 +2042,7 @@ async function start(){
      draft.value=revision.next;edited=revision.next!==initialText();render(revision.next);
      return say(revision.message);
     };
-    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage,edit});
+    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage,edit,fixField});
     if(priorDraft)button('Undo draft edit',()=>edit({undo:true}));
    }
    if(runnable)button('Run on chart',()=>execute());
