@@ -14492,6 +14492,7 @@ async function start(){
    if(care){message.opening=false;message.delivery?.end(message.clockToken);if(typeof deskReview!=='undefined')deskReview?.clear();if(typeof leaveStrategy==="function")leaveStrategy(true);live?.stopDictation?.();moods?.voice?.stop();stopActive();clearRecovery();careEra++;careMute=false;message('user',q.trim(),false);message('assistant',care,false);careMute=asking>1||busy;input.value='';status.textContent='Ready';return;}
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
+  if(!voiceCheck&&typeof deskAssistant==='function'){const reply=deskAssistant(q);if(reply){message('user',q,false);message('assistant',reply,false);input.value='';return;}}
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
   if(!voiceCheck&&!trendToken&&typeof requestRoutineAction==='function'&&typeof lengths!=='undefined'&&lengths){
    const action=requestRoutineAction(q,routineVoice);
@@ -15692,6 +15693,128 @@ async function start(){
  // the world the tasks act in: this device's storage and the page's own controls
  const memoryKey='aureum.pet.tasks.v1:'+who.u;
  const pronunciationKey='aureum.pet.study-sounds.v1:'+who.u;
+ const paperRevisions=new Map();
+ let paperWrites=Promise.resolve(),paperOnline=false;
+ const paperKey=market=>'aureum.saturn.paper.v1:'+who.u+':'+market;
+ async function refreshPaperMemory(){
+  if(disposed||!identityReady||who.u!=='owner')return;
+  await paperWrites;
+  paperOnline=false;
+  try{
+   const response=await fetch('/api/saturn-memory',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+   if(!response.ok||disposed||!identityReady)return;
+   const {items}=await response.json();
+   paperOnline=true;
+   const rows=new Map(items.map(row=>[row.market,row]));
+   for(const market of ['silver','gold','bitcoin','nasdaq','us30']){
+    const row=rows.get(market),key=paperKey(market);
+    const local=localStorage.getItem(key);
+    const pending=localStorage.getItem(key+'.pending');
+    if(local&&(pending!==null||!row)){
+     if(row&&row.revision!==Number(pending)&&local!==JSON.stringify(row.value)){
+      localStorage.setItem(key+'.conflict',local);
+      status.textContent='Another device updated this setup. The account version is active; a local copy was retained.';
+     }else{
+      paperRevisions.set(market,row?.revision||0);
+      syncPaperMemory(market,JSON.parse(local));
+      continue;
+     }
+    }
+    if(row){localStorage.setItem(key,JSON.stringify(row.value));paperRevisions.set(market,row.revision);}
+    localStorage.removeItem(key+'.pending');
+   }
+  }catch{}
+ }
+ function syncPaperMemory(market,value){
+  const body=JSON.stringify(value),key=paperKey(market);
+  localStorage.setItem(key+'.pending',String(paperRevisions.get(market)||0));
+  paperWrites=paperWrites.then(async()=>{
+   if(!paperOnline||disposed||!identityReady)return;
+   const response=await fetch('/api/saturn-memory',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({market,revision:paperRevisions.get(market)||0,value:JSON.parse(body)}),signal:AbortSignal.timeout(5000)});
+   if(!response.ok)throw Error('sync');
+   const revision=(await response.json()).revision;paperRevisions.set(market,revision);
+   if(localStorage.getItem(key)===body)localStorage.removeItem(key+'.pending');
+   else localStorage.setItem(key+'.pending',String(revision));
+  }).catch(()=>{paperOnline=false;if(!disposed)status.textContent='Paper memory saved locally. Account sync needs a fresh call.';});
+ }
+ function deskAssistant(q){
+  if(disposed||!identityReady||who.u!=='owner')return null;
+  const text=q.toLowerCase().trim().replace(/[.!?]+$/,'');
+  if(/^(?:what am i looking at|describe (?:this|my|the visible) chart|read my chart)$/.test(text)){
+   const st=petWorld.chartState();
+   if(!st?.market||st.ready===false)return 'Open a chart panel and wait for its candles to load.';
+   const panel=petWorld.drawingChart(st);
+   const intro='You’re looking at '+st.market+' on '+st.frame+(panel?.replay?.()?' in replay':'')+'.';
+   const studies=st.indicators?.length?' Indicators: '+st.indicators.join(', ')+'.':'';
+   const range=panel?.chart?.timeScale?.()?.getVisibleRange?.();
+   if(!Number.isFinite(range?.from)||!Number.isFinite(range?.to))return intro+studies;
+   const bars=(panel.bars?.()||[]).filter(b=>b.time>=range.from&&b.time<=range.to&&[b.open,b.close,b.high,b.low].every(Number.isFinite));
+   if(!bars.length)return intro+studies;
+   let low=Infinity,high=-Infinity;
+   for(const b of bars){low=Math.min(low,b.low);high=Math.max(high,b.high);}
+   const move=bars.at(-1).close-bars[0].open;
+   return intro+' Across the '+bars.length+' visible candles, price '+(move>0?'rose':move<0?'fell':'was flat')+'. The displayed low is '+low+' and the high is '+high+'.'+studies;
+  }
+  if(text==='help me with this chart'){
+   const chart=petWorld.chartState();
+   if(!chart?.market||chart.ready===false)return 'Select a loaded chart panel, then say “read my chart”.';
+   return 'You have '+chart.market+' open on '+chart.frame+'. Say “read my chart” for the visible candles, or “show my schedule” for your planned reviews.';
+  }
+  const leave=/^leave (?:a |my )?(silver|gold|nasdaq|bitcoin|us30) handoff\s*[:,]?\s+(.+)$/i.exec(q.trim());
+  const lookup=/^(read|clear) (?:my |the )?(silver|gold|nasdaq|bitcoin|us30) handoff$/.exec(text);
+  const research=/^(critique|walk me through) (?:my |the )?(silver|gold|nasdaq|bitcoin|us30) (?:paper )?setup$/.exec(text);
+  let task;
+  const pin=/^pin (?:my |the )?(silver|gold|nasdaq|bitcoin|us30) lesson from version (\d+)$/.exec(text);
+  const pinned=/^(read|clear) (?:my |the )?pinned (silver|gold|nasdaq|bitcoin|us30) lesson$/.exec(text);
+  if(pin)task={op:'pin-lesson',market:pin[1],version:Number(pin[2])};
+  if(pinned)task={op:pinned[1]==='read'?'read-lesson':'unpin-lesson',market:pinned[2]};
+  if(leave)task={op:'leave',market:leave[1].toLowerCase(),note:leave[2]};
+  if(lookup)task={op:lookup[1],market:lookup[2]};
+  if(research)task={op:research[1]==='critique'?'critique':'guide',market:research[2]};
+  if(/^(?:show|read|list) my (?:schedule|scheduled reviews)$/.test(text))task={op:'schedule'};
+  if(task){
+   if(task.note?.length>500)return 'Keep the handoff under 501 characters.';
+   fetch('/api/saturn-jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(task)})
+    .then(async r=>{
+     if(!r.ok)throw Error();
+     const {reply}=await r.json();
+     if(!disposed&&identityReady){speakUp(reply);live?.tell(reply);}
+    }).catch(()=>speakUp('I couldn’t reach your private review records. Try again.'));
+   return task.op==='leave'?'Saving the handoff.':task.op==='clear'?'Clearing the handoff.':'Checking your records.';
+  }
+  const once=/^remind me to review (silver|gold|nasdaq|bitcoin|us30) in (\d+) minutes?$/.exec(text);
+  const repeat=/^(?:review|check) (silver|gold|nasdaq|bitcoin|us30) every (\d+) minutes?$/.exec(text);
+  const cancel=/^(?:cancel|stop) (?:my |the )?(silver|gold|nasdaq|bitcoin|us30) (reminder|routine)$/.exec(text);
+  const match=once||repeat||cancel;if(!match)return null;
+  const market=match[1],kind=cancel?match[2]:repeat?'routine':'reminder',minutes=Number(match[2]);
+  if(!cancel&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))return 'Choose one to 1440 minutes.';
+  fetch('/api/saturn-jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({market,kind,op:cancel?'cancel':'set',minutes})})
+   .then(r=>{if(!r.ok)throw Error();speakUp(cancel?'Cleared the '+market+' '+kind+'.':'Saved the '+market+' '+kind+' for '+(repeat?'every ':'')+minutes+' minutes.');})
+   .catch(()=>speakUp('The '+market+' '+kind+' request failed. Please try again.'));
+  return cancel?'Requesting cancellation.':'Saving your '+kind+'.';
+ }
+ let readingPaperNotices=false;
+ async function checkPaperNotices(){
+  if(readingPaperNotices||disposed||!identityReady||who.u!=='owner'||document.hidden)return;
+  readingPaperNotices=true;
+  try{
+   const r=await fetch('/api/saturn-jobs',{cache:'no-store'});if(!r.ok)return;
+   for(const item of (await r.json()).notices){
+    if(disposed||!identityReady)return;
+    speakUp(item.body);
+    await fetch('/api/saturn-jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'ack',id:item.id})});
+   }
+  }catch{}finally{readingPaperNotices=false;}
+ }
+ function paperMemory(market,value){
+  if(disposed||!identityReady||who.u!=='owner')return null;
+  const key='aureum.saturn.paper.v1:'+who.u+':'+market;
+  try{
+   if(value!==undefined){localStorage.setItem(key,JSON.stringify(value));syncPaperMemory(market,value);}
+   return JSON.parse(localStorage.getItem(key)||'null');
+  }catch{return null;}
+ }
  function studyMemory(value,corrections=false){
   if(disposed||!identityReady||who.u!=='owner')return null;
   const key=corrections==='reportNumbers'?'aureum.pet.report-numbers.v1:'+who.u:corrections==='alertNumbers'?'aureum.pet.alert-numbers.v1:'+who.u:corrections?'aureum.pet.study-corrections.v1:'+who.u:pronunciationKey;
@@ -15793,7 +15916,7 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,routinePreview:()=>routinePreviews.get(log.lastElementChild),ask:(q,check,routineVoice)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
+ live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,deskAssistant,paperMemory,refreshPaperMemory,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,routinePreview:()=>routinePreviews.get(log.lastElementChild),ask:(q,check,routineVoice)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
    const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta|trace|connect|sketch|circle|point|pin|outline) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
    const api=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'?window.AureumPetTasks:null;
    const routed=api?.spokenChartRequest?.(spoken,chartPage)??spoken;
@@ -15946,7 +16069,8 @@ async function start(){
   clearTimeout(headsTimer);headsTimer=setTimeout(()=>{heads.hidden=true;},60000);
  }
  const headsEvery=setInterval(lookAhead,300000);setTimeout(lookAhead,4000);
- const dueEvery=setInterval(dueNow,30000);setTimeout(dueNow,2000);
+ const checkDue=()=>{dueNow();checkPaperNotices();};
+ const dueEvery=setInterval(checkDue,30000);setTimeout(checkDue,2000);
  // the pet steps out of the way while the page scrolls, so it never hides the line being read
  let tucked=0;
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
