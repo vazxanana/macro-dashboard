@@ -31,7 +31,7 @@ function fixture(){
   busy:false,identityReady:true,disposed:false,careMute:false,live:null,moods:null,chartPage:true,chartAppearanceTurn:noop};
  const ask=runInNewContext(cut(' async function interruptibleRead(',' function runChartTask(')+
   cut(' async function chartMarksTurn(',' async function chartDesktopTurn(')+
-  cut(' async function ask(q,voiceCheck=null,trendToken=null){',"   if(typeof chartDataTurn==='function'){")+"}return 'fallthrough';}ask",env);
+  cut(' async function ask(q,voiceCheck=',"   if(typeof chartDataTurn==='function'){")+"}return 'fallthrough';}ask",env);
  const button=action=>controls.children.find(n=>n.dataset.marksAction===action);
  return {ask,env,button,calls,messages,driver};
 }

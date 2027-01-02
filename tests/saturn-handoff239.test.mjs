@@ -10,7 +10,7 @@ const start=src.indexOf('   const spoken=!check&&typeof q===');
 const end=src.indexOf('},stop:stopActive',start);
 function spoken(q,chartPage=false,check){
  const ask=(text,guard)=>{assert.equal(guard,check);return text;};
- return runInNewContext('(function(){'+src.slice(start,end)+'})()',{window:{AureumPetTasks:tasks},chartPage,ask,q,check});
+ return runInNewContext('(function(){'+src.slice(start,end)+'})()',{window:{AureumPetTasks:tasks},chartPage,ask,q,check,routineVoice:undefined});
 }
 test('spoken multi-step handoff keeps named market, interval, colour, order and count on Desk and chart',()=>{
  const q=voice.fix('Open charts on Nas Dak on the fifteen minute and draw a green fib a nachi over forty bars then mark the high and the low');
