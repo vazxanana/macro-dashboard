@@ -1024,7 +1024,7 @@ async function start(){
   const request=text.slice(0,file.index);
   const across=/ (?:across|for) (?:all|both) setups$/i.exec(request);
   const failure=ruleFailureQuestion(across?request.slice(0,across.index):request);
-  if(!failure||failure.move&&!['latest','closest'].includes(failure.move)||across&&failure.word)return null;
+  if(!failure||failure.mode==='selected'||failure.move&&!['latest','closest'].includes(failure.move)||across&&failure.word)return null;
   const {word,...details}=failure;
   const target={query:file[1],action:{filter:'diagnose',failure:details}};
   if(word)target.word=word;
@@ -1088,6 +1088,29 @@ async function start(){
   }
   return {verified,stats};
  }
+ function nearMissOutcomes(rows,stats,scope,within,anchor){
+  const outcomes=[];
+  for(const setup of scope){
+   const branch=stats.indexOf(setup);
+   if(branch<0)continue;
+   for(let i=0;i<rows.length;i++){
+    if(anchor!==undefined&&anchor!==i||!setup.rules.some(rule=>rule.alone.has(rows[i])))continue;
+    const event={setup,origin:rows[i],state:'miss'};
+    for(let step=1;step<=within;step++){
+     const next=rows[i+step];
+     if(!next){if(event.state!=='unknown')event.state='pending';break;}
+     const ids=next.failedRules?.[branch];
+     if(!['match','miss'].includes(next.status)||next.failedRules?.length!==stats.length||
+      !Array.isArray(ids)||!ids.every(id=>Number.isInteger(id)&&id>=0&&id<setup.rules.length)){
+      event.state='unknown';continue;
+     }
+     if(!ids.length){event.state='match';event.step=step;event.hit=next;break;}
+    }
+    outcomes.push(event);
+   }
+  }
+  return outcomes;
+ }
  function closestNearMiss(rows,stats,scope,unit,rank){
   const groups=new Map();
   rows.forEach((row,index)=>{
@@ -1109,7 +1132,7 @@ async function start(){
   if(!hit)return {text:'No more measurable near misses in this check.'};
   const answer=nearMissAnswer(rows,stats,hit.setups,'current',hit.index);
   const ties=sorted.filter(r=>r.distance===hit.distance).length;
-  return {...answer,unit:kind,rank,text:(kind==='price'?'Price':'RSI')+' gap '+(rank+1)+' of '+sorted.length+
+  return {...answer,scope:hit.setups,unit:kind,rank,text:(kind==='price'?'Price':'RSI')+' gap '+(rank+1)+' of '+sorted.length+
    (ties>1?' ('+ties+' tied, newest first)':'')+'. '+answer.text};
  }
  function nearMissAnswer(rows,stats,scope,move,anchor){
@@ -1141,6 +1164,12 @@ async function start(){
  }
  function ruleFailureQuestion(q){
   const text=q.trim().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
+  const outcome=/^(did (?:it|this setup|that setup|this near miss|that near miss) (?:then )?(?:match|trigger)|how many near misses (?:matched|triggered)|(?:show|highlight)(?: me)? (?:the )?near misses that (?:matched|triggered)) (?:within (?:the )?(?:next )?([1-9]|10|one|two|three|four|five|six|seven|eight|nine|ten) (?:closed )?(?:candles?|bars?)|on the next (?:candle|bar))(?: for (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(outcome&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(outcome[3]||'')){
+   const count=outcome[2]?.toLowerCase()||'1';
+   const within=Number(count)||'one two three four five six seven eight nine ten'.split(' ').indexOf(count)+1;
+   return {word:outcome[3]?.toLowerCase(),within,mode:/^did/i.test(text)?'selected':/^how/i.test(text)?'count':'mark'};
+  }
   const closest=/^(?:(?:show|explain|find|highlight)(?: me)? |what was |which was )?(?:the )?(next )?closest(?: (price|rsi))? near[ -]miss(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
   if(closest&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(closest[3]||'')){
    const unit=closest[2]?.toLowerCase();
@@ -1360,7 +1389,7 @@ async function start(){
   const group=(preview?.focus||preview?.highlight)&&historyFocusRequest(q);
   const focus=preview?.focus&&group;
   const initial=preview?.highlight&&!preview.focus&&typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q);
-  const diagnose=initial&&!initial.word&&(!initial.move||['latest','closest'].includes(initial.move));
+  const diagnose=initial&&initial.mode!=='selected'&&!initial.word&&(!initial.move||['latest','closest'].includes(initial.move));
   const highlight=!focus&&(diagnose||group&&typeof group==='object')&&preview?.highlight;
   const breakdown=preview?.breakdown&&setupBreakdownQuestion(q);
   const failure=preview?.failures&&ruleFailureQuestion(q);
@@ -2928,11 +2957,16 @@ async function start(){
     const box=element('details','ac-doc-original ac-rule-failures');
     box.append(element('summary','','Rule breakdown · '+verified+' verified'),
      element('div','','A near miss failed just one rule in that setup.'));
-    let nearScope=stats,ranking=null;
+    let nearScope=stats,ranking=null,rankedSelection=null;
     const moves=element('div','ac-shortcuts ac-drawing-controls');
     for(const [move,label] of [['latest','Latest near miss'],['previous','Previous'],['next','Next'],['closest','Closest near miss'],['rankNext','Next closest']]){
      const b=element('button','',label);b.type='button';
      b.onclick=()=>{if(current()&&!busy&&region.isConnected)preview.explain({failure:{near:true,move}});};
+     moves.append(b);
+    }
+    for(const [mode,label] of [['selected','Matched within 3 bars?'],['mark','Show near misses that matched within 3 bars']]){
+     const b=element('button','',label);b.type='button';
+     b.onclick=()=>{if(current()&&!busy&&region.isConnected)preview.explain({failure:{within:3,mode}});};
      moves.append(b);
     }
     box.append(moves);
@@ -2942,14 +2976,14 @@ async function start(){
       const line=element('div','ac-shortcuts ac-drawing-controls');
       for(const [filter,label,chosen] of [['failure',rule.label+' · failed '+rule.failed.size,rule.failed],['near','Only failure · '+rule.alone.size,rule.alone]]){
        const b=element('button','',label);b.type='button';b.disabled=!chosen.size;
-       b.onclick=()=>{if(filter==='near'){nearScope=[setup];ranking=null;}preview.focus({filter,chosen,limit:50});};line.append(b);
+       b.onclick=()=>{if(filter==='near'){nearScope=[setup];ranking=rankedSelection=null;}preview.focus({filter,chosen,limit:50});};line.append(b);
       }
       box.append(line);
      }
     }
     region.insertBefore(box,totals);
-    preview.failures=({word,near,move,unit},anchor)=>{
-     const scope=move&&!word?nearScope:stats;
+    preview.failures=({word,near,move,unit,within,mode},anchor)=>{
+     const scope=mode==='selected'&&rankedSelection?.index===anchor?rankedSelection.scope:(move||within)&&!word?nearScope:stats;
      const say=text=>{notice.textContent=text;return {routineNotice:text};};
      const selected=word?stats.filter(s=>{
       const name=s.label.toLowerCase();
@@ -2957,7 +2991,35 @@ async function start(){
      }):scope;
      if(word&&selected.length!==1)return say('Choose one setup name or row from this check.');
      box.open=true;box.scrollIntoView({block:'nearest'});
+     if(within){
+      const events=nearMissOutcomes(rows,stats,selected,within,mode==='selected'?anchor:undefined);
+      if(!events.length)return say(mode==='selected'?'Select a verified near miss first.':'No verified near misses in this selection.');
+      const span=within===1?'the next closed candle':'the next '+within+' closed candles';
+      if(mode==='selected'){
+       const answers=events.map(e=>{
+        const prefix=stats.length>1?e.setup.label+' · ':'';
+        if(e.hit)return prefix+'Matched '+e.step+' candle'+(e.step===1?'':'s')+' later at '+new Date(e.hit.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC.';
+        return prefix+(e.state==='pending'?'Too few later candles in this check.':e.state==='unknown'?'A later candle was unverified.':'No match in '+span+'.');
+       });
+       return say(answers.join(' '));
+      }
+      const count=state=>events.filter(e=>e.state===state).length;
+      const matched=count('match'),resolved=matched+count('miss');
+      const summary=(resolved?matched+' of '+resolved+' resolved near misses matched within '+span+'.':'No near misses resolved within '+span+'.')+
+       (count('pending')?' '+count('pending')+' pending.':'')+(count('unknown')?' '+count('unknown')+' unverified.':'')+
+       (selected.length>1?' Counted separately per setup.':'');
+      if(mode==='mark'){
+       const chosen=new Set(events.filter(e=>e.hit).map(e=>e.origin));
+       if(!chosen.size){clearHighlight?.();return say(summary);}
+       nearScope=selected;ranking=rankedSelection=null;
+       const result=preview.focus({filter:'near',chosen,limit:50});
+       if(!result?.routineNotice?.startsWith('Highlighted'))return result;
+       return say(summary+' '+result.routineNotice);
+      }
+      return say(summary);
+     }
      if(near){
+      rankedSelection=null;
       if(move==='rankNext'&&(!ranking||unit&&unit!==ranking.unit||selected.length!==ranking.scope.length||selected.some((s,i)=>s!==ranking.scope[i])))
        return say('Ask for the closest near miss in this selection first.');
       nearScope=selected;
@@ -2971,7 +3033,10 @@ async function start(){
         if(move!=='current'){
          const mark=preview.focus('focus');
          if(!mark?.routineNotice?.startsWith('Highlighted'))return mark;
-         if(ranked)ranking={unit:answer.unit,rank:answer.rank,scope:selected};
+         if(ranked){
+          ranking={unit:answer.unit,rank:answer.rank,scope:selected};
+          rankedSelection={index:answer.index,scope:answer.scope};
+         }
         }
        }
        return say(answer.text);
