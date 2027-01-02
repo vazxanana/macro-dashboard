@@ -806,20 +806,56 @@ function wrappedCandleRules(text){
  }
  return out.join('\n');
 }
+// Use the same boundaries for full-document compilation and individual previews.
+function strategySections(rows){
+ const shared=[],groups=[],seen=new Set();
+ let target=shared;
+ for(const [i,row] of rows.entries()){
+  const title=row.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'').trim();
+  if(/^(?:shared rules|common rules|rules for all setups|all setups)\s*:?$/i.test(title)){
+   target=shared;continue;
+  }
+  const match=/^(?:(?:setup|scenario|case)[: ]+)?(bullish|bearish|long|short|uptrend|downtrend|range|breakout|pullback|reversal|continuation)(?: (?:case|setup|scenario|rules|plan|bias))?\s*:?$/i.exec(title);
+  const numbered=/^(?:setup|scenario|case) +([1-6a-f])\s*:?$/i.exec(title);
+  const named=/^(?:(?:setup|scenario|case)\s*[:–—-]\s*([\p{L}\d][\p{L}\d _-]{0,63})|([\p{L}\d][\p{L}\d _-]{0,63}) (?:setup|scenario|case):?)$/iu.exec(title);
+  const custom=(named?.[1]||named?.[2]||'').trim();
+  if(!match&&!numbered&&(!custom||/^(?:chart|trading|strategy)$|\b(?:buy|sell|trade|orders?|execute|entry|exit|stop|ignore|system|instructions?|if|unless|when|never|not|draw|mark|add|plot|apply|only|avoid|skip|do)\b/i.test(custom))){
+   target.push(row);continue;
+  }
+  const name=match?match[1].toLowerCase():numbered?'setup '+numbered[1].toUpperCase():custom;
+  const key=name.toLowerCase().replace(/^setup ([1-6a-f])$/,'$1');
+  if(seen.has(key))return {error:'Repeated setup heading: '+name+'. Give each setup one section.'};
+  seen.add(key);target=[];
+  groups.push({name,key,rows:target,index:i,heading:row});
+ }
+ return {shared,groups};
+}
+function documentHeadingSetup(text,setup,markers){
+ if(typeof text!=='string'||text.length>160000||typeof setup!=='string'||!setup.trim()||text.includes('\t'))return null;
+ const rows=text.split(/\r\n?|\n/);
+ if(rows.length>8000)return null;
+ const sections=strategySections(rows);
+ const key=setup.toLowerCase().trim().replace(/^setup ([1-6a-f])$/,'$1');
+ const group=sections.groups?.find(g=>g.key===key);
+ if(!group||!group.rows.some(r=>r.trim()))return null;
+ const selected=[...sections.shared,group.heading,...group.rows].join('\n').trim();
+ if(selected.length>32000)return null;
+ const offset=rows.slice(0,group.index).reduce((n,l)=>n+l.length+1,0);
+ const page=markers?.find((pair,k)=>pair[0]<=offset&&offset+group.heading.length<=(markers[k+1]?.[0]??text.length))?.[1];
+ if(markers?.length&&(!Number.isInteger(page)||text.includes('\r')))return null;
+ const label=group.name[0].toUpperCase()+group.name.slice(1)+' · '+(page?'heading on page '+page:'line '+(group.index+1));
+ return {text:selected,label,heading:true,shared:sections.shared.some(r=>r.trim())};
+}
 function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
  const table=strategyTable(rows,vocabulary);
  if(table?.error)return invalid(table.error);
  if(table){shared.push(...table.shared);groups.push(...table.groups);}
- else for(const row of rows){
-  const title=row.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'');
-  const match=/^(?:(?:setup|scenario|case)[: ]+)?(bullish|bearish|long|short|uptrend|downtrend|range|breakout|pullback|reversal|continuation)(?: (?:case|setup|scenario|rules|plan|bias))?\s*:?$/i.exec(title);
-  const numbered=/^(?:setup|scenario|case) +([1-6a-f])\s*:?$/i.exec(title);
-  if(!match&&!numbered){(groups.at(-1)?.rows||shared).push(row);continue;}
-  const name=match?match[1].toLowerCase():'setup '+numbered[1].toUpperCase();
-  if(groups.some(group=>group.name===name))return invalid('Repeated setup heading: '+name+'. Give each setup one section.');
-  groups.push({name,rows:[]});
+ else{
+  const sections=strategySections(rows);
+  if(sections.error)return invalid(sections.error);
+  shared.push(...sections.shared);groups.push(...sections.groups);
  }
  if(!groups.length){
   // Separate inline if/then actions are alternatives, not a combined list of prerequisites.
@@ -3493,5 +3529,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

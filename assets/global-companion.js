@@ -783,6 +783,8 @@ async function start(){
   return (m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim()||null;
  }
  function worksheetRoutineRequest(query){
+  // “Setup A” is a section label, distinct from Excel row 1.
+  query=query.replace(/^(?:the )?(?:setup|scenario|case) ([a-f1-6])(?= (?:in|from|of) |$)/i,'$1 setup');
   const short=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case))$/iu.exec(query);
   if(short&&!/\b(?:and|then|run|execute|place|buy|sell|cancel|that|this|cited)\b/i.test(short[2]||''))return {setup:short[1]?Number(short[1]):short[2]};
   const m=/^(?:the )?(?:row (\d{1,7})|([\p{L}\d][\p{L}\d _-]{0,63}?) (?:setup|scenario|case)) (?:in|from|of) (?:my |the )?(?:workbook )?["“]?([\p{L}\d][\p{L}\d ._-]{0,119}?)["”]?$/iu.exec(query);
@@ -1157,8 +1159,8 @@ async function start(){
     worksheetRequest=!file.fileOnly&&!requested&&worksheetRoutineRequest(file.query);
     const contextual=worksheetRequest&&!worksheetRequest.name;
     const namedTable=(worksheetRequest?.name||contextual&&priorTable)&&typeof worksheetRequest.setup==='string';
-    if(contextual&&priorTable&&!namedTable)return report('Use the setup name for this table. Row numbers refer to Excel worksheets.');
-    const candidates=worksheetRequest?listing.files.filter(f=>/\.xlsx$/i.test(f.name)||namedTable&&/\.(?:docx|csv|tsv|md|pdf)$/i.test(f.name)):listing.files;
+    if(contextual&&priorTable&&!namedTable)return report('Use the setup name for this document. Row numbers refer to Excel worksheets.');
+    const candidates=worksheetRequest?listing.files.filter(f=>/\.xlsx$/i.test(f.name)||namedTable&&/\.(?:docx|csv|tsv|md|pdf|txt)$/i.test(f.name)):listing.files;
     let matches;
     if(contextual&&priorTable){
      matches=routineSelection(candidates,priorTable);
@@ -1186,11 +1188,13 @@ async function start(){
    snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
-  if(worksheetRequest&&/\.(?:docx|csv|tsv|md|pdf)$/i.test(file.name)){
+  if(worksheetRequest&&/\.(?:docx|csv|tsv|md|pdf|txt)$/i.test(file.name)){
    if(!worksheetRequest.name&&(!Number.isSafeInteger(priorTable?.revision)||snapshot?.revision!==priorTable.revision))
     return report('The document changed. Ask again with its file name.');
    tableSection=window.AureumCompanionLibrary.documentTableSetup(snapshot?.text,worksheetRequest.setup,snapshot?.pageStarts);
-   if(!tableSection)return report('I need a single table with a unique setup name. Check the heading and columns in Library.');
+   if(!tableSection&&/\.(?:docx|md|pdf|txt)$/i.test(file.name))
+    tableSection=window.AureumCompanionLibrary.documentHeadingSetup(snapshot?.text,worksheetRequest.setup,snapshot?.pageStarts);
+   if(!tableSection)return report('I couldn’t find a unique setup. Check the section headings or table columns in Library.');
   }else if(worksheetRequest){
    if(!snapshot?.sheetRows||!snapshot.worksheet||snapshot.worksheet!==file.worksheet)
     return report('Choose a worksheet and save its search index in Library first.');
@@ -1432,12 +1436,13 @@ async function start(){
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
    if(section){
-    summary.prepend(element('small','',rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+    const headingNote=tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
+    summary.prepend(element('small','',tableSection?.heading?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
    if(tableSection||edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
-    source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
+    source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?.heading?'Selected strategy text':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
     source.ontoggle=()=>{contents.textContent=source.open&&current()?(section?.text??original):'';};
     summary.append(source);
    }
