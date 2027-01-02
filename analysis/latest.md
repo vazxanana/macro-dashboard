@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2027-01-02 15:05 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2027-01-02 15:07 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **overlap**.
 
@@ -18,7 +18,7 @@ Session now: **overlap**.
 | BTC/USD | down (Kraken) | no (not live) | WAIT RETRACE sell | 25 trades, 32% won, +0.21R a trade |
 | ETH/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 21 trades, 10% won, −0.47R a trade |
 | SOL/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 26 trades, 15% won, −0.50R a trade |
-| XRP/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 40 trades, 20% won, −0.03R a trade |
+| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 40 trades, 20% won, −0.03R a trade |
 | EUR/USD | down (OANDA) | no (not live) | IN ORIGIN sell | 45 trades, 13% won, −0.73R a trade |
 | GBP/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 39 trades, 13% won, −0.70R a trade |
 | AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN buy | 31 trades, 26% won, −0.32R a trade |
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 247 trades, −0.43R a trade (−105
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2027-01-02 15:05 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2027-01-02 15:07 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 No Coach rule changes in this period.
 <!-- coach-churn:end -->
@@ -39,7 +39,7 @@ No Coach rule changes in this period.
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2027-01-02 15:05 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2027-01-02 15:07 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 5 signals (1 open, 4 closed, −1.59R, 25% won); 12 other signals tracked, not A-setups.
 - open: Gold (GC) buy from 3583, stop 3519.2 (H1 iFVG reversal)
@@ -61,7 +61,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2027-01-02 15:05 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2027-01-02 15:07 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -173,7 +173,7 @@ Checked 2027-01-02 10:38 UTC; live signals 2026-12-03 to 2027-01-02.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2027-01-02 15:05 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2027-01-02 15:07 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
