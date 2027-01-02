@@ -1005,6 +1005,39 @@ function reviseSetupCell(text,cell,field,value){
  const next=lines.join('\n');
  return next!==text&&next.length<=32000?next:null;
 }
+const editableSetupFields={gate:'condition',drawing:'drawing',study:'indicator',frame:'timeframe',session:'session',exclude:'exclusion'};
+function setupEditField(cell){
+ return Object.hasOwn(editableSetupFields,cell?.kind)?editableSetupFields[cell.kind]:null;
+}
+// Another bad column can stop the table parser before it reaches the new
+// value. Independently validate that value before retaining a partial draft.
+function checkSetupEdit(text,cell,field,value,tools,numbered){
+ const next=reviseSetupCell(text,cell,field,value);
+ if(!next||!tools?.chartBatchIntent)return null;
+ const check=compileStrategyDocument(next,tools,numbered);
+ if(check.missingTerms?.length)return null;
+ const complete=!check.unresolved.length&&check.branches?.length===1;
+ if(complete&&cell.kind!=='study')return {next,check,partial:false};
+ if(!complete&&(!setupEditField(check.cell)||check.cell.j===cell.j||check.branches?.length))return null;
+ let valid=false;
+ if(cell.kind==='gate'||cell.kind==='exclude'){
+  const rules=scopedConditions(value.replace(/^(?:if|when|only if)\s+/i,''));
+  valid=rules.length>0&&rules.every(Boolean);
+ }else if(cell.kind==='session')valid=!!sessionRule(value);
+ else{
+  const prefix=cell.kind==='frame'?'Timeframe: '+value+'\nIndicators: EMA 20':
+   cell.kind==='drawing'&&!/^(?:draw|mark|plot|highlight|show|map)\b/i.test(value)?'Draw: '+value:value;
+  const single=compileSingleStrategy(prefix,tools);
+  if(!single.command||single.unresolved.length)return null;
+  const parsed=tools.chartBatchIntent(single.command,{nativeEdits:true,routine:true});
+  if(cell.kind==='frame')valid=!!parsed?.frame&&!parsed.market;
+  else if(parsed&&!parsed.frame&&!parsed.market&&parsed.steps?.length===1){
+   const step=parsed.steps[0];
+   valid=cell.kind==='drawing'?!!step.drawing:!!step.indicators?.length;
+  }
+ }
+ return valid?{next,check,partial:!complete}:null;
+}
 function numberedTable(fields){
  const kinds=strategyColumns(fields).map(c=>c.kind);
  return kinds.every(Boolean)&&!kinds.includes('label')&&
@@ -1059,7 +1092,12 @@ function strategyTable(rows,vocabulary){
     const line=['market','frame'].includes(kind)?context.at(-1):['gate','exclude','session'].includes(kind)?checks.at(-1):actions.at(-1);
     fields.set(line,fields.has(line)?null:{kind,j});
    }
-   if(!actions.length)return fail(where+'Add a chart action.','The action cells are blank. Add an indicator or drawing.');
+   if(!actions.length){
+    const error=fail(where+'Add a chart action.','The action cells are blank. Add an indicator or drawing.');
+    const targets=kinds.flatMap((kind,j)=>['drawing','study','action'].includes(kind)?[{kind,j}]:[]);
+    if(targets.length===1&&setupEditField(targets[0]))error.cell=targets[0];
+    return error;
+   }
    if(groups.length>=6)return fail('Use up to six alternative setups per routine.');
    groups.push({name,rows:[...context,...checks,...actions],table:true,fields});
   }
@@ -3870,5 +3908,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

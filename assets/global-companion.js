@@ -1920,7 +1920,7 @@ async function start(){
    restore();
   }
   function restore(){
-   priorDraft=null;
+   draftHistory.length=0;
    const restored=initialText();
    if(restored){render(restored);return;}
    controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
@@ -1947,7 +1947,12 @@ async function start(){
    render(withDefinitions(saved));
   }
   const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
-  let previewReply='',priorDraft=null;
+  let previewReply='';
+  const draftHistory=[];
+  const rememberDraft=text=>{
+   if(draftHistory.length>=16)draftHistory.shift();
+   draftHistory.push(text);
+  };
   const render=text=>{
    routineQuestions.delete(card);routinePreviews.delete(card);
    let result;
@@ -1991,7 +1996,7 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    const fixField=!runnable&&chartPage&&(rowSection||tableSection&&!tableSection.heading&&!tableSection.plain)&&
-    ({gate:'condition',drawing:'drawing',study:'indicator',frame:'timeframe',session:'session',exclude:'exclusion'})[result.cell?.kind];
+    window.AureumCompanionLibrary.setupEditField(result.cell);
    if(fixField)notice.textContent='Say “Set the '+fixField+' to …” to correct this draft.';
    previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
    if(section)previewReply=section.label+' · '+previewReply;
@@ -2011,19 +2016,20 @@ async function start(){
      if(!active()||busy)return say('Finish the current draft first.');
      if(change.error)return say(change.error);
      if(change.undo){
-      if(!priorDraft)return say('There’s no draft edit to undo.');
-      const old=priorDraft;priorDraft=null;
+      if(!draftHistory.length)return say('There’s no draft edit to undo.');
+      const old=draftHistory.pop();
       draft.value=old;edited=old!==initialText();render(old);
-      return say('I undid the draft edit. The chart stayed unchanged.');
+      return say('I undid the draft edit. '+(routinePreviews.get(card)?.fixField?notice.textContent:'The chart stayed unchanged.'));
      }
      if(change.field){
       if(!fixField||change.field!==fixField)return say(fixField?'Set the '+fixField+' first.':'Select a setup with a flagged cell first.');
       const library=window.AureumCompanionLibrary;
-      const next=library.reviseSetupCell(text,result.cell,fixField,change.value);
-      const check=next&&library.compileStrategyDocument(next,window.AureumPetTasks,section?.numbered);
-      if(!check||check.branches?.length!==1||check.unresolved.length||check.missingTerms?.length||!documentExecution(check))
-       return say('I couldn’t verify the full setup. The draft stayed unchanged. '+(check?.repair||result.repair));
-      priorDraft=text;draft.value=next;edited=true;render(next);
+      const revision=library.checkSetupEdit(text,result.cell,fixField,change.value,window.AureumPetTasks,section?.numbered);
+      if(!revision||!revision.partial&&!documentExecution(revision.check))
+       return say('I couldn’t verify that edit. The draft stayed unchanged. '+result.repair);
+      const {next,partial,check}=revision;
+      rememberDraft(text);draft.value=next;edited=true;render(next);
+      if(partial)return say('Updated the '+fixField+' in this draft. '+check.repair+' '+notice.textContent);
       return say('Updated the '+fixField+' in this draft. Review it before running. The chart and file are unchanged.');
      }
      if(!plan)return say('Finish the current draft first.');
@@ -2038,12 +2044,12 @@ async function start(){
      if(!checked||revision.next.length>32000||
         JSON.stringify([checked,nextResult.conditions])===JSON.stringify([plan,compiled.conditions]))
       return say('I couldn’t verify that edit. The draft stayed unchanged.');
-     priorDraft=text;
+     rememberDraft(text);
      draft.value=revision.next;edited=revision.next!==initialText();render(revision.next);
      return say(revision.message);
     };
     routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage,edit,fixField});
-    if(priorDraft)button('Undo draft edit',()=>edit({undo:true}));
+    if(draftHistory.length)button('Undo draft edit',()=>edit({undo:true}));
    }
    if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
@@ -2057,6 +2063,13 @@ async function start(){
     raw.append(element('summary','','Original document text'),quote);
     raw.ontoggle=()=>{quote.textContent=raw.open&&current()?original:'';};
     summary.append(raw);
+   }
+   if(edited&&section){
+    const changes=element('details','ac-doc-original');
+    const copy=element('pre','');
+    changes.append(element('summary','','Current draft'),copy);
+    changes.ontoggle=()=>{copy.textContent=changes.open&&current()?text:'';};
+    summary.append(changes);
    }
    if(tableSection||edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
@@ -2114,7 +2127,7 @@ async function start(){
    }
    button('Edit draft',()=>{
     if(!current()||busy)return;
-    priorDraft=null;draft.value=text;
+    draftHistory.length=0;draft.value=text;
     summary.replaceChildren();controls.replaceChildren();draft.hidden=false;
     notice.textContent='One chart instruction per line. This edits the draft only.';
     button('Check draft',()=>{if(current()&&!busy){edited=draft.value!==initialText();render(draft.value);}});
