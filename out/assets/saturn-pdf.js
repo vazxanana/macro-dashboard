@@ -1,10 +1,10 @@
 /* Explicit, local text-layer extraction. No PDF bytes leave this browser through the parser. */
 (function(){
 'use strict';
-const asset='/assets/vendor/saturn-pdf-worker-6.5.438.gz.bin?v=fc7c208a36';
+const asset='/assets/vendor/saturn-pdf-worker-6.5.438.gz.bin?v=c65c4eb20d';
 const sandbox='/assets/saturn-pdf-sandbox.html?v=16f75d89e3';
 const MAX=4*1024*1024,MAX_TEXT=160000,MAX_WORKER=2200000;
-const digest='fc7c208a36c788cb83bfb595baf217518413060aac7efedfafef5e3f4e06b563';
+const digest='c65c4eb20df6325cd2595d92c7af407be64d8dccb1ce5501cc8f7d093c0e2ef2';
 const states=new Set(['image','ready','empty','password','pages','invalid','size','timeout','unavailable']);
 let cached;
 async function workerBytes(){
@@ -44,11 +44,16 @@ async function extract(data,{signal,page}={}){
    const m=event.data,r=m?.result;
    if(m?.token!==token||!states.has(r?.state))return;
    if(r.state==='image'){
-    if(!Number.isInteger(page)||page<1||!Number.isInteger(r.pages)||r.pages<page||r.pages>10||!(r.image instanceof ArrayBuffer)||r.image.byteLength>21000000){finish({state:'invalid'});return;}
+    if(!Number.isInteger(page)||page<1||!Number.isInteger(r.pages)||r.pages<page||r.pages>50||!(r.image instanceof ArrayBuffer)||r.image.byteLength>21000000){finish({state:'invalid'});return;}
     finish({state:'image',image:r.image,pages:r.pages});
    }else if(r.state==='ready'){
     if(typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_TEXT||!Number.isInteger(r.pages)||r.pages<1||r.pages>50){finish({state:'invalid'});return;}
-    finish({state:'ready',text:r.text,pages:r.pages,truncated:r.truncated===true});
+    const pageTexts=r.truncated?null:r.pageTexts;
+    if(!r.truncated&&(!Array.isArray(pageTexts)||pageTexts.length!==r.pages||
+     pageTexts.some(t=>typeof t!=='string'||t.length>MAX_TEXT)||pageTexts.filter(Boolean).join('\n\n')!==r.text)){
+     finish({state:'invalid'});return;
+    }
+    finish({state:'ready',text:r.text,pages:r.pages,truncated:r.truncated===true,pageTexts});
    }else finish({state:r.state});
   };
   frame.onload=()=>{try{frame.contentWindow.postMessage({type:'parse',token,source,data,page},'*',[channel.port2,source,data]);}catch{finish({state:'unavailable'});}};

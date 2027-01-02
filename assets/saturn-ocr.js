@@ -10,7 +10,7 @@ async function unpack(name,digest,size,signal){
  if(raw.byteLength!==size)throw Error('size');
  return raw;
 }
-async function extract(data,{type,signal,progress}={}){
+async function extract(data,{type,signal,progress,pageTexts}={}){
  const pdf=type==='application/pdf';
  if(!pdf&&!['image/png','image/jpeg','image/webp'].includes(type))return {state:'invalid'};
  if(!(data instanceof ArrayBuffer)||!data.byteLength||data.byteLength>4194304)return {state:'size'};
@@ -28,14 +28,25 @@ async function extract(data,{type,signal,progress}={}){
  });
  try{
   signal?.throwIfAborted();
-  const chunks=[],empty=[];
-  let pages=1,count=0;
+  const chunks=[],empty=[],parts=[];
+  // Only fill gaps from this document's native preview. Keep typed numbers intact.
+  if(pageTexts&&(!pdf||!Array.isArray(pageTexts)||!pageTexts.length||pageTexts.length>50||
+   pageTexts.some(t=>typeof t!=='string')))return {state:'invalid'};
+  if(pageTexts?.filter(t=>!t).length>10)return {state:'pages'};
+  let pages=pageTexts?.length||1,count=0;
   for(let page=1;page<=pages;page++){
+   const native=pageTexts?.[page-1];
+   if(native){
+    count+=native.length+(chunks.length?2:0);
+    if(count>160000)return {state:'length'};
+    parts.push(native);chunks.push(native);continue;
+   }
    let image=data;
    if(pdf){
     const r=await window.AureumSaturnPDF.extract(data.slice(0),{signal,page});
     if(r.state!=='image')return {state:r.state==='ready'?'unavailable':r.state};
-    if(r.pages>10)return {state:'pages'};
+    if(pageTexts&&r.pages!==pages)return {state:'invalid'};
+    if(!pageTexts&&r.pages>10)return {state:'pages'};
     pages=r.pages;image=r.image;
    }
    if(!worker){
@@ -52,6 +63,7 @@ async function extract(data,{type,signal,progress}={}){
    progress?.(page,pages);
    const r=await ask({image});
    if(r.state!=='ready')return r;
+   parts.push(r.text);
    if(!r.text)empty.push(page);
    else{
     count+=r.text.length+(chunks.length?2:0);
@@ -59,7 +71,7 @@ async function extract(data,{type,signal,progress}={}){
     chunks.push(r.text);
    }
   }
-  return chunks.length?{state:'ready',text:chunks.join('\n\n'),pages,empty}:{state:'empty'};
+  return chunks.length?{state:'ready',text:chunks.join('\n\n'),pages,empty,parts}:{state:'empty'};
  }catch{return {state:signal?.aborted?'aborted':'unavailable'};}
  finally{worker?.terminate();}
 }

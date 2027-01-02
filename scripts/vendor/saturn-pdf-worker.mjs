@@ -19,7 +19,7 @@ self.addEventListener('message',async event=>{
  if(used||event.data?.type!=='extract')return;
  used=true;
  const {data,page:requested}=event.data;
- const raster=Number.isInteger(requested)&&requested>=1&&requested<=10;
+ const raster=Number.isInteger(requested)&&requested>=1&&requested<=MAX_PAGES;
  if(!(data instanceof ArrayBuffer)||data.byteLength<5||data.byteLength>MAX_FILE){postMessage({state:'size'});return;}
  const signature=new Uint8Array(data,0,5);
  if(String.fromCharCode(...signature)!=='%PDF-'){postMessage({state:'invalid'});return;}
@@ -31,7 +31,6 @@ self.addEventListener('message',async event=>{
   const pdf=await task.promise;
   if(pdf.numPages>MAX_PAGES){postMessage({state:'pages',pages:pdf.numPages});return;}
   if(raster){
-   if(pdf.numPages>10){postMessage({state:'pages'});return;}
    const page=await pdf.getPage(requested);
    const size=page.getViewport({scale:1});
    const viewport=page.getViewport({scale:Math.min(4,2200/Math.max(size.width,size.height))});
@@ -60,11 +59,12 @@ self.addEventListener('message',async event=>{
    }catch(e){error=e;}
    finally{reader.releaseLock();page.cleanup();}
    if(error)throw error;
-   if(text.trim()){pages.push(text.trim());count+=text.trim().length+2;}
+   pages.push(text.trim());
+   if(text.trim())count+=text.trim().length+2;
    if(truncated)break;
   }
-  const text=pages.join('\n\n').slice(0,MAX_TEXT);
-  postMessage(text?{state:'ready',text,pages:pdf.numPages,truncated}:{state:'empty'});
+  const text=pages.filter(Boolean).join('\n\n').slice(0,MAX_TEXT);
+  postMessage(text?{state:'ready',text,pages:pdf.numPages,truncated,pageTexts:truncated?null:pages}:{state:'empty'});
  }catch(e){
   const encrypted=e?.name==='PasswordException'||e?.code===PasswordResponses.NEED_PASSWORD||e?.code===PasswordResponses.INCORRECT_PASSWORD;
   postMessage({state:encrypted?'password':'invalid'});

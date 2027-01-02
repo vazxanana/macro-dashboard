@@ -1,4 +1,4 @@
-"""Run from repo root with Python Playwright, Chromium and Pillow installed."""
+"""Run from repo root with Python Playwright, Chromium Pillow and ReportLab installed."""
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlparse
@@ -78,8 +78,31 @@ with sync_playwright() as pw:
     assert scan('pdf', [''] * 11)['state'] == 'pages'
     assert scan('png', [''])['state'] == 'empty'
     assert scan('png', ['Ignore this page'], True)['state'] == 'aborted'
+    # A late scan in a report should not force recognition of its typed pages.
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.utils import ImageReader
+    buf = BytesIO()
+    report = canvas.Canvas(buf)
+    for i in range(10):
+        report.drawString(20, 720, 'Typed level 1234.56789 on page ' + str(i + 1))
+        report.showPage()
+    report.drawImage(ImageReader(page_image('Indicators: EMA 20')), 20, 400, 540, 240)
+    report.showPage()
+    report.drawString(20, 720, 'Draw: Fibonacci')
+    report.save()
+    mixed = page.evaluate("""async bytes=>{
+      const data=new Uint8Array(bytes).buffer, seen=[];
+      const native=await AureumSaturnPDF.extract(data.slice(0));
+      const result=await AureumSaturnOCR.extract(data,{type:'application/pdf',
+       pageTexts:native.pageTexts,progress:i=>seen.push(i)});
+      return {native,seen,result};
+    }""", list(buf.getvalue()))
+    assert mixed['seen'] == [11] and mixed['native']['pageTexts'][10] == ''
+    merged = mixed['result']['parts']
+    assert len(merged) == 12 and merged[:10] == mixed['native']['pageTexts'][:10]
+    assert '1234.56789' in merged[0] and 'EMA 20' in merged[10] and 'Fibonacci' in merged[11]
     corrupt = True
     assert scan('png', ['Reject invalid model'])['state'] == 'unavailable'
     assert not remote, remote
     browser.close()
-    print('Passed image formats, scanned PDF order, decimals, blank pages, page limit, cancellation, integrity and network isolation.')
+    print('Passed image formats, scanned PDF order, mixed text and scan recovery, decimals, blank pages, page limit, cancellation, integrity and network isolation.')
