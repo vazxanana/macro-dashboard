@@ -2622,7 +2622,7 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - **One drawn piece at a time (V130)**: after approval, "what did you draw", "why that zone", "rank the levels by evidence", "check the drawings" (each piece is counted again on closed candles), and "remove / make red / make dashed / move ... to 3600" for one piece, previewed, approved and undone. A piece the member changed is left alone, and a removed one is not drawn again by a later change. Ranking is within one kind and is a count of past reactions, not an edge.
 - **Tools and prices**: "select the rectangle tool", "draw a parallel channel" turn the tool on and draw nothing; "draw a rectangle from 3590 to 3600", "add a note saying ... at 3600" are previewed as the member's own prices.
 
-## X Charts: the broker practice accounts, Saxo, tastytrade and OANDA (1 Jan 2027)
+## X Charts: the broker practice accounts, Saxo, tastytrade, OANDA and MetaTrader (1 Jan 2027)
 The owner's practice account at Saxo, from the More menu ("Saxo simulator"): `assets/cp-broker.js`, `api/saxo.js`, `api/_saxo.js`,
 design in `docs/superpowers/specs/2027-01-01-saxo-simulator-design.md`. Simulator addresses only. Market orders with the stop in the
 same request; a trade found without a working stop is closed. Needs the Worker secrets `SAXO_APP_KEY`, `SAXO_APP_SECRET` and
@@ -2633,3 +2633,6 @@ tastytrade's sandbox sits beside it ("tastytrade sandbox"): `api/tasty.js`, `api
 OANDA's practice account is the third ("OANDA practice", 2 Jan 2027): `api/oanda.js`, `api/_oanda-practice.js`, design in
 `docs/superpowers/specs/2027-01-02-oanda-practice-design.md`, gold and NAS100, stop and target inside the order. Worker secret
 `OANDA_PRACTICE_TOKEN`, not the market data's `OANDA_TOKEN`. Not yet tried against OANDA.
+MetaTrader 4 and 5 are the fourth ("MetaTrader demo", 2 Jan 2027): `api/mt.js`, `api/_mt.js`, the programs
+`mt5/XChartsBridge.mq5` and `mt4/XChartsBridge.mq4` (copied to `out/mt/` by the build), design in
+`docs/superpowers/specs/2027-01-02-metatrader-design.md`. The program must be running. Never compiled or run in MetaTrader yet.

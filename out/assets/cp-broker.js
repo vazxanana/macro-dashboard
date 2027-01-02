@@ -1,5 +1,5 @@
 /* The owner's practice accounts at brokers, on X Charts (1 Jan 2027): one small panel beside the chart, for Saxo's simulator,
-   tastytrade's sandbox and OANDA's practice account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
+   tastytrade's sandbox, OANDA's practice account and a MetaTrader demo account. It only asks: api/_saxo.js and api/_tasty.js size, check and send, and every order carries its stop.
    window.CPBroker = { mount(host), toggle(broker) }. */
 (function (root) {
   'use strict';
@@ -12,13 +12,17 @@
       setup: 'OANDA is not set up yet. Add OANDA_PRACTICE_TOKEN to the site’s server.',
       connect: '<p class="ct-n">OANDA refused the saved key. Make a new practice token and replace OANDA_PRACTICE_TOKEN.</p>',
       send: 'Send to OANDA practice', hint: 'A market order, now', off: false },
+    mt: { name: 'MetaTrader', demo: 'Demo', api: '/api/mt', on: ['xau', 'nas100'], only: 'MetaTrader takes gold and the Nasdaq 100 here. Open one of those charts.',
+      setup: 'MetaTrader is not set up on the site’s server.',
+      connect: (s) => `<p class="ct-n">Not connected. On your computer, once:</p><ol class="ct-n"><li>Download the program: <a href="/mt/XChartsBridge.mq5" download>MetaTrader 5</a> or <a href="/mt/XChartsBridge.mq4" download>MetaTrader 4</a>.</li><li>In MetaTrader: File, Open Data Folder, MQL5 (or MQL4), Experts. Put it there, open it in MetaEditor and press Compile.</li><li>Tools, Options, Expert Advisors: allow WebRequest for ${location.origin}</li><li>Drag it onto one chart of a demo account, paste the key, and allow algo trading.</li></ol><div class="ct-f"><label>Your key (keep it private)<input type="text" readonly value="${esc(s.key)}"></label></div><div class="ct-act"><button type="button" data-a="check">Check again</button><button type="button" data-a="newkey">New key</button></div>`,
+      send: 'Send to MetaTrader demo', hint: 'A market order, within a few seconds', off: false },
     tasty: { name: 'tastytrade', demo: 'Sandbox', api: '/api/tasty', on: ['mgc', 'mnq'], only: 'tastytrade takes micro gold (MGC) and micro Nasdaq (MNQ) here. Open one of those charts.',
       setup: 'tastytrade is not set up yet. Add TASTY_CLIENT_SECRET and TASTY_REFRESH_TOKEN to the site’s server.',
       connect: '<p class="ct-n">tastytrade refused the saved key. Make a new sandbox grant and replace TASTY_REFRESH_TOKEN.</p>',
       send: 'Send to tastytrade sandbox', hint: 'Front-month contract, at market', more: ' The chart is delayed, so a fill far from your plan is closed.', off: false },
   };
   let B = BROKERS.saxo;
-  let H, el, state = null, busy = '', err = '', said = '', ticket = '', D = { side: 'buy', stop: '', target: '', risk: '0.25', day: '3' };
+  let H, el, state = null, busy = '', err = '', said = '', ticket = '', again = 0, D = { side: 'buy', stop: '', target: '', risk: '0.25', day: '3' };
   const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(String(v).replace(',', '.').trim()); return String(v).trim() && Number.isFinite(n) ? n : null; };
   const mk = () => H.S.cells[H.S.act].k;
@@ -38,6 +42,9 @@
     try { const j = await ask(body); if (at === B) { state = { ...state, ...j }; if (j.result) said = j.result.note; } }
     catch (e) { err = e.name === 'TimeoutError' ? `No answer. Check your ${at.name} account before sending again.` : e.message; }
     busy = ''; draw();
+    // MetaTrader takes an order a few seconds later: look again while something is waiting
+    clearTimeout(again);
+    if (at === B && !el.hidden && !err && (state?.trades || []).some((t) => t.status === 'queued' || t.status === 'sent' || /waiting/i.test(t.note || ''))) again = setTimeout(() => run('book', { action: 'book' }), 3000);
   }
   function send() {
     const px = last(), stop = num(D.stop), target = num(D.target);
@@ -53,9 +60,9 @@
     return `<h4>Trades sent from here</h4><ul>${L.slice(0, 6).map((t) => `<li class="ct-t"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${esc(t.status)}</span></div><small>${t.amount ?? ''} · stop ${t.stop ?? 'none'}${t.target != null ? ' · target ' + t.target : ''}${t.note ? ' · ' + esc(t.note) : ''}</small>${t.status === 'open' ? `<div class="ct-f"><label>New stop or target<input type="text" inputmode="decimal" data-new="${esc(t.ticket)}"></label></div><div class="ct-act"><button type="button" data-move="stop" data-t="${esc(t.ticket)}">Move stop</button><button type="button" data-move="target" data-t="${esc(t.ticket)}">Move target</button><button type="button" data-close="${esc(t.ticket)}">Close</button></div>` : ''}</li>`).join('')}</ul>`;
   }
   function body() {
-    if (!state) return '<p class="ct-n" role="status">Checking Saxo…</p>';
+    if (!state) return `<p class="ct-n" role="status">Checking ${B.name}…</p>`;
     if (state.state === 'setup') return `<p class="ct-n">${B.setup}</p>`;
-    if (state.state === 'connect') return B.connect;
+    if (state.state === 'connect') return typeof B.connect === 'function' ? B.connect(state) + trades() : B.connect;
     const k = mk(), px = last();
     const form = !B.on.includes(k) ? `<p class="ct-n">${B.only}</p>` : `
       <div class="ct-sides" role="group" aria-label="Side">${['buy', 'sell'].map((s) => `<button type="button" class="ct-${s}" data-side="${s}" aria-pressed="${D.side === s}">${s === 'buy' ? 'Buy' : 'Sell'}</button>`).join('')}</div>
@@ -76,6 +83,8 @@
     if (b.dataset.a === 'hide') el.hidden = true;
     else if (b.dataset.side) { D.side = b.dataset.side; draw(); }
     else if (b.dataset.a === 'send') send();
+    else if (b.dataset.a === 'check') run('book', { action: 'book' });
+    else if (b.dataset.a === 'newkey') run('newkey', { action: 'newkey' });
     else if (b.dataset.a === 'off') run('off', { action: 'disconnect' });
     else if (b.dataset.close) run('close', { action: 'close', ticket: b.dataset.close });
     else if (b.dataset.move) {

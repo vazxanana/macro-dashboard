@@ -50,6 +50,7 @@ import eqxBridge from '../../api/eqx-bridge.js';
 import saxo from '../../api/saxo.js';
 import tasty from '../../api/tasty.js';
 import oanda from '../../api/oanda.js';
+import mt from '../../api/mt.js';
 import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
 import liveSettings from '../../api/live-settings.js';
@@ -99,7 +100,7 @@ export const HANDLERS = {
   'suite-ops': suiteOps, 'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users, saxo, tasty, oanda,
+  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users, saxo, tasty, oanda, mt,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
@@ -142,6 +143,7 @@ async function api(name, request, url, env, ctx) {
   if (name === 'saxo') return run((req, res) => saxo.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's Saxo simulator account
   if (name === 'tasty') return run((req, res) => tasty.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's tastytrade sandbox account
   if (name === 'oanda') return run((req, res) => oanda.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's OANDA practice account
+  if (name === 'mt') return run((req, res) => mt.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // the owner's MetaTrader demo account
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'account') return run((req, res) => account.handle(req, res, { db: env.STORE_DB, kv: env.BACKUP, earlier: earlierFiles(env) }), request, url, ctx);   // a member deletes their account
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
