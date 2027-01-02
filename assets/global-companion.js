@@ -805,7 +805,7 @@ async function start(){
  }
  function routineFileType(name){
   const ext=/\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
-  return ({txt:'text',pdf:'PDF',md:'Markdown',csv:'CSV',docx:'Word',xlsx:'Excel'})[ext]||'';
+  return ({txt:'text',pdf:'PDF',md:'Markdown',csv:'CSV',tsv:'TSV',docx:'Word',xlsx:'Excel'})[ext]||'';
  }
  function routineFileAnswer(q,files){
   const text=q.toLowerCase().trim().replace(/[.?!]+$/,'').replace(/,? please$/,'')
@@ -819,7 +819,7 @@ async function start(){
    if(match.length)return match.length===1?files.indexOf(match[0]):-2;
   }
   const type=text.replace(/ (?:file|one|document|version)$/,'').replace(/ /g,'');
-  const kind=({pdf:'PDF',text:'text',txt:'text',markdown:'Markdown',md:'Markdown',csv:'CSV',word:'Word',docx:'Word',excel:'Excel',xlsx:'Excel',workbook:'Excel'})[type];
+  const kind=({pdf:'PDF',text:'text',txt:'text',markdown:'Markdown',md:'Markdown',csv:'CSV',tsv:'TSV',word:'Word',docx:'Word',excel:'Excel',xlsx:'Excel',workbook:'Excel'})[type];
   if(typeof kind!=='string')return null;
   const indices=files.flatMap((file,i)=>routineFileType(file.name)===kind?[i]:[]);
   return indices.length===1?indices[0]:-2;
@@ -1131,6 +1131,7 @@ async function start(){
    return;
   }
   const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
+  const priorTable=!file.selected&&log.lastElementChild?.tableContext;
   clearLessons();reader?.reset();clearRecovery();
   const epoch=lessonEpoch,account=who.u;
   const valid=()=>epoch===lessonEpoch&&who?.u===account&&identityReady&&!disposed&&!localOnly.checked&&!panel.hidden&&!document.hidden&&petWorld.alertUserReady();
@@ -1143,7 +1144,7 @@ async function start(){
     return result?.id===file.id&&typeof result.text==='string'?result:null;
    }catch{return null;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   };
-  let snapshot,requested=null,worksheetRequest=null;
+  let snapshot,requested=null,worksheetRequest=null,tableSection=null;
   working(true);
   try{
    if(file.query){
@@ -1154,10 +1155,17 @@ async function start(){
     if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
     requested=routinePageRequest(file.query);
     worksheetRequest=!file.fileOnly&&!requested&&worksheetRoutineRequest(file.query);
-    const candidates=worksheetRequest?listing.files.filter(f=>/\.xlsx$/i.test(f.name)):listing.files;
     const contextual=worksheetRequest&&!worksheetRequest.name;
-    let matches=contextual?candidates.filter(f=>f.indexed&&f.worksheet):routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
-    if(contextual&&!file.selected){
+    const namedTable=(worksheetRequest?.name||contextual&&priorTable)&&typeof worksheetRequest.setup==='string';
+    if(contextual&&priorTable&&!namedTable)return report('Use the setup name for this table. Row numbers refer to Excel worksheets.');
+    const candidates=worksheetRequest?listing.files.filter(f=>/\.xlsx$/i.test(f.name)||namedTable&&/\.(?:docx|csv|tsv|md|pdf)$/i.test(f.name)):listing.files;
+    let matches;
+    if(contextual&&priorTable){
+     matches=routineSelection(candidates,priorTable);
+     if(matches.length!==1)return report('The document changed. Ask again with its file name.');
+    }else if(contextual)matches=candidates.filter(f=>f.indexed&&f.worksheet);
+    else matches=routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
+    if(contextual&&!file.selected&&!priorTable){
      if(priorSheet){
       matches=matches.filter(f=>f.id===priorSheet.id&&f.name===priorSheet.file&&f.worksheet===priorSheet.worksheet);
       if(matches.length!==1)return report('The workbook changed. Ask again with its file name.');
@@ -1178,7 +1186,12 @@ async function start(){
    snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
-  if(worksheetRequest){
+  if(worksheetRequest&&/\.(?:docx|csv|tsv|md|pdf)$/i.test(file.name)){
+   if(!worksheetRequest.name&&(!Number.isSafeInteger(priorTable?.revision)||snapshot?.revision!==priorTable.revision))
+    return report('The document changed. Ask again with its file name.');
+   tableSection=window.AureumCompanionLibrary.documentTableSetup(snapshot?.text,worksheetRequest.setup,snapshot?.pageStarts);
+   if(!tableSection)return report('I need a single table with a unique setup name. Check the heading and columns in Library.');
+  }else if(worksheetRequest){
    if(!snapshot?.sheetRows||!snapshot.worksheet||snapshot.worksheet!==file.worksheet)
     return report('Choose a worksheet and save its search index in Library first.');
    if(!worksheetRequest.name&&priorSheet&&(!Number.isSafeInteger(priorSheet.revision)||snapshot.revision!==priorSheet.revision))
@@ -1201,6 +1214,7 @@ async function start(){
   if(!original){return report('I couldn’t read the file. Check its searchable text in Library.');}
   const card=element('section','ac-message ac-doc-routine');
   card.dataset.role='assistant';card.dataset.transient='true';
+  if(tableSection)card.tableContext={id:file.id,name:file.name,revision:snapshot.revision};
   if(rowSection)card.sheetContext={file:file.name,id:file.id,worksheet:snapshot.worksheet,revision:snapshot.revision};
   const header=element('strong','','Chart routine · '+file.name+(snapshot.worksheet?' · '+snapshot.worksheet:''));
   const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
@@ -1213,11 +1227,11 @@ async function start(){
   };
   card.append(header,summary,draft,notice,controls);
   const markers=snapshot.pageStarts;
-  let section=requested?routinePageSection(markers,original,requested.from,requested.to):rowSection;
+  let section=requested?routinePageSection(markers,original,requested.from,requested.to):rowSection||tableSection;
   if(section?.error)return report(section.error);
   if(section)header.textContent+=' · '+section.label;
   const sectionChanged=source=>rowSection?!routineRowSection(file.citation,source):section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
-  if(markers?.length){
+  if(!tableSection&&markers?.length){
    const sources=element('details','ac-doc-original');
    sources.append(element('summary','','Check indexed PDF pages'));
    const pick=element('select','ac-vault-filter');
@@ -1418,12 +1432,12 @@ async function start(){
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
    if(section){
-    summary.prepend(element('small','',rowSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+    summary.prepend(element('small','',rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
-   if(edited||(!section&&savedDraft!==null)){
+   if(tableSection||edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
-    source.append(element('summary','',rowSection?'Selected worksheet row':section?'Selected page text':'Original file text'),contents);
+    source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
     source.ontoggle=()=>{contents.textContent=source.open&&current()?(section?.text??original):'';};
     summary.append(source);
    }
