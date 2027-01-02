@@ -1322,6 +1322,32 @@ function matchStrategyBranches(branches,candles,core,frames,baseFrame){
 }
 // Replay predicates only. The last entry of every prefix is a decision
 // boundary, never an input price, even when it is now a historical bar.
+// Pair decisions by close time. An unverifiable original never counts as
+// a missed signal, even if the revised conditions would have matched.
+async function compareSetupHistory(before,after,frame,candles,core,load,signal){
+ if(signal?.aborted||!Array.isArray(candles)||after?.branches?.length!==1||before&&before.branches?.length!==1)return null;
+ const feeds=new Map();
+ const read=tf=>{
+  if(!feeds.has(tf))feeds.set(tf,Promise.resolve().then(()=>signal?.aborted?null:load?.(tf))
+   .then(rows=>Array.isArray(rows)?rows.map(c=>({...c})):null).catch(()=>null));
+  return feeds.get(tf);
+ };
+ const history=doc=>strategyHistory(doc,frame,candles,core,read,50,signal);
+ const [a,b]=await Promise.all([before?history(before):null,history(after)]);
+ if(signal?.aborted||!b?.rows?.length||before&&a?.rows?.length!==b.rows.length)return null;
+ const totals={added:0,lost:0,kept:0,neither:0,unknown:0};
+ const rows=[];
+ const known=r=>r?.status==='match'||r?.status==='miss';
+ for(const [i,next] of b.rows.entries()){
+  const old=a?.rows[i];
+  if(before&&old?.time!==next.time)return null;
+  const status=!known(old)||!known(next)?'unknown':old.status==='match'?
+   next.status==='match'?'kept':'lost':next.status==='match'?'added':'neither';
+  totals[status]++;
+  rows.push({time:next.time,status,before:old||null,after:next});
+ }
+ return {rows,totals,original:!!a,revisedMatches:b.rows.filter(r=>r.status==='match').length};
+}
 async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false){
  if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
     !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
@@ -3964,5 +3990,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={findDocumentSetup,setupDifferences,correctedDocument,correctedSetup,checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={compareSetupHistory,findDocumentSetup,setupDifferences,correctedDocument,correctedSetup,checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();

@@ -1066,7 +1066,8 @@ async function start(){
   const query=preview?.explain&&routineHistoryQuestion(q);
   const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
-  const kind=change||pick?'edit':query?'explain':routineAction(q);
+  const compare=(preview||voice?.preview)&&/^(?:please )?(?:compare (?:the )?(?:original (?:and|with|vs) (?:the )?(?:draft|correction|revised setup)|(?:this |the )?(?:draft|correction) (?:to|with) (?:the )?original)(?: (?:over|on) (?:the )?last (?:50|fifty) (?:closed )?(?:bars|candles))?|how many (?:matches|signals) changed)[.?!]*$/i.test(q.trim());
+  const kind=compare?'impact':change||pick?'edit':query?'explain':routineAction(q);
   if(preview?.choice&&!pick)preview.choice=null;
   if(!kind)return null;
   if(!preview&&!voice?.preview&&kind==='history')return null;
@@ -1075,7 +1076,7 @@ async function start(){
   if(!preview||!preview.active()||voice&&voice.preview!==preview)
    return block('Open the routine preview again before continuing.');
   if(input.value.trim())return block('Send or clear your chat draft first.');
-  if(!preview[kind])return block(kind==='history'?'This routine has no candle check available.':'Finish the draft before running it.');
+  if(!preview[kind])return block(kind==='impact'?'Open one revised setup with verified conditions first.':kind==='history'?'This routine has no candle check available.':'Finish the draft before running it.');
   const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
    sameRoutineChart(preview.chart,routineContext());
   if(!valid())return block('The chart or preview changed. Reopen the routine.');
@@ -2165,7 +2166,12 @@ async function start(){
      draft.value=revision.next;edited=revision.next!==initialText();render(revision.next);
      return say(revision.message);
     };
-    routinePreviews.set(card,{active,chart:routineContext(),run,history,expectsAverage,edit,fixField});
+    const impact=history&&rowMemory&&text!==record.text&&result.branches?.length===1?async valid=>{
+     const report=await checkHistory(valid,true);
+     if(active()&&(!valid||valid()))return {routineNotice:report||notice.textContent};
+    }:null;
+    routinePreviews.set(card,{active,chart:routineContext(),run,history,impact,expectsAverage,edit,fixField});
+    if(impact)button('Compare last 50 candles',()=>impact());
     if(draftHistory.length)button('Undo draft edit',()=>edit({undo:true}));
    }
    if(runnable)button('Run on chart',()=>execute());
@@ -2354,13 +2360,61 @@ async function start(){
     return {routineNotice:answer.text};
    };
   }
-  async function checkHistory(still=null){
+  function showImpact(report,market,frame){
+   const region=element('section','ac-doc-history ac-setup-impact');
+   const {rows,totals:t}=report,n=rows.length;
+   const count=(key,label)=>t[key]+' '+label;
+   const overview=report.original?
+    [count('added','added'),count('lost','lost'),count('kept','matched both'),count('neither','missed both'),count('unknown','unverified')].join(' · '):
+    'Original setup unverified. Revised setup matched '+report.revisedMatches+' of '+n+' closes.';
+   region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+n+' closed candles'),element('div','',overview));
+   const events=element('ol','ac-doc-events');
+   const labels={added:'New match',lost:'Lost match',kept:'Both matched',neither:'Neither matched',unknown:'Unverified'};
+   const display=onlyChanged=>{
+    events.replaceChildren();
+    for(const row of [...rows].reverse()){
+     if(onlyChanged&&!['added','lost'].includes(row.status))continue;
+     const entry=element('li',''),detail=element('details','');
+     const time=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+     detail.append(element('summary','',time+' · '+(report.original?labels[row.status]:'Revised · '+row.after.status)));
+     for(const [name,r] of [['Original',row.before],['Revised',row.after]]){
+      if(r)detail.append(element('div','',name+' · '+r.reason));
+     }
+     entry.append(detail);events.append(entry);
+    }
+    events.scrollTop=0;
+   };
+   let onlyChanged=!!(t.added+t.lost);
+   if(onlyChanged&&t.added+t.lost<n){
+    const toggle=element('button','','Show all closes');toggle.type='button';
+    toggle.onclick=()=>{
+     onlyChanged=!onlyChanged;
+     toggle.textContent=onlyChanged?'Show all closes':'Show changed closes';
+     display(onlyChanged);
+    };
+    region.append(toggle);
+   }
+   display(onlyChanged);region.append(events);summary.append(region);scrollLatest();
+   return report.original?n+' closes. '+overview+'.':overview;
+  }
+  async function checkHistory(still=null,compare=false){
    if(!current()||busy||!plan)return;
    const context=routineContext(),state=petWorld.chartState?.();
    if(!context||!state?.market||!state.frame||context.cx.interval&&context.cx.interval()!==state.frame){
     notice.textContent='Wait for a visible chart outside replay.';return;
    }
    const market=plan.market||state.market,frame=plan.frame||state.frame;
+   let before=null;
+   if(compare){
+    const originalSetup=window.AureumCompanionLibrary.compileStrategyDocument(record.text,window.AureumPetTasks,section?.numbered);
+    const prior=documentExecution(originalSetup);
+    if(prior&&originalSetup.branches?.length===1){
+     if((prior.market||state.market)!==market||(prior.frame||state.frame)!==frame){
+      notice.textContent='Compare setups on the same market and timeframe.';return;
+     }
+     before=originalSetup;
+    }
+   }
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
    if(preview)delete preview.explain;
@@ -2393,7 +2447,9 @@ async function start(){
     };
     const candles=await load(frame);
     if(!active())return;
-    const report=await window.AureumCompanionLibrary.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal);
+    const library=window.AureumCompanionLibrary;
+    const report=compare?await library.compareSetupHistory(before,compiled,frame,candles,window.CPC,load,controller.signal):
+     await library.strategyHistory(compiled,frame,candles,window.CPC,load,50,controller.signal);
     if(!active())return;
     const latest=routineContext();
     if(latest?.key!==context.key||latest.cx!==context.cx||latest.series!==context.series||
@@ -2401,6 +2457,10 @@ async function start(){
      notice.textContent='The chart changed. Check again for current results.';return;
     }
     if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
+    if(compare){
+     notice.textContent='Rule matches only. No chart changes or orders.';
+     return showImpact(report,market,frame);
+    }
     showHistory(report.rows,market,frame);
     notice.textContent='Rule matches only. No chart changes or orders.';
     const count=key=>report.rows.filter(row=>row.status===key).length;
