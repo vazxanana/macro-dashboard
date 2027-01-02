@@ -1602,6 +1602,60 @@ async function start(){
   };
   button.onclick=()=>session?stop():card.startSetupWatch();
  }
+ function correctionRequest(q){
+  const text=q.trim().replace(/[.!?]+$/,'');
+  if(/^(?:what (?:changed|did (?:you|i) change)(?: in (?:this|the) (?:setup|draft|row))?|show (?:me )?(?:the )?(?:draft changes|changes to this setup))$/i.test(text))return {current:true};
+  const m=/^(?:please )?(?:show|list|review|explain) (?:me )?(?:(?:my|the) )?(?:saved )?corrections(?: (?:in|for|from) (?:my )?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|xlsx|csv|tsv|txt|md)))?$/iu.exec(text);
+  const which=/^(?:what changed (?:in|for)|show (?:me )?(?:the )?(?:saved )?corrections (?:in|for)) (.+)$/i.exec(text);
+  const subject=which&&setupExplanationRequest('Explain '+which[1]);
+  return subject?.word?{query:subject.query,word:subject.word}:m?{query:m[1]}:null;
+ }
+ function correctionFields(parent,fields){
+  if(!fields.length)parent.append(element('small','','Only formatting changed.'));
+  for(const f of fields){
+   const line=element('div','');
+   line.style.cssText='overflow-wrap:anywhere;margin:6px 0;white-space:pre-wrap';
+   line.append(element('strong','',f.field+' · column '+f.column),element('div','','Original · '+(f.before||'blank')),element('div','','Revised · '+(f.after||'blank')));
+   parent.append(line);
+  }
+ }
+ function showCorrections(file,snapshot,valid,review){
+  const library=window.AureumCompanionLibrary;
+  const copy=library.correctedDocument(snapshot);
+  if(copy&&review.word){
+   const item=library.findDocumentSetup(library.documentSetups(snapshot,false,window.AureumPetTasks),review.word,snapshot.worksheet);
+   if(!item||!item.corrected){
+    const reply=item?'No saved corrections for this setup.':'Choose one setup name or an Excel row number from the setup list.';
+    status.textContent=reply;return {routineNotice:reply};
+   }
+   copy.changes=copy.changes.filter(c=>c.setup===item.setup);
+  }
+  if(!copy||!copy.changes.length){
+   const reply=copy?'No saved row corrections in this file.':'I couldn’t verify the saved rows. Open the setup list to check them.';
+   status.textContent=reply;return {routineNotice:reply};
+  }
+  const card=element('section','ac-message ac-doc-routine ac-corrections');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(snapshot.worksheet)card.sheetContext={...ref,file:file.name};
+  else card.tableContext=ref;
+  const count=copy.changes.reduce((n,c)=>n+c.fields.length,0);
+  const reply=count+' changed cell'+(count===1?'':'s')+' across '+copy.changes.length+' saved setup'+(copy.changes.length===1?'':'s')+'.';
+  card.append(element('strong','',reply),element('small','',file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')));
+  const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
+  for(const c of copy.changes){
+   const row=element('details','ac-doc-setup');
+   row.append(element('summary','',c.name+' · '+c.location));
+   correctionFields(row,c.fields);
+   const controls=element('div','ac-shortcuts ac-drawing-controls');
+   const preview=element('button','','Preview '+c.name);preview.type='button';
+   preview.onclick=()=>{if(active())buildDocumentRoutine({...ref,pick:c.setup});};
+   controls.append(preview);row.append(controls);
+   row.open=copy.changes.length===1;card.append(row);
+  }
+  log.append(card);scrollLatest();status.textContent='Ready';
+  return {routineNotice:reply};
+ }
  function showDocumentSetups(file,snapshot,valid,read,scan,watchContext){
   const items=window.AureumCompanionLibrary.documentSetups(snapshot,false,window.AureumPetTasks);
   if(!items.length)return null;
@@ -1705,7 +1759,7 @@ async function start(){
    if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
-  const {listSetups,compare,scan,watchContext,explain,pick,matchGuard,revision:expectedRevision}=file;
+  const {listSetups,compare,scan,watchContext,explain,pick,matchGuard,reviewCorrections,revision:expectedRevision}=file;
   const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
   const priorTable=!file.selected&&log.lastElementChild?.tableContext;
   clearLessons();reader?.reset();clearRecovery();
@@ -1775,6 +1829,7 @@ async function start(){
    if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.worksheet!==file.worksheet||
       (expectedRevision!==undefined&&expectedRevision!==snapshot.revision))
     return report('The document changed. Ask for its setups again.');
+   if(reviewCorrections)return showCorrections(file,snapshot,valid,reviewCorrections);
    if(explain)return showSetupExplanation(file,snapshot,explain,valid);
    if(compare)return showSetupComparison(file,snapshot,compare,valid,read);
    if(listSetups)return showDocumentSetups(file,snapshot,valid,read,scan,watchContext)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
@@ -2139,14 +2194,28 @@ async function start(){
      button(correction===null?'Save correction':'Update correction',()=>saveRow(text));
     }
    }
-   const updates=usesSaved()?[]:applied();
+   delete card.showChanges;
+   const changesForRow=rowMemory&&(edited||correction!==null)?window.AureumCompanionLibrary.setupDifferences(record.text,text):null;
+   const updates=usesSaved()||edited?[]:applied();
    if(updates.length){
     const count=updates.length+' saved row correction'+(updates.length===1?'':'s');
     const details=element('details','ac-doc-original');
     details.append(element('summary','',count));
-    for(const c of updates)details.append(element('div','',c.name+' · '+c.location));
+    for(const c of updates){
+     details.append(element('strong','',c.name+' · '+c.location));
+     correctionFields(details,c.fields);
+    }
+    card.showChanges=()=>{if(current()&&draft.hidden&&!busy){details.open=true;scrollLatest();return {routineNotice:count+'. I’ve shown the original and revised values.'};}};
     summary.prepend(details);
     previewReply=count+'. '+previewReply;
+   }
+   if(changesForRow){
+    const changes=element('details','ac-doc-original');
+    const label=changesForRow.length+' changed cell'+(changesForRow.length===1?'':'s')+' since the original';
+    changes.append(element('summary','',label));
+    correctionFields(changes,changesForRow);
+    summary.append(changes);
+    card.showChanges=()=>{if(current()&&draft.hidden&&!busy){changes.open=true;scrollLatest();return {routineNotice:label+'. I’ve shown the values.'};}};
    }
    if(conflict()&&!edited){
     if(usesSaved())summary.prepend(element('small','','This separate routine does not apply saved row corrections.'));
@@ -15578,6 +15647,19 @@ async function start(){
     if(historyCount){
      if(input.value.trim()===q)input.value='';
      return menu.showWatchHistory(historyCount);
+    }
+    const review=typeof correctionRequest==='function'&&correctionRequest(q);
+    if(review){
+     if(review.current&&menu?.showChanges){
+      if(input.value.trim()===q)input.value='';
+      return menu.showChanges();
+     }
+     const ref=menu?.tableContext||menu?.sheetContext;
+     if(!review.current&&(review.query||ref)){
+      if(input.value.trim()===q)input.value='';
+      const target=review.query?{query:review.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
+      return buildDocumentRoutine({...target,listSetups:true,reviewCorrections:review});
+     }
     }
     const namedWatch=typeof namedSetupWatch==='function'&&namedSetupWatch(q);
     if(namedWatch){
