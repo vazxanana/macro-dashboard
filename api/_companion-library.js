@@ -32,8 +32,15 @@ function parseFile(b){
  if(typeof b.data!=='string'||b.data.length>Math.ceil(MAX_FILE/3)*4||! /^[A-Za-z0-9+/]*={0,2}$/.test(b.data))throw bad('File must be base64 and under 4 MB',413);
  const bytes=Buffer.from(b.data,'base64');if(!bytes.length||bytes.length>MAX_FILE)throw bad('File must be under 4 MB',413);
  let type=contentType(bytes),text='';
+ if(!type&&/\.docx$/i.test(name)){
+  if(bytes.length<22||bytes.readUInt32LE(0)!==0x04034b50||!bytes.includes('word/document.xml')||
+     !bytes.includes('[Content_Types].xml')||bytes.includes('vbaProject.bin'))throw bad('Invalid Word document');
+  if(typeof b.wordText!=='string'||b.wordText.length>MAX_TEXT||!clean(b.wordText,MAX_TEXT))throw bad('Missing or oversized Word text');
+  type='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  text=b.wordText;
+ }
  if(!type&&/\.(txt|md|csv|tsv|json|pine|py)$/i.test(name)){try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw bad('Invalid UTF-8 text file');}if(text.includes('\u0000'))throw bad('Invalid text file');type='text/plain';}
- if(!type)throw bad('Supported files: PDF, PNG, JPEG, WebP and UTF-8 text/code');
+ if(!type)throw bad('Supported files: DOCX, PDF, PNG, JPEG, WebP and UTF-8 text/code');
  return {name,type,size:bytes.length,bytes,text:clean(text,MAX_TEXT)};
 }
 // Only read a complete, labelled preference. Document text never becomes a command.

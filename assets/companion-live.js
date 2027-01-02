@@ -17004,7 +17004,7 @@ function mount(H){
  }
  // ---- hearing: a pause for breath cuts a sentence in two; the halves are put together before anything is answered ----
  let hearing=0,missed=false,discarding=false,quickBackup=null,waitGeneration=0;
- let missingTopicAt=null,heldSetup=null,speechOrigin=null,speechRoutine=null,speechReport=null,speechPreview=null,traceAnswer=null,chartPhrase=null;
+ let missingTopicAt=null,heldSetup=null,speechOrigin=null,speechRoutine=null,speechReport=null,speechDraftChoice=null,speechPreview=null,traceAnswer=null,chartPhrase=null;
  let priceReview=null,symbolDraft=null;
  const zoneSounds=new Map();
  let zoneQuestion=null;
@@ -20373,7 +20373,7 @@ function mount(H){
   zoneQuestion=null;
   chartPhrase=null;speechPreview=null;traceAnswer=null;traceSound=null;spokenComparison=null;
   setupPauses=null;
-  speechOrigin=null;speechRoutine=null;speechReport=null;
+  speechOrigin=null;speechRoutine=null;speechReport=null;speechDraftChoice=null;
   heldSetup=null;
   pendingStudy=null;pendingEdit=null;pendingGoal=null;
   missingTopicAt=null;
@@ -26870,6 +26870,227 @@ function mount(H){
      /^what (?:should|could|can|do) (?:i|we) (?:focus on|look for|watch out for|work on|start with)$/.test(q))return true;
   return /^what (?:(?:are|were) )?(?:you|we) (?:talking about|thinking about|working on|waiting for|looking at|referring to|good at|based on|up to)$/.test(q);
  }
+ // A spoken paper thesis belongs to the caller, independently of the chart in focus.
+ const paperSetups=new Map();
+ const paperPlaybook=new Map();
+ let activePaperMarket=null,pendingPaperEntry=null,debriefTurn=null,paperReminder=null;
+ function paperThesisReply(text){
+  // Addressing Saturn during an open call is optional.
+  text=text.replace(/^(?:hey |okay )?saturn[,.! ]+/i,'').trim();
+  const previewReply=H.deskAssistant?.(text);if(previewReply)return previewReply;
+  const frame=/\b(\d+|one|five|fifteen|thirty|sixty)[ -]*(minutes?|mins?|m)\b/i;
+  function entryFrame(description){
+   const times=Array.from(description.matchAll(new RegExp(frame.source,'gi')));
+   if(times.length===1)return times[0];
+   const labeled=times.filter(time=>{
+    const before=description.slice(0,time.index);
+    const after=description.slice(time.index+time[0].length);
+    return /\bentry(?: timeframe)?(?: is| on| at| from)?\s*[:=]?\s*(?:the )?$/i.test(before)
+     || /^\s+(?:silver |gold )?entry\b/i.test(after);
+   });
+   return labeled.length===1?labeled[0]:null;
+  }
+  if(pendingPaperEntry){
+   const pending=pendingPaperEntry;
+   pendingPaperEntry=null;
+   if(Date.now()<pending.expires){
+    if(/^(?:cancel|never mind|leave it)[.!]?$/i.test(text))return 'Okay, keeping the original entry.';
+    const answer=frame.exec(text);
+    if(answer && text.replace(answer[0],'').replace(/[,.! ?]/g,'')===''){
+     text='Change the '+pending.market+' entry to '+answer[0];
+    }
+   }
+  }
+  const market=/\b(silver|gold|nasdaq|bitcoin|us30|xagusd|xauusd)\b/i.exec(text);
+  const named=market?.[0].toLowerCase();
+  if(debriefTurn&&Date.now()>debriefTurn.until)debriefTurn=null;
+  const noteAnswer=debriefTurn&&/^my takeaway is\s/i.test(text);
+  const key=noteAnswer?debriefTurn.market:(({xagusd:'silver',xauusd:'gold'})[named]||named||activePaperMarket);
+  function loadMarket(market){
+   const memory=H.paperMemory?.(market);
+   if(!memory||typeof memory.setup?.description!=='string'||!Array.isArray(memory.setup.history)||!Array.isArray(memory.versions))return;
+   paperSetups.set(market,memory.setup);
+   paperPlaybook.set(market,memory.versions);
+  }
+  if(key)loadMarket(key);
+  function persist(){
+   return !!H.paperMemory?.(key,{setup:paperSetups.get(key),versions:paperPlaybook.get(key)||[]});
+  }
+  const thesis=paperSetups.get(key);
+  const interval=frame.exec(text);
+  const versions=paperPlaybook.get(key)||[];
+  const latest=versions.at(-1);
+  // Keep feedback on the saved version even if the current draft changes.
+  function nextReviewStep(item){
+   if(!item.outcome)return 'How did it end: win, loss, scratch, or skipped?';
+   if(!item.lesson)return 'What would you repeat or change? Start with “My takeaway is”.';
+   return 'You recorded '+item.outcome+'. Your takeaway was: '+item.lesson;
+  }
+  if(debriefTurn){
+   const pending=debriefTurn;
+   debriefTurn=null;
+   if(/^(?:pause (?:the )?review|cancel|stop review)[.!]?$/i.test(text))
+    return 'Review paused. You can resume it by market and version.';
+   const item=versions.find(v=>v.number===pending.version);
+   if(key===pending.market&&item){
+    const outcome=/^(?:it was |it ended (?:in |as )?|a )?(win|loss|scratch|skipped)[.!]?$/i.exec(text);
+    const note=/^my takeaway is\s+(.{1,500})$/i.exec(text);
+    if((outcome&&!item.outcome)||(note&&item.outcome&&!item.lesson)){
+     if(outcome)item.outcome=outcome[1].toLowerCase();
+     else item.lesson=note[1].trim();
+     item.reviewedAt=Date.now();persist();
+     if(!item.lesson)debriefTurn={...pending,until:Date.now()+60000};
+     return nextReviewStep(item);
+    }
+   }
+  }
+  if(/^(?:start|resume|read)\b.*\bdebrief\b/i.test(text)){
+   const n=/\bversion (\d+)\b/i.exec(text);
+   const item=n?versions.find(v=>v.number===Number(n[1])):latest;
+   if(!item)return 'Which saved market and version would you like to review?';
+   activePaperMarket=key;
+   if(!item.lesson)debriefTurn={market:key,version:item.number,until:Date.now()+60000};
+   return key+' version '+item.number+'. '+nextReviewStep(item);
+  }
+  if(/^(?:what needs review|list (?:my )?unfinished reviews)[?.!]?$/i.test(text)){
+   const pending=[];
+   for(const market of ['silver','gold','nasdaq','bitcoin','us30']){
+    loadMarket(market);
+    for(const item of paperPlaybook.get(market)||[])if(!item.outcome||!item.lesson)pending.push(market+' version '+item.number);
+   }
+   return pending.length?pending.length+' unfinished. '+pending.slice(0,3).join(', ')+'.':'All saved versions have been reviewed.';
+  }
+  const searchNotes=/^(?:find|search) (?:my )?takeaways (?:about|for) (.{1,100})[.!?]?$/i.exec(text);
+  if(searchNotes){
+   const terms=searchNotes[1].toLowerCase().match(/[a-z0-9]+/g)||[];
+   const hits=[];
+   for(const market of ['silver','gold','nasdaq','bitcoin','us30']){
+    loadMarket(market);
+    for(const item of paperPlaybook.get(market)||[]){
+     if(item.lesson&&terms.length&&terms.every(term=>item.lesson.toLowerCase().includes(term)))
+      hits.push({market,item});
+    }
+   }
+   hits.sort((a,b)=>(b.item.reviewedAt||0)-(a.item.reviewedAt||0));
+   return hits.length?hits.length+' found. '+hits.slice(0,3).map(({market,item})=>market+' version '+item.number+': '+item.lesson).join(' '):'No recorded takeaways matched those words.';
+  }
+  const compare=/^compare\b.*\bversions? (\d+) (?:and|with|to) (?:version )?(\d+)\b/i.exec(text);
+  if(compare){
+   const pair=compare.slice(1).map(n=>versions.find(v=>v.number===Number(n)));
+   if(pair.some(item=>!item))return 'I need two saved versions for the same market.';
+   return pair.map(item=>'Version '+item.number+'. '+item.description+' Outcome: '+(item.outcome||'unreviewed')+'.').join(' ');
+  }
+  if(/^(?:catch me up|give me a handoff|brief me on (?:my|the) setup)(?: on (?:silver|gold|nasdaq|bitcoin|us30))?[.!?]?$/i.test(text)){
+   if(!thesis)return 'Which market should I catch you up on?';
+   activePaperMarket=key;
+   const saved=versions.findLast(item=>item.description===thesis.description);
+   if(!saved)return thesis.description+' This draft has no saved version.';
+   return thesis.description+' Version '+saved.number+'. '+(saved.outcome&&!saved.lesson?'You recorded '+saved.outcome+'. ':'')+nextReviewStep(saved);
+  }
+  if(/^(?:check (?:the |my )?voice connection|voice diagnostics)[.!?]?$/i.test(text)){
+   return 'I received your words in this call. '+(muted?'The microphone is now muted.':'The microphone is enabled.')+' '+(fine()?'ElevenLabs playback is selected.':'Device playback is selected.');
+  }
+  const reminder=/^remind me to review (silver|gold|nasdaq|bitcoin|us30) in (\d{1,2}) minutes?[.!]?$/i.exec(text);
+  if(reminder){
+   const delay=Number(reminder[2]);
+   if(!delay||delay>60)return 'Choose between one and sixty minutes.';
+   clearTimeout(paperReminder);
+   const topic=reminder[1].toLowerCase();
+   paperReminder=setTimeout(()=>{
+    paperReminder=null;
+    if(on()&&H.alive())caption('Reminder: review your '+topic+' paper setup.');
+   },delay*60000);
+   return 'I’ll show a reminder to review '+topic+' in '+delay+' minutes if this call is still open.';
+  }
+  if(/^cancel (?:my |the )?(?:paper |review )?reminder[.!]?$/i.test(text)){
+   clearTimeout(paperReminder);paperReminder=null;return 'Reminder cleared.';
+  }
+  // Route arithmetic separately from setup edits and chart commands.
+  const risk=/^(?:quick risk question[.:, ]+)?(?:what(?:'s| is)|calculate) (half a|\d+(?:\.\d+)?)\s*(?:percent|%) of (?:a |an )?\$([\d,]+(?:\.\d{1,2})?)(?: account)?[?.!]?$/i.exec(text);
+  if(risk){
+   const percent=risk[1].toLowerCase()==='half a'?0.5:Number(risk[1]);
+   const amount=Number(risk[2].replace(/,/g,''));
+   if(percent<=100&&Number.isSafeInteger(Math.round(amount*100))){
+    return percent+'% of $'+amount.toLocaleString('en-US')+' is $'+(amount*percent/100).toLocaleString('en-US',{maximumFractionDigits:2})+'.';
+   }
+  }
+  if(thesis && !interval && /^(?:actually[, ]+)?(?:change|correct|update) (?:my |the )?(?:silver |gold |nasdaq |bitcoin |us30 )?entry(?: timeframe)?(?: to)?[.?!]?$/i.test(text)){
+   pendingPaperEntry={market:key,expires:Date.now()+30000};
+   return 'Which timeframe for the '+key+' entry?';
+  }
+  if(thesis && /^(?:where were we|back to (?:my |the )?(?:silver |gold |nasdaq |bitcoin |us30 )?(?:paper )?setup)[?.!]?$/i.test(text)){
+   activePaperMarket=key;
+   return thesis.description;
+  }
+  if(thesis && /^(?:what changed|what did i change)(?: (?:in|about) (?:my |the )?(?:silver |gold |nasdaq |bitcoin |us30 )?setup)?[?.!]?$/i.test(text)){
+   const previous=thesis.history.at(-1);
+   return previous?'The entry changed from '+entryFrame(previous)?.[0]+' to '+entryFrame(thesis.description)?.[0]+'.':'There are no recorded entry corrections for '+key+'.';
+  }
+  if(/^(?:save|add)\b.*\bsetup\b.*\b(?:to|in) (?:my |the )?playbook\b/i.test(text)){
+   if(!thesis)return 'Tell me the paper setup first.';
+   if(latest?.description===thesis.description)return 'That version is already in your playbook.';
+   versions.push({description:thesis.description,number:(latest?.number||0)+1,outcome:null});
+   paperPlaybook.set(key,versions);
+   return 'Saved '+key+' version '+versions.at(-1).number+(persist()?' on this device.':' for this call.');
+  }
+  if(/^(?:list|show|read) (?:my |the )?playbook\b/i.test(text)){
+   for(const market of ['gold','silver','nasdaq','bitcoin','us30'])loadMarket(market);
+   if(![...paperPlaybook.values()].some(items=>items.length))return 'Your playbook is empty for this call.';
+   return Array.from(paperPlaybook).filter(([,items])=>items.length).map(([market,items])=>market+', version '+items.at(-1).number).join('. ')+'.';
+  }
+  if(/^(?:what (?:have|did) you learn|summarize (?:my |the )?outcomes)\b/i.test(text)&&key){
+   const counts=new Map();
+   for(const item of versions)if(item.outcome)counts.set(item.outcome,(counts.get(item.outcome)||0)+1);
+   const previous=thesis?.history.at(-1);
+   const changed=previous?' Last entry correction: '+entryFrame(previous)?.[0]+' to '+entryFrame(thesis.description)?.[0]+'.':'';
+   return (counts.size?'For '+key+', you recorded '+Array.from(counts,([label,count])=>count+' '+label).join(', ')+'.':'No reviewed versions for '+key+' yet.')+changed;
+  }
+  const review=/^(?:review|grade|mark)\b.*\bplaybook\b/i.test(text);
+  if(review){
+   const version=/\bversion (\d+)\b/i.exec(text);
+   const item=version?versions.find(v=>v.number===Number(version[1])):latest;
+   if(!item)return 'I don’t have that saved version for this call.';
+   const outcome=/\b(win|loss|scratch|skipped)\b/i.exec(text);
+   if(outcome&&/^(mark|grade)\b/i.test(text)){item.outcome=outcome[1].toLowerCase();item.reviewedAt=Date.now();persist();}
+   return key+' version '+item.number+'. '+item.description+' '+(item.outcome?'Your recorded outcome was '+item.outcome+'.':'No outcome recorded.');
+  }
+  if(/\b(?:what (?:was|is) my|recall (?:my|the)|repeat (?:my|the))\b.*\bsetup\b/i.test(text)){
+   if(!thesis)return key?'I don’t have a paper setup for '+key+' in this call.':null;
+   activePaperMarket=key;
+   return thesis.description;
+  }
+  if(thesis && /^(?:undo|revert) (?:my |the )?last (?:entry |setup )?(?:change|correction)\b/i.test(text)){
+   if(!thesis.history.length)return 'There is no earlier entry correction for '+key+'.';
+   thesis.description=thesis.history.pop();
+   activePaperMarket=key;
+   persist();return 'Restored. '+thesis.description;
+  }
+  if(interval && /\b(?:entry|paper setup|instead of)\b/i.test(text) &&
+     /\b(?:change|changing|actually|instead|correction|make|meant)\b/i.test(text) && !/\bchart\b/i.test(text)){
+   if(!thesis)return paperSetups.size?'Which existing paper setup should I update?':null;
+   const replacement=frame.exec(text.split(/\bto\b/i).at(-1))||interval;
+   const entry=entryFrame(thesis.description);
+   if(!entry)return 'I heard multiple timeframes. Please restate the paper setup and label the entry timeframe.';
+   const revised=thesis.description.slice(0,entry.index)+replacement[1]+'-minute'+thesis.description.slice(entry.index+entry[0].length);
+   if(/^(?:preview|dry run|what if)\b/i.test(text))return 'Preview only. '+revised;
+   if(revised!==thesis.description){
+    thesis.history.push(thesis.description);
+    if(thesis.history.length>8)thesis.history.shift();
+    thesis.description=revised;
+   }
+   activePaperMarket=key;
+   persist();return 'Got it. '+thesis.description;
+  }
+  if(market && interval && /\bpaper\b/i.test(text) && /\b(short|long)\b/i.test(text) &&
+     /\b(retest|close below|close above|breakout)\b/i.test(text) && !/\bchart\b/i.test(text)){
+   const description=text.replace(/^.*?\b(?:explain|my setup is|my idea is)\s+/i,'').replace(/^[,. ]+|[.!? ]+$/g,'');
+   const saved=description.charAt(0).toUpperCase()+description.slice(1)+'.';
+   if(thesis?.description!==saved)paperSetups.set(key,{description:saved,history:[]});
+   activePaperMarket=key;
+   return (persist()?'I’ll remember this setup on this device. ':'Your paper setup is saved for this call. ')+saved;
+  }
+  return null;
+ }
  function decide(over,sure,timing,joinedGaps){
   const text=held;clearTimeout(more);
   if(text&&H.care?.(text)){held='';hush();asked='';caption('“'+text+'”');H.ask(text);return;}
@@ -27133,6 +27354,8 @@ function mount(H){
    else{rest();caption('Voice input discarded.');}
    return;
   }
+  const thesisReply=!voiceSetup&&paperThesisReply(normalized);
+  if(thesisReply){held='';asked='';paused=null;hush();hearingNotice(thesisReply);return;}
   // During a setup draft, "what did you leave out" asks about omitted indicators.
   if(!voiceSetup&&conciseTurn(normalized))return;
   if(discussAnswer(normalized,over,sure))return;
@@ -28070,7 +28293,7 @@ function mount(H){
    (phase==='running'?studyGoal===goalBefore&&samePanel():!guard||!!guard()):undefined;
   measuring=timing?{...timing,mine,preview:!!submitting,drawing:zone?.drawing}:null;
   try{
-   const routineVoice=H.routinePreview?{preview:speechRoutine,report:speechReport,current:()=>call===callId&&mine===turn&&on()&&H.alive()&&!deaf&&!paused&&!ear?.speaking()}:undefined;
+   const routineVoice=H.routinePreview?{preview:speechRoutine,report:speechReport,choice:speechDraftChoice,current:()=>call===callId&&mine===turn&&on()&&H.alive()&&!deaf&&!paused&&!ear?.speaking()}:undefined;
    const previewConfirmed=await H.ask(text,check,routineVoice);
    if(previewConfirmed?.routineNotice&&call===callId&&mine===turn&&on()&&H.alive()&&!paused&&state==='thinking')
     reply(previewConfirmed.routineNotice);
@@ -28133,7 +28356,7 @@ function mount(H){
    phraseRhythm=earlyRecognition&&!over&&!pending&&!held&&!paused&&!missed&&!H.busy()?
     {owner:rhythm,short:null,long:null}:null;
    phraseStart=audioFrame-ear.onset()+1;
-   if(!pending&&!held){speechOrigin=speechPanel();speechRoutine=H.routinePreview?.();speechReport=speechRoutine?.explain;speechPreview=H.zonePreview?.();chartPhrase=null;
+   if(!pending&&!held){speechOrigin=speechPanel();speechRoutine=H.routinePreview?.();speechReport=speechRoutine?.explain;speechDraftChoice=speechRoutine?.choice;speechPreview=H.zonePreview?.();chartPhrase=null;
     const trace=speechOrigin&&H.traceChoice?.();
     traceAnswer=trace?{trace,panel:speechOrigin,at:Date.now()}:null;}
    waitGeneration++;clearTimeout(more);clearTimeout(idle);
@@ -28404,6 +28627,8 @@ function mount(H){
   stopDictation();
   if(on()||!H.alive())return;essentialsFirst=false;localOnly=!!savedTalk?.localOnly;brief=!!savedTalk?.brief;longPause=savedTalk?.longPause||false;fallback.select(savedTalk?.voice);topicAt=null;topicOffer=null;mentions=null;selectAnswer([]);muted=dozing=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer(longPause,pauseHistory);note.hidden=false;caption('');set('starting');wear();
   // the voice has to be woken inside the tap itself, or a phone keeps it silent
+  paperSetups.clear();paperPlaybook.clear();activePaperMarket=null;pendingPaperEntry=null;debriefTurn=null;
+  const memoryReady=H.refreshPaperMemory?.();
   studyCorrections.clear();mutedCorrections.clear();correctionReview=null;resetPatterns(true);
   studySounds.clear();
   for(const [label,name] of storedSounds()||[])studySounds.set(label,name);
@@ -28431,7 +28656,7 @@ function mount(H){
    if(!quietly&&!skipHello&&selectedPack){
     try{H.voice()?.natural?.prime?.(HELLO[helloAt%HELLO.length]);}catch{}
    }
-   await Promise.all([ready,loaded,opening]);
+   await Promise.all([ready,loaded,opening,memoryReady]);
    if(call!==callId)return;
    if(!starting()){finish();return;}
    if(audio.state!=='running')throw Error('asleep');
@@ -28448,7 +28673,7 @@ function mount(H){
   H.session?.lead();natural();if(quietly||skipHello){if(!quietly)skipHello=false;rest();return;}
   const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);
  }
- function close(){walkVoice=walkRequest=null;paceUndo.length=paceRedo.length=0;localPaces.price=localPaces.explanation=paceTrial=paceCue=null;drawingHelp=definitionContext=definitionWait=null;preparedLine=null;pendingFrameCopy=null;recentDrawingSets.length=0;drawingRecovery=null;drawingHabits.clear();learnDrawingHabits=true;drawingLessons.clear();pendingReport=reportEdit=reportOffer=null;suggestReports=true;mutedReportKeys.clear();reportLessons.clear();learnReports=true;best?.reset();zoneSounds.clear();chartPriorities=[];drawingTimings.length=setupTimings.length=previewTimings.length=0;studySounds.clear();H.voice()?.natural?.clearAudio?.();adaptStartup=false;timings.length=pauseHistory.length=playbackTimes.length=helpStarts.length=0;measuring=awaitingStart=null;pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
+ function close(){clearTimeout(paperReminder);paperReminder=null;walkVoice=walkRequest=null;paceUndo.length=paceRedo.length=0;localPaces.price=localPaces.explanation=paceTrial=paceCue=null;drawingHelp=definitionContext=definitionWait=null;preparedLine=null;pendingFrameCopy=null;recentDrawingSets.length=0;drawingRecovery=null;drawingHabits.clear();learnDrawingHabits=true;drawingLessons.clear();pendingReport=reportEdit=reportOffer=null;suggestReports=true;mutedReportKeys.clear();reportLessons.clear();learnReports=true;best?.reset();zoneSounds.clear();chartPriorities=[];drawingTimings.length=setupTimings.length=previewTimings.length=0;studySounds.clear();H.voice()?.natural?.clearAudio?.();adaptStartup=false;timings.length=pauseHistory.length=playbackTimes.length=helpStarts.length=0;measuring=awaitingStart=null;pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
  function finish(why,words){
   guideLessons.clear();lessonOffer=guideReview=null;
   correctionReview=null;resetPatterns(true);
