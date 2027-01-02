@@ -1829,6 +1829,11 @@ async function start(){
   let section=requested?routinePageSection(markers,original,requested.from,requested.to):rowSection||tableSection;
   if(section?.error)return report(section.error);
   if(section)header.textContent+=' · '+section.label;
+  const workingCopy=!rowSection&&!tableSection&&snapshot.rowDrafts?window.AureumCompanionLibrary.correctedDocument(snapshot):null;
+  if(!rowSection&&!tableSection&&snapshot.rowDrafts&&!workingCopy)return report('I couldn’t verify the saved corrections. Review the individual setups in Library.');
+  const corrections=workingCopy?.changes||[];
+  let pageRange=requested;
+  const applied=()=>section?corrections.filter(c=>c.page>=pageRange?.from&&c.page<=pageRange?.to):corrections;
   const sectionChanged=source=>rowSection?!routineRowSection(file.citation,source):section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
   if(!tableSection&&markers?.length){
    const sources=element('details','ac-doc-original');
@@ -1853,12 +1858,12 @@ async function start(){
     if(requested.to!==requested.from)last.selectedIndex=1+markers.findIndex(pair=>pair[1]===requested.to);
    }
    const feedback=element('small','');feedback.setAttribute('role','status');
-   const showSection=next=>{
+   const showSection=(next,range=null)=>{
     if(!current()||busy)return;
     if(!draft.hidden||edited){
      feedback.textContent='Reset your draft before switching pages.';return;
     }
-    section=next;back.hidden=!section;
+    section=next;pageRange=range;back.hidden=!section;
     header.textContent='Chart routine · '+file.name+(section?' · '+section.label:'');
     pending=saved;feedback.textContent='';sources.open=false;restore();
    };
@@ -1868,7 +1873,7 @@ async function start(){
     const from=markers[first][1],to=markers[end][1];
     const next=routinePageSection(markers,original,from,to);
     if(next.error){feedback.textContent=next.error;return;}
-    showSection(next);
+    showSection(next,{from,to});
    };
    back.onclick=()=>showSection(null);
    const display=()=>{
@@ -1891,7 +1896,15 @@ async function start(){
    !record.heading&&!record.plain&&original.split(/\r?\n/)[rowIndex]===record.text.split('\n').at(-1);
   let correction=rowMemory?snapshot.rowDrafts?.[rowIndex]??null:null;
   const corrected=()=>correction===null?null:window.AureumCompanionLibrary.correctedSetup(record.text,correction);
-  const initialText=()=>rowMemory&&correction!==null?corrected():section?.text??savedDraft??withDefinitions(saved);
+  let version=null;
+  const conflict=()=>!section&&corrections.length&&savedDraft!==null;
+  const usesSaved=()=>!section&&savedDraft!==null&&(!conflict()||version==='saved');
+  const initialText=()=>{
+   if(rowMemory&&correction!==null)return corrected();
+   if(section&&applied().length)return routinePageSection(workingCopy.pageStarts,workingCopy.text,pageRange.from,pageRange.to).text;
+   if(section)return section.text;
+   return usesSaved()?savedDraft:withDefinitions(saved);
+  };
   async function saveRow(text){
    if(!rowMemory||busy||!current())return;
    const removing=text===null,line=removing?null:text.split('\n').at(-1);
@@ -1922,10 +1935,11 @@ async function start(){
   // Stored strings are never chart commands. Re-validate the names and predicates
   // against the current compiler before adding them to the preview.
   function withDefinitions(items){
-   if(!items.length)return original;
+   const base=workingCopy?.text??original;
+   if(!items.length)return base;
    if(items.length>16||items.some(item=>typeof item?.name!=='string'||!/^[a-z][a-z0-9 -]{0,47}$/.test(item.name)||
       !window.AureumCompanionLibrary.definitionRules(item.condition)))return null;
-   const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+original;
+   const text=items.map(item=>'Define '+item.name+' = '+item.condition).join('\n')+'\n'+base;
    return text.length<=32000?text:null;
   }
   async function storeDraft(text){
@@ -1949,14 +1963,28 @@ async function start(){
     notice.textContent='Couldn’t verify the change. '+(removing?'':'Copy your edits, then ')+'reopen this file in Library.';
     button('Dismiss',()=>{if(!busy)card.remove();});return;
    }
-   snapshot.revision=result.revision;savedDraft=text;pending=saved;edited=false;
+   snapshot.revision=result.revision;savedDraft=text;version=text===null?null:'saved';pending=saved;edited=false;
    restore();
   }
   function restore(){
    draftHistory.length=0;
+   if(conflict()&&!version){
+    routinePreviews.delete(card);routineQuestions.delete(card);
+    plan=compiled=null;controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
+    const question='Choose which version to preview. Setup scans use saved row corrections.';
+    previewReply=notice.textContent=question;
+    for(const [id,label] of [['rows','Use corrected setups'],['saved','Use saved routine']])
+     button(label,()=>{if(current()&&!busy){version=id;restore();}});
+    button('Dismiss',()=>card.remove());
+    return;
+   }
    const restored=initialText();
    if(restored){render(restored);return;}
    controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
+   if(section&&applied().length){
+    previewReply=notice.textContent='The corrected section is too long. Choose fewer pages.';
+    button('Dismiss',()=>card.remove());return;
+   }
    notice.textContent='Saved settings are invalid. Forget them to start over.';
    if(rowMemory&&correction!==null)button('Forget correction',()=>saveRow(null));
    else if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
@@ -2111,14 +2139,29 @@ async function start(){
      button(correction===null?'Save correction':'Update correction',()=>saveRow(text));
     }
    }
-   if((edited||correction!==null)&&section){
+   const updates=usesSaved()?[]:applied();
+   if(updates.length){
+    const count=updates.length+' saved row correction'+(updates.length===1?'':'s');
+    const details=element('details','ac-doc-original');
+    details.append(element('summary','',count));
+    for(const c of updates)details.append(element('div','',c.name+' · '+c.location));
+    summary.prepend(details);
+    previewReply=count+'. '+previewReply;
+   }
+   if(conflict()&&!edited){
+    if(usesSaved())summary.prepend(element('small','','This separate routine does not apply saved row corrections.'));
+    button(usesSaved()?'Use corrected setups':'Use saved routine',()=>{
+     if(current()&&!busy&&draft.hidden){version=usesSaved()?'rows':'saved';pending=saved;restore();}
+    });
+   }
+   if(((edited||correction!==null)&&section)||updates.length){
     const changes=element('details','ac-doc-original');
     const copy=element('pre','');
     changes.append(element('summary','','Current draft'),copy);
     changes.ontoggle=()=>{copy.textContent=changes.open&&current()?text:'';};
     summary.append(changes);
    }
-   if(tableSection||edited||(!section&&savedDraft!==null)){
+   if(tableSection||edited||updates.length||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
     source.append(element('summary','',rowSection?'Selected worksheet row':tableSection?.plain?'Compiled setup text':tableSection?.heading?'Selected strategy text':tableSection?'Selected table row':section?'Selected page text':'Original file text'),contents);
@@ -2126,12 +2169,12 @@ async function start(){
     summary.append(source);
    }
    if(!section){
-    if(savedDraft!==null&&text===savedDraft){
+    if(usesSaved()&&text===savedDraft){
      summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
      button('Forget routine',()=>storeDraft(null));
     }
     const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
-    if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
+    if(supportsMemory&&(!conflict()||usesSaved())&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
      button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
     if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
      summary.prepend(element('strong','','Using saved definitions for this file.'));
@@ -2261,7 +2304,7 @@ async function start(){
     const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if((rowMemory&&source?.rowDrafts?.[rowIndex]!==snapshot.rowDrafts?.[rowIndex])||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    if(((rowMemory||corrections.length)&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
@@ -2312,7 +2355,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if(((matchGuard||rowMemory)&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+   if(((matchGuard||rowMemory||corrections.length)&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }

@@ -785,7 +785,7 @@ function documentSetups(doc,withSource=false,tools){
    const row=doc.worksheet?doc.sheetRows[index+skip]:null;
    const changed=doc.rowDrafts?.[index+skip];
    const source=withSource?()=>changed===undefined?heading+'\n'+line:correctedSetup(heading+'\n'+line,changed)||'':null;
-   return {...(source?{source}:{}),...(changed!==undefined?{corrected:true}:{}),name,...(table.numbered?{numbered:name}:{}),location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
+   return {...(source?{source}:{}),...(changed!==undefined?{corrected:true,correctionIndex:index+skip}:{}),name,...(table.numbered?{numbered:name}:{}),location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
   });
  }
  if(doc.worksheet||doc.text.includes('\t'))return [];
@@ -802,6 +802,32 @@ function documentSetups(doc,withSource=false,tools){
   const source=withSource?()=>[prefix,heading,...body].join('\n').trim():null;
   return {...(source?{source}:{}),name:name[0].toUpperCase()+name.slice(1),location:page?'page '+page:'line '+(index+1),setup:key};
  });
+}
+// Build a working copy from the exact rows used for individual previews.
+// PDF markers refer to the original text, so shift only the copy's offsets.
+function correctedDocument(doc){
+ if(typeof doc?.text!=='string'||doc.text.length>160000)return null;
+ const drafts=doc.rowDrafts;
+ if(!drafts||!Object.keys(drafts).length)return {text:doc.text,pageStarts:doc.pageStarts,changes:[]};
+ if(typeof drafts!=='object'||Array.isArray(drafts)||Object.keys(drafts).length>32)return null;
+ const selected=documentSetups(doc,true).filter(item=>item.corrected);
+ if(selected.length!==Object.keys(drafts).length)return null;
+ const lines=doc.text.split(/(\r?\n)/),changes=[];
+ let cursor=0;
+ const starts=lines.map(line=>{const at=cursor;cursor+=line.length;return at;});
+ for(const item of selected){
+  const index=item.correctionIndex,line=drafts[index],at=starts[index*2];
+  if(!Number.isInteger(at)||!item.source()||line===lines[index*2])return null;
+  const end=at+lines[index*2].length;
+  const page=doc.pageStarts?.find(([n],i)=>n<=at&&end<=(doc.pageStarts[i+1]?.[0]??doc.text.length))?.[1];
+  if(doc.pageStarts?.length&&!page)return null;
+  changes.push({name:item.name,location:item.location,page,end,delta:line.length-lines[index*2].length});
+  lines[index*2]=line;
+ }
+ const text=lines.join('');
+ if(text.length>160000)return null;
+ const pageStarts=doc.pageStarts?.map(([at,n])=>[changes.reduce((pos,c)=>pos+(c.end<=at?c.delta:0),at),n]);
+ return {text,pageStarts,changes};
 }
 function findDocumentSetup(items,word,worksheet){
  if(typeof word!=='string')return null;
@@ -3925,5 +3951,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={correctedSetup,checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={correctedDocument,correctedSetup,checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();
