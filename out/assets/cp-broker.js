@@ -14,7 +14,7 @@
       send: 'Send to OANDA practice', hint: 'A market order, now', off: false },
     mt: { name: 'MetaTrader', demo: 'Demo', api: '/api/mt', on: ['xau', 'nas100'], only: 'MetaTrader takes gold and the Nasdaq 100 here. Open one of those charts.',
       setup: 'MetaTrader is not set up on the site’s server.',
-      connect: (s) => `<p class="ct-n">Not connected. On your computer, once:</p><ol class="ct-n"><li>Download the program: <a href="/mt/XChartsBridge.mq5" download>MetaTrader 5</a> or <a href="/mt/XChartsBridge.mq4" download>MetaTrader 4</a>.</li><li>In MetaTrader: File, Open Data Folder, MQL5 (or MQL4), Experts. Put it there, open it in MetaEditor and press Compile.</li><li>Tools, Options, Expert Advisors: allow WebRequest for ${location.origin}</li><li>Drag it onto one chart of a demo account, paste the key, and allow algo trading.</li></ol><div class="ct-f"><label>Your key (keep it private)<input type="text" readonly value="${esc(s.key)}"></label></div><div class="ct-act"><button type="button" data-a="check">Check again</button><button type="button" data-a="newkey">New key</button></div>`,
+      connect: (s) => `<p class="ct-n">Not connected. On your computer, once:</p><ol class="ct-n"><li>Download the program: <a href="/mt/XChartsBridge.mq5" download>MetaTrader 5</a> or <a href="/mt/XChartsBridge.mq4" download>MetaTrader 4</a>.</li><li>In MetaTrader: File, Open Data Folder, MQL5 (or MQL4), Experts. Put it there, open it in MetaEditor and press Compile.</li><li>Tools, Options, Expert Advisors: allow WebRequest for ${esc(location.origin)}</li><li>Drag it onto one chart of a demo account, paste the key, and allow algo trading.</li></ol><div class="ct-f"><label>Your key (keep it private)<input type="text" readonly value="${esc(s.key)}"></label></div><div class="ct-act"><button type="button" data-a="check">Check again</button><button type="button" data-a="newkey">New key</button></div>`,
       send: 'Send to MetaTrader demo', hint: 'A market order, within a few seconds', off: false },
     tasty: { name: 'tastytrade', demo: 'Sandbox', api: '/api/tasty', on: ['mgc', 'mnq'], only: 'tastytrade takes micro gold (MGC) and micro Nasdaq (MNQ) here. Open one of those charts.',
       setup: 'tastytrade is not set up yet. Add TASTY_CLIENT_SECRET and TASTY_REFRESH_TOKEN to the site’s server.',
@@ -57,7 +57,7 @@
   function trades() {
     const L = (state && state.trades) || [];
     if (!L.length) return '';
-    return `<h4>Trades sent from here</h4><ul>${L.slice(0, 6).map((t) => `<li class="ct-t"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${esc(t.status)}</span></div><small>${t.amount ?? ''} · stop ${t.stop ?? 'none'}${t.target != null ? ' · target ' + t.target : ''}${t.note ? ' · ' + esc(t.note) : ''}</small>${t.status === 'open' ? `<div class="ct-f"><label>New stop or target<input type="text" inputmode="decimal" data-new="${esc(t.ticket)}"></label></div><div class="ct-act"><button type="button" data-move="stop" data-t="${esc(t.ticket)}">Move stop</button><button type="button" data-move="target" data-t="${esc(t.ticket)}">Move target</button><button type="button" data-close="${esc(t.ticket)}">Close</button></div>` : ''}</li>`).join('')}</ul>`;
+    return `<h4>Trades sent from here</h4><ul>${L.slice(0, 6).map((t) => `<li class="ct-t"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${esc(t.status)}</span></div><small>${esc(t.amount)} · stop ${esc(t.stop ?? 'none')}${t.target != null ? ' · target ' + esc(t.target) : ''}${t.note ? ' · ' + esc(t.note) : ''}</small>${t.status === 'open' ? `<div class="ct-f"><label>New stop or target<input type="text" inputmode="decimal" data-new="${esc(t.ticket)}"></label></div><div class="ct-act"><button type="button" data-move="stop" data-t="${esc(t.ticket)}">Move stop</button><button type="button" data-move="target" data-t="${esc(t.ticket)}">Move target</button><button type="button" data-close="${esc(t.ticket)}">Close</button></div>` : ''}</li>`).join('')}</ul>`;
   }
   function body() {
     if (!state) return `<p class="ct-n" role="status">Checking ${B.name}…</p>`;
@@ -68,7 +68,7 @@
       <div class="ct-sides" role="group" aria-label="Side">${['buy', 'sell'].map((s) => `<button type="button" class="ct-${s}" data-side="${s}" aria-pressed="${D.side === s}">${s === 'buy' ? 'Buy' : 'Sell'}</button>`).join('')}</div>
       <div class="ct-f">${field('stop', 'Stop')}${field('target', 'Target (optional)')}${field('risk', 'Risk a trade, %')}${field('day', 'Daily loss limit, %')}</div>
       <p class="ct-hint">${B.hint}${px ? ', near ' + px : ''}. The stop goes with it.${B.more || ''}</p>
-      <button type="button" class="ct-go ct-${D.side}" data-a="send"${busy ? ' disabled' : ''}>${busy === 'send' ? 'Sending…' : B.send}</button>`;
+      <button type="button" class="ct-go ct-${D.side === 'sell' ? 'sell' : 'buy'}" data-a="send"${busy ? ' disabled' : ''}>${busy === 'send' ? 'Sending…' : B.send}</button>`;
     return form + trades() + (B.off ? '<button type="button" class="ct-q" data-a="off">Disconnect Saxo</button>' : '');
   }
   function draw() {
@@ -97,7 +97,7 @@
     mount(h) {
       H = h; if (el) return;
       el = document.createElement('section'); el.id = 'cp-broker'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Broker practice account');
-      el.addEventListener('click', click); el.addEventListener('input', (e) => { if (e.target.dataset.f) D[e.target.dataset.f] = e.target.value; });
+      el.addEventListener('click', click); el.addEventListener('input', (e) => { const k = e.target.dataset.f; if (k === 'stop' || k === 'target' || k === 'risk' || k === 'day') D[k] = e.target.value; });
       document.body.append(el);
     },
     toggle(id) { const next = BROKERS[id]; if (next !== B) { B = next; state = null; err = said = ticket = ''; D = { ...D, stop: '', target: '' }; el.hidden = true; busy = ''; } el.hidden = !el.hidden; if (el.hidden) return; const x = document.getElementById('cp-trade'); if (x) x.hidden = true; draw(); run('book', { action: 'book' }); },
