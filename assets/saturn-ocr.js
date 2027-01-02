@@ -10,7 +10,7 @@ async function unpack(name,digest,size,signal){
  if(raw.byteLength!==size)throw Error('size');
  return raw;
 }
-async function extract(data,{type,signal,progress,pageTexts}={}){
+async function extract(data,{type,signal,progress,pageTexts,selected}={}){
  const pdf=type==='application/pdf';
  if(!pdf&&!['image/png','image/jpeg','image/webp'].includes(type))return {state:'invalid'};
  if(!(data instanceof ArrayBuffer)||!data.byteLength||data.byteLength>4194304)return {state:'size'};
@@ -29,14 +29,18 @@ async function extract(data,{type,signal,progress,pageTexts}={}){
  try{
   signal?.throwIfAborted();
   const chunks=[],empty=[],parts=[];
-  // Only fill gaps from this document's native preview. Keep typed numbers intact.
+  // Keep typed pages unless the reader explicitly asks to rescan them.
   if(pageTexts&&(!pdf||!Array.isArray(pageTexts)||!pageTexts.length||pageTexts.length>50||
    pageTexts.some(t=>typeof t!=='string')))return {state:'invalid'};
-  if(pageTexts?.filter(t=>!t).length>10)return {state:'pages'};
+  if(selected&&(!pageTexts||!Array.isArray(selected)||!selected.length||
+   selected.some(i=>!Number.isInteger(i)||i<1||i>pageTexts.length)))return {state:'invalid'};
+  const targets=selected?new Set(selected):null;
+  const retained=[],skipped=[];
   let pages=pageTexts?.length||1,count=0;
   for(let page=1;page<=pages;page++){
    const native=pageTexts?.[page-1];
-   if(native){
+   if(targets?!targets.has(page):native){
+    if(!native){parts.push('');skipped.push(page);continue;}
     count+=native.length+(chunks.length?2:0);
     if(count>160000)return {state:'length'};
     parts.push(native);chunks.push(native);continue;
@@ -46,7 +50,7 @@ async function extract(data,{type,signal,progress,pageTexts}={}){
     const r=await window.AureumSaturnPDF.extract(data.slice(0),{signal,page});
     if(r.state!=='image')return {state:r.state==='ready'?'unavailable':r.state};
     if(pageTexts&&r.pages!==pages)return {state:'invalid'};
-    if(!pageTexts&&r.pages>10)return {state:'pages'};
+    if(r.pages>50)return {state:'pages'};
     pages=r.pages;image=r.image;
    }
    if(!worker){
@@ -63,15 +67,17 @@ async function extract(data,{type,signal,progress,pageTexts}={}){
    progress?.(page,pages);
    const r=await ask({image});
    if(r.state!=='ready')return r;
-   parts.push(r.text);
-   if(!r.text)empty.push(page);
+   const text=r.text||native||'';
+   if(!r.text&&native)retained.push(page);
+   parts.push(text);
+   if(!text)empty.push(page);
    else{
-    count+=r.text.length+(chunks.length?2:0);
+    count+=text.length+(chunks.length?2:0);
     if(count>160000)return {state:'length'};
-    chunks.push(r.text);
+    chunks.push(text);
    }
   }
-  return chunks.length?{state:'ready',text:chunks.join('\n\n'),pages,empty,parts}:{state:'empty'};
+  return chunks.length?{state:'ready',text:chunks.join('\n\n'),pages,empty,parts,retained,skipped}:{state:'empty'};
  }catch{return {state:signal?.aborted?'aborted':'unavailable'};}
  finally{worker?.terminate();}
 }

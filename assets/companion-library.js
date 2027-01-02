@@ -1063,10 +1063,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   pdfAbort=new AbortController();const flight=pdfAbort;
   const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
   if(file.type==='application/pdf'&&!window.AureumSaturnPDF){
-   try{await import('/assets/saturn-pdf.js?v=224d517fc5');}catch{}
+   try{await import('/assets/saturn-pdf.js?v=3ad95ea26b');}catch{}
   }
   if(scan&&active()&&!window.AureumSaturnOCR){
-   try{await import('/assets/saturn-ocr.js?v=5d2cb308f9');}catch{}
+   try{await import('/assets/saturn-ocr.js?v=1889ae3726');}catch{}
   }
   if(!active())return;
   const parser=scan?window.AureumSaturnOCR:window.AureumSaturnPDF;
@@ -1083,33 +1083,46 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    pdfPreview.append(button('Stop reading',()=>{clearPDF();say('Stopped. Your search index is unchanged.');}));
    pdfPreview.hidden=false;
   }
-  const result=await parser.extract(scan?bytes.buffer:bytes.buffer.slice(0),{pageTexts:preview?.pageTexts,signal:flight.signal,type:file.type,progress:(i,n)=>{
+  const result=await parser.extract(scan?bytes.buffer:bytes.buffer.slice(0),{pageTexts:preview?.pageTexts,selected:preview?.selected,signal:flight.signal,type:file.type,progress:(i,n)=>{
    if(active())say('Reading page '+i+' of '+n+' on this device…');
   }});
   if(scan&&pdfAbort===flight){pdfPreview.replaceChildren();pdfPreview.hidden=true;}
   if(!active())return;
-  if(result.state!=='ready'){
+  const imageOnly=reader&&!scan&&result.state==='empty'&&result.pageTexts?.length;
+  if(result.state==='timeout'&&reader){
+   const retry=button('Retry reading',()=>run(async()=>{
+    if(active())await extractPDF(file,launcher,scan,preview);
+   }));
+   pdfPreview.append(retry,button('Dismiss',()=>{clearPDF();filter.focus();}));
+   pdfPreview.hidden=false;
+   say('Reading timed out. Nothing was saved. Retry when the laptop is less busy.');retry.focus();return;
+  }
+  if(result.state!=='ready'&&!imageOnly){
    if(scan){
-    const reasons={empty:'No English text found. Try a clearer scan.',pages:'Split scanned PDFs into files of up to 10 pages.',pixels:'Use an image up to 16 megapixels and 12,000 pixels per side.',length:'Split the document into smaller parts before scanning.',password:'Unlock the PDF locally before scanning.',timeout:'Reading timed out. Try a smaller scan.',unavailable:'Could not load English text recognition. Check your connection and retry.'};
+    const reasons={empty:'No English text found. Try a clearer scan.',pages:'Split scanned PDFs into files of up to 50 pages.',pixels:'Use an image up to 16 megapixels and 12,000 pixels per side.',length:'Split the document into smaller parts before scanning.',password:'Unlock the PDF locally before scanning.',timeout:'Reading timed out. Try a smaller scan.',unavailable:'Could not load English text recognition. Check your connection and retry.'};
     say(reasons[result.state]||'Could not read this scan. Try another file or add searchable notes.');return;
    }
    const messages={empty:'This PDF contains no extractable text. Use Read scanned text for image-only pages.',password:'Password-protected PDFs cannot be indexed here. Open it locally or add searchable notes.',pages:'This PDF exceeds the 50-page local limit. Split it or add searchable notes.',size:'This file exceeds the 4 MB local limit.',timeout:'Local PDF reading timed out. Try a smaller document or add searchable notes.',invalid:'The PDF text layer could not be read. Use searchable notes instead.',unavailable:'Local PDF parsing is unavailable in this browser. Add searchable notes instead.'};
    say(messages[result.state]||messages.invalid);return;
   }
   const missing=result.pageTexts?.flatMap((t,i)=>t?[]:[i+1])||[];
+  const numbered=result.pageTexts?.flatMap((t,i)=>/^(?:page\s*)?\d{1,3}(?:\s*(?:of|\/)\s*\d{1,3})?$/i.test(t)&&Number(t.match(/\d+/)[0])===i+1?[i+1]:[])||[];
   const gap=missing.length?'No selectable text on '+(missing.length===1?'page ':'pages ')+missing.join(', ')+'. '+
-   (!reader?'Check the original before saving. ':missing.length>10?'Split the PDF to scan up to 10 missing pages at a time. ':'Scan missing pages to include any printed text. '):'';
+   (!reader?'Check the original before saving. ':'Scan missing pages to include any printed text. '):'';
   const title=el('h3','',scan?'Check scanned text':'Review extracted text'),note=el('p','',scan?
+   (result.skipped?.length?'No text on unselected pages '+result.skipped.join(', ')+'. ':'')+
+   (result.retained?.length?'Kept original text where recognition found nothing on pages '+result.retained.join(', ')+'. ':'')+
    (result.empty.length?'No text on page(s) '+result.empty.join(', ')+'. ':'')+
    'Check numbers, decimals and trade directions. Edit errors before replacing the searchable text. The original stays unchanged.':
-   gap+(result.truncated?'Preview truncated to 160,000 characters. ':'')+
+   gap+(reader&&numbered.length?'Only page numbers found on '+numbered.join(', ')+'. Check for scanned content. ':'')+(result.truncated?'Preview truncated to 160,000 characters. ':'')+
    'No AI was used. Saving replaces this document’s existing searchable text and does not change the PDF.');
   const text=el('textarea','ac-vault-filter');text.setAttribute('aria-label',scan?'Recognized text':'Extracted PDF text');text.rows=7;text.readOnly=!scan;text.maxLength=160000;text.value=result.text;
   const actions=el('div','ac-vault-tools');
   // Offer exact repeated page-edge lines for review, never silently strip a rule.
   if(preview?.pageTexts){
    const edges=new Map();
-   for(const part of preview.pageTexts){
+   for(const [index,part] of preview.pageTexts.entries()){
+    if(preview.selected?.includes(index+1))continue;
     const lines=part.split('\n');
     for(const line of new Set([lines[0],lines.at(-1)])){
      if(line.length>=4&&line.length<=48&&/^[\p{L} .'-]+$/u.test(line))
@@ -1129,7 +1142,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
      text.focus();
     });
     const cleaned=result.parts?.map((part,i)=>{
-     if(!preview.pageTexts[i])return part;
+     if(!preview.pageTexts[i]||preview.selected?.includes(i+1))return part;
      const lines=part.split('\n');
      return lines.filter((line,j)=>line!==heading||(j!==0&&j!==lines.length-1)).join('\n').trim();
     }).filter(Boolean).join('\n\n');
@@ -1154,12 +1167,55 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    clearPDF();say('Preview discarded. The search index was not changed.');
    if(launcher.isConnected)launcher.focus();else filter.focus();
   });
-  if(reader&&missing.length&&missing.length<=10){
+  if(reader&&missing.length){
    actions.append(button('Scan missing pages',()=>run(async()=>{
     if(active())await extractPDF(file,launcher,true,{bytes,pageTexts:result.pageTexts});
    }),'ac-vault-primary'));
   }
-  actions.append(save,discard);pdfPreview.append(title,note,text,actions);pdfPreview.hidden=false;text.focus();
+  if(reader&&result.pageTexts){
+   const select=el('details',''),summary=el('summary','','Choose pages to scan');
+   select.open=numbered.length>0;
+   const hint=el('p','','Choose pages 1–'+result.pages+' to replace in this preview. Other pages keep their typed text.');
+   const range=el('input','ac-vault-filter');
+   range.type='text';range.maxLength=240;range.placeholder='2, 4–6';
+   range.setAttribute('aria-label','Pages to scan');
+   range.value=[...missing,...numbered].sort((a,b)=>a-b).join(', ');
+   const error=el('p','');error.setAttribute('role','alert');
+   const start=button('Scan selected pages',()=>run(async()=>{
+    if(!active())return;
+    const chosen=new Set();
+    for(const part of range.value.split(',')){
+     const match=part.trim().match(/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?$/);
+     const first=Number(match?.[1]),last=Number(match?.[2]||first);
+     if(!match||first<1||first>last||last>result.pages){
+      error.textContent='Enter page numbers or ranges between 1 and '+result.pages+'.';
+      range.focus();return;
+     }
+     for(let n=first;n<=last;n++)chosen.add(n);
+    }
+    await extractPDF(file,launcher,true,{bytes,pageTexts:result.pageTexts,selected:[...chosen]});
+   }));
+   select.append(summary,hint,range,start,error);
+   pdfPreview.append(title,note,text,select);
+  }else{
+   pdfPreview.append(title,note,text);
+   if(preview?.selected){
+    const originals=[...preview.selected].sort((a,b)=>a-b).filter(n=>preview.pageTexts[n-1]);
+    if(originals.length){
+     const compare=el('details','');
+     compare.append(el('summary','','Compare original typed text'));
+     for(const n of originals)compare.append(el('p','','Page '+n+' · '+preview.pageTexts[n-1]));
+     pdfPreview.append(compare);
+    }
+   }
+  }
+  if(imageOnly){
+   title.textContent='Scan this PDF';
+   note.textContent='This PDF contains no extractable text. Scan all '+result.pages+' pages or choose a smaller range.';
+   text.remove();actions.append(discard);pdfPreview.append(actions);pdfPreview.hidden=false;
+   say('Choose pages for English text recognition.');actions.querySelector('button')?.focus();return;
+  }
+  actions.append(save,discard);pdfPreview.append(actions);pdfPreview.hidden=false;text.focus();
   say(scan?'Check the text before saving.':'Local PDF text ready to review. Nothing has been saved.');text.focus();
  }
 
@@ -2908,7 +2964,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  row.append(button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
- tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','Word (.docx) · PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
+ tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','',reader?'Word · PDF · images · text/code · 4 MB each. Use File actions to read or scan up to 50 PDF pages.':'Word (.docx) · PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
  if(account==='owner'&&typeof window.matchMedia==='function'&&window.matchMedia('(min-width:900px)').matches){
   const help=el('details','ac-swing-help');
   help.append(el('summary','','Set swing defaults'),el('p','','Add a line like this to a searchable file.'),

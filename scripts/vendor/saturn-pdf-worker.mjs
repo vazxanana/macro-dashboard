@@ -64,7 +64,7 @@ self.addEventListener('message',async event=>{
    if(truncated)break;
   }
   const text=pages.filter(Boolean).join('\n\n').slice(0,MAX_TEXT);
-  postMessage(text?{state:'ready',text,pages:pdf.numPages,truncated,pageTexts:truncated?null:pages}:{state:'empty'});
+  postMessage(text?{state:'ready',text,pages:pdf.numPages,truncated,pageTexts:truncated?null:pages}:{state:'empty',pages:pdf.numPages});
  }catch(e){
   const encrypted=e?.name==='PasswordException'||e?.code===PasswordResponses.NEED_PASSWORD||e?.code===PasswordResponses.INCORRECT_PASSWORD;
   postMessage({state:encrypted?'password':'invalid'});

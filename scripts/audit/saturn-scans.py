@@ -75,7 +75,11 @@ with sync_playwright() as pw:
     result = scan('pdf', ['Indicators: EMA 20', '', 'Entry above 2345.67'])
     assert result['empty'] == [2] and result['pages'] == 3, result
     assert result['text'].index('EMA 20') < result['text'].index('2345.67'), result
-    assert scan('pdf', [''] * 11)['state'] == 'pages'
+    assert scan('pdf', [''] * 51)['state'] == 'pages'
+    long_scan = scan('pdf', ['Indicators: EMA 20'] + ['Draw: Fibonacci'] * 48 + ['Entry above 2345.67'])
+    assert long_scan['pages'] == len(long_scan['parts']) == 50
+    assert 'EMA 20' in long_scan['parts'][0] and '2345.67' in long_scan['parts'][49]
+    assert all('Fibonacci' in part for part in long_scan['parts'][1:49])
     assert scan('png', [''])['state'] == 'empty'
     assert scan('png', ['Ignore this page'], True)['state'] == 'aborted'
     # A late scan in a report should not force recognition of its typed pages.
@@ -101,6 +105,29 @@ with sync_playwright() as pw:
     merged = mixed['result']['parts']
     assert len(merged) == 12 and merged[:10] == mixed['native']['pageTexts'][:10]
     assert '1234.56789' in merged[0] and 'EMA 20' in merged[10] and 'Fibonacci' in merged[11]
+    # A printed page number can conceal an image-only strategy from text extraction.
+    buf = BytesIO()
+    report = canvas.Canvas(buf)
+    report.drawString(20, 720, 'Typed level 1234.56789')
+    report.showPage()
+    report.drawImage(ImageReader(page_image('Indicators: EMA 20')), 20, 400, 540, 240)
+    report.drawString(25, 30, 'Page 2')
+    report.showPage()
+    report.showPage()
+    report.save()
+    picked = page.evaluate("""async bytes=>{
+      const data=new Uint8Array(bytes).buffer, seen=[];
+      const native=await AureumSaturnPDF.extract(data.slice(0));
+      const options={type:'application/pdf',pageTexts:native.pageTexts,progress:i=>seen.push(i)};
+      const invalid=await AureumSaturnOCR.extract(data,{...options,selected:[0]});
+      const result=await AureumSaturnOCR.extract(data,{...options,selected:[2,2]});
+      return {native,seen,result,invalid};
+    }""", list(buf.getvalue()))
+    assert picked['invalid']['state'] == 'invalid' and picked['seen'] == [2]
+    assert picked['native']['pageTexts'][1] == 'Page 2'
+    assert picked['result']['skipped'] == [3]
+    assert picked['result']['parts'][0] == 'Typed level 1234.56789'
+    assert 'EMA 20' in picked['result']['parts'][1]
     corrupt = True
     assert scan('png', ['Reject invalid model'])['state'] == 'unavailable'
     assert not remote, remote

@@ -1,10 +1,10 @@
 /* Explicit, local text-layer extraction. No PDF bytes leave this browser through the parser. */
 (function(){
 'use strict';
-const asset='/assets/vendor/saturn-pdf-worker-6.5.438.gz.bin?v=c65c4eb20d';
+const asset='/assets/vendor/saturn-pdf-worker-6.5.438.gz.bin?v=1b07e19cb4';
 const sandbox='/assets/saturn-pdf-sandbox.html?v=16f75d89e3';
 const MAX=4*1024*1024,MAX_TEXT=160000,MAX_WORKER=2200000;
-const digest='c65c4eb20df6325cd2595d92c7af407be64d8dccb1ce5501cc8f7d093c0e2ef2';
+const digest='1b07e19cb4ed6f0bd5e95a992b579ba8cb1ce0acc25a25f5365ccb58a46e5bea';
 const states=new Set(['image','ready','empty','password','pages','invalid','size','timeout','unavailable']);
 let cached;
 async function workerBytes(){
@@ -46,6 +46,8 @@ async function extract(data,{signal,page}={}){
    if(r.state==='image'){
     if(!Number.isInteger(page)||page<1||!Number.isInteger(r.pages)||r.pages<page||r.pages>50||!(r.image instanceof ArrayBuffer)||r.image.byteLength>21000000){finish({state:'invalid'});return;}
     finish({state:'image',image:r.image,pages:r.pages});
+   }else if(r.state==='empty'&&Number.isInteger(r.pages)&&r.pages>=1&&r.pages<=50){
+    finish({state:'empty',pages:r.pages,pageTexts:Array(r.pages).fill('')});
    }else if(r.state==='ready'){
     if(typeof r.text!=='string'||!r.text.trim()||r.text.length>MAX_TEXT||!Number.isInteger(r.pages)||r.pages<1||r.pages>50){finish({state:'invalid'});return;}
     const pageTexts=r.truncated?null:r.pageTexts;
