@@ -635,10 +635,10 @@ async function start(){
    try{
     // Follow-ups need the original sentence and distant rules, not just the top five excerpts.
     if(follow&&/^[a-f0-9-]{36}$/.test(follow.fileId)){
-     const doc=await api({action:'companionText',id:follow.fileId,expectedUser:who.u},controller.signal);
+     const doc=await api({action:'companionText',id:follow.fileId,expectedUser:who.u,identifySources:true},controller.signal);
      const valid=doc?.id===follow.fileId&&typeof doc.text==='string'&&doc.text.length<=160000&&
       doc.text.startsWith(follow.anchor,follow.offset);
-     result=valid?{state:'matched',references:[{file:follow.file,fileId:doc.id,excerpt:doc.text,offset:0,pageStarts:doc.pageStarts}]}:
+     result=valid?{state:'matched',references:[{file:follow.file,fileId:doc.id,excerpt:doc.text,offset:0,pageStarts:doc.pageStarts,sourceRevision:doc.sourceRevision}]}:
       {state:'no-match',references:[]};
     }else result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u,identifySources:true},controller.signal);
    }
@@ -682,11 +682,24 @@ async function start(){
     source.onclick=()=>{
      if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||panel.hidden)return;
      if(sourceId&&vault?.openCitation){
-      vault.openCitation({id:sourceId,file:lesson.file,offset:lesson.offset,excerpt:lesson.excerpt,pages});return;
+      vault.openCitation({id:sourceId,file:lesson.file,offset:lesson.offset,excerpt:lesson.excerpt,pages,revision:ref?.sourceRevision});return;
      }
      reader.handle('search my notes literally for '+search);
     };
     card.append(source);
+    if(who.u==='owner'&&window.matchMedia?.('(min-width:900px)').matches&&sourceId&&
+     pages?.length===1&&Number.isSafeInteger(ref.sourceRevision)){
+     const citation={id:sourceId,name:lesson.file,page:pages[0],revision:ref.sourceRevision,offset:lesson.offset,excerpt:lesson.excerpt};
+     card.routineCitation=citation;
+     const preview=element('button','ac-lesson-routine','Preview page '+citation.page+' as a chart routine');
+     preview.type='button';
+     preview.onclick=()=>{
+      if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||log.lastElementChild!==card)return;
+      buildDocumentRoutine({id:citation.id,name:citation.name,citation});
+     };
+     const actions=element('div','ac-shortcuts');
+     actions.append(preview);card.append(actions);
+    }
    }
    log.append(card);scrollLatest();return true;
   }finally{clearTimeout(timer);working(false);}
@@ -1029,6 +1042,18 @@ async function start(){
   }
   return preview[kind](valid);
  }
+ function citedRoutineRequest(q){
+  return /^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:(?:build|make|create|preview|prepare|compile) (?:a |the |my )?(?:chart )?routine (?:from|using|for) (?:that|this|the cited|the same) page|turn (?:that|this|the cited) page into (?:a |the )?(?:chart )?routine)[.!?]*$/i.test(q.trim());
+ }
+ function verifiedRoutineCitation(citation,snapshot){
+  if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
+   !Number.isSafeInteger(citation.revision)||!Number.isInteger(citation.offset)||citation.offset<0||
+   !citation.excerpt||!snapshot.text?.startsWith(citation.excerpt,citation.offset))return false;
+  const markers=snapshot.pageStarts;
+  const index=markers?.findIndex(pair=>pair[1]===citation.page)??-1;
+  return index>=0&&markers[index][0]<=citation.offset&&
+   citation.offset+citation.excerpt.length<=(markers[index+1]?.[0]??snapshot.text.length);
+ }
  function routinePageRequest(query){
   const m=/^pages?\s+(\d{1,3})(?:\s*(?:[-–]|to|through)\s*(\d{1,3}))?\s+(?:of|from|in)\s+(.+)$/i.exec(query);
   if(!m)return null;
@@ -1085,6 +1110,10 @@ async function start(){
    snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
+  if(file.citation){
+   if(!verifiedRoutineCitation(file.citation,snapshot))return report('The cited page changed or is unavailable. Ask about the document again.');
+   requested={from:file.citation.page,to:file.citation.page};
+  }
   const original=snapshot?.text;
   if(!original){return report('I couldn’t read the file. Check its searchable text in Library.');}
   const card=element('section','ac-message ac-doc-routine');
@@ -14707,6 +14736,15 @@ async function start(){
     }
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
+    if(typeof citedRoutineRequest==='function'&&citedRoutineRequest(q)){
+     const citation=log.lastElementChild?.routineCitation;
+     if(input.value.trim()===q)input.value='';
+     if(!citation){
+      status.textContent='Which PDF and page should I use?';
+      return {routineNotice:status.textContent};
+     }
+     return buildDocumentRoutine({id:citation.id,name:citation.name,citation});
+    }
     const query=documentRoutineRequest(q);
     if(query){if(input.value.trim()===q)input.value='';return buildDocumentRoutine({query});}
    }

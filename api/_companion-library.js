@@ -29,6 +29,8 @@ function sourcePages(f,start,end){
  return {pageStarts:f.pageStarts.filter(([at],i,list)=>at<end&&(list[i+1]?.[0]??f.text.length)>start)};
 }
 function replaceIndex(f,text,pages){
+ if(f.text===text&&JSON.stringify(f.pageStarts)!==JSON.stringify(pages))
+  f.definitionRevision=(f.definitionRevision||0)+1;
  if(pages)f.pageStarts=pages;
  else delete f.pageStarts;
  if(f.text!==text){
@@ -114,7 +116,7 @@ function selectEvidence(files,prompt,limit=7000,identifySources=false){
   const key=identify?JSON.stringify([f.id,excerpt]):excerpt;
   if(!excerpt||seen.has(key))continue;
   const offset=at+raw.indexOf(excerpt);
-  const entry={...sourcePages(f,offset,offset+excerpt.length),file:f.name,...(identify?{fileId:f.id}:{}),offset,excerpt},size=JSON.stringify(entry).length;
+  const entry={...(identifySources&&f.pageStarts?{sourceRevision:f.definitionRevision||0}:{}),...sourcePages(f,offset,offset+excerpt.length),file:f.name,...(identify?{fileId:f.id}:{}),offset,excerpt},size=JSON.stringify(entry).length;
   if(used+size>limit)continue;
   seen.add(key);used+=size;out.push(entry);if(out.length===5)break;
  }
@@ -220,7 +222,7 @@ async function service(account,b,env,d={}){
  if(b.action==='companionText'){
   if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);if(b.routine===true&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
-  return {id:f.id,text:f.text||'',...(f.pageStarts?{pageStarts:f.pageStarts}:{}),...(b.routine===true?vocabulary(f):{}),
+  return {id:f.id,text:f.text||'',...(b.identifySources===true&&f.pageStarts?{sourceRevision:f.definitionRevision||0}:{}),...(f.pageStarts?{pageStarts:f.pageStarts}:{}),...(b.routine===true?vocabulary(f):{}),
    ...(b.routine===true&&typeof f.routineDraft==='string'?{draft:f.routineDraft}:{})};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}

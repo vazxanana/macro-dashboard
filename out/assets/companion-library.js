@@ -2773,6 +2773,15 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    context.append(document.createTextNode((offset-pageStart>220?'…':'')+before),highlight,
     document.createTextNode(after+(end+220<pageEnd?'…':'')));
    marker.append(el('strong','',file.name),el('small','',heading+' · indexed characters '+(offset+1)+'–'+end),context);
+   if(current.length===1&&Number.isSafeInteger(citation.revision)&&account==='owner'&&
+    typeof onBuildRoutine==='function'&&window.matchMedia?.('(min-width:900px)').matches){
+    marker.append(button('Preview page '+current[0]+' as a chart routine',()=>{
+     if(blocked()||activeView()!=='files'||!marker.isConnected||!files.includes(file)||
+      !window.matchMedia('(min-width:900px)').matches)return;
+     showChat();
+     onBuildRoutine({id:file.id,name:file.name,citation:{...citation,page:current[0]}});
+    },'ac-build-routine'));
+   }
   }
   readPassages([{source:file.id,file:file.name,text,offset:0,pageStarts:result.pageStarts}],'',null,true);
   const original=el('details','ac-doc-original');
