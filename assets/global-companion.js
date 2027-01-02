@@ -1105,7 +1105,7 @@ async function start(){
    !Number.isSafeInteger(citation.revision)||snapshot.revision!==citation.revision||(typeof citation.setup!=='string'&&!Number.isInteger(citation.setup))||snapshot.pageStarts?.length)return null;
   const hit=window.AureumCompanionLibrary.worksheetAnswer(snapshot,citation.setup,true);
   if(!hit||hit.row!==citation.row||hit.offset!==citation.offset||hit.excerpt!==citation.excerpt)return null;
-  return {label:'Row '+hit.row,text:hit.source,shared:hit.shared,numbered:hit.numbered};
+  return {label:'Row '+hit.row,text:hit.source,index:hit.index,shared:hit.shared,numbered:hit.numbered};
  }
  function verifiedRoutineCitation(citation,snapshot){
   if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
@@ -1180,7 +1180,7 @@ async function start(){
  }
  function sameSetupSource(a,b){
   return !!a&&!!b&&a.id===b.id&&a.revision===b.revision&&a.text===b.text&&a.worksheet===b.worksheet&&
-   JSON.stringify(a.sheetRows)===JSON.stringify(b.sheetRows)&&JSON.stringify(a.pageStarts)===JSON.stringify(b.pageStarts);
+   JSON.stringify(a.rowDrafts)===JSON.stringify(b.rowDrafts)&&JSON.stringify(a.sheetRows)===JSON.stringify(b.sheetRows)&&JSON.stringify(a.pageStarts)===JSON.stringify(b.pageStarts);
  }
  function setupReasonRequest(q){
   const text=q.trim().toLowerCase().replace(/[.?!]+$/,'').replace(/’/g,"'");
@@ -1232,7 +1232,7 @@ async function start(){
     const when=new Date((row.time||result.time)*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
     const reason=element('div','ac-check-reason');
     reason.append(element('strong','',item.name+' · '+verdict),
-     element('small','',ref.name+(ref.worksheet?' · '+ref.worksheet:'')+' · '+item.location+' · '+row.frame+' · '+when));
+     element('small','',ref.name+(ref.worksheet?' · '+ref.worksheet:'')+' · '+item.location+(item.corrected?' · saved correction':'')+' · '+row.frame+' · '+when));
     const facts=row.evidence?.length?row.evidence.map(r=>(r.pass?'Passed · ':'Failed · ')+r.detail):[row.reason];
     for(const fact of facts)reason.append(element('div','',fact));
     output.querySelector('.ac-check-reason')?.remove();
@@ -1361,7 +1361,7 @@ async function start(){
   const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
   for(const side of report.sides){
    const {name,location,setup}=side.item;
-   summary.append(element('strong','',name+' · '+location),element('div','',describe(side)||'No additional rules or steps.'));
+   summary.append(element('strong','',name+' · '+location+(side.item.corrected?' · saved correction':'')),element('div','',describe(side)||'No additional rules or steps.'));
    const label=snapshot.worksheet?name+' · '+location:name;
    const b=element('button','','Preview '+label);b.type='button';
    b.onclick=()=>{if(active())buildDocumentRoutine({...ref,pick:setup});};
@@ -1384,7 +1384,7 @@ async function start(){
      result.results.forEach((r,i)=>{
       const item=report.sides[i].item;
       const status=({match:'Matched',miss:'Missed',unknown:'Unverified',conflict:'Ambiguous'})[r.status];
-      output.append(element('strong','',item.name+' · '+item.location+' · '+r.frame+' · '+status),
+      output.append(element('strong','',item.name+' · '+item.location+(item.corrected?' · saved correction':'')+' · '+r.frame+' · '+status),
        element('div','',(r.time&&r.time!==result.time?timestamp(r.time)+' · ':'')+r.reason));
      });
      scrollLatest();return notice(title+'. Last closed candles only. No chart changes.');
@@ -1428,7 +1428,7 @@ async function start(){
   if(snapshot.worksheet)card.sheetContext={...ref,file:file.name};
   else card.tableContext=ref;
   card.setupWord=word;
-  const where=file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')+' · '+info.location;
+  const where=file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')+' · '+info.location+(info.corrected?' · saved correction':'');
   const description=info.incomplete?'Unverified · '+info.repair:
    (info.destination?'Chart · '+info.destination+'\n':'')+'Required · '+info.rules.join(' and ')+'\nChart steps · '+info.steps.join(' → ');
   const body=element('div','ac-doc-summary',description);body.style.whiteSpace='pre-line';
@@ -1489,7 +1489,7 @@ async function start(){
    count++;
    if(facts.length>=12)continue;
    const item=items[i];
-   const title=item.name.slice(0,64)+' · '+item.location+' · '+row.frame;
+   const title=item.name.slice(0,64)+' · '+item.location+(item.corrected?' · saved correction':'')+' · '+row.frame;
    const reason=r=>String(r.reason||'').slice(0,400);
    facts.push({title,change:labels[prior.status]+' → '+labels[row.status],before:reason(prior),after:reason(row)});
   }
@@ -1649,7 +1649,7 @@ async function start(){
     b.onclick=()=>{if(active()&&fn)fn();};controls.append(b);
    };
    for(const item of visible){
-    const label=item.name.slice(0,64)+' · '+item.location;
+    const label=item.name.slice(0,64)+' · '+item.location+(item.corrected?' · saved correction':'');
     if(item.check){
      const r=item.check;
      const details=element('details','ac-doc-setup');
@@ -1885,7 +1885,40 @@ async function start(){
   const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
   let saved=supportsMemory?snapshot.definitions:[],pending=saved;
   let savedDraft=supportsMemory&&typeof snapshot.draft==='string'?snapshot.draft:null;
-  const initialText=()=>section?.text??savedDraft??withDefinitions(saved);
+  const record=rowSection||tableSection;
+  const rowIndex=record?.index;
+  const rowMemory=supportsMemory&&Number.isInteger(rowIndex)&&rowIndex>0&&
+   !record.heading&&!record.plain&&original.split(/\r?\n/)[rowIndex]===record.text.split('\n').at(-1);
+  let correction=rowMemory?snapshot.rowDrafts?.[rowIndex]??null:null;
+  const corrected=()=>correction===null?null:window.AureumCompanionLibrary.correctedSetup(record.text,correction);
+  const initialText=()=>rowMemory&&correction!==null?corrected():section?.text??savedDraft??withDefinitions(saved);
+  async function saveRow(text){
+   if(!rowMemory||busy||!current())return;
+   const removing=text===null,line=removing?null:text.split('\n').at(-1);
+   if(!removing&&(!plan||!edited||window.AureumCompanionLibrary.correctedSetup(record.text,line)!==text))return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+   let result;
+   working(true);
+   try{
+    result=await api({action:'companionRoutineDraft',expectedUser:account,id:file.id,revision:snapshot.revision,
+     operation:removing?'forgetRow':'saveRow',index:rowIndex,sourceLine:record.text.split('\n').at(-1),
+     ...(removing?{}:{text:line})},controller.signal);
+   }catch{}finally{clearTimeout(timer);if(!disposed)working(false);}
+   if(!current())return;
+   if(result?.id!==file.id||result.index!==rowIndex||result.revision!==snapshot.revision+1||result.rowDraft!==line){
+    routinePreviews.delete(card);routineQuestions.delete(card);controls.replaceChildren();
+    if(!removing){draft.value=text;draft.hidden=false;draft.readOnly=true;}
+    notice.textContent='Couldn’t verify the correction. Reopen the setup before running it.';
+    button('Dismiss',()=>card.remove());return;
+   }
+   const rows={...snapshot.rowDrafts};
+   if(removing)delete rows[rowIndex];else rows[rowIndex]=line;
+   if(Object.keys(rows).length)snapshot.rowDrafts=rows;else delete snapshot.rowDrafts;
+   correction=line;snapshot.revision=result.revision;
+   if(rowSection)file.citation.revision=result.revision;
+   (card.sheetContext||card.tableContext).revision=result.revision;
+   edited=false;restore();
+  }
   // Stored strings are never chart commands. Re-validate the names and predicates
   // against the current compiler before adding them to the preview.
   function withDefinitions(items){
@@ -1925,7 +1958,8 @@ async function start(){
    if(restored){render(restored);return;}
    controls.replaceChildren();summary.replaceChildren();draft.hidden=true;
    notice.textContent='Saved settings are invalid. Forget them to start over.';
-   if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
+   if(rowMemory&&correction!==null)button('Forget correction',()=>saveRow(null));
+   else if(savedDraft!==null)button('Forget routine',()=>storeDraft(null));
    else button('Forget definitions',()=>remember([]));
    button('Dismiss',()=>{if(!busy)card.remove();});
   }
@@ -2064,7 +2098,20 @@ async function start(){
     raw.ontoggle=()=>{quote.textContent=raw.open&&current()?original:'';};
     summary.append(raw);
    }
-   if(edited&&section){
+   if(rowMemory){
+    if(correction!==null){
+     if(!edited)summary.prepend(element('strong','','Saved correction · original row unchanged'));
+     button('Forget correction',()=>saveRow(null));
+    }
+    const line=text.split('\n').at(-1);
+    if(edited&&plan&&result.branches?.length===1&&line!==correction&&line!==record.text.split('\n').at(-1)&&
+       window.AureumCompanionLibrary.correctedSetup(record.text,line)===text)
+    {
+     summary.append(element('small','','Saved corrections apply to this setup in previews, scans and chart routines.'));
+     button(correction===null?'Save correction':'Update correction',()=>saveRow(text));
+    }
+   }
+   if((edited||correction!==null)&&section){
     const changes=element('details','ac-doc-original');
     const copy=element('pre','');
     changes.append(element('summary','','Current draft'),copy);
@@ -2214,7 +2261,7 @@ async function start(){
     const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if(sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    if((rowMemory&&source?.rowDrafts?.[rowIndex]!==snapshot.rowDrafts?.[rowIndex])||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
@@ -2265,7 +2312,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if((matchGuard&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+   if(((matchGuard||rowMemory)&&!sameSetupSource(source,snapshot))||sectionChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }

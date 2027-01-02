@@ -701,7 +701,7 @@ function documentTableSetup(text,setup,markers){
  const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key||table.numbered&&r.name==='Setup '+key);
  if(matches.length!==1||matches[0].line.length+1+table.header.length>32000)return null;
  const {line,name,location}=matches[0];
- return {text:table.header+'\n'+line,label:name+' · '+location,...(table.shared?{shared:true}:{}),...(table.numbered?{numbered:name}:{})};
+ return {index:matches[0].index,text:table.header+'\n'+line,label:name+' · '+location,...(table.shared?{shared:true}:{}),...(table.numbered?{numbered:name}:{})};
 }
 function inlineRules(text){
   const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
@@ -754,6 +754,21 @@ function plainDocumentSection(doc,setup,tools){
  const item=plainDocumentSetups(doc,tools).find(v=>v.setup===key);
  return item?{text:item.source(),label:item.name+' · '+item.location,heading:true,shared:item.shared,plain:true}:null;
 }
+// A saved correction can change only the selected table record. Keep the
+// source separate so row citations and original document excerpts stay exact.
+function correctedSetup(source,line){
+ if(typeof line!=='string'||!line.trim()||line.length>8000||/[\r\n]/.test(line))return null;
+ const rows=source.split('\n'),header=rows.at(-2);
+ const sep=['|','\t',';',','].find(c=>header?.includes(c));
+ if(!sep)return null;
+ const fields=strategyCells(header,sep),before=strategyCells(rows.at(-1),sep),after=strategyCells(line,sep);
+ if(!fields||!before||!after||fields.length!==before.length||before.length!==after.length)return null;
+ const columns=strategyColumns(fields);
+ if(columns.some(({kind},i)=>!kind||kind==='label'&&before[i]!==after[i]))return null;
+ rows[rows.length-1]=line;
+ const text=rows.join('\n');
+ return text.length<=32000?text:null;
+}
 function documentSetups(doc,withSource=false,tools){
  if(typeof doc?.text!=='string'||doc.text.length>160000)return [];
  const lines=doc.worksheet?doc.text.split('\n'):null;
@@ -768,8 +783,9 @@ function documentSetups(doc,withSource=false,tools){
   for(const {name} of table.records)counts.set(name.toLowerCase(),(counts.get(name.toLowerCase())||0)+1);
   return table.records.map(({name,index,location,line})=>{
    const row=doc.worksheet?doc.sheetRows[index+skip]:null;
-   const source=withSource?()=>heading+'\n'+line:null;
-   return {...(source?{source}:{}),name,...(table.numbered?{numbered:name}:{}),location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
+   const changed=doc.rowDrafts?.[index+skip];
+   const source=withSource?()=>changed===undefined?heading+'\n'+line:correctedSetup(heading+'\n'+line,changed)||'':null;
+   return {...(source?{source}:{}),...(changed!==undefined?{corrected:true}:{}),name,...(table.numbered?{numbered:name}:{}),location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
   });
  }
  if(doc.worksheet||doc.text.includes('\t'))return [];
@@ -820,7 +836,7 @@ function explainDocumentSetup(doc,word,tools){
  const destination=/^(?:open |switch to )/i.test(steps[0])?steps.shift():'';
  const synthetic=!doc.worksheet&&!strategyRecords(doc.text,doc.pageStarts)?.records.length&&
   !strategySections(doc.text.split(/\r\n?|\n/)).groups?.length;
- return {name:item.name,location:item.location,setup:item.setup,destination,
+ return {name:item.name,location:item.location,setup:item.setup,destination,...(item.corrected?{corrected:true}:{}),
   rules:branch?.conditions.map(r=>r.label)||[],steps,incomplete:!!incomplete,...(incomplete?{repair:setupRepair(result)}:{}),
   source:synthetic?doc.text:text,original:synthetic};
 }
@@ -957,6 +973,7 @@ function worksheetAnswer(doc,setup,includeSource=false){
    if(display.length>1400||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(display))return null;
    match={offset,excerpt,display,row:doc.sheetRows[i]};
    if(includeSource){
+    match.index=i;
     match.source=heading+'\n'+excerpt;
     match.shared=first>0;
     if(numbered)match.numbered=name;
@@ -3908,5 +3925,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={correctedSetup,checkSetupEdit,setupEditField,reviseSetupCell,explainDocumentSetup,plainDocumentSection,scanDocumentSetups,checkComparedSetups,compareDocumentSetups,documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();
