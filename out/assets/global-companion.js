@@ -793,6 +793,33 @@ async function start(){
   }
   return question.applyAnswer(condition);
  }
+ const routinePreviews=new WeakMap();
+ function routineAction(q){
+  const text=q.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?/,'').replace(/,? please$/,'');
+  if(/^(?:run|apply) (?:this|the|that) (?:previewed |chart )?routine(?: (?:on|to) (?:this|the|my|the current) chart)?$/.test(text))return 'run';
+  if(/^(?:check|review|test) (?:(?:this|the) routine (?:on|against|over) )?(?:the )?last (?:50|fifty) (?:closed )?(?:candles|bars)$/.test(text))return 'history';
+  return null;
+ }
+ function sameRoutineChart(a,b){
+  return !!a&&!!b&&a.key===b.key&&a.series===b.series&&a.cx===b.cx;
+ }
+ function requestRoutineAction(q,voice){
+  const kind=routineAction(q);
+  if(!kind)return null;
+  const card=log.lastElementChild,preview=routinePreviews.get(card);
+  if(!preview&&!voice?.preview&&kind==='history')return null;
+  if(input.value.trim()===q)input.value='';
+  const block=text=>{status.textContent=text;return {routineNotice:text};};
+  if(!preview||!preview.active()||voice&&voice.preview!==preview)
+   return block('Open the routine preview again before continuing.');
+  if(input.value.trim())return block('Send or clear your chat draft first.');
+  if(!preview[kind])return block(kind==='history'?'This routine has no candle check available.':'Finish the draft before running it.');
+  const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
+   sameRoutineChart(preview.chart,routineContext());
+  if(!valid())return block('The chart or preview changed. Reopen the routine.');
+  return preview[kind](valid);
+ }
  async function buildDocumentRoutine(file){
   const report=text=>{status.textContent=text;return {routineNotice:text};};
   if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
@@ -914,7 +941,7 @@ async function start(){
   const current=()=>valid()&&card.isConnected&&log.lastElementChild===card;
   let previewReply='';
   const render=text=>{
-   routineQuestions.delete(card);
+   routineQuestions.delete(card);routinePreviews.delete(card);
    let result;
    try{result=window.AureumCompanionLibrary.compileStrategyDocument(text,window.AureumPetTasks);}
    catch{result={command:null,lines:[],unresolved:['Couldn’t read this layout. Try one chart instruction per line.']};}
@@ -952,9 +979,21 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
-   if(runnable)button('Run on chart',execute);
+   if(chartPage){
+    const active=()=>current()&&draft.hidden;
+    const run=runnable&&!plan.track?async valid=>{
+     await execute(valid);
+     if(active())return {routineNotice:notice.textContent};
+    }:null;
+    const history=runnable&&(result.conditions?.length||result.branches?.length)?async valid=>{
+     const report=await checkHistory(valid);
+     if(active()&&valid())return {routineNotice:report||notice.textContent};
+    }:null;
+    routinePreviews.set(card,{active,chart:routineContext(),run,history});
+   }
+   if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
-    button('Check last 50 candles',checkHistory);
+    button('Check last 50 candles',()=>checkHistory());
    if(edited||savedDraft!==null){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
@@ -1056,7 +1095,7 @@ async function start(){
    region.append(totals,element('div','','UTC · Select a candle for details.'),events);
    summary.append(region);scrollLatest();
   }
-  async function checkHistory(){
+  async function checkHistory(still=null){
    if(!current()||busy||!plan)return;
    const context=routineContext(),state=petWorld.chartState?.();
    if(!context||!state?.market||!state.frame||context.cx.interval&&context.cx.interval()!==state.frame){
@@ -1070,7 +1109,7 @@ async function start(){
    const cancel=button('Stop check',()=>controller.abort());
    working(true);
    try{
-    const active=()=>current()&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
+    const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
     if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
@@ -1103,15 +1142,19 @@ async function start(){
     if(!report?.rows?.length){notice.textContent='I couldn’t verify enough candle history. No chart changes.';return;}
     showHistory(report.rows,market,frame);
     notice.textContent='Rule matches only. No chart changes or orders.';
+    const count=key=>report.rows.filter(row=>row.status===key).length;
+    return count('match')+(count('match')===1?' match in ':' matches in ')+report.rows.length+' closed candles.'+
+     (count('conflict')?' Conflicts on '+count('conflict')+'.':'')+
+     (count('unknown')?' I couldn’t verify '+count('unknown')+' candles.':'');
    }catch{
     if(current())notice.textContent='History unavailable. No chart changes.';
    }finally{
     clearTimeout(timer);cancel.remove();
     if(!disposed)working(false);
-    if(current()&&controller.signal.aborted)notice.textContent='Check stopped. '+previous;
+    if(current()&&(controller.signal.aborted||still&&!still()))notice.textContent='Check stopped. '+previous;
    }
   }
-  async function execute(){
+  async function execute(still=null){
    if(busy||!current()||!plan)return;
    if(input.value.trim()){notice.textContent='Send or clear your chat draft first.';return;}
    const before=chartPage?petWorld.chartState():null;
@@ -1128,6 +1171,7 @@ async function start(){
    if(input.value.trim()||before&&(!now||['market','frame','layout','activeChart','replay'].some(k=>before[k]!==now[k]))){
     notice.textContent='The active chart or message changed. Check it before running.';return;
    }
+   if(still&&!still()){notice.textContent='The chart or conversation changed. No routine ran.';return;}
    const verified=documentExecution(compiled);
    if(!verified||JSON.stringify(verified)!==JSON.stringify(plan)){notice.textContent='The chart steps changed. Rebuild from Library.';return;}
    card.remove();
@@ -14251,7 +14295,7 @@ async function start(){
   if(next?.picked!==true||next.action!==action)return explain('The ticket changed. Ask for the current chart tickets again.');
   return tradeTurn(next,stale,false,null,t=>view.picker.current()&&choice.matches(t));
  }
- async function ask(q,voiceCheck=null,trendToken=null){
+ async function ask(q,voiceCheck=null,trendToken=null,routineVoice=null){
   // stale(): a person at risk was answered after this request began, so it stops where it is
   const era=typeof careEra==='number'?careEra:0,stale=()=>typeof careEra==='number'&&era!==careEra;
   // a person at risk is answered before anything else, also while something is running (assets/saturn-talk.js)
@@ -14261,6 +14305,10 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   const opening=!!message.delivery&&message.opening===true;message.opening=false;
+  if(!voiceCheck&&!trendToken&&typeof requestRoutineAction==='function'&&typeof lengths!=='undefined'&&lengths){
+   const action=requestRoutineAction(q,routineVoice);
+   if(action)return action;
+  }
   if(!voiceCheck&&!trendToken&&typeof answerRoutineQuestion==='function'&&typeof lengths!=='undefined'&&lengths){
    const definition=answerRoutineQuestion(q);
    if(definition)return definition;
@@ -15557,12 +15605,12 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
+ live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,routinePreview:()=>routinePreviews.get(log.lastElementChild),ask:(q,check,routineVoice)=>{if(!check&&!disposed&&identityReady&&!busy&&vault?.spokenReview?.(q)){status.textContent="See the Library for the result.";return false;}vault?.showChat();
    const spoken=!check&&typeof q==='string'&&/^(?:(?:hey )?saturn[, ]+)?(?:please )?(?:mark|draw|plot|highlight|map|do ta|trace|connect|sketch|circle|point|pin|outline) /i.test(q.trim())?q.trim().replace(/[?？]$/,''):q;
    const api=!check&&typeof window!=='undefined'&&typeof chartPage!=='undefined'?window.AureumPetTasks:null;
    const routed=api?.spokenChartRequest?.(spoken,chartPage)??spoken;
    const heard=routed===spoken&&api&&chartPage?api.spokenDrawing?.(spoken)??spoken:routed;
-   return ask(heard,check);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+   return ask(heard,check,null,routineVoice);},stop:stopActive,busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();
  // Drawing requests already wait for a real chart and candle readiness.
  let drawOnLoad=false;
