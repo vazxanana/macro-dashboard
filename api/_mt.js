@@ -61,7 +61,7 @@ async function poll(x, text) {
     const t = await mine(id); if (!t) continue;
     if (what === 'place' && ['sent', 'check'].includes(t.status)) await set(x.db, t.id, ok === 'ok' ? { status: 'open', note: reason(why) } : { status: 'refused', note: reason(why) || 'MetaTrader refused it' });
     else if (what === 'close' && ok === 'ok') await set(x.db, t.id, { status: 'closed', note: reason(why) || 'Closed here' });
-    else if (ok !== 'ok') await set(x.db, t.id, { note: reason(why) || 'MetaTrader refused the change' });
+    else await set(x.db, t.id, { note: reason(why) || (ok === 'ok' ? 'Moved' : 'MetaTrader refused the change') });
   }
   const held = new Set();
   for (const [tag, id, lots, stop, target] of lines) {

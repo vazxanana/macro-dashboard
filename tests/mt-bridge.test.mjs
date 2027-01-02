@@ -75,6 +75,21 @@ test('the fill, a refusal, a close at the broker and a missing answer', async ()
   const e = ctx(); await poll(e); await M.place(e.x, order, T); await poll(e); e.now.t += 61e3; await poll(e);
   assert.equal((await trades(e))[0].status, 'check');
 });
+test('a change MetaTrader made or refused stops reading as waiting', async () => {
+  const c = await opened(), row = async () => (await trades(c))[0];
+  await M.move(c.x, T, { stop: 1995, px: 2000 });
+  await poll(c, 'pos,1,0.25,1990,2020');
+  await poll(c, 'done,1,move,ok,Moved', 'pos,1,0.25,1995,2020');
+  assert.deepEqual([(await row()).note, (await row()).stop], ['Moved', 1995]);
+  await M.move(c.x, T, { stop: 1997, px: 2000 });
+  await poll(c, 'pos,1,0.25,1995,2020');
+  await poll(c, 'done,1,move,no,invalid stops', 'pos,1,0.25,1995,2020');
+  assert.equal((await row()).note, 'invalid stops');
+});
+test('both programs report a move that worked, and version 5 takes "order placed" as sent', () => {
+  for (const p of ['mt5/XChartsBridge.mq5', 'mt4/XChartsBridge.mq4']) assert.match(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'), /Done\(id, "move", true, "Moved"\)/, p);
+  assert.match(fs.readFileSync(new URL('../mt5/XChartsBridge.mq5', import.meta.url), 'utf8'), /TRADE_RETCODE_PLACED/);
+});
 test('another terminal is refused while one is connected, and cannot touch its trades', async () => {
   const c = await opened();
   assert.match(await M.poll(c.x, 'hello,1,mt4,demo,9999'), /^no,Another MetaTrader/);
