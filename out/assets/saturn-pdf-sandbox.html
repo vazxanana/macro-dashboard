@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Saturn local PDF parser</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TWxGbGdbA6kCfMfVt2gGW/ZRR3wsOaF9fcWE+CcPPa0=' blob:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+qoYKG+HIvE8ccePv9vHyXMkfzGRv6OOioUBxdrWIOg=' blob:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 'use strict';
 let used=false;
@@ -22,7 +22,7 @@ addEventListener('message',function(event){
   worker=new Worker(url);
   worker.onmessage=e=>{if(e.data&&typeof e.data.state==='string')finish(e.data);};
   worker.onerror=e=>{e.preventDefault();finish({state:'unavailable'});};
-  worker.postMessage({type:'extract',data:m.data},[m.data]);
+  worker.postMessage({type:'extract',data:m.data,page:m.page},[m.data]);
  }catch{finish({state:'unavailable'});}
 });
 </script>

@@ -1058,38 +1058,57 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   pdfAbort?.abort();pdfAbort=null;
   if(pdfPreview){pdfPreview.replaceChildren();pdfPreview.hidden=true;}
  }
- async function extractPDF(file,launcher){
+ async function extractPDF(file,launcher,scan=false){
   clearPDF();
-  if(!window.AureumSaturnPDF){
-   try{await import('/assets/saturn-pdf.js?v=20332503c0');}catch{}
-   if(!allowed()||activeView()!=='files'||!files.includes(file))return;
-  }
-  const parser=window.AureumSaturnPDF;
-  if(!parser){say('Local PDF parsing is unavailable in this browser. Add searchable notes instead.');return;}
   pdfAbort=new AbortController();const flight=pdfAbort;
-  say('Reading the PDF text locally…');
+  const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
+  if(file.type==='application/pdf'&&!window.AureumSaturnPDF){
+   try{await import('/assets/saturn-pdf.js?v=40be4b5b28');}catch{}
+  }
+  if(scan&&active()&&!window.AureumSaturnOCR){
+   try{await import('/assets/saturn-ocr.js?v=fc259e8c57');}catch{}
+  }
+  if(!active())return;
+  const parser=scan?window.AureumSaturnOCR:window.AureumSaturnPDF;
+  if(!parser){say('Local reading is unavailable in this browser. Add searchable notes instead.');return;}
+  say(scan?'Preparing English text recognition on this device…':'Reading the PDF text locally…');
   const current=await api({action:'companionFileRead',id:file.id});
-  if(!allowed()||flight.signal.aborted)return;
-  if(current?.file?.id!==file.id||current.file.type!=='application/pdf'||typeof current.data!=='string'||current.data.length>5592408)throw Error('The saved PDF could not be opened.');
+  if(!active())return;
+  if(current?.file?.id!==file.id||current.file.type!==file.type||typeof current.data!=='string'||current.data.length>5592408)throw Error('The saved file could not be opened.');
   const bytes=Uint8Array.from(atob(current.data),c=>c.charCodeAt(0));
-  const result=await parser.extract(bytes.buffer,{signal:flight.signal});
-  if(!allowed()||flight.signal.aborted)return;
+  if(scan){
+   pdfPreview.append(button('Stop reading',()=>{clearPDF();say('Stopped. Your search index is unchanged.');}));
+   pdfPreview.hidden=false;
+  }
+  const result=await parser.extract(bytes.buffer,{signal:flight.signal,type:file.type,progress:(i,n)=>{
+   if(active())say('Reading page '+i+' of '+n+' on this device…');
+  }});
+  if(scan&&pdfAbort===flight){pdfPreview.replaceChildren();pdfPreview.hidden=true;}
+  if(!active())return;
   if(result.state!=='ready'){
-   const messages={empty:'This PDF contains no extractable text. Scans are not OCR’d; add searchable notes instead.',password:'Password-protected PDFs cannot be indexed here. Open it locally or add searchable notes.',pages:'This PDF exceeds the 50-page local limit. Split it or add searchable notes.',size:'This file exceeds the 4 MB local limit.',timeout:'Local PDF reading timed out. Try a smaller document or add searchable notes.',invalid:'The PDF text layer could not be read. Use searchable notes instead.',unavailable:'Local PDF parsing is unavailable in this browser. Add searchable notes instead.'};
+   if(scan){
+    const reasons={empty:'No English text found. Try a clearer scan.',pages:'Split scanned PDFs into files of up to 10 pages.',pixels:'Use an image up to 16 megapixels and 12,000 pixels per side.',length:'Split the document into smaller parts before scanning.',password:'Unlock the PDF locally before scanning.',timeout:'Reading timed out. Try a smaller scan.',unavailable:'Could not load English text recognition. Check your connection and retry.'};
+    say(reasons[result.state]||'Could not read this scan. Try another file or add searchable notes.');return;
+   }
+   const messages={empty:'This PDF contains no extractable text. Use Read scanned text for image-only pages.',password:'Password-protected PDFs cannot be indexed here. Open it locally or add searchable notes.',pages:'This PDF exceeds the 50-page local limit. Split it or add searchable notes.',size:'This file exceeds the 4 MB local limit.',timeout:'Local PDF reading timed out. Try a smaller document or add searchable notes.',invalid:'The PDF text layer could not be read. Use searchable notes instead.',unavailable:'Local PDF parsing is unavailable in this browser. Add searchable notes instead.'};
    say(messages[result.state]||messages.invalid);return;
   }
-  const title=el('h3','','Review extracted text'),note=el('p','',
+  const title=el('h3','',scan?'Check scanned text':'Review extracted text'),note=el('p','',scan?
+   (result.empty.length?'No text on page(s) '+result.empty.join(', ')+'. ':'')+
+   'Check numbers, decimals and trade directions. Edit errors before replacing the searchable text. The original stays unchanged.':
    (result.truncated?'Preview truncated to 160,000 characters. ':'')+
    'No AI was used. Saving replaces this document’s existing searchable text and does not change the PDF.');
-  const text=el('textarea','ac-vault-filter');text.setAttribute('aria-label','Extracted PDF text');text.rows=7;text.readOnly=true;text.value=result.text;
+  const text=el('textarea','ac-vault-filter');text.setAttribute('aria-label',scan?'Recognized text':'Extracted PDF text');text.rows=7;text.readOnly=!scan;text.maxLength=160000;text.value=result.text;
   const actions=el('div','ac-vault-tools');
   const save=button('Save to search index',()=>run(async()=>{
    if(!allowed()||flight.signal.aborted||activeView()!=='files'||!files.includes(file))return;
-   await api({action:'companionIndex',id:file.id,text:result.text});
+   const reviewed=scan?text.value.trim():result.text;
+   if(!reviewed||reviewed.length>160000){say('Enter 1 to 160,000 characters before saving.');text.focus();return;}
+   await api({action:'companionIndex',id:file.id,text:reviewed});
    if(!allowed()||flight.signal.aborted)return;
    clearPDF();await refresh();
    if(!allowed())return;
-   say('Saved local PDF text to this document’s private search index.');
+   say(scan?'Saved your reviewed text to the private search index.':'Saved local PDF text to this document’s private search index.');
    filter.focus();
   }),'ac-vault-primary');
   const discard=button('Discard preview',()=>{
@@ -1097,7 +1116,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    if(launcher.isConnected)launcher.focus();else filter.focus();
   });
   actions.append(save,discard);pdfPreview.append(title,note,text,actions);pdfPreview.hidden=false;text.focus();
-  say('Local PDF text ready to review. Nothing has been saved.');text.focus();
+  say(scan?'Check the text before saving.':'Local PDF text ready to review. Nothing has been saved.');text.focus();
  }
 
  const filter=el('input','ac-vault-filter');filter.type='search';filter.placeholder=filesOnly?'Filter by document name':'Search conversations or files';filter.setAttribute('aria-label',filesOnly?'Filter documents':'Search private workspace');
@@ -2865,6 +2884,9 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  if(filesOnly){const preview=button('Preview indexed text',()=>run(async()=>{scope.value=f.id;choices();term.value='';await showEvidence();}));preview.disabled=!f.indexed;acts.append(preview);}
  if(pdfPreview&&f.type==='application/pdf'){
   const local=button('Extract PDF text locally',()=>run(()=>extractPDF(f,local)));acts.append(local);
+ }
+ if(reader&&pdfPreview&&['application/pdf','image/png','image/jpeg','image/webp'].includes(f.type)){
+  const scan=button('Read scanned text',()=>run(()=>extractPDF(f,scan,true)));acts.append(scan);
  }
  acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));if(compact){
   const menu=el('details','ac-file-menu'),summary=el('summary','','File actions');
