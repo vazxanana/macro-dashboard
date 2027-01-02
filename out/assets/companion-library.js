@@ -1432,8 +1432,19 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
       c.results.filter(r=>!r.pass).map(explain).join(' · ')).join('\n');
     }
    }
-   if(diagnostics&&['match','miss'].includes(row.status))
+   if(diagnostics&&['match','miss'].includes(row.status)){
     row.failedRules=checks.map(check=>check.results.flatMap((result,index)=>result.pass?[]:[index]));
+    row.nearEvidence=row.failedRules.map((ids,j)=>{
+     if(ids.length!==1)return null;
+     const result=checks[j].results[ids[0]],rule=setups[j].conditions[ids[0]];
+     // Only a direct comparison has a single, meaningful distance to its threshold.
+     if(result.observed&&!result.observations&&!result.prior&&['above','below','>','<','>=','<='].includes(rule.op)){
+      const [value,level]=result.observed,distance=Math.abs(value-level);
+      if(Number.isFinite(distance))return {value,level,distance,op:rule.op};
+     }
+     return {detail:explain(result)};
+    });
+   }
    if(evidence&&checks?.length===1&&['match','miss'].includes(row.status))
     row.evidence=checks[0].results.map(r=>({pass:r.pass,detail:explain(r)}));
    rows.push(row);

@@ -1072,8 +1072,40 @@ async function start(){
   }
   return {verified,stats};
  }
+ function nearMissAnswer(rows,stats,scope,move,anchor){
+  const step=move==='next'?1:-1;
+  let index=move==='latest'?rows.length-1:move==='current'?anchor:anchor+step;
+  for(;index>=0&&index<rows.length;index+=step){
+   const row=rows[index],answers=[];
+   for(const setup of scope){
+    const rule=setup.rules.find(r=>r.alone.has(row));
+    if(!rule)continue;
+    const evidence=row.nearEvidence?.[stats.indexOf(setup)];
+    const prefix=stats.length>1?setup.label+' · ':'';
+    if(!evidence||evidence.detail){
+     answers.push(prefix+(evidence?.detail||rule.label)+' failed.');continue;
+    }
+    const {value,level,distance,op}=evidence;
+    const fmt=n=>String(Number(n.toPrecision(12)));
+    const gap=value===level?'Equal to the level. The rule requires a strictly '+(op==='above'||op==='>'?'higher':'lower')+' value.':
+     fmt(distance)+(value>level?' above ':' below ')+fmt(level)+'.';
+    answers.push(prefix+rule.label+' failed at '+fmt(value)+'. '+gap);
+   }
+   if(answers.length){
+    const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ');
+    return {index,text:stamp+' UTC. '+answers.slice(0,2).join(' ')+(answers.length>2?' See the other setups below.':'')};
+   }
+   if(move==='current')break;
+  }
+  return {text:move==='previous'?'No earlier near miss in this check.':move==='next'?'No later near miss in this check.':'No verified near miss for that selection.'};
+ }
  function ruleFailureQuestion(q){
   const text=q.trim().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
+  const nav=/^(?:(?:show|explain|find)(?: me)? )?(?:the )?(latest|last|previous|earlier|next|newer|this|that) near[ -]miss(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
+  if(nav&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(nav[2]||'')){
+   const move=({last:'latest',earlier:'previous',newer:'next',this:'current',that:'current'})[nav[1].toLowerCase()]||nav[1].toLowerCase();
+   return {word:nav[2]?.toLowerCase(),near:true,move};
+  }
   const m=/^(?:(?:which|what) (?:rule|condition) (?:(?:failed|blocked (?:it|the setup)) (?:the )?most(?: often)?|blocked the most matches)|(?:show|highlight)(?: me)? (?:the )?(?:near misses|failed rules|rule breakdown))(?: (?:for|in) (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
   if(!m||/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(m[1]||''))return null;
   return {word:m[1]?.toLowerCase(),near:/near misses/i.test(text)};
@@ -2839,27 +2871,48 @@ async function start(){
     const box=element('details','ac-doc-original ac-rule-failures');
     box.append(element('summary','','Rule breakdown · '+verified+' verified'),
      element('div','','A near miss failed just one rule in that setup.'));
+    let nearScope=stats;
+    const moves=element('div','ac-shortcuts ac-drawing-controls');
+    for(const [move,label] of [['latest','Latest near miss'],['previous','Previous'],['next','Next']]){
+     const b=element('button','',label);b.type='button';
+     b.onclick=()=>{if(current()&&!busy&&region.isConnected)preview.explain({failure:{near:true,move}});};
+     moves.append(b);
+    }
+    box.append(moves);
     for(const setup of stats){
      if(stats.length>1)box.append(element('strong','',setup.label));
      for(const rule of setup.rules){
       const line=element('div','ac-shortcuts ac-drawing-controls');
       for(const [filter,label,chosen] of [['failure',rule.label+' · failed '+rule.failed.size,rule.failed],['near','Only failure · '+rule.alone.size,rule.alone]]){
        const b=element('button','',label);b.type='button';b.disabled=!chosen.size;
-       b.onclick=()=>preview.focus({filter,chosen,limit:50});line.append(b);
+       b.onclick=()=>{if(filter==='near')nearScope=[setup];preview.focus({filter,chosen,limit:50});};line.append(b);
       }
       box.append(line);
      }
     }
     region.insertBefore(box,totals);
-    preview.failures=({word,near})=>{
+    preview.failures=({word,near,move},anchor)=>{
+     const scope=move&&!word?nearScope:stats;
      const say=text=>{notice.textContent=text;return {routineNotice:text};};
      const selected=word?stats.filter(s=>{
       const name=s.label.toLowerCase();
       return name===word||name.replace(/ \(row \d+\)$/,'')===word||name.endsWith(' ('+word+')');
-     }):stats;
+     }):scope;
      if(word&&selected.length!==1)return say('Choose one setup name or row from this check.');
      box.open=true;box.scrollIntoView({block:'nearest'});
      if(near){
+      nearScope=selected;
+      if(move){
+       const answer=nearMissAnswer(rows,stats,selected,move,anchor);
+       if(answer.index!==undefined){
+        preview.explain({markerIndex:answer.index,move:'current'});
+        if(move!=='current'){
+         const mark=preview.focus('focus');
+         if(!mark?.routineNotice?.startsWith('Highlighted'))return mark;
+        }
+       }
+       return say(answer.text);
+      }
       const chosen=new Set(selected.flatMap(s=>s.rules.flatMap(rule=>[...rule.alone])));
       if(!chosen.size){clearHighlight?.();return say('No verified near misses for this selection.');}
       return preview.focus({filter:'near',chosen,limit:50});
@@ -2900,7 +2953,8 @@ async function start(){
    }
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
-    if(query.failure&&preview.failures)return preview.failures(query.failure);
+    if(query.failure&&preview.failures)return preview.failures(query.failure,selected);
+    if(query.markerFilter==='near'&&preview.failures)return preview.failures({near:true,move:'current'},query.markerIndex);
     if(query.breakdown&&preview.breakdown)return preview.breakdown(query.breakdown);
     if(Number.isInteger(query.markerIndex))selected=query.markerIndex;
     const answer=routineHistoryAnswer(rows,selected,query);
