@@ -618,13 +618,14 @@ function strategyCells(row,sep){
  return cells;
 }
 // Select one complete record. Never guess column boundaries or merge two named setups.
-function documentTableSetup(text,setup,markers){
- if(typeof text!=='string'||text.length>160000||typeof setup!=='string'||!setup.trim())return null;
+function strategyRecords(text,markers){
+ if(typeof text!=='string'||text.length>160000)return null;
  const lines=text.split(/\r?\n/);
  if(lines.length>4000)return null;
- const key=setup.trim().toLowerCase();
- let hit=null,header,sep,label,count;
+ const records=[];
+ let header,sep,label,count,start=0;
  for(const [i,line] of lines.entries()){
+  const offset=start;start+=line.length+1;
   if(!line.trim())continue;
   if(!header){
    sep=['|','\t',';',','].find(c=>line.includes(c));
@@ -640,14 +641,44 @@ function documentTableSetup(text,setup,markers){
   const cells=strategyCells(line,sep);
   if(!cells||cells.length!==count||!cells[label])return null;
   if(sep==='|'&&i===1&&cells.every(v=>/^:?-{2,}:?$/.test(v)))continue;
-  if(cells[label].toLowerCase()!==key)continue;
-  if(hit||line.length+header.length>32000)return null;
-  const offset=lines.slice(0,i).reduce((n,l)=>n+l.length+1,0);
   const page=markers?.find((pair,k)=>pair[0]<=offset&&offset+line.length<=(markers[k+1]?.[0]??text.length))?.[1];
   if(markers?.length&&(!Number.isInteger(page)||text.includes('\r')))return null;
-  hit={text:header+'\n'+line,label:cells[label]+' · '+(page?'page '+page:'line '+(i+1))};
+  records.push({name:cells[label],index:i,location:page?'page '+page:'line '+(i+1),line});
  }
- return hit;
+ return {header,records};
+}
+function documentTableSetup(text,setup,markers){
+ if(typeof setup!=='string'||!setup.trim())return null;
+ const table=strategyRecords(text,markers);
+ if(!table)return null;
+ const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key);
+ if(matches.length!==1||matches[0].line.length+table.header.length>32000)return null;
+ const {line,name,location}=matches[0];
+ return {text:table.header+'\n'+line,label:name+' · '+location};
+}
+function documentSetups(doc){
+ if(typeof doc?.text!=='string'||doc.text.length>160000)return [];
+ const table=strategyRecords(doc.text,doc.pageStarts);
+ if(table?.records.length){
+  if(doc.worksheet&&(!Array.isArray(doc.sheetRows)||doc.sheetRows.length!==doc.text.split('\n').length))return [];
+  const counts=new Map();
+  for(const {name} of table.records)counts.set(name.toLowerCase(),(counts.get(name.toLowerCase())||0)+1);
+  return table.records.map(({name,index,location})=>{
+   const row=doc.worksheet?doc.sheetRows[index]:null;
+   return {name,location:row?'row '+row:location,setup:row||name,duplicate:!row&&counts.get(name.toLowerCase())>1};
+  });
+ }
+ if(doc.worksheet||doc.text.includes('\t'))return [];
+ const rows=doc.text.split(/\r\n?|\n/);
+ if(rows.length>8000)return [];
+ const groups=strategySections(rows).groups;
+ if(!groups)return [];
+ let offset=0;
+ const starts=rows.map(line=>{const start=offset;offset+=line.length+1;return start;});
+ return groups.filter(g=>g.rows.some(r=>r.trim())).map(({name,index,key})=>{
+  const page=doc.pageStarts?.find((pair,k)=>pair[0]<=starts[index]&&starts[index]<(doc.pageStarts[k+1]?.[0]??doc.text.length))?.[1];
+  return {name:name[0].toUpperCase()+name.slice(1),location:page?'page '+page:'line '+(index+1),setup:key};
+ });
 }
 function worksheetAnswer(doc,setup){
  if(!doc?.worksheet||typeof doc.text!=='string'||doc.text.length>160000||!Array.isArray(doc.sheetRows))return null;
@@ -3435,6 +3466,13 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
     showChat();
     onBuildRoutine({id:f.id,name:f.name});
    },'ac-build-routine');
+   if(/\.(?:docx|xlsx|csv|tsv|md|txt|pdf)$/i.test(f.name)){
+    acts.append(button('List setups',()=>{
+     if(blocked()||activeView()!=='files'||!files.includes(f)||!f.indexed||!window.matchMedia('(min-width:900px)').matches)return;
+     showChat();
+     onBuildRoutine({id:f.id,name:f.name,worksheet:f.worksheet,listSetups:true});
+    }));
+   }
    build.style.gridColumn='1 / -1';
    row.append(build);
   }
@@ -3529,5 +3567,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={documentSetups,documentHeadingSetup,documentTableSetup,worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();
