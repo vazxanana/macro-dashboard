@@ -1138,6 +1138,52 @@ async function start(){
   const move=/^(?:show (?:me )?(?:the )?)?(next|previous) (?:five|5|setups|strategies)$/.exec(text);
   return move?.[1]??null;
  }
+ function setupComparisonRequest(q){
+  const m=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?compare (.+?)(?: in ["“]?([\p{L}\d][\p{L}\d ._-]{0,125}?)["”]?)?[?!.]*$/iu.exec(q.trim());
+  if(!m)return null;
+  const query=m[2]&&!/^(?:this|that|the same) (?:file|document|workbook|sheet|pdf)$/i.test(m[2])?m[2]:null;
+  if(/^(?:the )?(?:two|both) (?:setups|strategies|scenarios)$/i.test(m[1]))return {query,pair:[]};
+  const parts=m[1].split(/ (?:and|with|vs\.?|versus) /i);
+  if(parts.length!==2)return null;
+  const pair=parts.map(v=>v.replace(/^the /i,'').replace(/ (?:setups?|scenarios?|strategies|strategy)$/i,'').trim());
+  if(pair.some(v=>!/^[\p{L}\d][\p{L}\d _-]{0,63}$/iu.test(v)||/\b(?:then|execute|buy|sell|cancel|place|order|run)\b/i.test(v)))return null;
+  if(!/\b(?:setups?|scenarios?|strateg(?:y|ies)|row \d+)\b/i.test(m[1])&&!/\.(?:pdf|docx|txt|md|tsv|csv|xlsx)$/i.test(query||'')){
+   if(query)return null;
+   return {query,pair,needsContext:true};
+  }
+  return {query,pair};
+ }
+ function showSetupComparison(file,snapshot,pair,valid){
+  let report;
+  try{report=window.AureumCompanionLibrary.compareDocumentSetups(snapshot,pair,window.AureumPetTasks);}catch{}
+  const notice=text=>{status.textContent=text;return {routineNotice:text};};
+  if(!report)return notice('Choose two distinct setup names or two Excel row numbers from the list.');
+  if(report.incomplete)return notice('I couldn’t verify all the rules for '+report.incomplete.slice(0,64)+'. Preview that setup to review it.');
+  const card=element('section','ac-message ac-doc-routine ac-setup-comparison');
+  card.dataset.role='assistant';card.dataset.transient='true';
+  const ref={id:file.id,name:file.name,worksheet:snapshot.worksheet,revision:snapshot.revision};
+  if(snapshot.worksheet)card.sheetContext={...ref,file:file.name};
+  else card.tableContext=ref;
+  const summary=element('div','ac-doc-summary');
+  const controls=element('div','ac-shortcuts ac-drawing-controls');
+  const describe=part=>[part.rules.length?'Requires '+part.rules.join(' and '):'',part.actions.join(' → ')].filter(Boolean).join(' · ');
+  const shared=describe(report.shared);
+  if(shared)summary.append(element('strong','','Both setups'),element('div','',shared));
+  const active=()=>valid()&&!busy&&card.isConnected&&log.lastElementChild===card;
+  for(const side of report.sides){
+   const {name,location,setup}=side.item;
+   summary.append(element('strong','',name+' · '+location),element('div','',describe(side)||'No additional rules or steps.'));
+   const label=snapshot.worksheet?name+' · '+location:name;
+   const b=element('button','','Preview '+label);b.type='button';
+   b.onclick=()=>{if(active())buildDocumentRoutine({...ref,pick:setup});};
+   controls.append(b);
+  }
+  const dismiss=element('button','','Dismiss');dismiss.type='button';
+  dismiss.onclick=()=>{if(active())card.remove();};controls.append(dismiss);
+  card.append(element('strong','','Setup comparison · '+file.name+(snapshot.worksheet?' · '+snapshot.worksheet:'')),summary,controls);
+  log.append(card);scrollLatest();
+  return notice('Compared two setups. The chart is unchanged.');
+ }
  function showDocumentSetups(file,snapshot,valid){
   const items=window.AureumCompanionLibrary.documentSetups(snapshot);
   if(!items.length)return null;
@@ -1174,6 +1220,8 @@ async function start(){
     const label=item.name.slice(0,64)+' · '+item.location;
     add(item.duplicate?label+' · duplicate':'Preview '+label,item.duplicate?null:()=>buildDocumentRoutine({...ref,pick:item.setup}));
    }
+   if(items.length===2&&!items.some(i=>i.duplicate))
+    add('Compare both',()=>buildDocumentRoutine({...ref,listSetups:true,compare:[]}));
    if(start)add('Previous',()=>render(start-5));
    if(start+5<items.length)add('Next',()=>render(start+5));
    add('Dismiss',()=>card.remove());
@@ -1188,7 +1236,7 @@ async function start(){
    if(localOnly.checked)return report('Turn off page-only mode to read a Library file.');
    return;
   }
-  const {listSetups,pick,revision:expectedRevision}=file;
+  const {listSetups,compare,pick,revision:expectedRevision}=file;
   const priorSheet=!file.selected&&log.lastElementChild?.sheetContext;
   const priorTable=!file.selected&&log.lastElementChild?.tableContext;
   clearLessons();reader?.reset();clearRecovery();
@@ -1224,6 +1272,7 @@ async function start(){
      if(matches.length!==1)return report('The document changed. Ask again with its file name.');
     }else if(contextual)matches=candidates.filter(f=>f.indexed&&f.worksheet);
     else matches=routineFiles(candidates,worksheetRequest?.name??requested?.name??file.query);
+    if(compare&&!matches.length&&/^my /i.test(file.query))matches=routineFiles(candidates,file.query.slice(3));
     if(contextual&&!file.selected&&!priorTable){
      if(priorSheet){
       matches=matches.filter(f=>f.id===priorSheet.id&&f.name===priorSheet.file&&f.worksheet===priorSheet.worksheet);
@@ -1250,6 +1299,7 @@ async function start(){
    if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.worksheet!==file.worksheet||
       (expectedRevision!==undefined&&expectedRevision!==snapshot.revision))
     return report('The document changed. Ask for its setups again.');
+   if(compare)return showSetupComparison(file,snapshot,compare,valid);
    if(listSetups)return showDocumentSetups(file,snapshot,valid)||report('I couldn’t find distinct setup headings or a labelled strategy table.');
    worksheetRequest={name:file.name,setup:pick};
   }
@@ -14914,6 +14964,17 @@ async function start(){
     if(menu?.chooseSetup&&typeof setupListChoice==='function'){
      const choice=setupListChoice(q);
      if(choice!==null){if(input.value.trim()===q)input.value='';return menu.chooseSetup(choice);}
+    }
+    const comparison=typeof setupComparisonRequest==='function'&&setupComparisonRequest(q);
+    const context=menu?.tableContext||menu?.sheetContext;
+    if(comparison&&(context||comparison.query||!comparison.needsContext)){
+     if(input.value.trim()===q)input.value='';
+     if(!comparison.query&&!context){
+      status.textContent='Which Library file contains the setups?';
+      return {routineNotice:status.textContent};
+     }
+     const target=comparison.query?{query:comparison.query,fileOnly:true}:{...context,name:context.name||context.file};
+     return buildDocumentRoutine({...target,listSetups:true,compare:comparison.pair});
     }
     const list=typeof setupListRequest==='function'&&setupListRequest(q);
     if(list){
