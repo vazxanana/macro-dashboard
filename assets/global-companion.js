@@ -12310,6 +12310,11 @@ async function start(){
     if(result.reason)return say(result.reason+' No indicators or drawings added.');
     const veto=result.results.find(r=>r.excluded);
     if(veto)return say('Skipped this setup. The last closed candle matched '+veto.excluded+'. No indicators or drawings added.');
+    if(!result.pass&&result.results.some(r=>!r.pass&&r.qualified)){
+     const missed=result.results.filter(r=>!r.pass).map(r=>r.qualified?
+      r.label+' (matched '+r.hits+' of '+r.qualified.length+')':r.label);
+     return say('Rules not met · '+missed.join(', ')+'. Nothing changed.');
+    }
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
    }
    if(batch){

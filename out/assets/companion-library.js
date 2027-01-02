@@ -428,7 +428,25 @@ function strategySessionSnapshot(conditions,candles,frame){
  if(index<0)return null;
  return {from,to,high,low,bars:candles.slice(index,-1).map(b=>[b.time,b.high,b.low])};
 }
+function candleWindow(text){
+ const m=/^(at least|exactly|at most) ([a-z]+|\d{1,2}) (?:out )?of (?:the )?(?:last|latest|most recent) ([a-z]+|\d{1,2}) (.*)$/i.exec(text);
+ if(!m)return null;
+ const names=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+ const count=s=>/^(?:[1-9]|10)$/.test(s)?Number(s):names.indexOf(s.toLowerCase());
+ const required=count(m[2]),length=count(m[3]);
+ if(length<2||required<1||required>length)return null;
+ return {mode:m[1].toLowerCase(),required,length,rest:m[4]};
+}
 function strategyCondition(text){
+ const windowRule=candleWindow(text);
+ if(windowRule){
+  const {mode,required,length,rest}=windowRule;
+  const close=/^(?:closes|(?:candles|bars) close) (above|below) (.+)$/i.exec(rest);
+  if(!close)return null;
+  const rule=strategyCondition('close '+close[1]+' '+close[2]);
+  if(!rule?.right||rule.left?.kind!=='close'||!['above','below'].includes(rule.op))return null;
+  return {...rule,windowRule:{mode,required,length},label:mode+' '+required+' of the last '+length+' closes '+rule.label.slice(6)};
+ }
  const sequence=/^(?:the )?(?:(?:last|latest) )?(two|three|four|five|[2-5]) (?:consecutive |successive )?(?:closes|(?:candles|bars) close) (above|below) (.+)$/i.exec(text);
  if(sequence){
   const length=({two:2,three:3,four:4,five:5})[sequence[1].toLowerCase()]||Number(sequence[1]);
@@ -522,9 +540,12 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
    if(pass===null)return null;
    results.push({label,pass});continue;
   }
-  if(rule.consecutive!==undefined){
-   const count=rule.consecutive,step=strategySeconds[baseFrame];
-   if(!Number.isInteger(count)||count<2||count>5||closed.length<count||!step||
+  if(rule.consecutive!==undefined||rule.windowRule){
+   const windowRule=rule.windowRule;
+   const count=windowRule?windowRule.length:rule.consecutive,step=strategySeconds[baseFrame];
+   if(windowRule&&(rule.consecutive!==undefined||!Number.isInteger(windowRule.required)||
+    windowRule.required<1||windowRule.required>count||!['at least','at most','exactly'].includes(windowRule.mode)))return null;
+   if(!Number.isInteger(count)||count<2||count>(windowRule?10:5)||closed.length<count||!step||
     left?.kind!=='close'||!right||!['above','below'].includes(op))return null;
    if(right.previous&&(closed.length<=count||closed.at(-count).time-closed.at(-count-1).time!==step))return null;
    const thresholds=series(right),observations=[];
@@ -535,8 +556,11 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
     if(!Number.isFinite(threshold))return null;
     observations.push([bar.close,threshold]);
    }
-   const pass=observations.every(([value,level])=>op==='above'?value>level:value<level);
-   results.push({label,pass,observed:observations.at(-1),observations});
+   const qualified=observations.map(([value,level])=>op==='above'?value>level:value<level);
+   const hits=qualified.filter(Boolean).length;
+   const pass=!windowRule?hits===count:windowRule.mode==='at least'?hits>=windowRule.required:
+    windowRule.mode==='at most'?hits<=windowRule.required:hits===windowRule.required;
+   results.push({label,pass,observed:observations.at(-1),observations,...(windowRule?{qualified,hits}:{})});
    continue;
   }
   const a=series(left),b=series(right),x=a.at(-1),y=b.at(-1);
@@ -673,7 +697,9 @@ function candleInstruction(input){
   before?before.slice(1):[after[2],after[3],after[4],after[1]];
  if(!/^(?:draw|mark|plot|highlight|add) (?:the )?(?:(?:supply|demand)(?: zones?)?|support|resistance|fibonacci(?: retracement)?|trend ?line|(?:EMA|SMA|WMA|RSI) [1-9]\d{0,2})$/i.test(action))return input;
  const repeated=/^(?:the )?(?:(?:last|latest) )?(two|three|four|five|[2-5]) (?:consecutive |successive )?(.*?)(?:candles|bars)$/i.exec(subject);
- const single=repeated?repeated[2]+'candle':subject;
+ const windowRule=candleWindow(subject);
+ if(windowRule&&!/\b(?:candles|bars)$/i.test(windowRule.rest))return input;
+ const single=windowRule?windowRule.rest.replace(/(?:candles|bars)$/i,'candle'):repeated?repeated[2]+'candle':subject;
  const candle=/^(?:(?:a|an|the) )?(?:([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly|(?:one|two|four|eight|twelve|\d{1,2})[ -](?:minute|hour)) )?(?:candle|bar|price)$/i.exec(single);
  if(!candle)return input;
  let frame=candle[1]||'';
@@ -686,7 +712,9 @@ function candleInstruction(input){
   right=({'exponential moving average':'EMA','simple moving average':'SMA','weighted moving average':'WMA'}[name]||average[2])+' '+average[1];
  }
  if(!/^(?:(?:ema|sma|wma) [1-9]\d{0,2}|(?:previous|prior) (?:(?:bar|candle)(?:['’]s)? )?(?:high|low|open|close)|\d{1,9}(?:\.\d{1,8})?)$/i.test(right))return input;
- const condition=(frame?frame+' ':'')+(repeated?repeated[1]+' consecutive closes ':'close ')+relation+' '+right;
+ const prefix=windowRule?windowRule.mode+' '+windowRule.required+' of the last '+windowRule.length+' closes ':
+  repeated?repeated[1]+' consecutive closes ':'close ';
+ const condition=(frame?frame+' ':'')+prefix+relation+' '+right;
  if(!scopedConditions(condition).every(Boolean))return input;
  return 'If '+condition+', '+action;
 }
@@ -783,6 +811,8 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
  const values=pair=>pair.map(x=>Number(x.toPrecision(8))).join(' vs ');
  const explain=result=>{
   if(result.excluded)return 'Excluded by '+result.excluded;
+  if(result.qualified)return result.label+' ('+result.hits+' of '+result.qualified.length+' met, oldest first: '+
+   result.observations.map((pair,i)=>(result.qualified[i]?'✓ ':'× ')+values(pair)).join(' → ')+')';
   if(result.observations)return result.label+' ('+result.observations.map(values).join(' → ')+')';
   if(!result.observed)return result.label;
   const prior=result.prior?values(result.prior)+' → ':'';
