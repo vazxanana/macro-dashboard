@@ -979,6 +979,56 @@ async function start(){
   return question.applyAnswer(condition);
  }
  const routinePreviews=new WeakMap();
+ function impactQuestion(q){
+  const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
+   .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
+  if(/^(?:(?:which|what) (?:rule|condition)s? changed|how did the rules change)$/.test(text))return {move:'rules'};
+  if(/^(?:why|why did (?:it|that|this) (?:change|appear|disappear)|what changed (?:here|on (?:that|this) candle)|explain (?:this|that) change)$/.test(text))return {move:'current'};
+  const why=/^why did (?:the )?(last |latest |previous |next |this |that )?(?:match|signal) (disappear|vanish|appear|change)$/.exec(text);
+  const pick=/^(?:(?:explain|show|show me|find|when was|what about|how about) )?(?:the )?(latest|last|earliest|first|previous|prior|earlier|next|following) (new match|added match|new signal|lost signal|lost match|removed match|changed candle|change|unchanged match|unverified candle|one|candle|result)$/.exec(text);
+  if(!why&&!pick){
+   const general=routineHistoryQuestion(q);
+   return general&&(!general.status||general.status==='unknown')?general:null;
+  }
+  const direction=why?(why[1]||'latest').trim():pick[1];
+  const move=/^(?:this|that)$/.test(direction)?'current':/^(?:latest|last)$/.test(direction)?'latest':
+   /^(?:first|earliest)$/.test(direction)?'first':/^(?:following|next)$/.test(direction)?'next':'previous';
+  const kind=why?why[2]:pick[2];
+  const status=/^(?:lost|removed|disappear|vanish)/.test(kind)?'lost':/^(?:new|added|appear)/.test(kind)?'added':
+   /^change/.test(kind)?'changed':kind==='unchanged match'?'kept':kind==='unverified candle'?'unknown':kind==='one'?'repeat':null;
+  return {move,status};
+ }
+ function impactAnswer(report,selected,query,prior){
+  const {rows,original}=report;
+  if(query.move==='rules'){
+   if(!original)return {text:'I couldn’t verify the original conditions.'};
+   if(!report.removed?.length&&!report.added?.length)return {text:'The conditions are unchanged. Check the draft for changes to chart steps.'};
+   const phrase=(rules,prefix)=>rules?.length?prefix+rules.slice(0,2).join(' and ')+(rules.length>2?' and more':'')+'.':'';
+   const answer=[phrase(report.removed,'Original only · '),phrase(report.added,'Revised only · ')].filter(Boolean).join(' ');
+   return {text:answer.length>225?answer.slice(0,210)+'… See the draft.':answer};
+  }
+  const filter=query.status==='repeat'?prior:query.status;
+  if(!original&&filter&&filter!=='unknown')return {text:'The original setup was unverified. I can only explain the revised checks.'};
+  const fits=row=>!filter||(filter==='changed'?['lost','added'].includes(row.status):row.status===filter);
+  const step=['previous','latest'].includes(query.move)?-1:1;
+  let i=query.move==='latest'?rows.length-1:query.move==='first'?0:query.move==='current'?selected:selected+step;
+  if(query.move!=='current')while(rows[i]&&!fits(rows[i]))i+=step;
+  const row=rows[i];
+  if(!row)return {text:'No '+({previous:'earlier ',next:'later '}[query.move]||'')+
+   ({lost:'lost match',added:'new match',kept:'unchanged match',unknown:'unverified candle',changed:'change'}[filter]||'candle')+' in this comparison.'};
+  const stamp=new Date(row.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC. ';
+  const fact=r=>{
+   if(!r||!['match','miss'].includes(r.status))return 'unverified';
+   if(r.status==='match')return 'matched';
+   const failed=r.evidence?.filter(e=>!e.pass)||[];
+   if(!failed.length)return 'missed';
+   const detail=failed[0].detail.replace(/ vs /g,' versus ').replace(/ · /g,', ');
+   return 'failed '+(detail.length>110?detail.slice(0,106)+'…':detail)+(failed.length>1?' and '+(failed.length-1)+' more':'');
+  };
+  const text=row.status==='kept'?'Both versions matched.':!original?'Original unverified. Revised setup '+fact(row.after)+'.':
+   'Original '+fact(row.before)+'. Revised setup '+fact(row.after)+'.';
+  return {index:i,filter:query.move==='current'?prior:filter,text:stamp+text};
+ }
  function routineHistoryQuestion(q){
   const text=q.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ')
    .replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:tell me )?/,'').replace(/,? please$/,'');
@@ -1063,7 +1113,7 @@ async function start(){
  }
  function requestRoutineAction(q,voice){
   const card=log.lastElementChild,preview=routinePreviews.get(card);
-  const query=preview?.explain&&routineHistoryQuestion(q);
+  const query=preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
   const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
   const compare=(preview||voice?.preview)&&/^(?:please )?(?:compare (?:the )?(?:original (?:and|with|vs) (?:the )?(?:draft|correction|revised setup)|(?:this |the )?(?:draft|correction) (?:to|with) (?:the )?original)(?: (?:over|on) (?:the )?last (?:50|fifty) (?:closed )?(?:bars|candles))?|how many (?:matches|signals) changed)[.?!]*$/i.test(q.trim());
@@ -2370,7 +2420,10 @@ async function start(){
    region.append(element('strong','',market.toUpperCase()+' · '+frame+' · '+n+' closed candles'),element('div','',overview));
    const events=element('ol','ac-doc-events');
    const labels={added:'New match',lost:'Lost match',kept:'Both matched',neither:'Neither matched',unknown:'Unverified'};
+   const details=new Map();
+   let selected=rows.length-1,prior=null,toggle=null;
    const display=onlyChanged=>{
+    details.clear();
     events.replaceChildren();
     for(const row of [...rows].reverse()){
      if(onlyChanged&&!['added','lost'].includes(row.status))continue;
@@ -2380,21 +2433,44 @@ async function start(){
      for(const [name,r] of [['Original',row.before],['Revised',row.after]]){
       if(r)detail.append(element('div','',name+' · '+r.reason));
      }
+     details.set(row,detail);
+     detail.ontoggle=()=>{if(detail.open&&detail.isConnected&&selected!==rows.indexOf(row)){selected=rows.indexOf(row);prior=null;}};
      entry.append(detail);events.append(entry);
     }
     events.scrollTop=0;
    };
    let onlyChanged=!!(t.added+t.lost);
+   if(onlyChanged){selected=rows.findLastIndex(r=>['added','lost'].includes(r.status));prior='changed';}
    if(onlyChanged&&t.added+t.lost<n){
-    const toggle=element('button','','Show all closes');toggle.type='button';
+    toggle=element('button','','Show all closes');toggle.type='button';
     toggle.onclick=()=>{
-     onlyChanged=!onlyChanged;
+     onlyChanged=!onlyChanged;prior=onlyChanged?'changed':null;
      toggle.textContent=onlyChanged?'Show all closes':'Show changed closes';
      display(onlyChanged);
     };
     region.append(toggle);
    }
    display(onlyChanged);region.append(events);summary.append(region);scrollLatest();
+   const preview=routinePreviews.get(card);
+   if(preview){
+    preview.impactQuery=impactQuestion;
+    preview.explain=query=>{
+     if(!current()||!region.isConnected||busy)return {routineNotice:'Compare the drafts again first.'};
+     const answer=impactAnswer(report,selected,query,prior);
+     if(answer.index!==undefined){
+      selected=answer.index;prior=answer.filter;
+      const row=rows[selected];
+      if(!details.has(row)){
+       onlyChanged=false;display(false);
+       if(toggle)toggle.textContent='Show changed closes';
+      }
+      const target=details.get(row);
+      for(const detail of details.values())detail.open=detail===target;
+      target.scrollIntoView({block:'nearest'});
+     }
+     notice.textContent=answer.text;return {routineNotice:answer.text};
+    };
+   }
    return report.original?n+' closes. '+overview+'.':overview;
   }
   async function checkHistory(still=null,compare=false){
@@ -2417,7 +2493,7 @@ async function start(){
    }
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
-   if(preview)delete preview.explain;
+   if(preview){delete preview.explain;delete preview.impactQuery;}
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';

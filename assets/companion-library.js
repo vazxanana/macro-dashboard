@@ -1332,7 +1332,7 @@ async function compareSetupHistory(before,after,frame,candles,core,load,signal){
    .then(rows=>Array.isArray(rows)?rows.map(c=>({...c})):null).catch(()=>null));
   return feeds.get(tf);
  };
- const history=doc=>strategyHistory(doc,frame,candles,core,read,50,signal);
+ const history=doc=>strategyHistory(doc,frame,candles,core,read,50,signal,true);
  const [a,b]=await Promise.all([before?history(before):null,history(after)]);
  if(signal?.aborted||!b?.rows?.length||before&&a?.rows?.length!==b.rows.length)return null;
  const totals={added:0,lost:0,kept:0,neither:0,unknown:0};
@@ -1346,7 +1346,11 @@ async function compareSetupHistory(before,after,frame,candles,core,load,signal){
   totals[status]++;
   rows.push({time:next.time,status,before:old||null,after:next});
  }
- return {rows,totals,original:!!a,revisedMatches:b.rows.filter(r=>r.status==='match').length};
+ const labels=doc=>doc?.branches[0].conditions.map(c=>c.label)||[];
+ const oldRules=labels(before),newRules=labels(after);
+ const removed=oldRules.filter(label=>!newRules.includes(label));
+ const added=newRules.filter(label=>!oldRules.includes(label));
+ return {rows,totals,removed,added,original:!!a,revisedMatches:b.rows.filter(r=>r.status==='match').length};
 }
 async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false){
  if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
