@@ -1118,6 +1118,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    'No AI was used. Saving replaces this document’s existing searchable text and does not change the PDF.');
   const text=el('textarea','ac-vault-filter');text.setAttribute('aria-label',scan?'Recognized text':'Extracted PDF text');text.rows=7;text.readOnly=!scan;text.maxLength=160000;text.value=result.text;
   const actions=el('div','ac-vault-tools');
+  let indexedParts=result.truncated?null:result.pageTexts||result.parts;
   // Offer exact repeated page-edge lines for review, never silently strip a rule.
   if(preview?.pageTexts){
    const edges=new Map();
@@ -1137,15 +1138,17 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
     const toggle=button(label,()=>{
      if(!active())return;
      removed=!removed;
+     indexedParts=removed?cleanParts:result.parts;
      text.value=removed?cleaned:result.text;
      toggle.textContent=removed?'Undo heading removal':label;
      text.focus();
     });
-    const cleaned=result.parts?.map((part,i)=>{
+    const cleanParts=result.parts?.map((part,i)=>{
      if(!preview.pageTexts[i]||preview.selected?.includes(i+1))return part;
      const lines=part.split('\n');
      return lines.filter((line,j)=>line!==heading||(j!==0&&j!==lines.length-1)).join('\n').trim();
-    }).filter(Boolean).join('\n\n');
+    });
+    const cleaned=cleanParts?.filter(Boolean).join('\n\n');
     if(cleaned&&cleaned!==result.text){
      text.addEventListener('input',()=>toggle.remove(),{once:true});
      actions.append(toggle);
@@ -1156,7 +1159,19 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    if(!allowed()||flight.signal.aborted||activeView()!=='files'||!files.includes(file))return;
    const reviewed=scan?text.value.trim():result.text;
    if(!reviewed||reviewed.length>160000){say('Enter 1 to 160,000 characters before saving.');text.focus();return;}
-   await api({action:'companionIndex',id:file.id,text:reviewed});
+   const payload={action:'companionIndex',id:file.id,text:reviewed};
+   if(file.type==='application/pdf'&&indexedParts&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reviewed)){
+    const pages=indexedParts.flatMap((part,i)=>part?[[i+1,part]]:[]);
+    const same=pages.map(([,t])=>t).join('\n\n')===reviewed;
+    const pieces=same?pages.map(([,t])=>t):reviewed.split('\n\n');
+    // Keep corrections within pages. Drop citations if paragraph edits obscure boundaries.
+    if(pieces.length===pages.length&&pieces.every(t=>t&&t===t.trim())&&
+     (same||pages.every(([,t],i)=>!t.includes('\n\n')&&t.split('\n').length===pieces[i].split('\n').length))){
+     let start=0;
+     payload.pageStarts=pages.map(([n],i)=>{const at=start;start+=pieces[i].length+2;return [at,n];});
+    }
+   }
+   await api(payload);
    if(!allowed()||flight.signal.aborted)return;
    clearPDF();await refresh();
    if(!allowed())return;
@@ -1304,7 +1319,11 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   const pinned=[],pinView=el('article','ac-vault-file');
   pinView.hidden=true;pinView.setAttribute('aria-live','polite');
   let serial=0,selectedPin=null,lastRemoval=null,viewVersion=0,figureReview=null,ruleReview=null,scopeSearch=null,checklist=null;
-  const citePin=p=>p.row.file+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
+  const pageLabel=p=>{
+   const n=p.row.pageStarts?.findLast?.(([at])=>at<=p.at)?.[1];
+   return n?' · page '+n:'';
+  };
+  const citePin=p=>p.row.file+pageLabel(p)+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
   function pinPage(title){
    const version=++viewVersion;
    pinView.hidden=false;
@@ -1502,7 +1521,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
      check.replaceChildren();
      if(!near)note='Context unavailable outside this excerpt. ';
      else if(context)note=context<0?'Before ':'After ';
-     const citation=note+'match '+(at+1)+' of '+matches.length+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
+     const citation=note+'match '+(at+1)+' of '+matches.length+pageLabel(p)+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
      content.replaceChildren(el('small','',citation),el('p','',p.text));
     }
     active.columns.push(display);
@@ -1592,7 +1611,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    if(!p){message('That context lies outside this excerpt. Try “this passage”.');return;}
    const from=p.at+1,to=p.at+p.text.length;
    visible=p;
-   const note=(context<0?'Before ':context>0?'After ':'')+'match '+(position+1)+' of '+hits.length+' · indexed characters '+from+'–'+to;
+   const note=(context<0?'Before ':context>0?'After ':'')+'match '+(position+1)+' of '+hits.length+pageLabel(p)+' · indexed characters '+from+'–'+to;
    result.replaceChildren(el('strong','',p.row.file),el('small','',note),el('p','',p.text));
   }
   // One choice from each group must appear in the same passage. Extra
@@ -2706,7 +2725,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    sayFile('Couldn’t read the indexed text. Refresh the Library and try again.');return;
   }
   const text=result.text;
-  readPassages([{source:file.id,file:file.name,text,offset:0}],'',null,true);
+  readPassages([{source:file.id,file:file.name,text,offset:0,pageStarts:result.pageStarts}],'',null,true);
   const original=el('details','ac-doc-original');
   const content=el('pre','',text);
   content.tabIndex=0;content.setAttribute('aria-label','Indexed document text');
@@ -2778,10 +2797,12 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    if(seen.has(key))continue;
    seen.add(key);
    const source=el('strong',compact?'ac-evidence-title':'',label);if(compact)source.title=ref.file;
-   const note=el('small','',(query?'Indexed excerpt from character ':'Opening excerpt from character ')+(ref.offset+1));
+   const markers=ref.pageStarts;
+   const sourceLabel=markers?.length?(markers.length===1?'Page '+markers[0][1]:'Pages '+markers.map(pair=>pair[1]).join(', '))+' · ':'';
+   const note=el('small','',sourceLabel+(query?'Indexed excerpt from character ':'Opening excerpt from character ')+(ref.offset+1));
    const text=el('p','',ref.excerpt.slice(0,1400));
    if(Number.isSafeInteger(ref.offset+text.textContent.length))
-    rows.push({source:origin?.id||ref.file,file:label,text:text.textContent,offset:ref.offset});
+    rows.push({source:origin?.id||ref.file,file:label,text:text.textContent,offset:ref.offset,pageStarts:ref.pageStarts});
    const row=el('article','ac-vault-file');row.append(source,note,text);evidence.append(row);
    if(seen.size===5)break;
   }

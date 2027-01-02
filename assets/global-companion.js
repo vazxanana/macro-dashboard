@@ -609,7 +609,10 @@ async function start(){
     const ref=result.references.find(r=>r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
     card.privateLesson=follow?{...prior,seen:[...prior.seen,lesson.excerpt]}:
      {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
-    const source=element('button','ac-lesson-source','Library · '+lesson.file);
+    const pages=ref?.pageStarts?.filter(([start],i,list)=>start<lesson.offset+lesson.excerpt.length&&
+     (list[i+1]?.[0]??Infinity)>lesson.offset).map(pair=>pair[1]);
+    const citation=pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
+    const source=element('button','ac-lesson-source','Library · '+lesson.file+citation);
     source.type='button';source.title='Read related passages';
     source.onclick=()=>{
      if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+search);
@@ -1010,6 +1013,22 @@ async function start(){
    const b=element('button','',label);b.type='button';b.onclick=handler;controls.append(b);return b;
   };
   card.append(header,summary,draft,notice,controls);
+  if(snapshot.pageStarts?.length){
+   const sources=element('details','ac-doc-original');
+   sources.append(element('summary','','Check indexed PDF pages'));
+   const pick=element('select','ac-vault-filter');
+   pick.setAttribute('aria-label','Indexed PDF page');
+   const passage=element('pre','');
+   passage.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font:inherit;user-select:text';
+   const markers=snapshot.pageStarts;
+   for(const [,n] of markers)pick.append(element('option','','Page '+n));
+   const display=()=>{
+    const i=Math.max(0,pick.selectedIndex);
+    passage.textContent=original.slice(markers[i][0],markers[i+1]?.[0]).trim();
+   };
+   pick.onchange=display;sources.ontoggle=()=>{if(sources.open)display();};
+   sources.append(pick,passage);card.append(sources);
+  }
   log.append(card);latestReply='';copy.disabled=true;message.replayAllowed=false;
   let compiled=null,plan=null,edited=false;
   const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);

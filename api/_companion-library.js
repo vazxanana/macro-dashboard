@@ -10,7 +10,27 @@ const idOk=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const meta=f=>({id:f.id,name:f.name,type:f.type,size:f.size,at:f.at,indexed:!!f.text,characters:f.text?.length||0});
 // Definitions and drafts share one revision per indexed file. Neither belongs in search or listings.
 const vocabulary=f=>({id:f.id,revision:f.definitionRevision||0,definitions:f.definitions||[]});
-function replaceIndex(f,text){
+// Page starts are UTF-16 offsets in the reviewed index, never in the original binary.
+function checkedPages(f,text,pages){
+ if(pages===undefined)return;
+ if(f.type!=='application/pdf'||!Array.isArray(pages)||!pages.length||pages.length>50)throw bad('Invalid PDF pages');
+ let prior=-1,number=0;
+ for(const pair of pages){
+  if(!Array.isArray(pair)||pair.length!==2)throw bad('Invalid page marker');
+  const [start,n]=pair;
+  if(!Number.isInteger(start)||!Number.isInteger(n)||n<=number||n>50||start>=text.length||
+   (prior<0?start!==0:start<=prior+2||text.slice(start-2,start)!=='\n\n')||/\s/.test(text[start]))throw bad('Invalid page boundary');
+  prior=start;number=n;
+ }
+ return pages;
+}
+function sourcePages(f,start,end){
+ if(!f.pageStarts)return {};
+ return {pageStarts:f.pageStarts.filter(([at],i,list)=>at<end&&(list[i+1]?.[0]??f.text.length)>start)};
+}
+function replaceIndex(f,text,pages){
+ if(pages)f.pageStarts=pages;
+ else delete f.pageStarts;
  if(f.text!==text){
   delete f.definitions;
   delete f.routineDraft;
@@ -93,7 +113,8 @@ function selectEvidence(files,prompt,limit=7000){
   const identify=duplicates.has(f.name)&&typeof f.id==='string'&&f.id.length>0;
   const key=identify?JSON.stringify([f.id,excerpt]):excerpt;
   if(!excerpt||seen.has(key))continue;
-  const entry={file:f.name,...(identify?{fileId:f.id}:{}),offset:at+raw.indexOf(excerpt),excerpt},size=JSON.stringify(entry).length;
+  const offset=at+raw.indexOf(excerpt);
+  const entry={...sourcePages(f,offset,offset+excerpt.length),file:f.name,...(identify?{fileId:f.id}:{}),offset,excerpt},size=JSON.stringify(entry).length;
   if(used+size>limit)continue;
   seen.add(key);used+=size;out.push(entry);if(out.length===5)break;
  }
@@ -191,7 +212,7 @@ async function service(account,b,env,d={}){
   const chosen=single?data.files.find(f=>f.id===b.fileId):null;
   if(single&&!chosen)throw bad('File not found',404);
   const scope=chosen?[chosen]:data.files,indexed=scope.filter(f=>f.text).length;
-  const references=prompt?selectEvidence(scope,prompt):chosen?.text?[{file:chosen.name,offset:0,excerpt:chosen.text.slice(0,1400)}]:[];
+  const references=prompt?selectEvidence(scope,prompt):chosen?.text?[{...sourcePages(chosen,0,1400),file:chosen.name,offset:0,excerpt:chosen.text.slice(0,1400)}]:[];
   const state=!scope.length?'empty':!indexed?'unindexed':references.length?'matched':prompt?'no-match':'query-required';
   return {references,files:data.files.map(meta),state,scope:{files:scope.length,indexed}};
  }
@@ -199,7 +220,7 @@ async function service(account,b,env,d={}){
  if(b.action==='companionText'){
   if(Object.hasOwn(b,'expectedUser')&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
   if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);if(b.routine===true&&b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
-  return {id:f.id,text:f.text||'',...(b.routine===true?vocabulary(f):{}),
+  return {id:f.id,text:f.text||'',...(f.pageStarts?{pageStarts:f.pageStarts}:{}),...(b.routine===true?vocabulary(f):{}),
    ...(b.routine===true&&typeof f.routineDraft==='string'?{draft:f.routineDraft}:{})};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
@@ -270,7 +291,8 @@ async function service(account,b,env,d={}){
   if(b.action==='companionIndex'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
    const text=clean(b.text,MAX_TEXT);if(!text)throw bad('Provide extracted document text or image description');
-   replaceIndex(f,text);await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
+   if(b.pageStarts!==undefined&&b.text!==text)throw bad('Page markers require normalized text');
+   replaceIndex(f,text,checkedPages(f,text,b.pageStarts));await store.put(path,data,prior);return {...swingHint(data),file:meta(f)};
   }
   if(b.action==='companionFileDelete'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
