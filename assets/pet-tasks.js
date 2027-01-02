@@ -54765,6 +54765,10 @@
   function spokenChartRequest(text,onChart=false){
     if(typeof text!=='string'||text.length>240||/[?？\r\n]/.test(text))return text;
     const q=text.toLowerCase().trim().replace(/\s+/g,' ').replace(/^(?:hey )?saturn,? /,'').replace(/^please /,'');
+    if(onChart===true){
+      const swing=/^(?:go(?: to)?|switch to) (?:age |h ?)(1|4|one|four) (?:and|in) (?:mark (?:the )?(?:a and v levels|swing highs and lows)|marc a and v levels|marker and v levels)[.!]?$/.exec(q);
+      if(swing&&/\b(?:age|in|marc|marker)\b/.test(q))return 'switch to '+(/^(?:4|four)$/.test(swing[1])?'H4':'H1')+' and mark A and V levels';
+    }
     const match=/^(?:open|pull up|bring up) (?:(?:the )?(?:x )?charts? (?:on|for) )?([a-z0-9 ]{1,40}?),? (?:and then|then|and) (.+)$/.exec(q);
     if(!match){
       if(onChart!==true)return text;

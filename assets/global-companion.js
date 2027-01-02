@@ -659,7 +659,12 @@ async function start(){
  }
  function documentRoutineRequest(q){
   const m=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:(?:build|make|create|preview|prepare|compile|open|reopen|load) (?:a |an |the |my )?(?:saved )?(?:chart )?routine (?:from|using|for|called|named) (.+?)|turn (.+?) into (?:a |an |the |my )?(?:chart )?routine)[.!?]?$/i.exec(q);
-  return m?(m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim():null;
+  if(!m){
+   const named=/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) (?:you|ya) )?(?:please )?(?:open|reopen|preview|load) (?:the |my )?(?:saved )?([\p{L}\d][\p{L}\d _.-]{0,119}?) (?:chart )?routine[.!?]?$/iu.exec(q);
+   if(!named||/\b(?:a|the|my|this|that|chart|saved|and|then|run|apply|execute|cancel|sell|buy|order)\b/i.test(named[1]))return null;
+   return named[1].trim();
+  }
+  return (m[1]||m[2]).replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim()||null;
  }
  function routineFiles(files,query){
   const key=query.toLowerCase(),stem=name=>name.replace(/\.[^.]+$/,'');
@@ -748,6 +753,15 @@ async function start(){
   const lead=['by '+term+' i mean',term+' means','define '+term+' as','it means','that means','i mean','use this condition'].find(p=>q===p||q.startsWith(p+' '));
   if(raw.length>410||/[\r\n;]/.test(raw))return lead?{condition:'invalid',explicit:true}:null;
   if(lead)q=q.slice(lead.length).trim();
+  // Restrict sound-alike repairs to a definition with a numeric period
+  // and comparison. Ambiguous indicator letters never select a study.
+  q=q.replace(/^(?:the |i['’]m )(?=(?:ema|sma|wma|rsi) ?\d{1,3} )/,'')
+   .replace(/\b(?:our si|our s i|are si|our sigh|are sigh|rsi)[ -](\d{1,3})(?= (?:is |crosses )?(?:above|below|over|under|greater than|less than) )/g,'rsi $1')
+   .replace(/^(?:the )?(?:price )?closes? (above|below) (?:the )?(\d{1,3}) (ema|sma|wma)$/,'close $1 $3 $2')
+   .replace(/^(ema|rsi|sma|wma)(?=\d{1,3} )/,'$1 ');
+  if(/^(?:the |i['’]m )?(?:mh?\d+|emeem\d+c?|mma ?\d+) (?:crosses|as) (?:above|below) ema ?\d+$/.test(q)||
+     /^(?:price )?closes? (?:above|below) (?:the )?\d+ dma$/.test(q))
+   return {unclear:true};
   if(!lead&&!/^(?:rsi|r s i|ema|e m a|sma|s m a|wma|w m a|close|price|previous|bullish|bearish|a bullish|a bearish|[mhdw]\d{1,2})\b/.test(q))return null;
   const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
   const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
@@ -777,6 +791,11 @@ async function start(){
   if(age<0||age>45000||!question.active()){routineQuestions.delete(card);return null;}
   const parsed=routineDefinitionWords(q,question.term);
   if(!parsed){routineQuestions.delete(card);return null;}
+  if(parsed.unclear){
+   if(input.value.trim()===q)input.value='';
+   const hint='Which moving average and period? Please repeat the full condition, like close above EMA 20.';
+   question.notice.textContent=hint;return {routineNotice:hint};
+  }
   const {condition,explicit}=parsed;
   const rules=condition&&window.AureumCompanionLibrary.definitionRules(condition);
   if(!rules&&!explicit&&!/^(?:rsi|ema|sma|wma|close|price) .*(?:above|below|crosses)\b/.test(condition)){
