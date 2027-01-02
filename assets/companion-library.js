@@ -1434,6 +1434,7 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
    }
    if(diagnostics&&['match','miss'].includes(row.status)){
     row.failedRules=checks.map(check=>check.results.flatMap((result,index)=>result.pass?[]:[index]));
+    row.ruleDetails=checks.map(check=>check.results.map(explain));
     row.nearEvidence=row.failedRules.map((ids,j)=>{
      if(ids.length!==1)return null;
      const result=checks[j].results[ids[0]],rule=setups[j].conditions[ids[0]];
