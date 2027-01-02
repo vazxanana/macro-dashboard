@@ -1052,11 +1052,46 @@ async function start(){
   if(file&&!/\b(?:then|and|in|from|order|execute|sell|buy|cancel)\b/i.test(file[1]))return {action,query:file[1]};
   return null;
  }
+ function setupBreakdown(rows,branches){
+  const counts=branches.map(({label})=>({label,total:0,alone:0}));
+  let verified=0,all=0,none=0,one=0;
+  for(const row of rows){
+   const hits=row.setupHits;
+   if(!['match','miss'].includes(row.status)||!Array.isArray(hits)||hits.length!==counts.length||
+      hits.some(hit=>typeof hit!=='boolean'))continue;
+   verified++;
+   const n=hits.filter(Boolean).length;
+   if(!n)none++;
+   if(n===1)one++;
+   if(n===counts.length)all++;
+   hits.forEach((hit,i)=>{if(hit){counts[i].total++;if(n===1)counts[i].alone++;}});
+  }
+  const overlap=verified-none-one;
+  const scope=verified+' of '+rows.length+' candles verified.'+(verified<rows.length?' '+(rows.length-verified)+' excluded.':'');
+  const totals=(counts.length===2?'Both ':'All ')+all+' · '+(counts.length>2?'At least two '+overlap+' · ':'')+'Exactly one '+one+' · None '+none;
+  const best=Math.max(...counts.map(c=>c.total));
+  const leaders=counts.filter(c=>c.total===best).map(c=>c.label);
+  const leader=!verified?'No fully verified candles.':!best?'No setup matched.':
+   (leaders.length===1?leaders[0]+' matched most often':leaders.join(', ')+' tied')+' on '+best+' of '+verified+' verified candles.';
+  return {counts,verified,all,one,none,overlap,scope,totals,leader};
+ }
+ function setupBreakdownQuestion(q){
+  const text=q.trim().toLowerCase().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/,'');
+  if(/^(?:which (?:setup|one|strategy) (?:matched|triggered|fired) (?:the )?(?:most|more)(?: often)?|which had (?:the )?(?:most|more) matches)$/.test(text))return 'leader';
+  if(/^(?:how (?:many times|often) did (?:they overlap|both(?: setups)? match|all(?: setups)? match|neither(?: setup)? match|only one(?: setup)? match)|how many (?:overlaps|shared matches)(?: were there)?|show (?:me )?(?:the )?overlap)$/.test(text))return 'totals';
+  if(/^(?:how (?:many times|often) did each(?: setup| one| strategy)? match|how many matches (?:per setup|did each(?: setup| one)? have)|(?:show|give)(?: me)? (?:a |the )?(?:setup |match )?breakdown)$/.test(text))return 'counts';
+  return null;
+ }
  function historyFocusRows(rows,action){
   const comparison=!!rows[0]?.after;
   const {filter,limit}=action;
   if(!comparison&&['added','lost','kept','changed','revised'].includes(filter))return null;
   return rows.filter(row=>{
+   if(filter==='setup'||filter==='alone'){
+    const hits=row.setupHits;
+    return ['match','miss'].includes(row.status)&&Array.isArray(hits)&&hits.length===action.size&&hits.every(hit=>typeof hit==='boolean')&&
+     hits[action.index]===true&&(filter==='setup'||hits.filter(Boolean).length===1);
+   }
    if(filter==='changed')return row.status==='added'||row.status==='lost';
    if(comparison&&['match','revised','miss','conflict'].includes(filter))
     return row.after?.status===(filter==='revised'?'match':filter);
@@ -1219,7 +1254,8 @@ async function start(){
   const group=(preview?.focus||preview?.highlight)&&historyFocusRequest(q);
   const focus=preview?.focus&&group;
   const highlight=!focus&&group&&typeof group==='object'&&preview?.highlight;
-  const query=focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
+  const breakdown=preview?.breakdown&&setupBreakdownQuestion(q);
+  const query=breakdown?{breakdown}:focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
   const change=(preview||voice?.preview)&&routineStudyEdit(q,preview?.fixField||voice?.preview?.fixField);
   const pick=preview?.choice&&/^(?:the )?(first|second|both|all)(?: one| occurrences?)?[.!]?$/i.exec(q.trim());
   const compare=(preview||voice?.preview)&&/^(?:please )?(?:compare (?:the )?(?:original (?:and|with|vs) (?:the )?(?:draft|correction|revised setup)|(?:this |the )?(?:draft|correction) (?:to|with) (?:the )?original)(?: (?:over|on) (?:the )?last (?:50|fifty) (?:closed )?(?:bars|candles))?|how many (?:matches|signals) changed)[.?!]*$/i.test(q.trim());
@@ -2770,8 +2806,32 @@ async function start(){
    summary.append(region);scrollLatest();
    attachHistoryFocus(region,()=>rows[selected],market,frame,context,candles,rows);
    const preview=routinePreviews.get(card);
+   if(preview&&coverage){
+    const stats=setupBreakdown(rows,coverage.branches);
+    const box=element('details','ac-doc-original ac-setup-breakdown');
+    box.append(element('summary','','Setup breakdown · '+stats.verified+' verified'),
+     element('div','',stats.totals),element('div','',stats.scope));
+    for(const [index,c] of stats.counts.entries()){
+     const line=element('div','ac-shortcuts ac-drawing-controls');
+     for(const [filter,label,count] of [['setup',c.label+' · '+c.total,c.total],['alone','Only this setup · '+c.alone,c.alone]]){
+      const b=element('button','',label);b.type='button';b.disabled=!count;
+      b.onclick=()=>preview.focus({filter,index,size:stats.counts.length,limit:50});
+      line.append(b);
+     }
+     box.append(line);
+    }
+    region.insertBefore(box,totals);
+    preview.breakdown=kind=>{
+     box.open=true;
+     const text=kind==='leader'?stats.leader:kind==='totals'?stats.totals+'. '+stats.scope:
+      stats.counts.map(c=>c.label+' · '+c.total+' matches, '+c.alone+' alone').join('. ')+'. '+stats.scope;
+     notice.textContent=text;box.scrollIntoView({block:'nearest'});
+     return {routineNotice:text};
+    };
+   }
    if(preview)preview.explain=query=>{
     if(!current()||!region.isConnected)return {routineNotice:'Check the candles again first.'};
+    if(query.breakdown&&preview.breakdown)return preview.breakdown(query.breakdown);
     if(Number.isInteger(query.markerIndex))selected=query.markerIndex;
     const answer=routineHistoryAnswer(rows,selected,query);
     if(!answer)return {routineNotice:'No candles to explain.'};
@@ -2876,7 +2936,7 @@ async function start(){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
    clearHighlight?.();
-   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;}
+   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;delete preview.breakdown;}
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';
