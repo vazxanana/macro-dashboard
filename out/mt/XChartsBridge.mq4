@@ -122,7 +122,9 @@ void Move(long id, double stop, double target)
    bool buy = OrderType() == OP_BUY;
    double sl = OrderStopLoss(), tp = OrderTakeProfit();
    if(stop > 0 && (buy ? stop <= sl : stop >= sl)) { Done(id, "move", false, "A stop only moves closer"); return; }
-   if(!OrderModify(OrderTicket(), OrderOpenPrice(), stop > 0 ? stop : sl, target > 0 ? target : tp, 0)) Done(id, "move", false, "The broker refused: error " + (string)GetLastError());
+   int digits = (int)SymbolInfoInteger(OrderSymbol(), SYMBOL_DIGITS);
+   if(OrderModify(OrderTicket(), OrderOpenPrice(), stop > 0 ? NormalizeDouble(stop, digits) : sl, target > 0 ? NormalizeDouble(target, digits) : tp, 0)) Done(id, "move", true, "Moved");
+   else Done(id, "move", false, "The broker refused: error " + (string)GetLastError());
 }
 void CloseTrade(long id)
 {

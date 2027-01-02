@@ -63,11 +63,22 @@ function lessonSearch(topic){
  }
  return topic;
 }
+function worksheetQuestion(text,prior){
+ const q=text.trim().replace(/[?!.]+$/,'');
+ const explicit=/^(?:show|read|explain|what (?:is|are)(?: the rules for)?) (?:me )?(?:the )?([\p{L}\d][\p{L}\d _-]{0,60}?) (?:setup|scenario|case) (?:in|from|of) (?:my )?([\p{L}\d][\p{L}\d ._-]{0,110}\.xlsx)$/iu.exec(q);
+ if(explicit)return {setup:explicit[1],file:explicit[2]};
+ const follow=prior&&/^(?:what about|how about|and) (?:the )?([\p{L}\d][\p{L}\d _-]{0,60}?) (?:setup|scenario|case|one)$/iu.exec(q);
+ return follow?{...prior,setup:follow[1]}:null;
+}
 function lessonFollowUp(text){
  const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
  if(/^(?:more|tell me more|show more|expand that|what else|go on|continue explaining|more detail|explain further)$/.test(q))return 'more';
  if(/^(?:how (?:do i|can i|to) confirm (?:it|that|this)|what confirms (?:it|that|this)|and confirmation)$/.test(q))return 'confirm';
  if(/^(?:what invalidates (?:it|that|this)|when (?:is it invalid|does it fail)|and invalidation)$/.test(q))return 'invalid';
+ if(/^(?:what(?:'s| is) (?:the |its )?(?:entry|entry rule|entry trigger)|when do i enter|and (?:the )?entry)$/.test(q))return 'entry';
+ if(/^(?:where (?:does (?:the |my )?stop go|is (?:the |my )?stop(?: loss)?)|what(?:'s| is) (?:the |its )?stop(?: loss)?(?: rule)?|and (?:the )?stop loss)$/.test(q))return 'stop';
+ if(/^(?:what(?:'s| is) (?:the |its )?(?:target|take profit|exit rule)|where do i take profit|and (?:the )?target)$/.test(q))return 'target';
+ if(/^(?:(?:which|what) time ?frame(?: (?:does it use|for that|for this))?|and (?:the )?time ?frame)$/.test(q))return 'timeframe';
  if(/^(?:give me an example|an example|for example|any examples)$/.test(q))return 'example';
  return null;
 }
@@ -76,33 +87,66 @@ function libraryLesson(subject,references,follow=null){
  const keys=words(subject);
  if(!keys.length||!Array.isArray(references))return null;
  let best=null,score=0;
+ const sides=new Set();
+ const direction=text=>{
+  const bull=/\b(?:bullish|long (?:setup|position|entry|trade)|long-side)\b/i.test(text);
+  const bear=/\b(?:bearish|short (?:setup|position|entry|trade)|short-side)\b/i.test(text);
+  return bull===bear?'':bull?'bullish':'bearish';
+ };
+ const requested=follow?.side||direction(subject);
  for(const ref of references.slice(0,5)){
   if(typeof ref?.file!=='string'||typeof ref.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
   if(follow&&(ref.file!==follow.file||ref.fileId!==follow.fileId||!ref.excerpt.startsWith(follow.anchor,follow.offset-ref.offset)||ref.offset>follow.offset))continue;
-  let adjacent=false,nearby=0;
+  let adjacent=false,nearby=0,headingEnd=-1,headingSide='';
+  const rules={
+   confirm:/\b(confirm\w*|require\w*|wait for|must|only after)\b/i,
+   invalid:/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i,
+   example:/\b(example|for instance|suppose|imagine)\b/i,
+   entry:/\b(entr(?:y|ies)|enter\w*|trigger\w*)\b/i,
+   stop:/\b(stop(?:[ -]?loss)?|sl)\b/i,
+   target:/\b(target\w*|take[ -]?profit|tp\d*|exit\w*)\b/i,
+   timeframe:/\b(time ?frame|[mhdw]\d{1,2}|\d{1,2}[mhdw]|\d{1,2}[ -](?:minute|hour|day)s?|daily|weekly)\b/i
+  };
   for(const match of ref.excerpt.matchAll(/\S[^\n]*?(?:[.!?](?=\s|$)|(?=\n|$))/g)){
    const excerpt=match[0].trim();
-   const next=adjacent;
+   const next=adjacent&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index));
+   const afterHeading=headingEnd>=0&&/^[ \t]*\r?\n[ \t]*$/.test(ref.excerpt.slice(headingEnd,match.index));
+   const explicit=direction(excerpt);
+   const side=explicit||(afterHeading?headingSide:'');
+   const mismatch=afterHeading&&headingSide&&explicit&&headingSide!==explicit;
+   headingEnd=-1;headingSide='';
    adjacent=!!follow&&((ref.offset+match.index===follow.offset&&excerpt===follow.anchor)||(next&&follow.seen.includes(excerpt)));
    if(adjacent){nearby=3;continue;}
    const related=nearby>0&&!/\n\s*\n/.test(ref.excerpt.slice(follow.offset-ref.offset,match.index))&&/\b(it|that|this|its|the setup|the pattern|the gap|for example|for instance)\b/i.test(excerpt);
    if(nearby>0)nearby--;
-   if(follow?.seen.includes(excerpt))continue;
+   if(mismatch||follow?.seen.includes(excerpt))continue;
    if(excerpt.length>360||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(excerpt))continue;
    const tokens=words(excerpt);
    const relevant=keys.every(k=>tokens.includes(k));
+   if(follow&&!relevant&&/\b(?:fvg|fair value gap|order block|ob|bos|break of structure|choch|change of character|liquidity sweep|double top|double bottom)s?\b/i.test(excerpt)){
+    nearby=0;continue;
+   }
+   if(follow&&relevant&&excerpt.length<=90&&!/[.!?]$/.test(excerpt)&&
+    rules[follow.intent]?.test(excerpt)&&tokens.length<=keys.length+4){
+    headingEnd=match.index+match[0].length;headingSide=side;continue;
+   }
    if(!follow&&(!relevant||tokens.length<keys.length+3))continue;
    if(follow){
-    if(tokens.length<4||(!next&&!related&&!relevant)||!/[.!?]$/.test(excerpt))continue;
-    if(follow.intent==='confirm'&&!/\b(confirm\w*|require\w*|wait for|must|only after)\b/i.test(excerpt))continue;
-    if(follow.intent==='invalid'&&!/\b(invalid\w*|fail\w*|cancel\w*|no longer valid)\b/i.test(excerpt))continue;
-    if(follow.intent==='example'&&!/\b(example|for instance|suppose|imagine)\b/i.test(excerpt))continue;
+    if(follow.intent==='stop'&&/\bstop (?:trading|reading|looking|using|checking|entering)\b/i.test(excerpt))continue;
+    if(tokens.length<4||(!next&&!related&&!relevant&&!afterHeading)||!/[.!?]$/.test(excerpt))continue;
+    if(!afterHeading&&rules[follow.intent]&&!rules[follow.intent].test(excerpt))continue;
+    if(follow.intent==='confirm'&&(rules.invalid.test(excerpt)||rules.entry.test(excerpt)||rules.stop.test(excerpt)||rules.target.test(excerpt))&&!/\bconfirm\w*\b/i.test(excerpt))continue;
+   }
+   if(follow&&side){
+    if(requested&&side!==requested)continue;
+    sides.add(side);
    }
    const phrase=(' '+tokens.join(' ')+' ').includes(' '+keys.join(' ')+' ');
-   const rank=1+Number(next)*8+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
+   const rank=1+Number(!!follow&&!!side&&side===requested)*32+Number(next)*8+Number(afterHeading)*7+Number(phrase)*4+Number(/\b(is|are|means|when|requires?|must|only)\b/i.test(excerpt))*2+Number(/[.!?]$/.test(excerpt));
    if(rank>score){score=rank;best={file:ref.file,offset:ref.offset+match.index,excerpt};}
   }
  }
+ if(follow&&!requested&&sides.size===2)return {clarify:true};
  return best;
 }
 function swingMemoryRequest(text,tools){
@@ -580,10 +624,15 @@ async function start(){
  function readerAvailable(){return !!brain&&!!window.AureumPetTasks.sourceReader;}
  async function libraryTurn(q,stale){
   if(!lengths||!reader||!lessons.checked||localOnly.checked||panel.hidden||document.hidden)return false;
-  const prior=log.lastElementChild?.privateLesson;
-  const intent=prior&&lessonFollowUp(q);
-  const follow=intent?{...prior,intent}:null;
-  const request=follow?{topic:prior.topic,private:true}:libraryQuestion(q);
+  const sheet=worksheetQuestion(q,log.lastElementChild?.sheetContext);
+  const prior=!sheet&&log.lastElementChild?.privateLesson;
+  const switchSide=prior?.side&&prior.lastIntent&&/^(?:what about|how about|and) (?:the )?(bullish|bearish|long|short)(?: (?:one|setup|side))?[.!?]*$/i.exec(q.trim());
+  const choice=switchSide||prior?.pendingIntent&&/^(?:the )?(bullish|bearish|long|short)(?: (?:one|setup|side))?(?: please)?[.!?]*$/i.exec(q.trim());
+  const side=choice?(/^(bullish|long)$/i.test(choice[1])?'bullish':'bearish'):prior?.side;
+  const intent=switchSide?prior.lastIntent:choice?prior.pendingIntent:prior&&lessonFollowUp(q);
+  const seen=switchSide&&side!==prior.side?[prior.anchor]:prior?.seen;
+  const follow=intent?{...prior,intent,side,seen,pendingIntent:null}:null;
+  const request=sheet?{topic:sheet.setup,private:true}:follow?{topic:prior.topic,private:true}:libraryQuestion(q);
   if(!request||(!indexedLessons&&!request.private))return false;
   clearLessons();
   const search=lessonSearch(request.topic);
@@ -591,30 +640,93 @@ async function start(){
   working(true);
   try{
    let result;
-   try{result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u},controller.signal);}
+   try{
+    // Follow-ups need the original sentence and distant rules, not just the top five excerpts.
+    if(sheet){
+     const listing=await api({action:'companionList',expectedUser:who.u},controller.signal);
+     const matches=listing?.files?.filter(f=>f.name.toLowerCase()===sheet.file.toLowerCase()&&(!sheet.id||f.id===sheet.id))||[];
+     const file=matches.length===1?matches[0]:null;
+     result={state:'no-match',references:[],hint:matches.length>1?'Several workbooks share that name. Use a unique filename.':'Choose a worksheet and save its search index in Library first.'};
+     if(file?.worksheet&&(!sheet.worksheet||file.worksheet===sheet.worksheet)){
+      const doc=await api({action:'companionText',id:file.id,expectedUser:who.u,identifySources:true},controller.signal);
+      const hit=doc?.id===file.id&&doc.worksheet===file.worksheet&&
+       (sheet.revision===undefined||doc.sourceRevision===sheet.revision)&&window.AureumCompanionLibrary.worksheetAnswer(doc,sheet.setup);
+      if(hit){
+       const ref={...hit,file:file.name,fileId:file.id,worksheet:file.worksheet,sourceRevision:doc.sourceRevision};
+       result={state:'matched',references:[ref],hit:ref};
+      }else result.hint=!doc?.sheetRows?'Read and save this worksheet again to enable row citations.':
+       sheet.revision!==undefined&&doc.sourceRevision!==sheet.revision?'This worksheet changed. Ask about the workbook again.':
+       'I couldn’t verify one matching setup row in that worksheet.';
+     }
+    }else if(follow&&/^[a-f0-9-]{36}$/.test(follow.fileId)){
+     const doc=await api({action:'companionText',id:follow.fileId,expectedUser:who.u,identifySources:true},controller.signal);
+     const valid=doc?.id===follow.fileId&&typeof doc.text==='string'&&doc.text.length<=160000&&
+      doc.text.startsWith(follow.anchor,follow.offset)&&doc.worksheet===follow.worksheet;
+     result=valid?{state:'matched',references:[{file:follow.file,fileId:doc.id,excerpt:doc.text,offset:0,pageStarts:doc.pageStarts,worksheet:doc.worksheet,sourceRevision:doc.sourceRevision}]}:
+      {state:'no-match',references:[]};
+    }else result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u,identifySources:true},controller.signal);
+   }
    catch{result={state:'unavailable'};}
    if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
-   const lesson=libraryLesson(request.topic,result?.references,follow);
+   const lesson=sheet?result.hit:libraryLesson(request.topic,result?.references,follow);
    if(!lesson&&!request.private&&['matched','no-match'].includes(result?.state))return false;
    clearRecovery();
    if(input.value.trim()===q.trim())input.value='';
    message('user',q,false,false,true,true);
    latestReply='';message.replayAllowed=false;copy.disabled=true;
    const card=element('div','ac-message ac-lesson');card.dataset.role='assistant';card.dataset.transient='true';
-   const fallback=result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.';
-   card.append(element('small','',name),element('span','',lesson?.excerpt||fallback));
+   if(lesson?.clarify){
+    card.privateLesson={...prior,pendingIntent:intent};
+    card.append(element('small','',name),element('span','','Your document covers both setups. Which one do you mean?'));
+    const options=element('div','ac-shortcuts');
+    for(const label of ['Bullish','Bearish']){
+     const pick=element('button','',label);pick.type='button';
+     pick.onclick=()=>{
+      if(!busy&&identityReady&&!disposed&&!panel.hidden&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)ask(label);
+     };
+     options.append(pick);
+    }
+    card.append(options);log.append(card);scrollLatest();return true;
+   }
+   const fallback=result?.hint|| (result?.state==='unavailable'?'I couldn’t reach your Library. Try again.':follow?'I couldn’t verify another matching passage in that file.':'I couldn’t find that in your indexed Library.');
+   card.append(element('small','',name),element('span','',lesson?.display||lesson?.excerpt||fallback));
    if(!lesson&&follow&&result?.state==='matched')card.privateLesson=prior;
    if(lesson){
     // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
-    const ref=result.references.find(r=>r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
-    card.privateLesson=follow?{...prior,seen:[...prior.seen,lesson.excerpt]}:
-     {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
-    const source=element('button','ac-lesson-source','Library · '+lesson.file);
-    source.type='button';source.title='Read related passages';
+    const ref=result.references.find(r=>(!follow||r.fileId===follow.fileId)&&r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
+    if(sheet){
+     card.sheetContext={file:ref.file,id:ref.fileId,worksheet:ref.worksheet,revision:ref.sourceRevision};
+     card.querySelector('span').style.whiteSpace='pre-wrap';
+    }else card.privateLesson=follow?{...prior,side,lastIntent:intent,pendingIntent:null,seen:[...seen,lesson.excerpt]}:
+     {topic:request.topic,file:lesson.file,fileId:ref?.fileId,worksheet:ref?.worksheet,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
+    const pages=ref?.pageStarts?.filter(([start],i,list)=>start<lesson.offset+lesson.excerpt.length&&
+     (list[i+1]?.[0]??Infinity)>lesson.offset).map(pair=>pair[1]);
+    const citation=ref?.worksheet?' · '+ref.worksheet+(ref.row?' · row '+ref.row:''):pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
+    const source=element('button','ac-lesson-source','Library · '+lesson.file+citation);
+    const candidates=result.files?.filter(f=>f.name===lesson.file&&f.indexed)||[];
+    const sourceId=ref?.fileId||(candidates.length===1?candidates[0].id:null);
+    source.type='button';source.title=sourceId?'Open the cited passage':'Read related passages';
     source.onclick=()=>{
-     if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+search);
+     if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||panel.hidden)return;
+     if(sourceId&&vault?.openCitation){
+      vault.openCitation({id:sourceId,file:lesson.file,worksheet:ref?.worksheet,row:ref?.row,offset:lesson.offset,excerpt:lesson.excerpt,pages,revision:ref?.sourceRevision});return;
+     }
+     reader.handle('search my notes literally for '+search);
     };
     card.append(source);
+    if(who.u==='owner'&&window.matchMedia?.('(min-width:900px)').matches&&sourceId&&
+     pages?.length===1&&Number.isSafeInteger(ref.sourceRevision)){
+     const citation={id:sourceId,name:lesson.file,page:pages[0],revision:ref.sourceRevision,offset:lesson.offset,excerpt:lesson.excerpt};
+     card.routineCitation=citation;
+     const preview=element('button','ac-lesson-routine','Preview page '+citation.page+' as a chart routine');
+     preview.type='button';
+     preview.onclick=()=>{
+      if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||log.lastElementChild!==card)return;
+      buildDocumentRoutine({id:citation.id,name:citation.name,citation});
+     };
+     const actions=element('div','ac-shortcuts');
+     actions.append(preview);card.append(actions);
+    }
    }
    log.append(card);scrollLatest();return true;
   }finally{clearTimeout(timer);working(false);}
@@ -957,6 +1069,34 @@ async function start(){
   }
   return preview[kind](valid);
  }
+ function citedRoutineRequest(q){
+  return /^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?(?:(?:build|make|create|preview|prepare|compile) (?:a |the |my )?(?:chart )?routine (?:from|using|for) (?:that|this|the cited|the same) page|turn (?:that|this|the cited) page into (?:a |the )?(?:chart )?routine)[.!?]*$/i.test(q.trim());
+ }
+ function verifiedRoutineCitation(citation,snapshot){
+  if(!citation||!snapshot||snapshot.id!==citation.id||snapshot.revision!==citation.revision||
+   !Number.isSafeInteger(citation.revision)||!Number.isInteger(citation.offset)||citation.offset<0||
+   !citation.excerpt||!snapshot.text?.startsWith(citation.excerpt,citation.offset))return false;
+  const markers=snapshot.pageStarts;
+  const index=markers?.findIndex(pair=>pair[1]===citation.page)??-1;
+  return index>=0&&markers[index][0]<=citation.offset&&
+   citation.offset+citation.excerpt.length<=(markers[index+1]?.[0]??snapshot.text.length);
+ }
+ function routinePageRequest(query){
+  const m=/^pages?\s+(\d{1,3})(?:\s*(?:[-–]|to|through)\s*(\d{1,3}))?\s+(?:of|from|in)\s+(.+)$/i.exec(query);
+  if(!m)return null;
+  const from=Number(m[1]),to=Number(m[2]||m[1]);
+  const name=m[3].replace(/^(?:my |the )?(?:library )?(?:file|document) /i,'').replace(/^["“]|["”]$/g,'').trim();
+  return {from,to,name};
+ }
+ function routinePageSection(markers,original,from,to){
+  if(!markers?.length)return {error:'Read the PDF in Library and save its searchable text first.'};
+  if(from<1||to>50||to<from)return {error:'Choose a page or ascending range between 1 and 50.'};
+  const first=markers.findIndex(pair=>pair[1]===from),end=markers.findIndex(pair=>pair[1]===to);
+  if(first<0||end<0||to-from!==end-first)return {error:'Some pages in this range have no indexed text. Check the PDF in Library.'};
+  const text=original.slice(markers[first][0],markers[end+1]?.[0]).trim();
+  if(!text||text.length>32000)return {error:'Select a shorter section of up to 32,000 characters.'};
+  return {text,label:from===to?'Page '+from:'Pages '+from+'–'+to};
+ }
  async function buildDocumentRoutine(file){
   const report=text=>{status.textContent=text;return {routineNotice:text};};
   if(!lengths||busy||!identityReady||disposed||localOnly.checked||panel.hidden||document.hidden){
@@ -975,7 +1115,7 @@ async function start(){
     return result?.id===file.id&&typeof result.text==='string'?result:null;
    }catch{return null;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   };
-  let snapshot;
+  let snapshot,requested=null;
   working(true);
   try{
    if(file.query){
@@ -984,7 +1124,8 @@ async function start(){
     try{listing=await api({action:'companionList',expectedUser:who.u},controller.signal);}catch{}finally{clearTimeout(timeout);}
     if(!valid())return;
     if(!Array.isArray(listing?.files)){return report('I couldn’t reach your Library.');}
-    let matches=routineFiles(listing.files,file.query);
+    requested=routinePageRequest(file.query);
+    let matches=routineFiles(listing.files,requested?.name??file.query);
     if(file.selected){
      matches=routineSelection(matches,file.selected);
      if(matches.length!==1)return report('That file changed. Ask me to open the routine again.');
@@ -996,11 +1137,15 @@ async function start(){
    snapshot=await read();
   }finally{if(!disposed)working(false);}
   if(!valid())return;
+  if(file.citation){
+   if(!verifiedRoutineCitation(file.citation,snapshot))return report('The cited page changed or is unavailable. Ask about the document again.');
+   requested={from:file.citation.page,to:file.citation.page};
+  }
   const original=snapshot?.text;
   if(!original){return report('I couldn’t read the file. Check its searchable text in Library.');}
   const card=element('section','ac-message ac-doc-routine');
   card.dataset.role='assistant';card.dataset.transient='true';
-  const header=element('strong','','Chart routine · '+file.name);
+  const header=element('strong','','Chart routine · '+file.name+(snapshot.worksheet?' · '+snapshot.worksheet:''));
   const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
   notice.setAttribute('role','status');
   const draft=element('textarea','ac-doc-draft');draft.hidden=true;draft.rows=6;
@@ -1010,12 +1155,67 @@ async function start(){
    const b=element('button','',label);b.type='button';b.onclick=handler;controls.append(b);return b;
   };
   card.append(header,summary,draft,notice,controls);
+  const markers=snapshot.pageStarts;
+  let section=requested?routinePageSection(markers,original,requested.from,requested.to):null;
+  if(section?.error)return report(section.error);
+  if(section)header.textContent+=' · '+section.label;
+  const pagesChanged=source=>section&&JSON.stringify(source?.pageStarts)!==JSON.stringify(markers);
+  if(markers?.length){
+   const sources=element('details','ac-doc-original');
+   sources.append(element('summary','','Check indexed PDF pages'));
+   const pick=element('select','ac-vault-filter');
+   pick.setAttribute('aria-label','Indexed PDF page');
+   const passage=element('pre','');
+   passage.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font:inherit;user-select:text';
+   const last=element('select','ac-vault-filter');
+   last.setAttribute('aria-label','Last page for chart routine');
+   last.append(element('option','','This page only'));
+   for(const [,n] of markers){
+    pick.append(element('option','','Page '+n));
+    last.append(element('option','','Through page '+n));
+   }
+   const choose=element('button','','Preview selected pages');
+   choose.type='button';
+   const back=element('button','','Restore full routine');
+   back.type='button';back.hidden=!section;
+   if(section){
+    pick.selectedIndex=markers.findIndex(pair=>pair[1]===requested.from);
+    if(requested.to!==requested.from)last.selectedIndex=1+markers.findIndex(pair=>pair[1]===requested.to);
+   }
+   const feedback=element('small','');feedback.setAttribute('role','status');
+   const showSection=next=>{
+    if(!current()||busy)return;
+    if(!draft.hidden||edited){
+     feedback.textContent='Reset your draft before switching pages.';return;
+    }
+    section=next;back.hidden=!section;
+    header.textContent='Chart routine · '+file.name+(section?' · '+section.label:'');
+    pending=saved;feedback.textContent='';sources.open=false;restore();
+   };
+   choose.onclick=()=>{
+    const first=pick.selectedIndex,end=last.selectedIndex?last.selectedIndex-1:first;
+    if(first<0||end<first){feedback.textContent='Choose an ending page at or after the first page.';return;}
+    const from=markers[first][1],to=markers[end][1];
+    const next=routinePageSection(markers,original,from,to);
+    if(next.error){feedback.textContent=next.error;return;}
+    showSection(next);
+   };
+   back.onclick=()=>showSection(null);
+   const display=()=>{
+    const i=Math.max(0,pick.selectedIndex);
+    passage.textContent=original.slice(markers[i][0],markers[i+1]?.[0]).trim();
+   };
+   pick.onchange=()=>{last.selectedIndex=0;feedback.textContent='';display();};
+   sources.ontoggle=()=>{if(sources.open)display();};
+   const actions=element('div','ac-shortcuts');actions.append(choose,back);
+   sources.append(pick,passage,last,actions,feedback);card.append(sources);
+  }
   log.append(card);latestReply='';copy.disabled=true;message.replayAllowed=false;
   let compiled=null,plan=null,edited=false;
   const supportsMemory=Number.isSafeInteger(snapshot.revision)&&Array.isArray(snapshot.definitions);
   let saved=supportsMemory?snapshot.definitions:[],pending=saved;
   let savedDraft=supportsMemory&&typeof snapshot.draft==='string'?snapshot.draft:null;
-  const initialText=()=>savedDraft??withDefinitions(saved);
+  const initialText=()=>section?.text??savedDraft??withDefinitions(saved);
   // Stored strings are never chart commands. Re-validate the names and predicates
   // against the current compiler before adding them to the preview.
   function withDefinitions(items){
@@ -1026,7 +1226,7 @@ async function start(){
    return text.length<=32000?text:null;
   }
   async function storeDraft(text){
-   if(!current()||busy||!supportsMemory)return;
+   if(!current()||busy||!supportsMemory||section)return;
    const removing=text===null;
    if(!removing&&(!plan||!edited||!text.trim()||text.length>32000))return;
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
@@ -1060,7 +1260,7 @@ async function start(){
    button('Dismiss',()=>{if(!busy)card.remove();});
   }
   async function remember(items){
-   if(!current()||busy||!supportsMemory)return;
+   if(!current()||busy||!supportsMemory||section)return;
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
    let result;
    working(true);
@@ -1117,6 +1317,7 @@ async function start(){
     plan?.track&&result.conditions?.length?'A continuous tracker cannot use a one-time condition. Edit the draft.':
     plan&&result.conditions?.length?'Open X Charts to evaluate these conditions.':plan?'Add a market such as “Market: Gold” or open X Charts.':'Edit the draft to resolve the rules. No chart changes.';
    previewReply=runnable?'Your routine is ready to review. No chart changes yet.':notice.textContent;
+   if(section)previewReply=section.label+' · '+previewReply;
    if(chartPage){
     const active=()=>current()&&draft.hidden;
     const run=runnable&&!plan.track?async valid=>{
@@ -1159,25 +1360,30 @@ async function start(){
    if(runnable)button('Run on chart',()=>execute());
    if(runnable&&chartPage&&(result.conditions?.length||result.branches?.length))
     button('Check last 50 candles',()=>checkHistory());
-   if(edited||savedDraft!==null){
+   if(section){
+    summary.prepend(element('small','','Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+   }
+   if(edited||(!section&&savedDraft!==null)){
     const source=element('details','ac-doc-original');
     const contents=element('pre','');
-    source.append(element('summary','','Original file text'),contents);
-    source.ontoggle=()=>{contents.textContent=source.open&&current()?original:'';};
+    source.append(element('summary','',section?'Selected page text':'Original file text'),contents);
+    source.ontoggle=()=>{contents.textContent=source.open&&current()?(section?.text??original):'';};
     summary.append(source);
    }
-   if(savedDraft!==null&&text===savedDraft){
-    summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
-    button('Forget routine',()=>storeDraft(null));
+   if(!section){
+    if(savedDraft!==null&&text===savedDraft){
+     summary.prepend(element('strong','ac-doc-saved','Saved routine · original file unchanged'));
+     button('Forget routine',()=>storeDraft(null));
+    }
+    const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
+    if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
+     button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
+    if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
+     summary.prepend(element('strong','','Using saved definitions for this file.'));
+    if(supportsMemory&&pending.length&&defining&&plan)
+     button('Remember definitions',()=>remember(pending));
+    if(savedDraft===null&&saved.length&&!edited)button('Forget definitions',()=>remember([]));
    }
-   const defining=savedDraft===null&&pending!==saved&&text===withDefinitions(pending);
-   if(supportsMemory&&edited&&plan&&text!==initialText()&&!defining&&!(plan.track&&result.conditions?.length))
-    button(savedDraft===null?'Save routine':'Update routine',()=>storeDraft(text));
-   if(savedDraft===null&&supportsMemory&&saved.length&&text===withDefinitions(saved))
-    summary.prepend(element('strong','','Using saved definitions for this file.'));
-   if(supportsMemory&&pending.length&&defining&&plan)
-    button('Remember definitions',()=>remember(pending));
-   if(savedDraft===null&&saved.length&&!edited)button('Forget definitions',()=>remember([]));
    const term=result.missingTerms?.[0];
    if(!runnable&&term&&result.unresolved.length){
     const field=element('input','ac-doc-definition');
@@ -1300,7 +1506,7 @@ async function start(){
     const active=()=>current()&&(!still||still())&&!controller.signal.aborted&&petWorld.allowMarketHistory?.()!==false;
     const source=await read(controller.signal);
     if(!active())return;
-    if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+    if(pagesChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
      controls.replaceChildren();summary.replaceChildren();draft.value='';
      notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
     }
@@ -1351,7 +1557,7 @@ async function start(){
    working(true);
    try{source=await read();}finally{if(!disposed)working(false);}
    if(!current())return;
-   if(source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
+   if(pagesChanged(source)||source?.text!==original||source.revision!==snapshot.revision||(source.draft??null)!==savedDraft){
     controls.replaceChildren();summary.replaceChildren();draft.value='';
     notice.textContent='The source changed or is unavailable. Rebuild from Library.';return;
    }
@@ -12131,6 +12337,11 @@ async function start(){
     if(result.reason)return say(result.reason+' No indicators or drawings added.');
     const veto=result.results.find(r=>r.excluded);
     if(veto)return say('Skipped this setup. The last closed candle matched '+veto.excluded+'. No indicators or drawings added.');
+    if(!result.pass&&result.results.some(r=>!r.pass&&r.qualified)){
+     const missed=result.results.filter(r=>!r.pass).map(r=>r.qualified?
+      r.label+' (matched '+r.hits+' of '+r.qualified.length+')':r.label);
+     return say('Rules not met · '+missed.join(', ')+'. Nothing changed.');
+    }
     if(!result.pass)return say('Last closed candle did not meet: '+result.results.filter(r=>!r.pass).map(r=>r.label).join(', ')+'. No indicators or drawings added.');
    }
    if(batch){
@@ -14558,6 +14769,15 @@ async function start(){
     }
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
+    if(typeof citedRoutineRequest==='function'&&citedRoutineRequest(q)){
+     const citation=log.lastElementChild?.routineCitation;
+     if(input.value.trim()===q)input.value='';
+     if(!citation){
+      status.textContent='Which PDF and page should I use?';
+      return {routineNotice:status.textContent};
+     }
+     return buildDocumentRoutine({id:citation.id,name:citation.name,citation});
+    }
     const query=documentRoutineRequest(q);
     if(query){if(input.value.trim()===q)input.value='';return buildDocumentRoutine({query});}
    }

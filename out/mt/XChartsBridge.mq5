@@ -100,7 +100,7 @@ void Place(long id, string market, string side, double stop, double target, doub
    trade.SetDeviationInPoints((ulong)MathMax(10.0, entry * MAX_GAP / SymbolInfoDouble(sym, SYMBOL_POINT)));
    if (!DemoOnly()) return;
    bool ok = buy ? trade.Buy(lots, sym, 0, stop, target, NULL) : trade.Sell(lots, sym, 0, stop, target, NULL);
-   if(!ok || (trade.ResultRetcode() != TRADE_RETCODE_DONE && trade.ResultRetcode() != TRADE_RETCODE_DONE_PARTIAL)) { Done(id, "place", false, trade.ResultRetcodeDescription()); return; }
+   if(!ok || (trade.ResultRetcode() != TRADE_RETCODE_DONE && trade.ResultRetcode() != TRADE_RETCODE_DONE_PARTIAL && trade.ResultRetcode() != TRADE_RETCODE_PLACED)) { Done(id, "place", false, trade.ResultRetcodeDescription()); return; }
    for(int i = 0; i < 20 && !PositionSelect(sym); i++) Sleep(100);
    if(!PositionSelect(sym)) { Done(id, "place", false, "Sent, but no position appeared: check MetaTrader"); return; }
    GlobalVariableSet(Mark(id), (double)PositionGetInteger(POSITION_TICKET));
@@ -113,7 +113,9 @@ void Move(long id, double stop, double target)
    bool buy = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY;
    double sl = PositionGetDouble(POSITION_SL), tp = PositionGetDouble(POSITION_TP);
    if(stop > 0 && (buy ? stop <= sl : stop >= sl)) { Done(id, "move", false, "A stop only moves closer"); return; }
-   if(!trade.PositionModify((ulong)PositionGetInteger(POSITION_TICKET), stop > 0 ? stop : sl, target > 0 ? target : tp)) Done(id, "move", false, trade.ResultRetcodeDescription());
+   int digits = (int)SymbolInfoInteger(PositionGetString(POSITION_SYMBOL), SYMBOL_DIGITS);
+   if(trade.PositionModify((ulong)PositionGetInteger(POSITION_TICKET), stop > 0 ? NormalizeDouble(stop, digits) : sl, target > 0 ? NormalizeDouble(target, digits) : tp) && trade.ResultRetcode() == TRADE_RETCODE_DONE) Done(id, "move", true, "Moved");
+   else Done(id, "move", false, trade.ResultRetcodeDescription());
 }
 void CloseTrade(long id)
 {

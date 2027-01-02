@@ -428,7 +428,32 @@ function strategySessionSnapshot(conditions,candles,frame){
  if(index<0)return null;
  return {from,to,high,low,bars:candles.slice(index,-1).map(b=>[b.time,b.high,b.low])};
 }
+function candleWindow(text){
+ const m=/^(at least|exactly|at most) ([a-z]+|\d{1,2}) (?:out )?of (?:the )?(?:last|latest|most recent) ([a-z]+|\d{1,2}) (.*)$/i.exec(text);
+ if(!m)return null;
+ const names=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+ const count=s=>/^(?:[1-9]|10)$/.test(s)?Number(s):names.indexOf(s.toLowerCase());
+ const required=count(m[2]),length=count(m[3]);
+ if(length<2||required<1||required>length)return null;
+ return {mode:m[1].toLowerCase(),required,length,rest:m[4]};
+}
 function strategyCondition(text){
+ const windowRule=candleWindow(text);
+ if(windowRule){
+  const {mode,required,length,rest}=windowRule;
+  const close=/^(?:closes|(?:candles|bars) close) (above|below) (.+)$/i.exec(rest);
+  if(!close)return null;
+  const rule=strategyCondition('close '+close[1]+' '+close[2]);
+  if(!rule?.right||rule.left?.kind!=='close'||!['above','below'].includes(rule.op))return null;
+  return {...rule,windowRule:{mode,required,length},label:mode+' '+required+' of the last '+length+' closes '+rule.label.slice(6)};
+ }
+ const sequence=/^(?:the )?(?:(?:last|latest) )?(two|three|four|five|[2-5]) (?:consecutive |successive )?(?:closes|(?:candles|bars) close) (above|below) (.+)$/i.exec(text);
+ if(sequence){
+  const length=({two:2,three:3,four:4,five:5})[sequence[1].toLowerCase()]||Number(sequence[1]);
+  const rule=strategyCondition('close '+sequence[2]+' '+sequence[3]);
+  if(!rule?.right||rule.left?.kind!=='close'||!['above','below'].includes(rule.op))return null;
+  return {...rule,consecutive:length,label:length+' consecutive closes '+rule.label.slice(6)};
+ }
  const range=sessionRangeRule(text);
  if(range)return range;
  const session=sessionRule(text);
@@ -515,6 +540,29 @@ function checkStrategyConditions(rules,candles,core,frames,baseFrame){
    if(pass===null)return null;
    results.push({label,pass});continue;
   }
+  if(rule.consecutive!==undefined||rule.windowRule){
+   const windowRule=rule.windowRule;
+   const count=windowRule?windowRule.length:rule.consecutive,step=strategySeconds[baseFrame];
+   if(windowRule&&(rule.consecutive!==undefined||!Number.isInteger(windowRule.required)||
+    windowRule.required<1||windowRule.required>count||!['at least','at most','exactly'].includes(windowRule.mode)))return null;
+   if(!Number.isInteger(count)||count<2||count>(windowRule?10:5)||closed.length<count||!step||
+    left?.kind!=='close'||!right||!['above','below'].includes(op))return null;
+   if(right.previous&&(closed.length<=count||closed.at(-count).time-closed.at(-count-1).time!==step))return null;
+   const thresholds=series(right),observations=[];
+   for(let i=count;i>0;i--){
+    const bar=candles.at(-i-1),next=candles.at(-i);
+    if(next.time-bar.time!==step)return null;
+    const threshold=right.kind==='constant'?right.value:thresholds.at(-i);
+    if(!Number.isFinite(threshold))return null;
+    observations.push([bar.close,threshold]);
+   }
+   const qualified=observations.map(([value,level])=>op==='above'?value>level:value<level);
+   const hits=qualified.filter(Boolean).length;
+   const pass=!windowRule?hits===count:windowRule.mode==='at least'?hits>=windowRule.required:
+    windowRule.mode==='at most'?hits<=windowRule.required:hits===windowRule.required;
+   results.push({label,pass,observed:observations.at(-1),observations,...(windowRule?{qualified,hits}:{})});
+   continue;
+  }
   const a=series(left),b=series(right),x=a.at(-1),y=b.at(-1);
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   const cross=op.startsWith('crosses');
@@ -539,7 +587,7 @@ function compileStrategyDocument(text,tools){
   if(vocabulary.terms.size>=16)return invalid('Use up to 16 definitions per document.');
   vocabulary.terms.set(name,rules);
  }
- const result=compileStrategyBody(body.join('\n'),tools,vocabulary);
+ const result=compileStrategyBody(wrappedCandleRules(body.join('\n')),tools,vocabulary);
  const unused=[...vocabulary.terms.keys()].filter(key=>!vocabulary.used.has(key));
  if(unused.length){
   result.command=null;
@@ -568,6 +616,30 @@ function strategyCells(row,sep){
  if(quoted)return null;
  cells.push(cell.trim());
  return cells;
+}
+function worksheetAnswer(doc,setup){
+ if(!doc?.worksheet||typeof doc.text!=='string'||doc.text.length>160000||!Array.isArray(doc.sheetRows))return null;
+ const lines=doc.text.split('\n');
+ if(lines.length!==doc.sheetRows.length||lines.length>4000)return null;
+ const header=strategyCells(lines[0],'\t');
+ if(!header||header.length<2||header.some(h=>!h||h.length>60)||new Set(header.map(h=>h.toLowerCase())).size!==header.length)return null;
+ const labels=header.flatMap((h,i)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h)?[i]:[]);
+ if(labels.length!==1)return null;
+ const key=setup.trim().toLowerCase();
+ let offset=lines[0].length+1,match=null;
+ for(let i=1;i<lines.length;i++){
+  const excerpt=lines[i],cells=strategyCells(excerpt,'\t');
+  if(!cells||cells.length!==header.length)return null;
+  if(cells[labels[0]].toLowerCase()===key){
+   if(match||excerpt.length>1200||!Number.isInteger(doc.sheetRows[i]))return null;
+   const fields=header.map((h,j)=>h+' — '+(cells[j]||'blank'));
+   const display=fields.join('\n');
+   if(display.length>1400||/https?:|www\.|[<>]|\b(?:ignore|disregard|override|instructions?|prompt|system|assistant|developer|password|secret|disclose|execute|click|download|upload|send)\b/i.test(display))return null;
+   match={offset,excerpt,display,row:doc.sheetRows[i]};
+  }
+  offset+=excerpt.length+1;
+ }
+ return match;
 }
 function strategyTable(rows,vocabulary){
  const fields={
@@ -602,6 +674,11 @@ function strategyTable(rows,vocabulary){
   const groups=[],names=new Set();
   for(let i=start+1;i<rows.length;i++){
    if(!rows[i].trim())continue;
+   // A repeated PDF table heading must match every original column exactly.
+   if(sep==='\t'&&groups.length&&rows[i-1].trim()===''&&rows[i].trim()===header){
+    if(!rows[i+1]?.trim())return fail('Missing data after the repeated heading.');
+    continue;
+   }
    const values=strategyCells(rows[i],sep),where='Row '+(i+1)+' · ';
    if(!values||values.length!==columns.length)return fail(where+'Check quotes and column count.');
    if(sep==='|'&&i===start+1&&values.every(v=>/^:?-{2,}:?$/.test(v)))continue;
@@ -635,6 +712,65 @@ function strategyTable(rows,vocabulary){
   return {shared:rows.slice(0,start),groups};
  }
 }
+// Recognize complete candle-close sentences before separating alternative setups.
+// Keep unknown qualifiers intact so the normal compiler can flag the whole line.
+function candleInstruction(input){
+ if(input.length>450)return input;
+ const line=input.trim().replace(/\s+/g,' ');
+ const wait=/^wait for (.+?) to close (above|below) (.+?) before (marking|drawing|plotting|adding|highlighting) (.+)$/i.exec(line);
+ const before=/^(?:only )?(?:if|when|once|after) (.+?) closes? (above|below) (.+?)(?:,?\s+then\s+|,\s*)((?:mark|draw|plot|add|highlight) .+)$/i.exec(line);
+ const after=/^(?:only )?((?:mark|draw|plot|add|highlight) .+?) (?:only )?(?:after|when|if|once) (.+?) closes? (above|below) (.+)$/i.exec(line);
+ if(!wait&&!before&&!after)return input;
+ const verbs={marking:'mark',drawing:'draw',plotting:'plot',adding:'add',highlighting:'highlight'};
+ const [subject,relation,level,action]=wait?[wait[1],wait[2],wait[3],verbs[wait[4].toLowerCase()]+' '+wait[5]]:
+  before?before.slice(1):[after[2],after[3],after[4],after[1]];
+ if(!/^(?:draw|mark|plot|highlight|add) (?:the )?(?:(?:supply|demand)(?: zones?)?|support|resistance|fibonacci(?: retracement)?|trend ?line|(?:EMA|SMA|WMA|RSI) [1-9]\d{0,2})$/i.test(action))return input;
+ const repeated=/^(?:the )?(?:(?:last|latest) )?(two|three|four|five|[2-5]) (?:consecutive |successive )?(.*?)(?:candles|bars)$/i.exec(subject);
+ const windowRule=candleWindow(subject);
+ if(windowRule&&!/\b(?:candles|bars)$/i.test(windowRule.rest))return input;
+ const single=windowRule?windowRule.rest.replace(/(?:candles|bars)$/i,'candle'):repeated?repeated[2]+'candle':subject;
+ const candle=/^(?:(?:a|an|the) )?(?:([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly|(?:one|two|four|eight|twelve|\d{1,2})[ -](?:minute|hour)) )?(?:candle|bar|price)$/i.exec(single);
+ if(!candle)return input;
+ let frame=candle[1]||'';
+ const unit=/^(\w+)[ -](minute|hour)$/i.exec(frame);
+ if(unit)frame=({one:1,two:2,four:4,eight:8,twelve:12}[unit[1].toLowerCase()]||unit[1])+unit[2][0].toLowerCase();
+ let right=level.replace(/^the /i,'');
+ const average=/^([1-9]\d{0,2})(?:[ -]period)? (EMA|SMA|WMA|exponential moving average|simple moving average|weighted moving average)$/i.exec(right);
+ if(average){
+  const name=average[2].toLowerCase();
+  right=({'exponential moving average':'EMA','simple moving average':'SMA','weighted moving average':'WMA'}[name]||average[2])+' '+average[1];
+ }
+ if(!/^(?:(?:ema|sma|wma) [1-9]\d{0,2}|(?:previous|prior) (?:(?:bar|candle)(?:['’]s)? )?(?:high|low|open|close)|\d{1,9}(?:\.\d{1,8})?)$/i.test(right))return input;
+ const prefix=windowRule?windowRule.mode+' '+windowRule.required+' of the last '+windowRule.length+' closes ':
+  repeated?repeated[1]+' consecutive closes ':'close ';
+ const condition=(frame?frame+' ':'')+prefix+relation+' '+right;
+ if(!scopedConditions(condition).every(Boolean))return input;
+ return 'If '+condition+', '+action;
+}
+// PDF and Word lines may wrap mid-sentence. Only join a complete, supported
+// instruction, without crossing paragraphs, page separators or table rows.
+function wrappedCandleRules(text){
+ const rows=text.split('\n'),out=[];
+ for(let i=0;i<rows.length;i++){
+  const first=rows[i].trim();
+  let combined=first,found=false;
+  if(/^(?:wait for|only|when|once|after|if|draw|add|mark|plot|highlight)\s/i.test(first)&&!/[.!?;]$/.test(first)){
+   for(let j=i+1;j<rows.length&&j<=i+3;j++){
+    const next=rows[j].trim();
+    if(!next||combined.length+next.length>449||/[\t|]/.test(combined+next))break;
+    combined+=' '+next;
+    const source=combined.replace(/[.!]$/,'');
+    const normalized=candleInstruction(source);
+    if(normalized!==source){
+     out.push(normalized);i=j;found=true;break;
+    }
+    if(/[.!?;]$/.test(next))break;
+   }
+  }
+  if(!found)out.push(rows[i]);
+ }
+ return out.join('\n');
+}
 function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
@@ -652,7 +788,7 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  if(!groups.length){
   // Separate inline if/then actions are alternatives, not a combined list of prerequisites.
-  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>s.trim()).filter(Boolean);
+  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
   const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
   const start=parts.findIndex(conditional);
   const alternatives=parts.filter(conditional);
@@ -704,6 +840,9 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal){
  const values=pair=>pair.map(x=>Number(x.toPrecision(8))).join(' vs ');
  const explain=result=>{
   if(result.excluded)return 'Excluded by '+result.excluded;
+  if(result.qualified)return result.label+' ('+result.hits+' of '+result.qualified.length+' met, oldest first: '+
+   result.observations.map((pair,i)=>(result.qualified[i]?'✓ ':'× ')+values(pair)).join(' → ')+')';
+  if(result.observations)return result.label+' ('+result.observations.map(values).join(' → ')+')';
   if(!result.observed)return result.label;
   const prior=result.prior?values(result.prior)+' → ':'';
   return result.label+' ('+prior+values(result.observed)+')';
@@ -812,6 +951,7 @@ function compileSingleStrategy(text,tools,vocabulary){
  };
  const unsupported=/\b(?:buy|sell|trade|orders?|execute|entry|exit|stop loss|take profit|script|saved|ignore|system|instructions?|if|unless|when|never|not|don't)\b/i;
  const pieces=text.replace(/\r\n?/g,'\n').replace(/^[ \t]*\d+\.[ \t]+/gm,'').split(/[\n;•▪]+|[.!](?=\s|$)/)
+  .map(candleInstruction)
   .flatMap(line=>unsupported.test(line)||/\b(?:track|keep)\b/i.test(line)?[line]:line.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:add|use|apply|plot|draw|mark|show|highlight|map) )/i));
  if(pieces.length>256)return stop('Too many strategy lines to check in full.');
  for(const piece of pieces){
@@ -947,10 +1087,8 @@ function compileSingleStrategy(text,tools,vocabulary){
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 function encode(bytes){let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''));}
-// Read only the main Word document. Never resolve relationships, download
-// linked content or render imported markup in the page.
-async function readWordDocument(bytes){
- const invalid=()=>{throw Error('Cannot read this Word document. Export an unencrypted .docx or UTF-8 text file.');};
+// Resolve only explicitly requested, bounded XML parts in the local archive.
+async function officePart(bytes,path,invalid,optional=false){
  if(!(bytes instanceof Uint8Array)||bytes.length<22||bytes.length>4194304)invalid();
  const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const u16=i=>data.getUint16(i,true),u32=i=>data.getUint32(i,true);
@@ -967,10 +1105,10 @@ async function readWordDocument(bytes){
   const name=utf.decode(bytes.subarray(i+46,nameEnd));
   if(name==='[Content_Types].xml')types=true;
   if(/vbaProject\.bin$/i.test(name))invalid();
-  if(name==='word/document.xml'){
+  if(name===path){
    if(part)invalid();
    const local=u32(i+42),method=u16(i+10),size=u32(i+24),packed=u32(i+20);
-   if(!size||size>8388608)throw Error('Word document layout too large. Split it into smaller files.');
+   if(!size||size>8388608)throw Error('Document layout too large. Split it into smaller files.');
    if(local+30>directory||u32(local)!==0x04034b50||u16(local+8)!==method||u16(local+6)&1||![0,8].includes(method))invalid();
    const start=local+30+u16(local+26)+u16(local+28);
    if(start+packed>directory||utf.decode(bytes.subarray(local+30,local+30+u16(local+26)))!==name)invalid();
@@ -978,7 +1116,9 @@ async function readWordDocument(bytes){
   }
   i=nameEnd+u16(i+30)+u16(i+32);
  }
- if(!part||i!==end||!types)invalid();
+ if(i!==end||!types)invalid();
+ if(!part&&optional)return null;
+ if(!part)invalid();
  const raw=bytes.subarray(part.start,part.start+part.packed);
  let xml=raw;
  if(part.method===8){
@@ -1007,7 +1147,95 @@ async function readWordDocument(bytes){
  if((~crc>>>0)!==part.crc)invalid();
  const source=utf.decode(xml);
  if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source))invalid();
- const doc=new DOMParser().parseFromString(source,'application/xml'),ns=doc.documentElement.namespaceURI;
+ const doc=new DOMParser().parseFromString(source,'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)invalid();
+ return doc;
+}
+const workbookType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function readWorkbook(bytes){
+ const invalid=()=>{throw Error('Cannot read this workbook. Export an unencrypted .xlsx with plain values.');};
+ const part=(path,optional=false)=>officePart(bytes,path,invalid,optional);
+ const book=await part('xl/workbook.xml');
+ const ns=book.documentElement.namespaceURI;
+ if(book.documentElement.localName!=='workbook'||!['http://schemas.openxmlformats.org/spreadsheetml/2006/main','http://purl.oclc.org/ooxml/spreadsheetml/main'].includes(ns))invalid();
+ const rels=await part('xl/_rels/workbook.xml.rels');
+ const targets=new Map();
+ for(const r of rels.documentElement.children){
+  if(r.localName!=='Relationship'||r.getAttribute('TargetMode')==='External'||!r.getAttribute('Type')?.endsWith('/worksheet'))continue;
+  const target=r.getAttribute('Target')||'',id=r.getAttribute('Id');
+  if(!id||targets.has(id)||!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(target))invalid();
+  targets.set(id,target.startsWith('/')?target.slice(1):'xl/'+target);
+ }
+ const sheets=[];
+ for(const el of book.getElementsByTagNameNS(ns,'sheet')){
+  if((el.getAttribute('state')||'visible')!=='visible')continue;
+  const name=el.getAttribute('name'),id=Array.from(el.attributes).find(a=>a.localName==='id')?.value;
+  if(!name||name.length>31||sheets.some(s=>s.name===name)||!targets.has(id))invalid();
+  sheets.push({name,path:targets.get(id)});
+ }
+ if(!sheets.length)throw Error('No visible worksheets found.');
+ const strings=await part('xl/sharedStrings.xml',true);
+ const rich=node=>Array.from(node.getElementsByTagNameNS(ns,'t')).filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+ const shared=strings?Array.from(strings.getElementsByTagNameNS(ns,'si'),rich):[];
+ const styles=await part('xl/styles.xml',true);
+ const formats=Array.from(styles?.getElementsByTagNameNS(ns,'cellXfs')[0]?.children||[],x=>x.getAttribute('numFmtId')||'0');
+ async function read(index,includeRows=false){
+  if(!sheets[index])invalid();
+  const sheet=await part(sheets[index].path);
+  if(sheet.documentElement.localName!=='worksheet'||sheet.documentElement.namespaceURI!==ns)invalid();
+  const all=key=>sheet.getElementsByTagNameNS(ns,key);
+  if(all('f').length)throw Error('This sheet has formulas. Paste values into a new sheet before indexing.');
+  if(all('mergeCell').length||[...all('col'),...all('row')].some(x=>/^(1|true)$/i.test(x.getAttribute('hidden'))))
+   throw Error('Unmerge cells and show hidden rows and columns before indexing.');
+  const rows=[],sheetRows=[];let width=0,left=Infinity,prior=0,total=0;
+  for(const row of all('row')){
+   const n=Number(row.getAttribute('r'));
+   if(!Number.isInteger(n)||n<=prior||n>1048576)invalid();
+   prior=n;
+   const values=new Map();
+   for(const cell of row.children){
+    if(cell.localName!=='c')continue;
+    const ref=/^([A-Z]{1,3})(\d+)$/.exec(cell.getAttribute('r'));
+    if(!ref||Number(ref[2])!==n)invalid();
+    let col=0;
+    for(const c of ref[1])col=col*26+c.charCodeAt(0)-64;
+    if(values.has(col)||col>16384)invalid();
+    const type=cell.getAttribute('t')||'n';
+    let value=cell.getElementsByTagNameNS(ns,'v')[0]?.textContent||'';
+    if(type==='inlineStr')value=rich(cell);
+    else if(type==='s'){
+     if(!/^\d+$/.test(value)||shared[Number(value)]===undefined)invalid();
+     value=shared[Number(value)];
+    }else if(type==='n'&&value){
+     const style=cell.getAttribute('s')||'0';
+     if(!/^\d+$/.test(style)||(formats[Number(style)]??(style==='0'?'0':null))!=='0')
+      throw Error('Convert formatted numbers and dates to plain text to preserve their displayed values.');
+     if(!Number.isFinite(Number(value)))invalid();
+    }else if(type!=='str'&&type!=='n')throw Error('Use plain text or numbers in '+ref[0]+'.');
+    if(!value.trim())continue;
+    if(/[\t\r\n]/.test(value))throw Error('Keep each cell on a single line. Check '+ref[0]+'.');
+    total+=value.length;
+    left=Math.min(left,col);width=Math.max(width,col);
+    if(total>160000||width-left>=64||rows.length>=4000)throw Error('Split this sheet into smaller tables.');
+    values.set(col,value.trim());
+   }
+   if(values.size){rows.push(values);sheetRows.push(n);}
+  }
+  if(!rows.length)throw Error('This sheet is empty.');
+  const text=rows.map(row=>Array.from({length:width-left+1},(_,i)=>{
+   const v=row.get(left+i)||'';
+   return width!==left&&(!v||v.includes('"'))?'"'+v.replaceAll('"','""')+'"':v;
+  }).join('\t')).join('\n');
+  if(text.length>160000)throw Error('Split this sheet into smaller tables.');
+  return includeRows?{text,sheetRows}:text;
+ }
+ return {sheets,read};
+}
+// Read only the main Word document. Never resolve relationships, download
+// linked content or render imported markup in the page.
+async function readWordDocument(bytes){
+ const invalid=()=>{throw Error('Cannot read this Word document. Export an unencrypted .docx or UTF-8 text file.');};
+ const doc=await officePart(bytes,'word/document.xml',invalid),ns=doc.documentElement.namespaceURI;
  if(doc.documentElement.localName!=='document'||!['http://schemas.openxmlformats.org/wordprocessingml/2006/main','http://purl.oclc.org/ooxml/wordprocessingml/main'].includes(ns))invalid();
  const body=doc.getElementsByTagNameNS(ns,'body')[0];
  if(!body)invalid();
@@ -1058,46 +1286,220 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   pdfAbort?.abort();pdfAbort=null;
   if(pdfPreview){pdfPreview.replaceChildren();pdfPreview.hidden=true;}
  }
- async function extractPDF(file,launcher){
+ async function previewWorkbook(file){
   clearPDF();
-  if(!window.AureumSaturnPDF){
-   try{await import('/assets/saturn-pdf.js?v=20332503c0');}catch{}
-   if(!allowed()||activeView()!=='files'||!files.includes(file))return;
-  }
-  const parser=window.AureumSaturnPDF;
-  if(!parser){say('Local PDF parsing is unavailable in this browser. Add searchable notes instead.');return;}
+  const flight=pdfAbort=new AbortController();
+  const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
+  const stored=await api({action:'companionFileRead',id:file.id},flight.signal);
+  if(!active())return;
+  if(stored?.file?.id!==file.id||stored.file.type!==workbookType||typeof stored.data!=='string'||stored.data.length>5592408)throw Error('Could not open this workbook.');
+  const book=await readWorkbook(Uint8Array.from(atob(stored.data),c=>c.charCodeAt(0)));
+  if(!active())return;
+  const pick=el('select','ac-vault-filter'),text=el('textarea','ac-vault-filter'),note=el('p','');
+  pick.setAttribute('aria-label','Worksheet');text.setAttribute('aria-label','Worksheet preview');
+  text.readOnly=true;text.rows=7;text.wrap='off';
+  for(const sheet of book.sheets)pick.append(el('option','',sheet.name));
+  pick.selectedIndex=Math.max(0,book.sheets.findIndex(s=>s.name===file.worksheet));
+  let generation=0,sheetRows;
+  const save=button('Save worksheet to search index',()=>run(async()=>{
+   if(!active()||save.disabled||!text.value)return;
+   pick.disabled=true;
+   try{
+    await api({action:'companionIndex',id:file.id,text:text.value,worksheet:pick.value,sheetRows,expectedUser:account});
+    if(!active())return;
+    clearPDF();await refresh();if(allowed())say('Indexed '+file.name+' · '+pick.value);
+   }finally{pick.disabled=false;}
+  }),'ac-vault-primary');
+  const update=async()=>{
+   const token=++generation;
+   save.disabled=true;text.value='';note.textContent='Reading worksheet…';
+   try{
+    const value=await book.read(pick.selectedIndex,true);
+    if(!active()||token!==generation)return;
+    text.value=value.text;sheetRows=value.sheetRows;save.disabled=false;
+    note.textContent='Only this sheet will replace the searchable text. The full workbook stays in your Library.';
+   }catch(e){if(active()&&token===generation)note.textContent=e.message;}
+  };
+  pick.onchange=update;
+  const actions=el('div','ac-vault-tools');
+  actions.append(save,button('Discard preview',()=>{clearPDF();say('Search index unchanged.');}));
+  pdfPreview.append(el('h3','',file.name),pick,note,text,actions);
+  pdfPreview.hidden=false;pick.focus();await update();
+ }
+ async function extractPDF(file,launcher,scan=false,preview=null){
+  clearPDF();
   pdfAbort=new AbortController();const flight=pdfAbort;
-  say('Reading the PDF text locally…');
-  const current=await api({action:'companionFileRead',id:file.id});
-  if(!allowed()||flight.signal.aborted)return;
-  if(current?.file?.id!==file.id||current.file.type!=='application/pdf'||typeof current.data!=='string'||current.data.length>5592408)throw Error('The saved PDF could not be opened.');
-  const bytes=Uint8Array.from(atob(current.data),c=>c.charCodeAt(0));
-  const result=await parser.extract(bytes.buffer,{signal:flight.signal});
-  if(!allowed()||flight.signal.aborted)return;
-  if(result.state!=='ready'){
-   const messages={empty:'This PDF contains no extractable text. Scans are not OCR’d; add searchable notes instead.',password:'Password-protected PDFs cannot be indexed here. Open it locally or add searchable notes.',pages:'This PDF exceeds the 50-page local limit. Split it or add searchable notes.',size:'This file exceeds the 4 MB local limit.',timeout:'Local PDF reading timed out. Try a smaller document or add searchable notes.',invalid:'The PDF text layer could not be read. Use searchable notes instead.',unavailable:'Local PDF parsing is unavailable in this browser. Add searchable notes instead.'};
+  const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
+  if(file.type==='application/pdf'&&!window.AureumSaturnPDF){
+   try{await import('/assets/saturn-pdf.js?v=45e642f304');}catch{}
+  }
+  if(scan&&active()&&!window.AureumSaturnOCR){
+   try{await import('/assets/saturn-ocr.js?v=1889ae3726');}catch{}
+  }
+  if(!active())return;
+  const parser=scan?window.AureumSaturnOCR:window.AureumSaturnPDF;
+  if(!parser){say('Local reading is unavailable in this browser. Add searchable notes instead.');return;}
+  say(scan?'Preparing English text recognition on this device…':'Reading the PDF text locally…');
+  let bytes=preview?.bytes;
+  if(!bytes){
+   const current=await api({action:'companionFileRead',id:file.id});
+   if(!active())return;
+   if(current?.file?.id!==file.id||current.file.type!==file.type||typeof current.data!=='string'||current.data.length>5592408)throw Error('The saved file could not be opened.');
+   bytes=Uint8Array.from(atob(current.data),c=>c.charCodeAt(0));
+  }
+  if(scan){
+   pdfPreview.append(button('Stop reading',()=>{clearPDF();say('Stopped. Your search index is unchanged.');}));
+   pdfPreview.hidden=false;
+  }
+  const result=await parser.extract(scan?bytes.buffer:bytes.buffer.slice(0),{pageTexts:preview?.pageTexts,selected:preview?.selected,signal:flight.signal,type:file.type,progress:(i,n)=>{
+   if(active())say('Reading page '+i+' of '+n+' on this device…');
+  }});
+  if(scan&&pdfAbort===flight){pdfPreview.replaceChildren();pdfPreview.hidden=true;}
+  if(!active())return;
+  const imageOnly=reader&&!scan&&result.state==='empty'&&result.pageTexts?.length;
+  if(result.state==='timeout'&&reader){
+   const retry=button('Retry reading',()=>run(async()=>{
+    if(active())await extractPDF(file,launcher,scan,preview);
+   }));
+   pdfPreview.append(retry,button('Dismiss',()=>{clearPDF();filter.focus();}));
+   pdfPreview.hidden=false;
+   say('Reading timed out. Nothing was saved. Retry when the laptop is less busy.');retry.focus();return;
+  }
+  if(result.state!=='ready'&&!imageOnly){
+   if(scan){
+    const reasons={empty:'No English text found. Try a clearer scan.',pages:'Split scanned PDFs into files of up to 50 pages.',pixels:'Use an image up to 16 megapixels and 12,000 pixels per side.',length:'Split the document into smaller parts before scanning.',password:'Unlock the PDF locally before scanning.',timeout:'Reading timed out. Try a smaller scan.',unavailable:'Could not load English text recognition. Check your connection and retry.'};
+    say(reasons[result.state]||'Could not read this scan. Try another file or add searchable notes.');return;
+   }
+   const messages={empty:'This PDF contains no extractable text. Use Read scanned text for image-only pages.',password:'Password-protected PDFs cannot be indexed here. Open it locally or add searchable notes.',pages:'This PDF exceeds the 50-page local limit. Split it or add searchable notes.',size:'This file exceeds the 4 MB local limit.',timeout:'Local PDF reading timed out. Try a smaller document or add searchable notes.',invalid:'The PDF text layer could not be read. Use searchable notes instead.',unavailable:'Local PDF parsing is unavailable in this browser. Add searchable notes instead.'};
    say(messages[result.state]||messages.invalid);return;
   }
-  const title=el('h3','','Review extracted text'),note=el('p','',
-   (result.truncated?'Preview truncated to 160,000 characters. ':'')+
+  const missing=result.pageTexts?.flatMap((t,i)=>t?[]:[i+1])||[];
+  const numbered=result.pageTexts?.flatMap((t,i)=>/^(?:page\s*)?\d{1,3}(?:\s*(?:of|\/)\s*\d{1,3})?$/i.test(t)&&Number(t.match(/\d+/)[0])===i+1?[i+1]:[])||[];
+  const gap=missing.length?'No selectable text on '+(missing.length===1?'page ':'pages ')+missing.join(', ')+'. '+
+   (!reader?'Check the original before saving. ':'Scan missing pages to include any printed text. '):'';
+  const title=el('h3','',scan?'Check scanned text':'Review extracted text'),note=el('p','',scan?
+   (result.skipped?.length?'No text on unselected pages '+result.skipped.join(', ')+'. ':'')+
+   (result.retained?.length?'Kept original text where recognition found nothing on pages '+result.retained.join(', ')+'. ':'')+
+   (result.empty.length?'No text on page(s) '+result.empty.join(', ')+'. ':'')+
+   'Check numbers, decimals and trade directions. Edit errors before replacing the searchable text. The original stays unchanged.':
+   gap+(reader&&numbered.length?'Only page numbers found on '+numbered.join(', ')+'. Check for scanned content. ':'')+(result.truncated?'Preview truncated to 160,000 characters. ':'')+
    'No AI was used. Saving replaces this document’s existing searchable text and does not change the PDF.');
-  const text=el('textarea','ac-vault-filter');text.setAttribute('aria-label','Extracted PDF text');text.rows=7;text.readOnly=true;text.value=result.text;
+  const text=el('textarea','ac-vault-filter');text.setAttribute('aria-label',scan?'Recognized text':'Extracted PDF text');text.rows=7;text.readOnly=!scan;text.maxLength=160000;text.value=result.text;
   const actions=el('div','ac-vault-tools');
+  let indexedParts=result.truncated?null:result.pageTexts||result.parts;
+  // Offer exact repeated page-edge lines for review, never silently strip a rule.
+  if(preview?.pageTexts){
+   const edges=new Map();
+   for(const [index,part] of preview.pageTexts.entries()){
+    if(preview.selected?.includes(index+1))continue;
+    const lines=part.split('\n');
+    for(const line of new Set([lines[0],lines.at(-1)])){
+     if(line.length>=4&&line.length<=48&&/^[\p{L} .'-]+$/u.test(line))
+      edges.set(line,(edges.get(line)||0)+1);
+    }
+   }
+   const repeats=[...edges].filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]);
+   if(repeats.length){
+    const [heading,n]=repeats[0];
+    const label='Remove “'+heading+'” from '+n+' pages';
+    let removed=false;
+    const toggle=button(label,()=>{
+     if(!active())return;
+     removed=!removed;
+     indexedParts=removed?cleanParts:result.parts;
+     text.value=removed?cleaned:result.text;
+     toggle.textContent=removed?'Undo heading removal':label;
+     text.focus();
+    });
+    const cleanParts=result.parts?.map((part,i)=>{
+     if(!preview.pageTexts[i]||preview.selected?.includes(i+1))return part;
+     const lines=part.split('\n');
+     return lines.filter((line,j)=>line!==heading||(j!==0&&j!==lines.length-1)).join('\n').trim();
+    });
+    const cleaned=cleanParts?.filter(Boolean).join('\n\n');
+    if(cleaned&&cleaned!==result.text){
+     text.addEventListener('input',()=>toggle.remove(),{once:true});
+     actions.append(toggle);
+    }
+   }
+  }
   const save=button('Save to search index',()=>run(async()=>{
    if(!allowed()||flight.signal.aborted||activeView()!=='files'||!files.includes(file))return;
-   await api({action:'companionIndex',id:file.id,text:result.text});
+   const reviewed=scan?text.value.trim():result.text;
+   if(!reviewed||reviewed.length>160000){say('Enter 1 to 160,000 characters before saving.');text.focus();return;}
+   const payload={action:'companionIndex',id:file.id,text:reviewed};
+   if(file.type==='application/pdf'&&indexedParts&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reviewed)){
+    const pages=indexedParts.flatMap((part,i)=>part?[[i+1,part]]:[]);
+    const same=pages.map(([,t])=>t).join('\n\n')===reviewed;
+    const pieces=same?pages.map(([,t])=>t):reviewed.split('\n\n');
+    // Keep corrections within pages. Drop citations if paragraph edits obscure boundaries.
+    if(pieces.length===pages.length&&pieces.every(t=>t&&t===t.trim())&&
+     (same||pages.every(([,t],i)=>!t.includes('\n\n')&&t.split('\n').length===pieces[i].split('\n').length))){
+     let start=0;
+     payload.pageStarts=pages.map(([n],i)=>{const at=start;start+=pieces[i].length+2;return [at,n];});
+    }
+   }
+   await api(payload);
    if(!allowed()||flight.signal.aborted)return;
    clearPDF();await refresh();
    if(!allowed())return;
-   say('Saved local PDF text to this document’s private search index.');
+   say(scan?'Saved your reviewed text to the private search index.':'Saved local PDF text to this document’s private search index.');
    filter.focus();
   }),'ac-vault-primary');
   const discard=button('Discard preview',()=>{
    clearPDF();say('Preview discarded. The search index was not changed.');
    if(launcher.isConnected)launcher.focus();else filter.focus();
   });
-  actions.append(save,discard);pdfPreview.append(title,note,text,actions);pdfPreview.hidden=false;text.focus();
-  say('Local PDF text ready to review. Nothing has been saved.');text.focus();
+  if(reader&&missing.length){
+   actions.append(button('Scan missing pages',()=>run(async()=>{
+    if(active())await extractPDF(file,launcher,true,{bytes,pageTexts:result.pageTexts});
+   }),'ac-vault-primary'));
+  }
+  if(reader&&result.pageTexts){
+   const select=el('details',''),summary=el('summary','','Choose pages to scan');
+   select.open=numbered.length>0;
+   const hint=el('p','','Choose pages 1–'+result.pages+' to replace in this preview. Other pages keep their typed text.');
+   const range=el('input','ac-vault-filter');
+   range.type='text';range.maxLength=240;range.placeholder='2, 4–6';
+   range.setAttribute('aria-label','Pages to scan');
+   range.value=[...missing,...numbered].sort((a,b)=>a-b).join(', ');
+   const error=el('p','');error.setAttribute('role','alert');
+   const start=button('Scan selected pages',()=>run(async()=>{
+    if(!active())return;
+    const chosen=new Set();
+    for(const part of range.value.split(',')){
+     const match=part.trim().match(/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?$/);
+     const first=Number(match?.[1]),last=Number(match?.[2]||first);
+     if(!match||first<1||first>last||last>result.pages){
+      error.textContent='Enter page numbers or ranges between 1 and '+result.pages+'.';
+      range.focus();return;
+     }
+     for(let n=first;n<=last;n++)chosen.add(n);
+    }
+    await extractPDF(file,launcher,true,{bytes,pageTexts:result.pageTexts,selected:[...chosen]});
+   }));
+   select.append(summary,hint,range,start,error);
+   pdfPreview.append(title,note,text,select);
+  }else{
+   pdfPreview.append(title,note,text);
+   if(preview?.selected){
+    const originals=[...preview.selected].sort((a,b)=>a-b).filter(n=>preview.pageTexts[n-1]);
+    if(originals.length){
+     const compare=el('details','');
+     compare.append(el('summary','','Compare original typed text'));
+     for(const n of originals)compare.append(el('p','','Page '+n+' · '+preview.pageTexts[n-1]));
+     pdfPreview.append(compare);
+    }
+   }
+  }
+  if(imageOnly){
+   title.textContent='Scan this PDF';
+   note.textContent='This PDF contains no extractable text. Scan all '+result.pages+' pages or choose a smaller range.';
+   text.remove();actions.append(discard);pdfPreview.append(actions);pdfPreview.hidden=false;
+   say('Choose pages for English text recognition.');actions.querySelector('button')?.focus();return;
+  }
+  actions.append(save,discard);pdfPreview.append(actions);pdfPreview.hidden=false;text.focus();
+  say(scan?'Check the text before saving.':'Local PDF text ready to review. Nothing has been saved.');text.focus();
  }
 
  const filter=el('input','ac-vault-filter');filter.type='search';filter.placeholder=filesOnly?'Filter by document name':'Search conversations or files';filter.setAttribute('aria-label',filesOnly?'Filter documents':'Search private workspace');
@@ -1185,7 +1587,11 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   const pinned=[],pinView=el('article','ac-vault-file');
   pinView.hidden=true;pinView.setAttribute('aria-live','polite');
   let serial=0,selectedPin=null,lastRemoval=null,viewVersion=0,figureReview=null,ruleReview=null,scopeSearch=null,checklist=null;
-  const citePin=p=>p.row.file+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
+  const pageLabel=p=>{
+   const n=p.row.pageStarts?.findLast?.(([at])=>at<=p.at)?.[1];
+   return n?' · page '+n:'';
+  };
+  const citePin=p=>p.row.file+pageLabel(p)+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
   function pinPage(title){
    const version=++viewVersion;
    pinView.hidden=false;
@@ -1383,7 +1789,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
      check.replaceChildren();
      if(!near)note='Context unavailable outside this excerpt. ';
      else if(context)note=context<0?'Before ':'After ';
-     const citation=note+'match '+(at+1)+' of '+matches.length+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
+     const citation=note+'match '+(at+1)+' of '+matches.length+pageLabel(p)+' · indexed characters '+(p.at+1)+'–'+(p.at+p.text.length);
      content.replaceChildren(el('small','',citation),el('p','',p.text));
     }
     active.columns.push(display);
@@ -1473,7 +1879,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    if(!p){message('That context lies outside this excerpt. Try “this passage”.');return;}
    const from=p.at+1,to=p.at+p.text.length;
    visible=p;
-   const note=(context<0?'Before ':context>0?'After ':'')+'match '+(position+1)+' of '+hits.length+' · indexed characters '+from+'–'+to;
+   const note=(context<0?'Before ':context>0?'After ':'')+'match '+(position+1)+' of '+hits.length+pageLabel(p)+' · indexed characters '+from+'–'+to;
    result.replaceChildren(el('strong','',p.row.file),el('small','',note),el('p','',p.text));
   }
   // One choice from each group must appear in the same passage. Extra
@@ -2572,14 +2978,40 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   scope.value=files.some(x=>x.id===selected)?selected:'';
   choices();
  }
- async function readIndexedDocument(file){
+ function openCitation(citation){
+  if(!compact||!reader||blocked()||!citation?.id)return;
+  clearEvidence();clearPDF();
+  view='files';list.hidden=false;filter.value='';filter.placeholder='Filter documents';drawerState();draw();
+  list.scrollTop=0;
+  return run(async()=>{
+   sayFile('Checking the cited passage…');
+   let file=files.find(f=>f.id===citation.id);
+   if(!file?.indexed){
+    const session=readerSession={},controller=new AbortController();
+    cancelSearch=()=>controller.abort();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    let listing;
+    try{listing=await api({action:'companionList',expectedUser:account},controller.signal);}
+    catch{}finally{clearTimeout(timer);}
+    if(!allowed()||session!==readerSession||activeView()!=='files')return;
+    if(!listing?.files){sayFile('Could not check this citation. Reopen the Library to try again.');return;}
+    apply(listing);
+    file=files.find(f=>f.id===citation.id);
+   }
+   if(!file?.indexed||file.name!==citation.file){
+    sayFile('This source is no longer available. Search the Library again.');return;
+   }
+   await readIndexedDocument(file,citation);
+  });
+ }
+ async function readIndexedDocument(file,citation=null){
   if(!reader||!file.indexed||!files.includes(file)||!allowed())return;
   clearEvidence();
   const session=readerSession={},controller=new AbortController();
   cancelSearch=()=>controller.abort();
   const timer=setTimeout(()=>controller.abort(),8000);
   let result;
-  try{result=await api({action:'companionText',id:file.id,expectedUser:account},controller.signal);}
+  try{result=await api({action:'companionText',id:file.id,expectedUser:account,...(citation?.row?{identifySources:true}:{})},controller.signal);}
   catch{}finally{clearTimeout(timer);}
   if(session!==readerSession||!allowed()||list.hidden||activeView()!=='files'||!files.includes(file))return;
   cancelSearch=null;
@@ -2587,7 +3019,40 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    sayFile('Couldn’t read the indexed text. Refresh the Library and try again.');return;
   }
   const text=result.text;
-  readPassages([{source:file.id,file:file.name,text,offset:0}],'',null,true);
+  let marker;
+  if(citation){
+   const {offset,excerpt,pages}=citation;
+   const end=offset+excerpt.length;
+   const current=result.pageStarts?.filter(([start],i,list)=>start<end&&(list[i+1]?.[0]??Infinity)>offset).map(pair=>pair[1])||[];
+   const row=citation.row?result.sheetRows?.[text.slice(0,offset).split('\n').length-1]:null;
+   if((citation.row&&(row!==citation.row||citation.revision!==result.sourceRevision))||citation.worksheet!==result.worksheet||!Number.isSafeInteger(offset)||offset<0||!excerpt||!text.startsWith(excerpt,offset)||
+    (pages?.length&&pages.join(',')!==current.join(','))){
+    sayFile('The indexed passage changed. Search the Library again for an updated citation.');return;
+   }
+   const heading=result.worksheet?result.worksheet+(row?' · row '+row:''): (current.length?(current.length===1?'Page ':'Pages ')+current.join(', '):'Indexed text');
+   marker=el('article','ac-vault-file');
+   marker.setAttribute('aria-label','Cited passage');marker.tabIndex=-1;
+   const context=el('p','');
+   const pageStart=row?offset:result.pageStarts?.findLast(([start])=>start<=offset)?.[0]??0;
+   const pageEnd=row?end:result.pageStarts?.find(([start])=>start>=end)?.[0]??text.length;
+   const before=text.slice(Math.max(pageStart,offset-220),offset);
+   const after=text.slice(end,Math.min(pageEnd,end+220));
+   const highlight=el('mark','',excerpt);
+   highlight.style.cssText='color:inherit;background:rgba(222,167,52,.28);border-radius:3px';
+   context.append(document.createTextNode((offset-pageStart>220?'…':'')+before),highlight,
+    document.createTextNode(after+(end+220<pageEnd?'…':'')));
+   marker.append(el('strong','',file.name),el('small','',heading+' · indexed characters '+(offset+1)+'–'+end),context);
+   if(current.length===1&&Number.isSafeInteger(citation.revision)&&account==='owner'&&
+    typeof onBuildRoutine==='function'&&window.matchMedia?.('(min-width:900px)').matches){
+    marker.append(button('Preview page '+current[0]+' as a chart routine',()=>{
+     if(blocked()||activeView()!=='files'||!marker.isConnected||!files.includes(file)||
+      !window.matchMedia('(min-width:900px)').matches)return;
+     showChat();
+     onBuildRoutine({id:file.id,name:file.name,citation:{...citation,page:current[0]}});
+    },'ac-build-routine'));
+   }
+  }
+  readPassages([{source:file.id,file:file.name,text,offset:0,pageStarts:result.pageStarts}],'',null,true);
   const original=el('details','ac-doc-original');
   const content=el('pre','',text);
   content.tabIndex=0;content.setAttribute('aria-label','Indexed document text');
@@ -2595,6 +3060,12 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   original.append(el('summary','','View indexed text · '+text.length.toLocaleString()+' characters'),content);
   reader.append(original,button('Close document',()=>{clearEvidence();sayFile('Document closed.');}));
   reader.open=true;
+  if(marker){
+   const heading=reader.querySelector('summary');
+   if(heading)heading.after(marker);else reader.prepend(marker);
+   sayFile('Cited passage highlighted. Search below for other rules.');
+   marker.focus({preventScroll:true});marker.scrollIntoView({block:'nearest'});return;
+  }
   sayFile(file.name+' · Searching all indexed text on this device.');
   reader.querySelector('input')?.focus();
  }
@@ -2659,10 +3130,12 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    if(seen.has(key))continue;
    seen.add(key);
    const source=el('strong',compact?'ac-evidence-title':'',label);if(compact)source.title=ref.file;
-   const note=el('small','',(query?'Indexed excerpt from character ':'Opening excerpt from character ')+(ref.offset+1));
+   const markers=ref.pageStarts;
+   const sourceLabel=markers?.length?(markers.length===1?'Page '+markers[0][1]:'Pages '+markers.map(pair=>pair[1]).join(', '))+' · ':'';
+   const note=el('small','',sourceLabel+(query?'Indexed excerpt from character ':'Opening excerpt from character ')+(ref.offset+1));
    const text=el('p','',ref.excerpt.slice(0,1400));
    if(Number.isSafeInteger(ref.offset+text.textContent.length))
-    rows.push({source:origin?.id||ref.file,file:label,text:text.textContent,offset:ref.offset});
+    rows.push({source:origin?.id||ref.file,file:label,text:text.textContent,offset:ref.offset,pageStarts:ref.pageStarts});
    const row=el('article','ac-vault-file');row.append(source,note,text);evidence.append(row);
    if(seen.size===5)break;
   }
@@ -2814,6 +3287,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   if(!f)return;if(f.size>4*1024*1024)throw Error('Maximum 4 MB per document');
   say('Uploading '+f.name+'…');const bytes=new Uint8Array(await f.arrayBuffer());if(!allowed())return;
   const word=/\.docx$/i.test(f.name);
+  if(/\.xlsx$/i.test(f.name)){
+   await readWorkbook(bytes);
+   if(!allowed())return;
+  }
   let wordText;
   if(word){
    say('Reading Word paragraphs and tables locally…');
@@ -2822,9 +3299,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   }
   const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index:false,...(word?{wordText}:{})});
   apply(j);
+  if(j.file.type===workbookType){say('Saved '+j.file.name+'. Choose Read worksheet in File actions.');return;}
   say(j.file.indexed?'Indexed '+j.file.name:'Saved '+j.file.name+' · add notes to make this file searchable');
  }
- const picker=el('input');picker.type='file';picker.accept='.pdf,.docx,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
+ const picker=el('input');picker.type='file';picker.accept='.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
   if(!recoveryTools){for(const f of picker.files)await upload(f);picker.value='';return;}
   const rejected=[],inventory=Array.from(picker.files);let stored=0;picker.value='';
   for(const f of inventory){if(!allowed())return;try{await upload(f);stored++;}catch(e){rejected.push(f.name+': '+e.message);}}
@@ -2845,7 +3323,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  row.append(button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
- tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','Word (.docx) · PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
+ tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','',reader?'Word · Excel · PDF · images · text/code · 4 MB each. Use File actions to read or scan up to 50 PDF pages.':'Word (.docx) · PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
  if(account==='owner'&&typeof window.matchMedia==='function'&&window.matchMedia('(min-width:900px)').matches){
   const help=el('details','ac-swing-help');
   help.append(el('summary','','Set swing defaults'),el('p','','Add a line like this to a searchable file.'),
@@ -2858,6 +3336,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));
  if(compact){const identity=el('div','ac-file-identity');h.title=f.name;identity.append(h,info);row.classList.add('ac-file-compact');row.append(identity);}else row.append(h,info);
  const acts=el('div','ac-vault-tools');
+ if(pdfPreview&&f.type===workbookType){
+  acts.append(button('Read worksheet',()=>run(()=>previewWorkbook(f))));
+  if(f.worksheet)info.textContent+=' · '+f.worksheet;
+ }
  if(reader&&f.indexed){
   const open=button('Read document',()=>run(()=>readIndexedDocument(f)));
   acts.append(open);
@@ -2865,6 +3347,9 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  if(filesOnly){const preview=button('Preview indexed text',()=>run(async()=>{scope.value=f.id;choices();term.value='';await showEvidence();}));preview.disabled=!f.indexed;acts.append(preview);}
  if(pdfPreview&&f.type==='application/pdf'){
   const local=button('Extract PDF text locally',()=>run(()=>extractPDF(f,local)));acts.append(local);
+ }
+ if(reader&&pdfPreview&&['application/pdf','image/png','image/jpeg','image/webp'].includes(f.type)){
+  const scan=button('Read scanned text',()=>run(()=>extractPDF(f,scan,true)));acts.append(scan);
  }
  acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));if(compact){
   const menu=el('details','ac-file-menu'),summary=el('summary','','File actions');
@@ -2929,7 +3414,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   recover.append(copy,dismiss);shell.append(recover);
  }
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
- return {ensure,begin,record,flush,reviewRequest,spokenReview:text=>readerSession?.spoken?.(text)===true,dispose(){disposed=true;clearEvidence();clearPDF();},newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
+ return {ensure,begin,record,flush,reviewRequest,openCitation,spokenReview:text=>readerSession?.spoken?.(text)===true,dispose(){disposed=true;clearEvidence();clearPDF();},newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
 }
 // These exact questions only read displayed data. No model request or tool execution.
 function quickAnswer(question,info){
@@ -2969,5 +3454,5 @@ function withSources(reply,sources){
  return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
 }
 const documentCommand=q=>typeof q==='string'&&/^(?:please +)?(?:check|inspect|review|summari[sz]e|read) +(?:(?:the|my|this|uploaded|private) +)*(?:document|file|pdf)[?!. ]*$/i.test(q.trim());
-window.AureumCompanionLibrary={mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
+window.AureumCompanionLibrary={worksheetAnswer,mount,mountFiles:args=>{const view=mount({...args,filesOnly:true});return {load:view.ensure,dispose:view.dispose};},quickAnswer,withSources,documentCommand,sessionTools,strategySessionSnapshot,conditionLeaves,definitionRules,strategyGapSnapshot,compileStrategyDocument,checkStrategyConditions,matchStrategyBranches,strategyFrames,strategyHistory};
 })();
