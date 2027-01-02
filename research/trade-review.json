@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2027-01-02T00:43:34.000Z",
+ "at": "2027-01-02T01:45:28.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -27,9 +27,9 @@
     "gross": 0
    },
    "d30": {
-    "n": 7,
-    "net": 9.04,
-    "gross": 9.1
+    "n": 6,
+    "net": 9.81,
+    "gross": 9.85
    },
    "all": {
     "n": 45,
@@ -44,9 +44,9 @@
     "gross": 0
    },
    "d30": {
-    "n": 7,
-    "net": 9.04,
-    "gross": 9.1
+    "n": 6,
+    "net": 9.81,
+    "gross": 9.85
    },
    "all": {
     "n": 11,
@@ -704,21 +704,21 @@
      }
     },
     "d30": {
-     "n": 7,
+     "n": 6,
      "wins": 3,
-     "losses": 3,
+     "losses": 2,
      "flat": 1,
-     "winRate": 0.429,
+     "winRate": 0.5,
      "days": 2,
      "gross": {
-      "sum": 9.1,
-      "mean": 1.3,
-      "t": 1.3
+      "sum": 9.85,
+      "mean": 1.642,
+      "t": 1.47
      },
      "net": {
-      "sum": 9.04,
-      "mean": 1.291,
-      "t": 1.29,
+      "sum": 9.81,
+      "mean": 1.635,
+      "t": 1.47,
       "byDay": {
        "days": 2,
        "t": null,
@@ -726,10 +726,10 @@
       }
      },
      "cost": {
-      "known": 7,
-      "sum": 0.06,
-      "perTrade": 0.009,
-      "shareOfGrossWins": 0.005
+      "known": 6,
+      "sum": 0.04,
+      "perTrade": 0.007,
+      "shareOfGrossWins": 0.003
      }
     },
     "all": {
@@ -996,7 +996,7 @@
    },
    "flags": [],
    "review": {
-    "head": "Replica add (live): 9 closed, 44% won, +10.10R before costs, +9.99R after (too few to judge); last 30 days +9.04R on 7, last 7 days 0.00R on 0.",
+    "head": "Replica add (live): 9 closed, 44% won, +10.10R before costs, +9.99R after (too few to judge); last 30 days +9.81R on 6, last 7 days 0.00R on 0.",
     "working": [
      "after costs +9.99R on 9 trades (+1.11R a trade, too few to judge)",
      "target exits +1.98R on 1",
@@ -10775,25 +10775,25 @@
    },
    "windows": {
     "d7": {
-     "n": 563,
+     "n": 562,
      "wins": 176,
-     "losses": 387,
+     "losses": 386,
      "flat": 0,
      "winRate": 0.313,
      "days": 9,
      "gross": {
-      "sum": -56.78,
-      "mean": -0.101,
-      "t": -1.73
+      "sum": -55.78,
+      "mean": -0.099,
+      "t": -1.7
      },
      "net": {
-      "sum": -56.78,
-      "mean": -0.101,
-      "t": -1.73,
+      "sum": -55.78,
+      "mean": -0.099,
+      "t": -1.7,
       "byDay": {
        "days": 7,
-       "t": -2.13,
-       "p": 0.078
+       "t": -2.09,
+       "p": 0.082
       }
      },
      "cost": {
@@ -11474,7 +11474,7 @@
     "replica|research|weak-session:late"
    ],
    "review": {
-    "head": "Replica (research): 1922 closed, 33% won, −50.33R before costs, no cost on record (t −0.82, by day t −0.53 over 25 days before costs); last 30 days −50.33R on 1922, last 7 days −56.78R on 563.",
+    "head": "Replica (research): 1922 closed, 33% won, −50.33R before costs, no cost on record (t −0.82, by day t −0.53 over 25 days before costs); last 30 days −50.33R on 1922, last 7 days −55.78R on 562.",
     "working": [
      "time exits +16.01R on 34",
      "target exits +1220.01R on 610"
@@ -12211,25 +12211,25 @@
      }
     },
     "d30": {
-     "n": 14,
-     "wins": 6,
+     "n": 13,
+     "wins": 5,
      "losses": 7,
      "flat": 1,
-     "winRate": 0.429,
-     "days": 14,
+     "winRate": 0.385,
+     "days": 13,
      "gross": {
-      "sum": 4.5,
-      "mean": 0.321,
-      "t": 0.82
+      "sum": 2.5,
+      "mean": 0.192,
+      "t": 0.48
      },
      "net": {
-      "sum": 4.5,
-      "mean": 0.321,
-      "t": 0.82,
+      "sum": 2.5,
+      "mean": 0.192,
+      "t": 0.48,
       "byDay": {
-       "days": 14,
-       "t": 0.82,
-       "p": 0.426
+       "days": 13,
+       "t": 0.48,
+       "p": 0.638
       }
      },
      "cost": {
@@ -12240,25 +12240,25 @@
      }
     },
     "all": {
-     "n": 14,
-     "wins": 6,
+     "n": 13,
+     "wins": 5,
      "losses": 7,
      "flat": 1,
-     "winRate": 0.429,
-     "days": 14,
+     "winRate": 0.385,
+     "days": 13,
      "gross": {
-      "sum": 4.5,
-      "mean": 0.321,
-      "t": 0.82
+      "sum": 2.5,
+      "mean": 0.192,
+      "t": 0.48
      },
      "net": {
-      "sum": 4.5,
-      "mean": 0.321,
-      "t": 0.82,
+      "sum": 2.5,
+      "mean": 0.192,
+      "t": 0.48,
       "byDay": {
-       "days": 14,
-       "t": 0.82,
-       "p": 0.426
+       "days": 13,
+       "t": 0.48,
+       "p": 0.638
       }
      },
      "cost": {
@@ -12272,8 +12272,8 @@
    "whereR": {
     "exits": {
      "target": {
-      "n": 5,
-      "net": 10
+      "n": 4,
+      "net": 8
      },
      "stop": {
       "n": 7,
@@ -12327,10 +12327,10 @@
     "session": [
      {
       "v": "overlap",
-      "n": 14,
-      "mean": 0.321,
-      "sum": 4.5,
-      "t": 0.82,
+      "n": 13,
+      "mean": 0.192,
+      "sum": 2.5,
+      "t": 0.48,
       "rest": {
        "n": 0,
        "mean": 0
@@ -12341,10 +12341,10 @@
     "hours": [
      {
       "v": "12-16",
-      "n": 14,
-      "mean": 0.321,
-      "sum": 4.5,
-      "t": 0.82,
+      "n": 13,
+      "mean": 0.192,
+      "sum": 2.5,
+      "t": 0.48,
       "rest": {
        "n": 0,
        "mean": 0
@@ -12355,10 +12355,10 @@
     "side": [
      {
       "v": "buy",
-      "n": 8,
-      "mean": 0.438,
-      "sum": 3.5,
-      "t": 0.8,
+      "n": 7,
+      "mean": 0.214,
+      "sum": 1.5,
+      "t": 0.37,
       "rest": {
        "n": 6,
        "mean": 0.167
@@ -12372,8 +12372,8 @@
       "sum": 1,
       "t": 0.28,
       "rest": {
-       "n": 8,
-       "mean": 0.438
+       "n": 7,
+       "mean": 0.214
       },
       "vsRest": null
      }
@@ -12382,8 +12382,8 @@
     "exit": [
      {
       "v": "target",
-      "n": 5,
-      "sum": 10
+      "n": 4,
+      "sum": 8
      },
      {
       "v": "stop",
@@ -12417,11 +12417,11 @@
    "expect": null,
    "flags": [],
    "review": {
-    "head": "Gold New York open run (research): 14 closed, 43% won, +4.50R before costs, no cost on record (t 0.82, by day t 0.82 over 14 days before costs); last 30 days +4.50R on 14, last 7 days −0.50R on 3.",
+    "head": "Gold New York open run (research): 13 closed, 39% won, +2.50R before costs, no cost on record (t 0.48, by day t 0.48 over 13 days before costs); last 30 days +2.50R on 13, last 7 days −0.50R on 3.",
     "working": [
-     "before costs (none on record) +4.50R on 14 trades (+0.32R a trade, t 0.82)",
+     "before costs (none on record) +2.50R on 13 trades (+0.19R a trade, t 0.48)",
      "other win exits +1.50R on 1",
-     "target exits +10.00R on 5"
+     "target exits +8.00R on 4"
     ],
     "losing": [
      "stop exits −7.00R on 7",
@@ -15210,5 +15210,5 @@
    }
   ]
  },
- "hash": "e2f3bc442ba505be"
+ "hash": "571b606bae596755"
 }

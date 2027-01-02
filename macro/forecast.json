@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2027-01-02T00:48:08.000Z",
+ "at": "2027-01-02T01:44:33.000Z",
  "target": "2027-01-04",
  "targetEvent": null,
  "targetType": null,
@@ -647,24 +647,10 @@
  "playbook": [],
  "news": [
   {
-   "src": "Fed",
-   "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
-   "link": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
-   "at": "2026-12-30T19:00:00.000Z",
-   "policy": true
-  },
-  {
    "src": "BoJ",
    "title": "Payment and Settlement Statistics (Nov.)",
    "link": "http://www.boj.or.jp/en/statistics/set/kess/release/2026/kess2611.pdf",
    "at": "2026-12-30T02:00:00.000Z",
-   "policy": false
-  },
-  {
-   "src": "Fed",
-   "title": "Agencies release annual asset-size thresholds under Community Reinvestment Act regulations",
-   "link": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm",
-   "at": "2026-12-29T19:00:00.000Z",
    "policy": false
   },
   {
@@ -685,6 +671,18 @@
  "press": [
   {
    "src": "MarketWatch",
+   "title": "Oil prices climb, bitcoin slides as U.S. and Israel launch new strikes on Iran",
+   "link": "https://www.marketwatch.com/story/oil-prices-climb-bitcoin-slides-as-u-s-and-israel-launch-new-strikes-on-iran-21184e67?mod=mw_rss_topstories",
+   "at": "2027-01-02T01:16:00.000Z"
+  },
+  {
+   "src": "FT",
+   "title": "Explosions rock Tehran and other Iranian cities",
+   "link": "https://www.ft.com/content/35958543-a1cf-46c5-8b5b-dd7d15cee158?syn-25a6b1a6=1",
+   "at": "2027-01-01T23:02:04.000Z"
+  },
+  {
+   "src": "MarketWatch",
    "title": "My husband has two kids. Should they get a share of his $650,000 401(k)?",
    "link": "https://www.marketwatch.com/story/my-husband-has-two-kids-should-they-get-a-share-of-his-650-000-401-k-faaa31fd?mod=mw_rss_topstories",
    "at": "2027-01-01T20:30:00.000Z"
@@ -700,12 +698,6 @@
    "title": "‘It was 8 years of torture’: My sister emptied my parents’ $1.8 million estate. She did it so easily.",
    "link": "https://www.marketwatch.com/story/we-lawyered-up-my-sister-emptied-my-parents-1-8-million-estate-heres-how-she-did-it-de404ef5?mod=mw_rss_topstories",
    "at": "2027-01-01T18:00:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
-   "link": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories",
-   "at": "2027-01-01T17:45:00.000Z"
   },
   {
    "src": "FT",
@@ -729,12 +721,6 @@
    "src": "FT",
    "title": "UN tax chief pushes for global deal on digital services",
    "link": "https://www.ft.com/content/805e6188-5f3a-4556-a073-e886557c3410?syn-25a6b1a6=1",
-   "at": "2027-01-01T05:00:09.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "The world in business for 2027",
-   "link": "https://www.ft.com/content/7d0859f6-6813-4a54-964d-371945b87c80?syn-25a6b1a6=1",
    "at": "2027-01-01T05:00:09.000Z"
   },
   {
@@ -3362,46 +3348,46 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
-  "fred:T10YIE": "ok, last 2026-12-31",
   "fred:DGS2": "ok, last 2026-12-30",
-  "fred:DFII10": "ok, last 2026-12-30",
-  "fred:BAMLH0A0HYM2": "ok, last 2026-12-30",
-  "fred:VIXCLS": "ok, last 2026-12-30",
   "fred:DGS10": "ok, last 2026-12-30",
+  "fred:T10YIE": "ok, last 2026-12-31",
   "fred:T10Y3M": "ok, last 2026-12-31",
+  "fred:BAMLH0A0HYM2": "ok, last 2026-12-30",
+  "fred:DFII10": "ok, last 2026-12-30",
+  "fred:VXVCLS": "ok, last 2026-12-30",
   "fred:DTWEXBGS": "ok, last 2026-12-24",
+  "fred:VIXCLS": "ok, last 2026-12-30",
   "fred:WALCL": "ok, last 2026-12-30",
   "fred:WTREGEN": "ok, last 2026-12-30",
   "fred:RRPONTSYD": "ok, last 2026-12-31",
-  "fred:VXVCLS": "ok, last 2026-12-30",
   "fred:SOFR": "ok, last 2026-12-30",
   "fred:EFFR": "ok, last 2026-12-30",
   "fred:SWPT": "ok, last 2026-12-30",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-29",
-  "bars:gold": "OANDA ok (1400 days)",
-  "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:es": "OANDA ok (1400 days)",
   "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (38 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (51 cached events)",
-  "rss:Fed": "ok (20 items)",
-  "rss:BoJ": "ok (47 items)",
+  "rss:Fed": "failed (HTTP 404)",
   "rss:ECB": "ok (15 items)",
+  "rss:BoJ": "ok (47 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FXStreet": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:BBC business": "ok (51 items)",
-  "rss:FT global economy": "ok (25 items)",
+  "rss:FXStreet": "failed (HTTP 403)",
   "rss:FT markets": "ok (25 items)",
-  "rss:GDELT": "failed (fetch failed)",
+  "rss:FT global economy": "ok (25 items)",
+  "rss:GDELT": "failed (HTTP 429)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3553,5 +3539,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Sat 2 Jan 00:48 UTC, for Mon 4 Jan (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.3% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.37% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 1 pt). Drivers lean up: real yields, real-yield 1-week momentum. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.57% (20-day average). ES (S&P 500): 53% up (base rate 54%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.13% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.47 → AUCTION (no macro edge) (real yield 4w z +0.01, DXY 4w z -1.14, 2Y 13w z -0.01, curve 13w z -0.72; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.47; week to 2027-01-01; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.48): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.899% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Sat 2 Jan 01:44 UTC, for Mon 4 Jan (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.3% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.37% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 1 pt). Drivers lean up: real yields, real-yield 1-week momentum. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.57% (20-day average). ES (S&P 500): 53% up (base rate 54%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.13% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.47 → AUCTION (no macro edge) (real yield 4w z +0.01, DXY 4w z -1.14, 2Y 13w z -0.01, curve 13w z -0.72; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.47; week to 2027-01-01; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.48): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.899% on other days, but no model turned that into a better forecast."
 }
