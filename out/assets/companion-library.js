@@ -1352,7 +1352,7 @@ async function compareSetupHistory(before,after,frame,candles,core,load,signal){
  const added=newRules.filter(label=>!oldRules.includes(label));
  return {rows,totals,removed,added,original:!!a,revisedMatches:b.rows.filter(r=>r.status==='match').length};
 }
-async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false){
+async function strategyHistory(doc,base,candles,core,load,limit=50,signal,evidence=false,coverage=null){
  if(signal?.aborted||!Number.isSafeInteger(limit)||limit<1||!Object.hasOwn(strategySeconds,base)||
     !Array.isArray(doc?.unresolved)||doc.unresolved.length||doc.missingTerms?.length||
     !Array.isArray(candles)||candles.length<3)return null;
@@ -1411,6 +1411,13 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
      row.status='conflict';
      row.label=setups[ambiguous].label||'Setup';
      row.reason=checks[ambiguous].reason;
+    }else if(coverage==='any'||coverage==='all'){
+     // Read-only coverage counts each candle once, including simultaneous hits.
+     const complete=coverage==='all'?matches.length===setups.length:matches.length>0;
+     row.status=complete?'match':'miss';
+     row.label=complete?matches.map(s=>s.label).join(' + '):'Miss';
+     row.reason=checks.map((check,j)=>setups[j].label+' · '+(check.pass?'matched':'missed')+' · '+
+      check.results.filter(r=>check.pass||!r.pass).map(explain).join(' · ')).join('\n');
     }else if(matches.length>1){
      row.status='conflict';
      row.reason='More than one setup matched: '+matches.map(s=>s.label).join(', ')+'.';
