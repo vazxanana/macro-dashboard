@@ -28,6 +28,8 @@ cp live.html tester.html out/
 cp morning.html email.html out/
 cp markets.html out/
 cp toolbox.html out/
+mkdir -p out/mt && cp mt5/XChartsBridge.mq5 mt4/XChartsBridge.mq4 out/mt/   # the MetaTrader programs, for download (X Charts -> MetaTrader)
+cp brokers.html out/   # how to connect each practice account (X Charts -> More)
 cp privacy.html terms.html out/   # what the site keeps about a visitor or member, and the rules (31 Dec 2026)
 cp studio.html out/   # live sessions and recordings (23 Dec 2026)
 cp challenge.html embed.html out/   # Chart of the Day and the gold chart for other websites (23 Dec 2026)

@@ -2621,3 +2621,32 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - Checks: `tests/saturn-v127-planner.test.mjs`, `tests/saturn-v127-day.test.mjs`, `scripts/audit/saturn-planner.cjs` (the built page, desktop and phone).
 - **One drawn piece at a time (V130)**: after approval, "what did you draw", "why that zone", "rank the levels by evidence", "check the drawings" (each piece is counted again on closed candles), and "remove / make red / make dashed / move ... to 3600" for one piece, previewed, approved and undone. A piece the member changed is left alone, and a removed one is not drawn again by a later change. Ranking is within one kind and is a count of past reactions, not an edge.
 - **Tools and prices**: "select the rectangle tool", "draw a parallel channel" turn the tool on and draw nothing; "draw a rectangle from 3590 to 3600", "add a note saying ... at 3600" are previewed as the member's own prices.
+
+## X Charts: the broker practice accounts, Saxo, tastytrade, OANDA and MetaTrader (1 Jan 2027)
+The owner's practice account at Saxo, from the More menu ("Saxo simulator"): `assets/cp-broker.js`, `api/saxo.js`, `api/_saxo.js`,
+design in `docs/superpowers/specs/2027-01-01-saxo-simulator-design.md`. Simulator addresses only. Market orders with the stop in the
+same request; a trade found without a working stop is closed. Needs the Worker secrets `SAXO_APP_KEY`, `SAXO_APP_SECRET` and
+`SAXO_TOKEN_KEY`, and a Saxo simulator app whose return address is `https://aureumdesk.co.uk/api/saxo`. Not yet tried against Saxo.
+tastytrade's sandbox sits beside it ("tastytrade sandbox"): `api/tasty.js`, `api/_tasty.js`, design in
+`docs/superpowers/specs/2027-01-01-tastytrade-sandbox-design.md`, MGC and MNQ front month from their own charts. Worker secrets
+`TASTY_CLIENT_SECRET` and `TASTY_REFRESH_TOKEN` (a sandbox personal grant). Not yet tried against tastytrade.
+OANDA's practice account is the third ("OANDA practice", 2 Jan 2027): `api/oanda.js`, `api/_oanda-practice.js`, design in
+`docs/superpowers/specs/2027-01-02-oanda-practice-design.md`, gold and NAS100, stop and target inside the order. Worker secret
+`OANDA_PRACTICE_TOKEN`, not the market data's `OANDA_TOKEN`. Not yet tried against OANDA.
+Capital.com's demo account ("Capital.com demo", 2 Jan 2027): `api/capital.js`, `api/_capital.js`, design in
+`docs/superpowers/specs/2027-01-02-capital-demo-design.md`, gold and NAS100, stop and target inside the order. Worker secrets
+`CAPITAL_API_KEY`, `CAPITAL_IDENTIFIER`, `CAPITAL_PASSWORD`. Not yet tried against Capital.com.
+Deribit's test site ("Deribit test", 2 Jan 2027): `api/deribit.js`, `api/_deribit.js`, design in
+`docs/superpowers/specs/2027-01-02-deribit-test-design.md`, BTC, ETH, SOL and XRP (USDC perpetuals), stop and target in the
+same request. Worker secrets `DERIBIT_CLIENT_ID`, `DERIBIT_CLIENT_SECRET`. Not yet tried against Deribit.
+The setup steps for every broker are on the site at `/brokers` (`brokers.html`).
+MetaTrader 4 and 5 are the sixth ("MetaTrader demo", 2 Jan 2027): `api/mt.js`, `api/_mt.js`, the programs
+`mt5/XChartsBridge.mq5` and `mt4/XChartsBridge.mq4` (copied to `out/mt/` by the build), design in
+`docs/superpowers/specs/2027-01-02-metatrader-design.md`. The program must be running. Never compiled or run in MetaTrader yet.
+
+## X Charts: order flow for crypto (2 Jan 2027, owner: "apply all", after two videos of tools)
+- Tools, Order flow, on a Bitcoin, Ether, Solana or XRP chart: `assets/cp-footprint.js`, a side panel of its own, loaded when asked.
+  A footprint of the current 1m or 5m candle, bought minus sold for the last six, trades of $25,000 and over, liquidations.
+- Data: Kraken's public websockets, spot trades and futures liquidations, straight from the browser, only since the panel was opened.
+  Nothing is stored and no order reads it (`/privacy` names Kraken). The idea follows open-source order-flow screeners; no code copied.
+- Reading only: `research/edge/order-flow` found no order-flow rule that pays its costs. Never wire it to a trade.

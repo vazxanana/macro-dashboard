@@ -58,7 +58,8 @@
 <script src="/assets/pet-desk.js?v=6eb420f8d7" defer></script>
 <template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=19218c0813" defer></script></template>
 <template data-companion-module="companion-more"><script src="/assets/companion-more.js?v=6051c8e0ef" defer></script></template>
-<script src="/assets/saturn-market.js?v=62f8df7549" defer></script><script src="/assets/saturn-voice.js?v=650c196bb7" defer></script>
+<script src="/assets/saturn-market.js?v=62f8df7549" defer></script>
+<script src="/assets/saturn-voice.js?v=650c196bb7" defer></script>
 <template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=7e3baed0a9" defer></script></template>
 <template data-companion-module="companion-session"><script src="/assets/companion-session.js?v=af10dc25f2" defer></script></template>
 <template data-companion-module="saturn-planner"><script src="/assets/saturn-planner.js?v=31d4b89fdf" defer></script></template>
@@ -79,7 +80,7 @@
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=3dbc3727cd">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="6302e6e60e12" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="0b8f8b35c891" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/aureum-gold.svg?v=3f1b10ffad"></div><strong>Aureum Desk</strong><span></span></div><script>(function(){try{var k="pl-launch-aureum-gold";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-aureum-gold")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
@@ -102,14 +103,15 @@
     <li><b>Activity:</b> when you were last on the site, and the date and method of your last 30 sign-ins.</li>
     <li><b>What you add:</b> your photo, trade journal, notes, charts, scripts, alerts, replies to surveys, and messages to the owner.</li>
     <li><b>Phone alerts, if you turn them on:</b> the address your browser gives us to reach that device.</li>
-    <li><b>cTrader, if you connect it:</b> an encrypted access key and what it lets us read, such as balances and trades. We never see your cTrader password.</li></ul>
+    <li><b>cTrader, if you connect it:</b> an encrypted access key and what it lets us read, such as balances and trades. We never see your cTrader password.</li>
+    <li><b>Saxo's simulator, OANDA's practice account, Capital.com's demo account, Deribit's test site, tastytrade's sandbox and a MetaTrader demo account (the site owner only):</b> the practice orders sent from the charts, and for Saxo an encrypted access key. No password.</li></ul>
   <p>We use this to run your account, show you your own work, send the emails and alerts you ask for, and keep the site safe. We keep it because you asked for the service, because the site has to be secure, or because you agreed, as with cTrader and phone alerts.</p>
   <h2>The AI assistant</h2>
   <p>Many answers are worked out by the site itself. When an AI service is needed, your question, and any picture or recording you send with it, goes to an outside company that runs the AI. Do not type passwords, account numbers or private matters into it. If you are in distress it answers with helpline numbers, but it is not a crisis service.</p>
   <h2>Who else sees your data</h2>
   <ul><li><b>The owner of the desk</b> sees the member list, emails, last visits and the messages you send. Accounts the owner has given full access to see the same.</li>
     <li><b>Companies that run parts of the site:</b> website hosting and storage, email delivery, AI services, your browser's alert service, and cTrader if you connect it. Some may handle data outside your country.</li>
-    <li><b>Price streams and code libraries</b> can load straight from other companies, which then see your internet address, as with any website.</li>
+    <li><b>Price streams and code libraries</b> can load straight from other companies, which then see your internet address, as with any website. Order flow on the charts reads Kraken's public trades this way.</li>
     <li><b>Anyone with the link</b> can open a chart you choose to share, until you remove the link.</li></ul>
   <h2>Cookies</h2>
   <p>One cookie keeps you signed in, for up to 30 days. There are no advert or tracking cookies.</p>
