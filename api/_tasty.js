@@ -22,7 +22,7 @@ const configured = (env) => !!(env.TASTY_CLIENT_SECRET && env.TASTY_REFRESH_TOKE
 
 // ---- the store (D1) ----
 async function ensure(db) {
-  await db.prepare('CREATE TABLE IF NOT EXISTS tasty_trades (ticket TEXT PRIMARY KEY, market TEXT NOT NULL, side TEXT NOT NULL, status TEXT NOT NULL, symbol TEXT, amount INTEGER, stop REAL, target REAL, risk REAL, order_id TEXT, complex_id TEXT, stop_id TEXT, target_id TEXT, note TEXT, at INTEGER NOT NULL)').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS tasty_trades (ticket TEXT PRIMARY KEY, market TEXT NOT NULL, side TEXT NOT NULL, status TEXT NOT NULL, symbol TEXT, amount INTEGER, stop REAL, target REAL, risk REAL, order_id TEXT, complex_id TEXT, stop_id TEXT, target_id TEXT, note TEXT, closing INTEGER, at INTEGER NOT NULL)').run();
   await db.prepare('CREATE TABLE IF NOT EXISTS tasty_day (day TEXT PRIMARY KEY, start REAL NOT NULL)').run();
 }
 const rows = async (db, tail = '', ...a) => (await db.prepare('SELECT * FROM tasty_trades ' + tail).bind(...a).all()).results || [];
@@ -97,8 +97,15 @@ async function clear(x, acc, t) {
   for (const o of await left()) await call(x, 'DELETE', `${acc}/orders/${o.id}`).catch(() => {});
   if ((await left()).length) throw say('A stop or target was not cancelled at tastytrade. Check the account.');
 }
+// one closing order at a time: a close is an opposite market order, so two at once would open a trade with no stop
+async function alone(x, t, work) {
+  const now = x.now(), mine = (await x.db.prepare('UPDATE tasty_trades SET closing=? WHERE ticket=? AND (closing IS NULL OR closing<?)').bind(now + 60000, t.ticket, now).run()).meta.changes === 1;
+  if (!mine) throw say('A close is already on its way. Look again in a moment.');
+  try { await work(); } finally { await patch(x.db, t.ticket, { closing: null }); }
+}
 // closes what this trade still holds, then takes its stop and target away. The stop stays until the position is seen gone.
-async function flatten(x, acc, t, note) {
+const flatten = (x, acc, t, note) => alone(x, t, () => send(x, acc, t, note));
+async function send(x, acc, t, note) {
   const have = await held(x, acc, t), amount = Math.min(have, t.amount);
   if (amount > 0) {
     await call(x, 'POST', `${acc}/orders`, { 'time-in-force': 'Day', 'order-type': 'Market', legs: legs({ ...t, amount }, out(t)) });

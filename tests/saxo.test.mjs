@@ -182,3 +182,11 @@ test('a stop that could not be cancelled keeps the trade open until it is gone',
   assert.equal((await S.book(x)).trades[0].status, 'closed');
   assert.equal(book.orders.length, 0);
 });
+
+test('two closes at once send one order: a second would open a trade with no stop', async () => {
+  const { x, book } = await ctx();
+  assert.equal((await S.place(x, order, ticket)).status, 'open');
+  const both = await Promise.allSettled([S.close(x, ticket), S.close(x, ticket)]);
+  assert.equal(book.positions.length, 0);
+  assert.deepEqual(both.map((q) => q.status).sort(), ['fulfilled', 'rejected']);
+});

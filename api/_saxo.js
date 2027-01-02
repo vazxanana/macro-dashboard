@@ -24,7 +24,7 @@ const configured = (env) => !!(env.SAXO_APP_KEY && env.SAXO_APP_SECRET && String
 // ---- the store (D1) ----
 async function ensure(db) {
   await db.prepare('CREATE TABLE IF NOT EXISTS saxo_link (id INTEGER PRIMARY KEY, sealed TEXT NOT NULL, expires INTEGER NOT NULL, refresh_expires INTEGER NOT NULL, lock INTEGER NOT NULL)').run();
-  await db.prepare('CREATE TABLE IF NOT EXISTS saxo_trades (ticket TEXT PRIMARY KEY, market TEXT NOT NULL, side TEXT NOT NULL, status TEXT NOT NULL, uic INTEGER, asset TEXT, amount REAL, stop REAL, target REAL, risk REAL, ccy TEXT, order_id TEXT, stop_id TEXT, target_id TEXT, stop_type TEXT, note TEXT, at INTEGER NOT NULL)').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS saxo_trades (ticket TEXT PRIMARY KEY, market TEXT NOT NULL, side TEXT NOT NULL, status TEXT NOT NULL, uic INTEGER, asset TEXT, amount REAL, stop REAL, target REAL, risk REAL, ccy TEXT, order_id TEXT, stop_id TEXT, target_id TEXT, stop_type TEXT, note TEXT, closing INTEGER, at INTEGER NOT NULL)').run();
   await db.prepare('CREATE TABLE IF NOT EXISTS saxo_day (day TEXT PRIMARY KEY, start REAL NOT NULL)').run();
 }
 const key = (env) => crypto.createHash('sha256').update('saxo|' + env.SAXO_TOKEN_KEY).digest();
@@ -141,8 +141,15 @@ async function clear(x, ids, acc) {
   for (const id of ids) await drop(x, id, acc);
   if ((await openOrders(x)).some((w) => ids.includes(String(w.OrderId)))) throw say('A stop or target was not cancelled at Saxo. Check the account.');
 }
+// one closing order at a time: a close is an opposite market order, so two at once would open a trade with no stop
+async function alone(x, t, work) {
+  const now = x.now(), mine = (await x.db.prepare('UPDATE saxo_trades SET closing=? WHERE ticket=? AND (closing IS NULL OR closing<?)').bind(now + 60000, t.ticket, now).run()).meta.changes === 1;
+  if (!mine) throw say('A close is already on its way. Look again in a moment.');
+  try { await work(); } finally { await patch(x.db, t.ticket, { closing: null }); }
+}
 // closes what this trade still holds, then takes its stop and target away. The stop stays until the position is seen gone.
-async function flatten(x, t, note) {
+const flatten = (x, t, note) => alone(x, t, () => send(x, t, note));
+async function send(x, t, note) {
   const acc = (await account(x)).AccountKey, have = held(await positions(x), t), amount = Math.min(have, t.amount);
   if (amount > 0) {
     await call(x, 'POST', '/trade/v2/orders', market({ ...t, account: acc }, t.side === 'buy' ? 'sell' : 'buy', amount), { 'x-request-id': `${t.ticket}-close-${x.now()}` });

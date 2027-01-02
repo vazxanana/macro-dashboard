@@ -171,3 +171,11 @@ test('the endpoint answers the owner only, from this site only', async () => {
   assert.equal((await run({ u: 'owner' }, { badKey: true, env: { ...env, TASTY_REFRESH_TOKEN: 'wrong' } })).body.state, 'connect');
   assert.equal((await run({ u: 'owner' })).body.state, 'ok');
 });
+
+test('two closes at once send one order: a second would open a trade with no stop', async () => {
+  const { x, book, r } = await open();
+  assert.equal(r.status, 'open');
+  const both = await Promise.allSettled([T.close(x, ticket), T.close(x, ticket)]);
+  assert.equal(book.positions.length, 0);
+  assert.deepEqual(both.map((q) => q.status).sort(), ['fulfilled', 'rejected']);
+});
