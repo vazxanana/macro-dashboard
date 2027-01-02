@@ -1018,11 +1018,32 @@ async function start(){
  function documentHighlightRequest(q){
   if(q.length>300||/[\r\n;]/.test(q))return null;
   const text=q.trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/ on (?:the |my )?chart$/i,'');
+  const follow=/^(?:show(?: me)?|highlight|mark) (?:the )?(?:(last|latest) (\w+) )?(?:candles |bars )?where (both|either|only one|exactly one)(?: setups?)? matched$/i.exec(text);
+  if(follow){
+   const action=historyFocusRequest('show '+(follow[2]?'last '+follow[2]+' ':'')+'matches');
+   if(!action)return null;
+   return {action,coverage:/one/i.test(follow[3])?'one':follow[3].toLowerCase()};
+  }
   const parts=/^(.+? (?:matches|signals|misses|conflicts|changed candles|changes)) (?:for|from|in) (.+)$/i.exec(text);
   if(!parts)return null;
   const action=historyFocusRequest(parts[1]);
   if(!action||typeof action!=='object')return null;
   parts[2]=parts[2].replace(/ dot (x ?l ?s ?x|p ?d ?f|d ?o ?c ?x|c ?s ?v|t ?s ?v|m ?d|t ?x ?t)$/i,(_,ext)=>'.'+ext.toLowerCase().replace(/ /g,''));
+  const scope=/^(both|either|exactly one of|only one of) (.+)$/i.exec(parts[2]);
+  if(scope&&action.filter==='match'){
+   const tail=scope[2].replace(/ (?:from|of) (?=["“]?[\p{L}\d][\p{L}\d ._-]*\.(?:pdf|docx|xlsx|md|csv|tsv|txt)["”]?$)/iu,' in ');
+   const file=/ in ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(tail);
+   const subject=file?tail.slice(0,file.index):tail;
+   const coverage=/one of/i.test(scope[1])?'one':scope[1].toLowerCase();
+   if(coverage==='one'&&/^(?:the )?(?:two )?setups$/i.test(subject))return {action,coverage,query:file?.[1]};
+   const sides=subject.replace(/^rows? (\d+) (and|or) (\d+)$/i,'row $1 $2 row $3').split(/ (?:and|or) /i);
+   if(sides.length===2){
+    const pair=sides.map(x=>x.replace(/^the /i,'').replace(/ (?:setups?|strategies|strategy|scenarios?)$/i,''));
+    if(pair.some(x=>!/^[\p{L}\d][\p{L}\d _-]{0,63}$/iu.test(x)||/\b(?:then|execute|buy|sell|cancel|place|order|run|draw|mark|open|close|and|or)\b/i.test(x)))return null;
+    if(pair[0].toLowerCase()===pair[1].toLowerCase())return null;
+    return {action,coverage,pair,query:file?.[1]};
+   }
+  }
   const multi=/^(any|either|both|all)(?: of the)? setups?(?: (?:from|in|of) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?)?$/iu.exec(parts[2]);
   if(multi&&['match','miss'].includes(action.filter))return {action,coverage:multi[1].toLowerCase(),query:multi[2]};
   const target=setupExplanationRequest('Explain '+parts[2]);
@@ -1528,6 +1549,17 @@ async function start(){
    };
    const run=setupChartCheck({active,valid,card,output,check,read,snapshot,ref,notice,evaluate,display});
    card.checkComparison=run;check.onclick=run;controls.append(check);
+   card.historyPair=report.sides.map(({item})=>snapshot.worksheet?'row '+item.setup:item.name);
+   for(const [mode,label] of [['both','Where both matched'],['one','Where only one matched']]){
+    const b=element('button','',label);b.type='button';
+    b.onclick=()=>{
+     if(!active())return;
+     const context=routineContext();
+     if(!context)return notice('Open a visible chart outside replay first.');
+     return buildDocumentRoutine({...ref,listSetups:true,directHighlight:{context,action:{filter:'match',limit:50},coverage:mode,pair:card.historyPair}});
+    };
+    controls.append(b);
+   }
    enableMatchingSetup(card,report.sides.map(s=>s.item),ref,active,notice,check,output,run,read);
   }
   const dismiss=element('button','','Dismiss');dismiss.type='button';
@@ -2019,8 +2051,15 @@ async function start(){
    if(directHighlight?.coverage){
     const mode=directHighlight.coverage;
     if(!['match','miss'].includes(directHighlight.action.filter))return report('Choose one setup for correction comparisons.');
-    const items=window.AureumCompanionLibrary.documentSetups(snapshot,true,window.AureumPetTasks);
-    if(['both','either'].includes(mode)&&items.length!==2)return report('That request needs exactly two setups. Ask for any setup or all setups.');
+    const library=window.AureumCompanionLibrary;
+    let items=library.documentSetups(snapshot,true,window.AureumPetTasks);
+    if(directHighlight.pair){
+     const selected=directHighlight.pair.map(word=>library.findDocumentSetup(items,word,snapshot.worksheet));
+     if(selected.length!==2||selected.some(item=>!item)||selected[0]===selected[1])
+      return report('Choose two distinct setup names or Excel rows from this file.');
+     items=selected;
+    }
+    if(['both','either','one'].includes(mode)&&items.length!==2)return report('That request needs exactly two setups. Ask for any setup or all setups.');
     if(items.length<2||items.length>6)return report('Choose a file with two to six setups for a combined history.');
     const state=petWorld.chartState?.(),branches=[];
     for(const item of items){
@@ -2035,7 +2074,8 @@ async function start(){
       branches.push({...result.branches[0],label});
      }catch{return report('I couldn’t verify '+label+'. Check its rules first.');}
     }
-    coverage={mode:['both','all'].includes(mode)?'all':'any',branches};
+    coverage={mode:mode==='one'?'one':['both','all'].includes(mode)?'all':'any',branches,
+     corrected:items.some(item=>item.corrected),pair:items.length===2?items.map(item=>snapshot.worksheet?'row '+item.setup:item.name):null};
    }else if(directHighlight&&pick===undefined){
     const library=window.AureumCompanionLibrary;
     const items=library.documentSetups(snapshot,false,window.AureumPetTasks);
@@ -2919,9 +2959,10 @@ async function start(){
   }
   if(coverage){
    header.textContent='Setup history · '+file.name;
-   summary.append(element('strong','',coverage.mode==='all'?'All setups must match':'At least one setup must match'),
+   card.historyPair=coverage.pair;
+   summary.append(element('strong','',coverage.mode==='one'?'Exactly one setup must match':coverage.mode==='all'?'All setups must match':'At least one setup must match'),
     element('div','',coverage.branches.map(b=>b.label).join(' · ')),
-    element('div','',corrections.length?'Using saved row corrections.':'Using indexed rules.'));
+    element('div','',coverage.corrected?'Using saved row corrections.':'Using indexed rules.'));
    compiled={branches:coverage.branches,unresolved:[]};
    plan={};
    const history=async valid=>{
@@ -16161,7 +16202,8 @@ async function start(){
       return {routineNotice:status.textContent};
      }
      const target=highlights.query?{query:highlights.query,fileOnly:true}:{...ref,name:ref.name||ref.file};
-     return buildDocumentRoutine({...target,listSetups:true,directHighlight:{...highlights,context}});
+     const pair=highlights.pair||(!highlights.query&&['both','either','one'].includes(highlights.coverage)?menu?.historyPair:null);
+     return buildDocumentRoutine({...target,listSetups:true,directHighlight:{...highlights,pair,context}});
     }
     const selection=menu?.highlightReply?.(q);
     if(selection)return selection;

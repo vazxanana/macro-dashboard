@@ -1411,9 +1411,9 @@ async function strategyHistory(doc,base,candles,core,load,limit=50,signal,eviden
      row.status='conflict';
      row.label=setups[ambiguous].label||'Setup';
      row.reason=checks[ambiguous].reason;
-    }else if(coverage==='any'||coverage==='all'){
+    }else if(coverage==='any'||coverage==='all'||coverage==='one'){
      // Read-only coverage counts each candle once, including simultaneous hits.
-     const complete=coverage==='all'?matches.length===setups.length:matches.length>0;
+     const complete=coverage==='one'?matches.length===1:coverage==='all'?matches.length===setups.length:matches.length>0;
      row.status=complete?'match':'miss';
      row.label=complete?matches.map(s=>s.label).join(' + '):'Miss';
      row.reason=checks.map((check,j)=>setups[j].label+' · '+(check.pass?'matched':'missed')+' · '+
