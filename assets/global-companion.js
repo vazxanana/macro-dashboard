@@ -1015,6 +1015,22 @@ async function start(){
   }
   return /^(?:show(?: me)?|highlight|locate|focus on|go to) (?:(?:that|this|the selected) (?:bar|candle|match|result|signal)(?: on (?:the |my )?chart)?|(?:it|that) on (?:the |my )?chart)$/.test(text)?'focus':null;
  }
+ function documentDiagnosisRequest(q){
+  if(q.length>300||/[\r\n;]/.test(q))return null;
+  const text=q.trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/ on (?:the |my )?chart$/i,'')
+   .replace(/ dot (x ?l ?s ?x|p ?d ?f|d ?o ?c ?x|c ?s ?v|t ?s ?v|m ?d|t ?x ?t)$/i,(_,ext)=>'.'+ext.toLowerCase().replace(/ /g,''));
+  const file=/ (?:in|from|of) ["“]?([\p{L}\d][\p{L}\d ._-]{0,120}\.(?:docx|pdf|md|txt|csv|tsv|xlsx))["”]?$/iu.exec(text);
+  if(!file)return null;
+  const request=text.slice(0,file.index);
+  const across=/ (?:across|for) (?:all|both) setups$/i.exec(request);
+  const failure=ruleFailureQuestion(across?request.slice(0,across.index):request);
+  if(!failure||failure.move&&!['latest','closest'].includes(failure.move)||across&&failure.word)return null;
+  const {word,...details}=failure;
+  const target={query:file[1],action:{filter:'diagnose',failure:details}};
+  if(word)target.word=word;
+  if(across)target.coverage=/both/i.test(across[0])?'either':'any';
+  return target;
+ }
  function documentHighlightRequest(q){
   if(q.length>300||/[\r\n;]/.test(q))return null;
   const text=q.trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/ on (?:the |my )?chart$/i,'');
@@ -1339,9 +1355,13 @@ async function start(){
  }
  function requestRoutineAction(q,voice){
   const card=log.lastElementChild,preview=routinePreviews.get(card);
+  // A spoken filename can look like a setup name in the previous report.
+  if(preview?.failures&&typeof documentDiagnosisRequest==='function'&&documentDiagnosisRequest(q))return null;
   const group=(preview?.focus||preview?.highlight)&&historyFocusRequest(q);
   const focus=preview?.focus&&group;
-  const highlight=!focus&&group&&typeof group==='object'&&preview?.highlight;
+  const initial=preview?.highlight&&!preview.focus&&typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q);
+  const diagnose=initial&&!initial.word&&(!initial.move||['latest','closest'].includes(initial.move));
+  const highlight=!focus&&(diagnose||group&&typeof group==='object')&&preview?.highlight;
   const breakdown=preview?.breakdown&&setupBreakdownQuestion(q);
   const failure=preview?.failures&&ruleFailureQuestion(q);
   const query=failure?{failure}:breakdown?{breakdown}:focus?{focus}:preview?.explain&&(preview.impactQuery||routineHistoryQuestion)(q);
@@ -1361,7 +1381,7 @@ async function start(){
   const valid=()=>preview===routinePreviews.get(card)&&preview.active()&&(!voice||voice.current())&&
    sameRoutineChart(preview.chart,routineContext());
   if(!valid())return block('The chart or preview changed. Reopen the routine.');
-  if(highlight)return highlight(group,valid);
+  if(highlight)return highlight(diagnose?{filter:'diagnose',failure:initial}:group,valid);
   if(kind==='edit'){
    if(pick){
     const choice=preview.choice;preview.choice=null;
@@ -1988,7 +2008,7 @@ async function start(){
   if(pending){
    const {limit,filter}=pending.action;
    const kind={match:'matches',miss:'misses',conflict:'conflicts',changed:'changes',added:'new matches',lost:'lost matches',kept:'unchanged matches',revised:'revised matches'}[filter];
-   output.textContent='Which setup? I’ll highlight up to '+limit+' '+kind+' from the last 50 closed candles.';
+   output.textContent=filter==='diagnose'?'Which setup should I check over the last 50 closed candles?':'Which setup? I’ll highlight up to '+limit+' '+kind+' from the last 50 closed candles.';
   }
   const select=(item,coverage)=>{
    if(!active())return;
@@ -1999,7 +2019,13 @@ async function start(){
     card.remove();return notice('The request expired or the chart changed. Ask for highlights again.');
    }
    if(input.value.trim())return notice('Send or clear your draft first.');
-   if(coverage)return buildDocumentRoutine({...ref,listSetups:true,directHighlight:{...pending,coverage}});
+   if(coverage){
+    if(pending.action.failure){
+     if(coverage==='both'&&items.length!==2)return notice('Choose two setups or ask for all setups.');
+     coverage='any';
+    }
+    return buildDocumentRoutine({...ref,listSetups:true,directHighlight:{...pending,coverage}});
+   }
    return buildDocumentRoutine({...ref,pick:item.setup,directHighlight:pending});
   };
   const render=start=>{
@@ -2047,8 +2073,9 @@ async function start(){
      details.append(element('summary','',state+' · '+label+' · '+r.frame),element('div','',r.reason));
      controls.append(details);
     }
-    add(item.duplicate?label+' · duplicate':(pending?'Highlight ':'Preview ')+label,item.duplicate?null:()=>select(item));
+    add(item.duplicate?label+' · duplicate':(pending?.action.failure?'Check ':pending?'Highlight ':'Preview ')+label,item.duplicate?null:()=>select(item));
    }
+   if(pending?.action.failure&&items.length>=2&&items.length<=6)add('Check all setups',()=>select(null,'any'));
    if(pending&&items.length>=2&&items.length<=6&&['match','miss'].includes(pending.action.filter)){
     add('Any setup',()=>select(null,'any'));
     add(items.length===2?'Both setups':'All setups together',()=>select(null,'all'));
@@ -2175,7 +2202,7 @@ async function start(){
    if(compare)return showSetupComparison(file,snapshot,compare,valid,read);
    if(directHighlight?.coverage){
     const mode=directHighlight.coverage;
-    if(!['match','miss'].includes(directHighlight.action.filter))return report('Choose one setup for correction comparisons.');
+    if(!['match','miss','diagnose'].includes(directHighlight.action.filter))return report('Choose one setup for correction comparisons.');
     const library=window.AureumCompanionLibrary;
     let items=library.documentSetups(snapshot,true,window.AureumPetTasks);
     if(directHighlight.pair){
@@ -2559,6 +2586,7 @@ async function start(){
      const report=await checkHistory(valid,compare);
      if(!active()||!valid()||preview!==routinePreviews.get(card))return;
      if(!report||!preview.focus)return {routineNotice:notice.textContent};
+     if(action.failure)return preview.failures?preview.explain({failure:action.failure}):say('No verified rule checks for this setup.');
      return preview.focus(action);
     }:null;
     routinePreviews.set(card,{active,chart:routineContext(),run,history,impact,highlight,expectsAverage,edit,fixField});
@@ -3195,6 +3223,8 @@ async function start(){
    if(!guard())return report('The chart or chat changed. Ask for highlights again.');
    const result=await history(guard);
    if(!result||!guard()||!preview.focus)return result;
+   const failure=directHighlight.action.failure;
+   if(failure)return preview.failures?preview.explain({failure}):report('No verified rule checks for these setups.');
    return preview.focus(directHighlight.action);
   }
   restore();
@@ -16411,7 +16441,8 @@ async function start(){
    }
    if(typeof documentRoutineRequest==='function'&&lengths){
     const menu=log.lastElementChild;
-    const highlights=typeof documentHighlightRequest==='function'&&documentHighlightRequest(q);
+    const highlights=typeof documentDiagnosisRequest==='function'&&documentDiagnosisRequest(q)||
+     typeof documentHighlightRequest==='function'&&documentHighlightRequest(q);
     if(highlights){
      const ref=menu?.tableContext||menu?.sheetContext;
      if(input.value.trim()===q)input.value='';
@@ -17350,7 +17381,7 @@ async function start(){
    // Keep an open private checklist local. Otherwise let the visible routine answer.
    if(missQuestion&&!(crossSession?.depth&&reading.contains(crossSession.box))&&
       typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q)&&typeof routinePreviews!=='undefined'&&
-      routinePreviews.get(log.lastElementChild)?.failures)return false;
+      (routinePreviews.get(log.lastElementChild)?.failures||routinePreviews.get(log.lastElementChild)?.highlight))return false;
    if(missQuestion&&(crossSession?.depth&&reading.contains(crossSession.box)||/\b(?:near[ -]miss(?:es)?|checklist bar)\b/.test(question))){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
     input.value='';live?.stopDictation?.();
