@@ -55268,7 +55268,7 @@
     trix:{n:18},tsi:{a:25,b:13,g:13},uo:{a:7,b:14,c:28},cmo:{n:9},crsi:{a:3,b:2,c:100},
     copp:{a:14,b:11,n:10},kst:{n:9},rvgi:{n:10},elder:{n:13},vortex:{n:14},
     bbp:{n:20,k:2},bbw:{n:20,k:2},sd:{n:20},mass:{n:25},ad:{},cho:{f:3,s:10},
-    pvt:{},force:{n:13},eom:{n:14}
+    pvt:{},force:{n:13},eom:{n:14},tpo:{n:70}
   };
   function batchLineStudy(words){
     const q=words.replace(/^linear regression line\b|^least squares moving average\b/,'lsma')
@@ -55282,7 +55282,7 @@
       .replace(/^bollinger (?:bands? ?)?width\b/,'bbw').replace(/^standard deviation\b|^std dev\b/,'sd')
       .replace(/^mass index\b/,'mass').replace(/^(?:accumulation(?: ?\/ ?| and | )distribution|a\/d)(?: line)?\b/,'ad')
       .replace(/^chaikin oscillator\b/,'cho').replace(/^price[ -]volume trend\b/,'pvt')
-      .replace(/^force index\b/,'force').replace(/^ease of movement\b/,'eom');
+      .replace(/^market profile\b/,'tpo').replace(/^force index\b/,'force').replace(/^ease of movement\b/,'eom');
     const pivot=/^(?:(daily|weekly|monthly) )?(?:classic )?(?:pivot points?|pivots?|piv)(?: (daily|weekly|monthly|day|week|month|[012]))?$/.exec(q);
     if(pivot&&!(pivot[1]&&pivot[2])){
       const anchor=pivot[1]||pivot[2]||'daily';
@@ -55529,7 +55529,7 @@
       aliases.push(new Set([c.t,base,...({bb:['bollinger','bollinger bands'],kc:['keltner','keltner channel'],
         ichi:['ichimoku','ichimoku cloud'],stoch:['stochastic','stochastic oscillator'],env:['envelopes','envelope'],
         tsi:['true strength index','t s i'],uo:['ultimate oscillator','u o'],crsi:['connors rsi','connorsrsi'],
-        copp:['coppock curve'],vprof:['volume profile','visible range volume profile','vrvp'],
+        copp:['coppock curve'],tpo:['market profile'],vprof:['volume profile','visible range volume profile','vrvp'],
         piv:['pivot','pivot points','pivots'],vwap:['vwap','v wap','volume weighted average price'],
         st:['super trend','supertrend'],donch:['donchian channel'],mom:['momentum'],atr:['average true range']}[c.t]||[])]));
     }

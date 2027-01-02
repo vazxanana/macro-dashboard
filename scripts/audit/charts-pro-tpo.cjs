@@ -14,10 +14,10 @@ async function run(b, w, O) {
   const orange = () => p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#cp-app canvas')].filter((cv) => cv.width > 200 && cv.height > 200).map((cv) => { const d = cv.getContext('2d')?.getImageData(0, 0, cv.width, cv.height).data; let n = 0; if (d) for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20 && d[i] > 220 && d[i + 1] > 120 && d[i + 1] < 185 && d[i + 2] < 60) n++; return n; })));
   const open = async (tf, ind) => { await p.goto(O + '/charts-pro.html?s=xau'); await p.evaluate(([tf, ind]) => localStorage.setItem('cp-state', JSON.stringify({ n: 1, cells: [{ k: 'xau', tf }], ind, sess: false, brk: false })), [tf, ind]); await p.reload(); await p.waitForFunction(() => window.msCharts); await p.waitForTimeout(2500); };
   await open('15m', []); const none = await orange();
-  await open('15m', [{ t: 'tpo', p: { va: 70 } }]); const drawn = await orange(); assert.ok(drawn > none + 2000, `the profile is drawn (${none} -> ${drawn})`);
+  await open('15m', [{ t: 'tpo', p: { n: 70 } }]); const drawn = await orange(); assert.ok(drawn > none + 2000, `the profile is drawn (${none} -> ${drawn})`);
   assert.match(await p.locator('#cp-app').innerText(), /TPO|Market profile|\b1\b/);
   if (SH) await p.screenshot({ path: `${SH}/tpo-${w}.png` });
-  await open('1d', [{ t: 'tpo', p: { va: 70 } }]); const daily = await orange(); if (SH) await p.screenshot({ path: `${SH}/tpo-d-${w}.png` }); assert.ok(daily <= none + 200, `not drawn on the daily chart (${none}, ${drawn}, ${daily})`);
+  await open('1d', [{ t: 'tpo', p: { n: 70 } }]); const daily = await orange(); if (SH) await p.screenshot({ path: `${SH}/tpo-d-${w}.png` }); assert.ok(daily <= none + 200, `not drawn on the daily chart (${none}, ${drawn}, ${daily})`);
   assert.deepEqual(errs, []); console.log('X Charts market profile passed', w); await c.close();
 }
 (async () => { await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const b = await chromium.launch(); try { for (const w of [1280, 390]) await run(b, w, 'http://127.0.0.1:' + srv.address().port); } finally { await b.close(); srv.close(); } })().catch((e) => { console.error(e); process.exit(1); });

@@ -362,7 +362,7 @@
     // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
     vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
     // drawn by assets/charts-pro.js (tpoPaint): each day's time at price
-    tpo: { name: 'Market profile (TPO, intraday)', on: 'price', cum: true, vp: 1, p: [['va', 'Value area %', 70, 10, 99]], out: () => [] },
+    tpo: { name: 'Market profile (TPO, intraday)', on: 'price', cum: true, vp: 1, p: [['n', 'Value area %', 70, 10, 99]], out: () => [] },
     // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
     custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B,p,x,baseSec,ctx) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B,x.sid,x.in,baseSec,ctx) : []) },
     customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B,p,x,baseSec,ctx) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B,x.sid,x.in,baseSec,ctx) : []) },

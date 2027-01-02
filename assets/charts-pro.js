@@ -606,7 +606,7 @@
   function tpoPaint(c, x, a, z, plotW, plotH, ts, half) {
     const B = shown(c), col = (c.tpo.c && c.tpo.c[0]) || '#f29900', y = (p) => c.series.priceToCoordinate(p);
     x.save(); x.beginPath(); x.rect(0, 0, plotW, plotH); x.clip();
-    for (const d of C.marketProfile(B, a, z, C.CRYPTO.has(S.cells[c.i].k), c.tpo.p.va)) {
+    for (const d of C.marketProfile(B, a, z, C.CRYPTO.has(S.cells[c.i].k), c.tpo.p.n)) {
       const x0 = ts.logicalToCoordinate(d.a) - half, x1 = ts.logicalToCoordinate(d.z) + half, wide = (x1 - x0) * 0.6;
       d.n.forEach((n, r) => { const top = y(d.lo + (r + 1) * d.step), bot = y(d.lo + r * d.step); if (!n || top == null || bot == null) return; x.fillStyle = alpha(col, r >= d.vlo && r <= d.vhi ? 0.3 : 0.13); x.fillRect(x0, top, (wide * n) / d.max, Math.max(1, bot - top - 1)); });
       for (const [p, dash] of [[d.lo + (d.poc + 0.5) * d.step, []], [d.lo + (d.vhi + 1) * d.step, [4, 4]], [d.lo + d.vlo * d.step, [4, 4]]]) { const yy = y(p); if (yy == null) continue; x.setLineDash(dash); x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(x0, yy); x.lineTo(x1, yy); x.stroke(); }
@@ -4410,7 +4410,7 @@
       kst:['KST','n',2],rvgi:['RVGI','n',2],elder:['Elder ray','n',2],vortex:['Vortex','n',2],
       bbp:['Bollinger %B','nk',1],bbw:['Bollinger width','nk',1],sd:['Standard deviation','n',1],
       mass:['Mass index','n',1],ad:['A/D','',1],cho:['Chaikin oscillator','fs',1],
-      pvt:['PVT','',1],force:['Force index','n',1],eom:['Ease of movement','n',1]
+      pvt:['PVT','',1],tpo:['Market profile','n',0],force:['Force index','n',1],eom:['Ease of movement','n',1]
     };
     function studyGroup(list,extended,editing=false){
       if(!Array.isArray(list)||!list.length||list.length>8)return null;
