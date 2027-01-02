@@ -15,7 +15,7 @@ Session now: **asia** — the rule skips it, so no live Scalp until it ends.
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
 | XAU/USD | down (OANDA) | no (not live, trades the replica instead, asia session) | IN ORIGIN buy | 30 trades, 13% won, −0.61R a trade |
-| BTC/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 24 trades, 33% won, +0.23R a trade |
+| BTC/USD | down (Kraken) | no (not live, asia session) | READY sell (blocked: wrong side) | 24 trades, 33% won, +0.23R a trade |
 | ETH/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 18 trades, 6% won, −0.86R a trade |
 | SOL/USD | down (Kraken) | no (not live, asia session) | IN ORIGIN sell | 26 trades, 19% won, −0.45R a trade |
 | XRP/USD | down (Kraken) | no (not live, asia session) | READY sell (blocked: wrong side) | 43 trades, 21% won, −0.17R a trade |
