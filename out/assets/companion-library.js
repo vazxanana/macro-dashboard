@@ -623,38 +623,48 @@ function strategyRecords(text,markers){
  const lines=text.split(/\r?\n/);
  if(lines.length>4000)return null;
  const records=[];
- let header,sep,label,count,start=0;
+ let header,headerIndex,sep,label,count,start=0;
  for(const [i,line] of lines.entries()){
   const offset=start;start+=line.length+1;
   if(!line.trim())continue;
   if(!header){
    sep=['|','\t',';',','].find(c=>line.includes(c));
-   if(!sep)return null;
+   if(!sep)continue;
    const fields=strategyCells(line,sep);
    if(!fields||fields.length<2||fields.length>16||fields.some(h=>!h))return null;
    const labels=fields.flatMap((h,k)=>/^(?:setup|scenario|case|name|setup name)$/i.test(h.replace(/\*\*/g,'').trim())?[k]:[]);
+   if(!labels.length&&!/[|\t]/.test(line))continue;
    if(labels.length!==1)return null;
+   headerIndex=i;
    header=line;label=labels[0];count=fields.length;
    continue;
   }
-  if(line===header&&markers?.length&&i>1&&!lines[i-1].trim())continue;
+  if(line.trim()===header.trim()){
+   if(line===header&&markers?.length&&records.length&&!lines[i-1].trim()&&lines[i+1]?.trim())continue;
+   return null;
+  }
   const cells=strategyCells(line,sep);
   if(!cells||cells.length!==count||!cells[label])return null;
-  if(sep==='|'&&i===1&&cells.every(v=>/^:?-{2,}:?$/.test(v)))continue;
+  if(sep==='|'&&i===headerIndex+1&&cells.every(v=>/^:?-{2,}:?$/.test(v)))continue;
   const page=markers?.find((pair,k)=>pair[0]<=offset&&offset+line.length<=(markers[k+1]?.[0]??text.length))?.[1];
   if(markers?.length&&(!Number.isInteger(page)||text.includes('\r')))return null;
   records.push({name:cells[label],index:i,location:page?'page '+page:'line '+(i+1),line});
  }
- return {header,records};
+ if(!header)return null;
+ const prefix=lines.slice(0,headerIndex);
+ if(strategySections(prefix).groups?.length!==0)return null;
+ // Every consumer must recompile the same complete preamble with the chosen row.
+ const shared=prefix.some(row=>row.trim());
+ return {header:shared?[...prefix,header].join('\n'):header,records,shared};
 }
 function documentTableSetup(text,setup,markers){
  if(typeof setup!=='string'||!setup.trim())return null;
  const table=strategyRecords(text,markers);
  if(!table)return null;
  const key=setup.trim().toLowerCase(),matches=table.records.filter(r=>r.name.toLowerCase()===key);
- if(matches.length!==1||matches[0].line.length+table.header.length>32000)return null;
+ if(matches.length!==1||matches[0].line.length+1+table.header.length>32000)return null;
  const {line,name,location}=matches[0];
- return {text:table.header+'\n'+line,label:name+' · '+location};
+ return {text:table.header+'\n'+line,label:name+' · '+location,...(table.shared?{shared:true}:{})};
 }
 function inlineRules(text){
   const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
@@ -711,7 +721,7 @@ function documentSetups(doc,withSource=false,tools){
  if(typeof doc?.text!=='string'||doc.text.length>160000)return [];
  const table=strategyRecords(doc.text,doc.pageStarts);
  if(table?.records.length){
-  if(doc.worksheet&&(!Array.isArray(doc.sheetRows)||doc.sheetRows.length!==doc.text.split('\n').length))return [];
+  if(doc.worksheet&&(table.shared||!Array.isArray(doc.sheetRows)||doc.sheetRows.length!==doc.text.split('\n').length))return [];
   const counts=new Map();
   for(const {name} of table.records)counts.set(name.toLowerCase(),(counts.get(name.toLowerCase())||0)+1);
   return table.records.map(({name,index,location,line})=>{
@@ -954,7 +964,9 @@ function strategyTable(rows,vocabulary){
    groups.push({name,rows:[...context,...checks,...actions],table:true});
   }
   if(!groups.length)return fail('Add a setup row.');
-  return {shared:rows.slice(0,start),groups};
+  const prefix=strategySections(rows.slice(0,start));
+  if(prefix.groups?.length!==0)return fail('Separate named sections from the table.');
+  return {shared:prefix.shared,groups};
  }
 }
 // Recognize complete candle-close sentences before separating alternative setups.
@@ -1615,7 +1627,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   pdfAbort=new AbortController();const flight=pdfAbort;
   const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
   if(file.type==='application/pdf'&&!window.AureumSaturnPDF){
-   try{await import('/assets/saturn-pdf.js?v=45e642f304');}catch{}
+   try{await import('/assets/saturn-pdf.js?v=0cce6877d2');}catch{}
   }
   if(scan&&active()&&!window.AureumSaturnOCR){
    try{await import('/assets/saturn-ocr.js?v=1889ae3726');}catch{}

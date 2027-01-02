@@ -2026,7 +2026,7 @@ async function start(){
     button('Check last 50 candles',()=>checkHistory());
    if(section){
     const headingNote=tableSection?.shared?'Includes shared rules and the selected setup.':'Only the selected setup is included.';
-    summary.prepend(element('small','',tableSection?.heading?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
+    summary.prepend(element('small','',(tableSection?.heading||tableSection?.shared)?headingNote:rowSection||tableSection?'Only this setup and its column headings are included.':'Only the selected pages are included. Check for rules elsewhere in the PDF.'));
    }
    if(tableSection?.plain){
     const raw=element('details','ac-doc-original'),quote=element('pre','');
