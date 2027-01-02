@@ -371,6 +371,8 @@ function sessionRangeResult(range,candles,frame){
 const sessionLevels='mark highs and lows over the last 50 candles';
 const sessionFib='draw fibonacci over the last 50 candles';
 const sessionTools={
+ swingHigh:{command:sessionLevels,label:'Mark the broken A high',kind:'range',options:{edge:'high'}},
+ swingLow:{command:sessionLevels,label:'Mark the broken V low',kind:'range',options:{edge:'low'}},
  high:{command:sessionLevels,label:'Mark the session high',kind:'range',options:{edge:'high'}},
  low:{command:sessionLevels,label:'Mark the session low',kind:'range',options:{edge:'low'}},
  fibUp:{command:sessionFib,label:'Draw session Fibonacci from low to high',kind:'fib',options:{direction:'up'}},
@@ -418,7 +420,25 @@ function sessionSource(conditions){
  const ranges=conditions.filter(c=>c.range);
  return ranges.length===1?ranges[0]:null;
 }
-function strategySessionSnapshot(conditions,candles,frame){
+function swingDrawingSource(conditions){
+ const swings=conditions.filter(c=>c.swing);
+ return swings.length===1&&conditionLeaves(conditions).filter(c=>c.swing||c.range||c.pattern?.kind==='gap').length===1?swings[0]:null;
+}
+function strategySessionSnapshot(conditions,candles,frame,swingKind=null){
+ if(swingKind){
+  const rule=swingDrawingSource(conditions);
+  if(!rule||rule.frame&&rule.frame!==frame||!Array.isArray(candles)||
+   swingKind!==(rule.swing.side==='high'?'swingHigh':'swingLow'))return null;
+  const bars=candles.slice(-rule.swing.count-2,-1),to=candles.at(-1)?.time;
+  if(bars.length!==rule.swing.count+1||!Number.isSafeInteger(to)||to<=bars.at(-1).time||
+   !bars.every((b,i)=>Number.isSafeInteger(b.time)&&(!i||b.time>bars[i-1].time)&&b.live!==true&&b.complete!==false))return null;
+  const match=swingCloseResult(rule,bars);
+  if(!match?.pass)return null;
+  const pivot=bars.findIndex(b=>b.time===match.pivotTime);
+  if(pivot<2)return null;
+  const {high,low}=bars[pivot];
+  return {from:bars[0].time,to,high,low,bars:bars.map(b=>[b.time,b.high,b.low,b.open,b.close]),pivot};
+ }
  const source=sessionSource(conditions);
  if(!source||source.frame&&source.frame!==frame||!Array.isArray(candles)||candles.length<3)return null;
  const match=sessionRangeResult(source.range,candles,frame);
@@ -1625,7 +1645,7 @@ function compileSingleStrategy(text,tools,vocabulary){
   const directRetest=/^(?:mark|draw|highlight|plot) ((?:the )?first retest of .+)$/i.exec(raw);
   if(directRetest&&raw.length<=400)raw='If '+directRetest[1]+', mark it';
   const sessionRetest=raw.length<=400&&/^(?:mark|draw|highlight|plot) ((?:the )?retest of .+)$/i.exec(raw);
-  if(sessionRetest&&sessionRangeRule(sessionRetest[1]))raw='If '+sessionRetest[1]+', mark it';
+  if(sessionRetest&&(sessionRangeRule(sessionRetest[1])||swingRetestRule(sessionRetest[1])))raw='If '+sessionRetest[1]+', mark it';
   const described=raw.length<=450&&describedGapSequence(raw);
   if(described){
    if(conditionLeaves(conditions).length>=8){unresolved.push(raw);continue;}
@@ -1645,7 +1665,13 @@ function compileSingleStrategy(text,tools,vocabulary){
    raw=gate[2];
   }
   const reference=/^(?:draw|mark|plot|highlight) (?:it|that level|the broken level|the swept level)$/i.exec(raw);
+  let swingAction=null;
   if(reference){
+   const swing=swingDrawingSource(conditions);
+   if(conditionLeaves(conditions).some(c=>c.swing)){
+    if(!swing||/swept level$/i.test(raw)){unresolved.push(raw);continue;}
+    swingAction={kind:swing.swing.side==='high'?'swingHigh':'swingLow'};
+   }
    const target=sessionSource(conditions);
    if(target?.range.edge){
     if(conditions.some(c=>conditionLeaves([c]).some(r=>r.pattern?.kind==='gap'))||
@@ -1654,7 +1680,7 @@ function compileSingleStrategy(text,tools,vocabulary){
     raw='mark the session '+target.range.edge;
    }
   }
-  const sessionAction=sessionDrawing(raw);
+  const sessionAction=swingAction||sessionDrawing(raw);
   if(sessionAction){
    const {kind,rule}=sessionAction;
    if(rule&&!conditions.some(c=>sameSession(c.range,rule.range))){
@@ -1716,7 +1742,9 @@ function compileSingleStrategy(text,tools,vocabulary){
  const command=lines.join(' then ');
  if(!safe(parse(command)))return stop('These steps cannot run together as one chart request.');
  if(sessionDrawings.length){
-  if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
+  if(sessionDrawings.some(k=>k==='swingHigh'||k==='swingLow')){
+   if(sessionDrawings.length!==1||!swingDrawingSource(conditions))return stop('Choose one confirmed swing level to mark.');
+  }else if(!sessionSource(conditions))return stop('Specify one session range to mark on this chart.');
   const steps=parse(command)?.steps||[];
   for(const kind of sessionDrawings){
    const tool=sessionTools[kind];
