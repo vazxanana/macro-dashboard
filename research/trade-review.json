@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2027-01-02T05:33:51.000Z",
+ "at": "2027-01-02T06:29:20.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -10747,27 +10747,27 @@
      "withMove": 9
     },
     "with": {
-     "n": 917,
-     "mean": 0.095
+     "n": 915,
+     "mean": 0.097
     },
     "against": {
      "n": 1004,
      "mean": -0.136
     },
-    "diff": 0.231,
-    "t": 3.6,
+    "diff": 0.233,
+    "t": 3.64,
     "byDay": {
      "days": 26,
-     "t": 1.79,
-     "p": 0.086
+     "t": 1.8,
+     "p": 0.084
     },
     "sides": {
      "buy": {
-      "n": 958,
+      "n": 957,
       "against": 471
      },
      "sell": {
-      "n": 963,
+      "n": 962,
       "against": 533
      }
     },
@@ -10804,25 +10804,25 @@
      }
     },
     "d30": {
-     "n": 1921,
+     "n": 1919,
      "wins": 636,
-     "losses": 1285,
+     "losses": 1283,
      "flat": 0,
      "winRate": 0.331,
      "days": 26,
      "gross": {
-      "sum": -49.33,
-      "mean": -0.026,
-      "t": -0.8
+      "sum": -47.33,
+      "mean": -0.025,
+      "t": -0.77
      },
      "net": {
-      "sum": -49.33,
-      "mean": -0.026,
-      "t": -0.8,
+      "sum": -47.33,
+      "mean": -0.025,
+      "t": -0.77,
       "byDay": {
        "days": 26,
-       "t": -0.52,
-       "p": 0.605
+       "t": -0.5,
+       "p": 0.619
       }
      },
      "cost": {
@@ -10833,25 +10833,25 @@
      }
     },
     "all": {
-     "n": 1921,
+     "n": 1919,
      "wins": 636,
-     "losses": 1285,
+     "losses": 1283,
      "flat": 0,
      "winRate": 0.331,
      "days": 26,
      "gross": {
-      "sum": -49.33,
-      "mean": -0.026,
-      "t": -0.8
+      "sum": -47.33,
+      "mean": -0.025,
+      "t": -0.77
      },
      "net": {
-      "sum": -49.33,
-      "mean": -0.026,
-      "t": -0.8,
+      "sum": -47.33,
+      "mean": -0.025,
+      "t": -0.77,
       "byDay": {
        "days": 26,
-       "t": -0.52,
-       "p": 0.605
+       "t": -0.5,
+       "p": 0.619
       }
      },
      "cost": {
@@ -10864,13 +10864,13 @@
    },
    "whereR": {
     "exits": {
-     "stop": {
-      "n": 1277,
-      "net": -1285.35
-     },
      "target": {
       "n": 610,
       "net": 1220.01
+     },
+     "stop": {
+      "n": 1275,
+      "net": -1283.35
      },
      "time": {
       "n": 34,
@@ -10878,10 +10878,10 @@
      }
     },
     "fastStops": {
-     "n": 213,
-     "ofLosses": 1285,
-     "share": 0.166,
-     "net": -213.07,
+     "n": 212,
+     "ofLosses": 1283,
+     "share": 0.165,
+     "net": -212.07,
      "within": "30 minutes of the fill"
     },
     "reached1R": {
@@ -10908,7 +10908,7 @@
     },
     "targetAfterStop": {
      "n": 0,
-     "ofLosses": 1285,
+     "ofLosses": 1283,
      "note": "losses whose target was reached after the stop (post-mortem)"
     }
    },
@@ -10921,18 +10921,18 @@
       "sum": -37.04,
       "t": -1.11,
       "rest": {
-       "n": 1343,
-       "mean": -0.009
+       "n": 1341,
+       "mean": -0.008
       },
       "vsRest": {
-       "diff": -0.055,
-       "t": -0.79,
-       "df": 1107.97,
-       "p": 0.429,
+       "diff": -0.056,
+       "t": -0.81,
+       "df": 1108.98,
+       "p": 0.417,
        "byDay": {
         "days": 26,
-        "t": -0.82,
-        "p": 0.422
+        "t": -0.84,
+        "p": 0.411
        }
       }
      },
@@ -10943,18 +10943,18 @@
       "sum": -52.46,
       "t": -2.5,
       "rest": {
-       "n": 1690,
-       "mean": 0.002
+       "n": 1688,
+       "mean": 0.003
       },
       "vsRest": {
-       "diff": -0.229,
-       "t": -2.36,
-       "df": 298.69,
+       "diff": -0.23,
+       "t": -2.37,
+       "df": 298.82,
        "p": 0.019,
        "byDay": {
         "days": 26,
-        "t": -1.69,
-        "p": 0.104
+        "t": -1.7,
+        "p": 0.102
        }
       }
      },
@@ -10965,18 +10965,18 @@
       "sum": 32.96,
       "t": 1.12,
       "rest": {
-       "n": 1498,
-       "mean": -0.055
+       "n": 1496,
+       "mean": -0.054
       },
       "vsRest": {
-       "diff": 0.133,
-       "t": 1.69,
-       "df": 662.76,
-       "p": 0.091,
+       "diff": 0.132,
+       "t": 1.67,
+       "df": 663.26,
+       "p": 0.095,
        "byDay": {
         "days": 26,
-        "t": 1.44,
-        "p": 0.162
+        "t": 1.43,
+        "p": 0.166
        }
       }
      },
@@ -10987,40 +10987,40 @@
       "sum": 32.56,
       "t": 1.25,
       "rest": {
-       "n": 1588,
-       "mean": -0.052
+       "n": 1586,
+       "mean": -0.05
       },
       "vsRest": {
-       "diff": 0.149,
-       "t": 1.75,
-       "df": 476.26,
-       "p": 0.081,
+       "diff": 0.148,
+       "t": 1.73,
+       "df": 476.55,
+       "p": 0.084,
        "byDay": {
         "days": 26,
-        "t": 1.27,
-        "p": 0.214
+        "t": 1.26,
+        "p": 0.218
        }
       }
      },
      {
       "v": "overlap",
-      "n": 356,
-      "mean": -0.071,
-      "sum": -25.35,
-      "t": -0.98,
+      "n": 354,
+      "mean": -0.066,
+      "sum": -23.35,
+      "t": -0.9,
       "rest": {
        "n": 1565,
        "mean": -0.015
       },
       "vsRest": {
-       "diff": -0.056,
-       "t": -0.69,
-       "df": 540.05,
-       "p": 0.49,
+       "diff": -0.051,
+       "t": -0.62,
+       "df": 535.36,
+       "p": 0.533,
        "byDay": {
         "days": 26,
-        "t": -0.73,
-        "p": 0.47
+        "t": -0.65,
+        "p": 0.525
        }
       }
      }
@@ -11033,18 +11033,18 @@
       "sum": -6.75,
       "t": -0.26,
       "rest": {
-       "n": 1574,
-       "mean": -0.027
+       "n": 1572,
+       "mean": -0.026
       },
       "vsRest": {
-       "diff": 0.008,
-       "t": 0.09,
-       "df": 509.28,
-       "p": 0.927,
+       "diff": 0.006,
+       "t": 0.08,
+       "df": 509.6,
+       "p": 0.939,
        "byDay": {
         "days": 26,
-        "t": 0.07,
-        "p": 0.942
+        "t": 0.06,
+        "p": 0.952
        }
       }
      },
@@ -11055,18 +11055,18 @@
       "sum": 13.71,
       "t": 0.53,
       "rest": {
-       "n": 1590,
-       "mean": -0.04
+       "n": 1588,
+       "mean": -0.038
       },
       "vsRest": {
-       "diff": 0.081,
-       "t": 0.94,
-       "df": 470.34,
-       "p": 0.347,
+       "diff": 0.08,
+       "t": 0.93,
+       "df": 470.63,
+       "p": 0.354,
        "byDay": {
         "days": 26,
-        "t": 0.71,
-        "p": 0.485
+        "t": 0.7,
+        "p": 0.491
        }
       }
      },
@@ -11077,40 +11077,40 @@
       "sum": -11.04,
       "t": -0.44,
       "rest": {
-       "n": 1598,
-       "mean": -0.024
+       "n": 1596,
+       "mean": -0.023
       },
       "vsRest": {
-       "diff": -0.01,
-       "t": -0.12,
-       "df": 463.05,
-       "p": 0.905,
+       "diff": -0.011,
+       "t": -0.13,
+       "df": 463.33,
+       "p": 0.893,
        "byDay": {
         "days": 26,
-        "t": -0.1,
-        "p": 0.919
+        "t": -0.11,
+        "p": 0.91
        }
       }
      },
      {
       "v": "12-16",
-      "n": 356,
-      "mean": -0.071,
-      "sum": -25.35,
-      "t": -0.98,
+      "n": 354,
+      "mean": -0.066,
+      "sum": -23.35,
+      "t": -0.9,
       "rest": {
        "n": 1565,
        "mean": -0.015
       },
       "vsRest": {
-       "diff": -0.056,
-       "t": -0.69,
-       "df": 540.05,
-       "p": 0.49,
+       "diff": -0.051,
+       "t": -0.62,
+       "df": 535.36,
+       "p": 0.533,
        "byDay": {
         "days": 26,
-        "t": -0.73,
-        "p": 0.47
+        "t": -0.65,
+        "p": 0.525
        }
       }
      },
@@ -11121,18 +11121,18 @@
       "sum": 19.66,
       "t": 0.86,
       "rest": {
-       "n": 1658,
-       "mean": -0.042
+       "n": 1656,
+       "mean": -0.04
       },
       "vsRest": {
-       "diff": 0.116,
-       "t": 1.25,
-       "df": 350.34,
-       "p": 0.213,
+       "diff": 0.115,
+       "t": 1.24,
+       "df": 350.51,
+       "p": 0.217,
        "byDay": {
         "days": 26,
         "t": 0.83,
-        "p": 0.412
+        "p": 0.417
        }
       }
      },
@@ -11143,18 +11143,18 @@
       "sum": -39.56,
       "t": -1.61,
       "rest": {
-       "n": 1620,
-       "mean": -0.006
+       "n": 1618,
+       "mean": -0.005
       },
       "vsRest": {
-       "diff": -0.125,
-       "t": -1.41,
-       "df": 416,
-       "p": 0.159,
+       "diff": -0.127,
+       "t": -1.42,
+       "df": 416.23,
+       "p": 0.155,
        "byDay": {
         "days": 26,
-        "t": -1.03,
-        "p": 0.311
+        "t": -1.04,
+        "p": 0.306
        }
       }
      }
@@ -11162,18 +11162,18 @@
     "side": [
      {
       "v": "buy",
-      "n": 958,
-      "mean": -0.078,
-      "sum": -74.63,
-      "t": -1.73,
+      "n": 957,
+      "mean": -0.077,
+      "sum": -73.63,
+      "t": -1.71,
       "rest": {
-       "n": 963,
-       "mean": 0.026
+       "n": 962,
+       "mean": 0.027
       },
       "vsRest": {
        "diff": -0.104,
        "t": -1.63,
-       "df": 1918.92,
+       "df": 1916.92,
        "p": 0.104,
        "byDay": {
         "days": 26,
@@ -11184,18 +11184,18 @@
      },
      {
       "v": "sell",
-      "n": 963,
-      "mean": 0.026,
-      "sum": 25.3,
-      "t": 0.58,
+      "n": 962,
+      "mean": 0.027,
+      "sum": 26.3,
+      "t": 0.6,
       "rest": {
-       "n": 958,
-       "mean": -0.078
+       "n": 957,
+       "mean": -0.077
       },
       "vsRest": {
        "diff": 0.104,
        "t": 1.63,
-       "df": 1918.92,
+       "df": 1916.92,
        "p": 0.104,
        "byDay": {
         "days": 26,
@@ -11213,18 +11213,18 @@
       "sum": -26.01,
       "t": -1.42,
       "rest": {
-       "n": 1756,
-       "mean": -0.013
+       "n": 1754,
+       "mean": -0.012
       },
       "vsRest": {
-       "diff": -0.144,
-       "t": -1.24,
-       "df": 194.85,
-       "p": 0.215,
+       "diff": -0.145,
+       "t": -1.25,
+       "df": 194.9,
+       "p": 0.212,
        "byDay": {
         "days": 26,
-        "t": -1.9,
-        "p": 0.069
+        "t": -1.92,
+        "p": 0.067
        }
       }
      },
@@ -11235,18 +11235,18 @@
       "sum": 20.27,
       "t": 0.96,
       "rest": {
-       "n": 1707,
-       "mean": -0.041
+       "n": 1705,
+       "mean": -0.04
       },
       "vsRest": {
-       "diff": 0.135,
-       "t": 1.3,
-       "df": 265.92,
-       "p": 0.194,
+       "diff": 0.134,
+       "t": 1.29,
+       "df": 266.02,
+       "p": 0.198,
        "byDay": {
         "days": 26,
-        "t": 1.57,
-        "p": 0.13
+        "t": 1.56,
+        "p": 0.132
        }
       }
      },
@@ -11257,40 +11257,40 @@
       "sum": -19.36,
       "t": -0.94,
       "rest": {
-       "n": 1698,
-       "mean": -0.018
+       "n": 1696,
+       "mean": -0.016
       },
       "vsRest": {
-       "diff": -0.069,
-       "t": -0.7,
-       "df": 286.42,
-       "p": 0.482,
+       "diff": -0.07,
+       "t": -0.72,
+       "df": 286.55,
+       "p": 0.475,
        "byDay": {
         "days": 26,
-        "t": -0.97,
-        "p": 0.343
+        "t": -0.98,
+        "p": 0.335
        }
       }
      },
      {
       "v": "eurusd",
-      "n": 183,
-      "mean": -0.092,
-      "sum": -16.85,
-      "t": -0.9,
+      "n": 182,
+      "mean": -0.087,
+      "sum": -15.85,
+      "t": -0.85,
       "rest": {
-       "n": 1738,
-       "mean": -0.019
+       "n": 1737,
+       "mean": -0.018
       },
       "vsRest": {
-       "diff": -0.073,
-       "t": -0.68,
-       "df": 223.74,
-       "p": 0.495,
+       "diff": -0.069,
+       "t": -0.64,
+       "df": 222.18,
+       "p": 0.523,
        "byDay": {
         "days": 26,
-        "t": -0.94,
-        "p": 0.356
+        "t": -0.87,
+        "p": 0.39
        }
       }
      },
@@ -11301,18 +11301,18 @@
       "sum": -28.97,
       "t": -1.69,
       "rest": {
-       "n": 1755,
-       "mean": -0.012
+       "n": 1753,
+       "mean": -0.01
       },
       "vsRest": {
-       "diff": -0.163,
-       "t": -1.5,
-       "df": 201.79,
-       "p": 0.135,
+       "diff": -0.164,
+       "t": -1.51,
+       "df": 201.85,
+       "p": 0.132,
        "byDay": {
         "days": 26,
-        "t": -2.06,
-        "p": 0.05
+        "t": -2.07,
+        "p": 0.049
        }
       }
      },
@@ -11323,18 +11323,18 @@
       "sum": 21.92,
       "t": 0.99,
       "rest": {
-       "n": 1687,
-       "mean": -0.042
+       "n": 1685,
+       "mean": -0.041
       },
       "vsRest": {
-       "diff": 0.136,
-       "t": 1.35,
-       "df": 296.89,
-       "p": 0.177,
+       "diff": 0.135,
+       "t": 1.34,
+       "df": 297.01,
+       "p": 0.18,
        "byDay": {
         "days": 26,
-        "t": 1.69,
-        "p": 0.103
+        "t": 1.68,
+        "p": 0.106
        }
       }
      },
@@ -11345,40 +11345,40 @@
       "sum": 3.72,
       "t": 0.21,
       "rest": {
-       "n": 1757,
-       "mean": -0.03
+       "n": 1755,
+       "mean": -0.029
       },
       "vsRest": {
-       "diff": 0.053,
-       "t": 0.46,
-       "df": 194.44,
-       "p": 0.646,
+       "diff": 0.052,
+       "t": 0.45,
+       "df": 194.49,
+       "p": 0.653,
        "byDay": {
         "days": 26,
-        "t": 0.53,
-        "p": 0.599
+        "t": 0.52,
+        "p": 0.607
        }
       }
      },
      {
       "v": "usdchf",
-      "n": 185,
-      "mean": 0.022,
-      "sum": 3.99,
-      "t": 0.21,
+      "n": 184,
+      "mean": 0.027,
+      "sum": 4.99,
+      "t": 0.26,
       "rest": {
-       "n": 1736,
-       "mean": -0.031
+       "n": 1735,
+       "mean": -0.03
       },
       "vsRest": {
-       "diff": 0.052,
-       "t": 0.48,
-       "df": 224.19,
-       "p": 0.633,
+       "diff": 0.057,
+       "t": 0.52,
+       "df": 222.68,
+       "p": 0.603,
        "byDay": {
         "days": 26,
-        "t": 0.62,
-        "p": 0.542
+        "t": 0.68,
+        "p": 0.504
        }
       }
      },
@@ -11389,18 +11389,18 @@
       "sum": -6.36,
       "t": -0.37,
       "rest": {
-       "n": 1765,
-       "mean": -0.024
+       "n": 1763,
+       "mean": -0.023
       },
       "vsRest": {
-       "diff": -0.016,
-       "t": -0.14,
-       "df": 184.4,
-       "p": 0.887,
+       "diff": -0.018,
+       "t": -0.15,
+       "df": 184.45,
+       "p": 0.88,
        "byDay": {
         "days": 26,
-        "t": -0.15,
-        "p": 0.879
+        "t": -0.16,
+        "p": 0.871
        }
       }
      },
@@ -11411,32 +11411,32 @@
       "sum": -1.68,
       "t": -0.08,
       "rest": {
-       "n": 1690,
-       "mean": -0.028
+       "n": 1688,
+       "mean": -0.027
       },
       "vsRest": {
-       "diff": 0.021,
-       "t": 0.21,
-       "df": 295.7,
-       "p": 0.833,
+       "diff": 0.02,
+       "t": 0.2,
+       "df": 295.82,
+       "p": 0.842,
        "byDay": {
         "days": 26,
-        "t": 0.21,
-        "p": 0.833
+        "t": 0.2,
+        "p": 0.842
        }
       }
      }
     ],
     "exit": [
      {
-      "v": "stop",
-      "n": 1277,
-      "sum": -1285.35
-     },
-     {
       "v": "target",
       "n": 610,
       "sum": 1220.01
+     },
+     {
+      "v": "stop",
+      "n": 1275,
+      "sum": -1283.35
      },
      {
       "v": "time",
@@ -11474,15 +11474,15 @@
     "replica|research|weak-session:late"
    ],
    "review": {
-    "head": "Replica (research): 1921 closed, 33% won, −49.33R before costs, no cost on record (t −0.80, by day t −0.52 over 26 days before costs); last 30 days −49.33R on 1921, last 7 days −60.77R on 552.",
+    "head": "Replica (research): 1919 closed, 33% won, −47.33R before costs, no cost on record (t −0.77, by day t −0.50 over 26 days before costs); last 30 days −47.33R on 1919, last 7 days −60.77R on 552.",
     "working": [
      "time exits +16.01R on 34",
      "target exits +1220.01R on 610"
     ],
     "losing": [
-     "before costs (none on record) −49.33R on 1921 trades (−0.03R a trade, t −0.80)",
-     "stop exits −1285.35R on 1277",
-     "213 of 1285 losses stopped within 30 minutes of the fill (−213.07R)"
+     "before costs (none on record) −47.33R on 1919 trades (−0.03R a trade, t −0.77)",
+     "stop exits −1283.35R on 1275",
+     "212 of 1283 losses stopped within 30 minutes of the fill (−212.07R)"
     ]
    },
    "recent": [
@@ -14449,18 +14449,18 @@
    "value": "late",
    "n": 231,
    "mean": -0.227,
-   "t": -2.36,
+   "t": -2.37,
    "p": 0.019,
    "rest": {
-    "n": 1690,
-    "mean": 0.002
+    "n": 1688,
+    "mean": 0.003
    },
    "byDay": {
     "days": 26,
-    "t": -1.69
+    "t": -1.7
    },
    "robust": false,
-   "text": "the late New York (21:00-22:00 UTC) session: 231 trades at −0.23R a trade before costs (no cost on record) against 0.00R for the other 1690 (difference −0.23R, t −2.36). By day (trades of the same UTC day counted together): t −1.69 over 26 days.",
+   "text": "the late New York (21:00-22:00 UTC) session: 231 trades at −0.23R a trade before costs (no cost on record) against 0.00R for the other 1688 (difference −0.23R, t −2.37). By day (trades of the same UTC day counted together): t −1.70 over 26 days.",
    "split": true,
    "own": {
     "t": -2.5
@@ -14577,20 +14577,20 @@
    "name": "Replica",
    "action": "skip session",
    "change": "Skip the late New York (21:00-22:00 UTC) session for Replica (research)",
-   "why": "the late New York (21:00-22:00 UTC) session: 231 trades at −0.23R a trade before costs (no cost on record) against 0.00R for the other 1690 (difference −0.23R, t −2.36). By day (trades of the same UTC day counted together): t −1.69 over 26 days.",
+   "why": "the late New York (21:00-22:00 UTC) session: 231 trades at −0.23R a trade before costs (no cost on record) against 0.00R for the other 1688 (difference −0.23R, t −2.37). By day (trades of the same UTC day counted together): t −1.70 over 26 days.",
    "evidence": {
     "n": 231,
     "mean": -0.227,
-    "t": -2.36,
+    "t": -2.37,
     "p": 0.019,
     "rest": {
-     "n": 1690,
-     "mean": 0.002
+     "n": 1688,
+     "mean": 0.003
     },
     "holm": false,
     "byDay": {
      "days": 26,
-     "t": -1.69
+     "t": -1.7
     },
     "robust": false,
     "inSample": true,
@@ -14664,18 +14664,18 @@
      "n": 331,
      "mean": 0.041,
      "rest": {
-      "n": 1590,
-      "mean": -0.04
+      "n": 1588,
+      "mean": -0.038
      },
-     "diff": 0.081,
-     "t": 0.94,
+     "diff": 0.08,
+     "t": 0.93,
      "byDay": {
       "days": 26,
-      "t": 0.71
+      "t": 0.7
      },
      "status": "faded",
      "basis": "hours 04-08 against the rest, R before costs (no cost on record) (Welch t)",
-     "text": "faded on the trades closed since it was recorded: 331 trades against 1590, +0.04R a trade, t 0.94 (recorded with t −2.73)."
+     "text": "faded on the trades closed since it was recorded: 331 trades against 1588, +0.04R a trade, t 0.93 (recorded with t −2.73)."
     }
    },
    {
@@ -14700,11 +14700,11 @@
     },
     "strongAtRecord": true,
     "forward": {
-     "n": 958,
-     "mean": -0.078,
+     "n": 957,
+     "mean": -0.077,
      "rest": {
-      "n": 963,
-      "mean": 0.026
+      "n": 962,
+      "mean": 0.027
      },
      "diff": -0.104,
      "t": -1.63,
@@ -14714,7 +14714,7 @@
      },
      "status": "unclear",
      "basis": "side buy against the rest, R before costs (no cost on record) (Welch t)",
-     "text": "not clear yet on the trades closed since it was recorded: 958 trades against 963, −0.08R a trade, t −1.63 (recorded with t −7.46)."
+     "text": "not clear yet on the trades closed since it was recorded: 957 trades against 962, −0.08R a trade, t −1.63 (recorded with t −7.46)."
     }
    },
    {
@@ -14773,16 +14773,16 @@
     },
     "strongAtRecord": true,
     "forward": {
-     "n": 1921,
-     "mean": -0.026,
-     "t": -0.8,
+     "n": 1919,
+     "mean": -0.025,
+     "t": -0.77,
      "byDay": {
       "days": 26,
-      "t": -0.52
+      "t": -0.5
      },
      "status": "faded",
      "basis": "R before costs (no cost on record) a trade (t against zero)",
-     "text": "faded on the trades closed since it was recorded: 1921 trades, −0.03R a trade, t −0.80 (recorded with t −2.04)."
+     "text": "faded on the trades closed since it was recorded: 1919 trades, −0.02R a trade, t −0.77 (recorded with t −2.04)."
     }
    },
    {
@@ -14810,18 +14810,18 @@
      "n": 165,
      "mean": -0.158,
      "rest": {
-      "n": 1756,
-      "mean": -0.013
+      "n": 1754,
+      "mean": -0.012
      },
-     "diff": -0.144,
-     "t": -1.24,
+     "diff": -0.145,
+     "t": -1.25,
      "byDay": {
       "days": 26,
-      "t": -1.9
+      "t": -1.92
      },
      "status": "unclear",
      "basis": "market audusd against the rest, R before costs (no cost on record) (Welch t)",
-     "text": "not clear yet on the trades closed since it was recorded: 165 trades against 1756, −0.16R a trade, t −1.24 (recorded with t −2.05)."
+     "text": "not clear yet on the trades closed since it was recorded: 165 trades against 1754, −0.16R a trade, t −1.25 (recorded with t −2.05)."
     }
    },
    {
@@ -14978,18 +14978,18 @@
      "n": 333,
      "mean": 0.098,
      "rest": {
-      "n": 1588,
-      "mean": -0.052
+      "n": 1586,
+      "mean": -0.05
      },
-     "diff": 0.149,
-     "t": 1.75,
+     "diff": 0.148,
+     "t": 1.73,
      "byDay": {
       "days": 26,
-      "t": 1.27
+      "t": 1.26
      },
      "status": "faded",
      "basis": "session newyork against the rest, R before costs (no cost on record) (Welch t)",
-     "text": "faded on the trades closed since it was recorded: 333 trades against 1588, +0.10R a trade, t 1.75 (recorded with t −2.01)."
+     "text": "faded on the trades closed since it was recorded: 333 trades against 1586, +0.10R a trade, t 1.73 (recorded with t −2.01)."
     }
    },
    {
@@ -15021,18 +15021,18 @@
      "n": 263,
      "mean": 0.075,
      "rest": {
-      "n": 1658,
-      "mean": -0.042
+      "n": 1656,
+      "mean": -0.04
      },
-     "diff": 0.116,
-     "t": 1.25,
+     "diff": 0.115,
+     "t": 1.24,
      "byDay": {
       "days": 26,
       "t": 0.83
      },
      "status": "faded",
      "basis": "hours 16-20 against the rest, R before costs (no cost on record) (Welch t)",
-     "text": "faded on the trades closed since it was recorded: 263 trades against 1658, +0.07R a trade, t 1.25 (recorded with t −2.00)."
+     "text": "faded on the trades closed since it was recorded: 263 trades against 1656, +0.07R a trade, t 1.24 (recorded with t −2.00)."
     }
    },
    {
@@ -15061,21 +15061,21 @@
     },
     "strongAtRecord": false,
     "forward": {
-     "n": 185,
-     "mean": 0.022,
+     "n": 184,
+     "mean": 0.027,
      "rest": {
-      "n": 1736,
-      "mean": -0.031
+      "n": 1735,
+      "mean": -0.03
      },
-     "diff": 0.052,
-     "t": 0.48,
+     "diff": 0.057,
+     "t": 0.52,
      "byDay": {
       "days": 26,
-      "t": 0.62
+      "t": 0.68
      },
      "status": "faded",
      "basis": "market usdchf against the rest, R before costs (no cost on record) (Welch t)",
-     "text": "faded on the trades closed since it was recorded: 185 trades against 1736, +0.02R a trade, t 0.48 (recorded with t −2.03)."
+     "text": "faded on the trades closed since it was recorded: 184 trades against 1735, +0.03R a trade, t 0.52 (recorded with t −2.03)."
     }
    },
    {
@@ -15209,5 +15209,5 @@
    }
   ]
  },
- "hash": "4c4f0da712b1083a"
+ "hash": "c76b13ef1e68e93d"
 }
