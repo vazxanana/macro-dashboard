@@ -637,8 +637,8 @@ async function start(){
     if(follow&&/^[a-f0-9-]{36}$/.test(follow.fileId)){
      const doc=await api({action:'companionText',id:follow.fileId,expectedUser:who.u,identifySources:true},controller.signal);
      const valid=doc?.id===follow.fileId&&typeof doc.text==='string'&&doc.text.length<=160000&&
-      doc.text.startsWith(follow.anchor,follow.offset);
-     result=valid?{state:'matched',references:[{file:follow.file,fileId:doc.id,excerpt:doc.text,offset:0,pageStarts:doc.pageStarts,sourceRevision:doc.sourceRevision}]}:
+      doc.text.startsWith(follow.anchor,follow.offset)&&doc.worksheet===follow.worksheet;
+     result=valid?{state:'matched',references:[{file:follow.file,fileId:doc.id,excerpt:doc.text,offset:0,pageStarts:doc.pageStarts,worksheet:doc.worksheet,sourceRevision:doc.sourceRevision}]}:
       {state:'no-match',references:[]};
     }else result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u,identifySources:true},controller.signal);
    }
@@ -671,10 +671,10 @@ async function start(){
     // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
     const ref=result.references.find(r=>(!follow||r.fileId===follow.fileId)&&r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
     card.privateLesson=follow?{...prior,side,lastIntent:intent,pendingIntent:null,seen:[...seen,lesson.excerpt]}:
-     {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
+     {topic:request.topic,file:lesson.file,fileId:ref?.fileId,worksheet:ref?.worksheet,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
     const pages=ref?.pageStarts?.filter(([start],i,list)=>start<lesson.offset+lesson.excerpt.length&&
      (list[i+1]?.[0]??Infinity)>lesson.offset).map(pair=>pair[1]);
-    const citation=pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
+    const citation=ref?.worksheet?' · '+ref.worksheet:pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
     const source=element('button','ac-lesson-source','Library · '+lesson.file+citation);
     const candidates=result.files?.filter(f=>f.name===lesson.file&&f.indexed)||[];
     const sourceId=ref?.fileId||(candidates.length===1?candidates[0].id:null);
@@ -682,7 +682,7 @@ async function start(){
     source.onclick=()=>{
      if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||panel.hidden)return;
      if(sourceId&&vault?.openCitation){
-      vault.openCitation({id:sourceId,file:lesson.file,offset:lesson.offset,excerpt:lesson.excerpt,pages,revision:ref?.sourceRevision});return;
+      vault.openCitation({id:sourceId,file:lesson.file,worksheet:ref?.worksheet,offset:lesson.offset,excerpt:lesson.excerpt,pages,revision:ref?.sourceRevision});return;
      }
      reader.handle('search my notes literally for '+search);
     };
@@ -1118,7 +1118,7 @@ async function start(){
   if(!original){return report('I couldn’t read the file. Check its searchable text in Library.');}
   const card=element('section','ac-message ac-doc-routine');
   card.dataset.role='assistant';card.dataset.transient='true';
-  const header=element('strong','','Chart routine · '+file.name);
+  const header=element('strong','','Chart routine · '+file.name+(snapshot.worksheet?' · '+snapshot.worksheet:''));
   const summary=element('div','ac-doc-summary'),notice=element('div','ac-doc-notice');
   notice.setAttribute('role','status');
   const draft=element('textarea','ac-doc-draft');draft.hidden=true;draft.rows=6;

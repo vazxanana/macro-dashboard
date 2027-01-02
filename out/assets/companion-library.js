@@ -1063,10 +1063,8 @@ function compileSingleStrategy(text,tools,vocabulary){
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 function encode(bytes){let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''));}
-// Read only the main Word document. Never resolve relationships, download
-// linked content or render imported markup in the page.
-async function readWordDocument(bytes){
- const invalid=()=>{throw Error('Cannot read this Word document. Export an unencrypted .docx or UTF-8 text file.');};
+// Resolve only explicitly requested, bounded XML parts in the local archive.
+async function officePart(bytes,path,invalid,optional=false){
  if(!(bytes instanceof Uint8Array)||bytes.length<22||bytes.length>4194304)invalid();
  const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const u16=i=>data.getUint16(i,true),u32=i=>data.getUint32(i,true);
@@ -1083,10 +1081,10 @@ async function readWordDocument(bytes){
   const name=utf.decode(bytes.subarray(i+46,nameEnd));
   if(name==='[Content_Types].xml')types=true;
   if(/vbaProject\.bin$/i.test(name))invalid();
-  if(name==='word/document.xml'){
+  if(name===path){
    if(part)invalid();
    const local=u32(i+42),method=u16(i+10),size=u32(i+24),packed=u32(i+20);
-   if(!size||size>8388608)throw Error('Word document layout too large. Split it into smaller files.');
+   if(!size||size>8388608)throw Error('Document layout too large. Split it into smaller files.');
    if(local+30>directory||u32(local)!==0x04034b50||u16(local+8)!==method||u16(local+6)&1||![0,8].includes(method))invalid();
    const start=local+30+u16(local+26)+u16(local+28);
    if(start+packed>directory||utf.decode(bytes.subarray(local+30,local+30+u16(local+26)))!==name)invalid();
@@ -1094,7 +1092,9 @@ async function readWordDocument(bytes){
   }
   i=nameEnd+u16(i+30)+u16(i+32);
  }
- if(!part||i!==end||!types)invalid();
+ if(i!==end||!types)invalid();
+ if(!part&&optional)return null;
+ if(!part)invalid();
  const raw=bytes.subarray(part.start,part.start+part.packed);
  let xml=raw;
  if(part.method===8){
@@ -1123,7 +1123,95 @@ async function readWordDocument(bytes){
  if((~crc>>>0)!==part.crc)invalid();
  const source=utf.decode(xml);
  if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source))invalid();
- const doc=new DOMParser().parseFromString(source,'application/xml'),ns=doc.documentElement.namespaceURI;
+ const doc=new DOMParser().parseFromString(source,'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)invalid();
+ return doc;
+}
+const workbookType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function readWorkbook(bytes){
+ const invalid=()=>{throw Error('Cannot read this workbook. Export an unencrypted .xlsx with plain values.');};
+ const part=(path,optional=false)=>officePart(bytes,path,invalid,optional);
+ const book=await part('xl/workbook.xml');
+ const ns=book.documentElement.namespaceURI;
+ if(book.documentElement.localName!=='workbook'||!['http://schemas.openxmlformats.org/spreadsheetml/2006/main','http://purl.oclc.org/ooxml/spreadsheetml/main'].includes(ns))invalid();
+ const rels=await part('xl/_rels/workbook.xml.rels');
+ const targets=new Map();
+ for(const r of rels.documentElement.children){
+  if(r.localName!=='Relationship'||r.getAttribute('TargetMode')==='External'||!r.getAttribute('Type')?.endsWith('/worksheet'))continue;
+  const target=r.getAttribute('Target')||'',id=r.getAttribute('Id');
+  if(!id||targets.has(id)||!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(target))invalid();
+  targets.set(id,target.startsWith('/')?target.slice(1):'xl/'+target);
+ }
+ const sheets=[];
+ for(const el of book.getElementsByTagNameNS(ns,'sheet')){
+  if((el.getAttribute('state')||'visible')!=='visible')continue;
+  const name=el.getAttribute('name'),id=Array.from(el.attributes).find(a=>a.localName==='id')?.value;
+  if(!name||name.length>31||sheets.some(s=>s.name===name)||!targets.has(id))invalid();
+  sheets.push({name,path:targets.get(id)});
+ }
+ if(!sheets.length)throw Error('No visible worksheets found.');
+ const strings=await part('xl/sharedStrings.xml',true);
+ const rich=node=>Array.from(node.getElementsByTagNameNS(ns,'t')).filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+ const shared=strings?Array.from(strings.getElementsByTagNameNS(ns,'si'),rich):[];
+ const styles=await part('xl/styles.xml',true);
+ const formats=Array.from(styles?.getElementsByTagNameNS(ns,'cellXfs')[0]?.children||[],x=>x.getAttribute('numFmtId')||'0');
+ async function read(index){
+  if(!sheets[index])invalid();
+  const sheet=await part(sheets[index].path);
+  if(sheet.documentElement.localName!=='worksheet'||sheet.documentElement.namespaceURI!==ns)invalid();
+  const all=key=>sheet.getElementsByTagNameNS(ns,key);
+  if(all('f').length)throw Error('This sheet has formulas. Paste values into a new sheet before indexing.');
+  if(all('mergeCell').length||[...all('col'),...all('row')].some(x=>/^(1|true)$/i.test(x.getAttribute('hidden'))))
+   throw Error('Unmerge cells and show hidden rows and columns before indexing.');
+  const rows=[];let width=0,left=Infinity,prior=0,total=0;
+  for(const row of all('row')){
+   const n=Number(row.getAttribute('r'));
+   if(!Number.isInteger(n)||n<=prior||n>1048576)invalid();
+   prior=n;
+   const values=new Map();
+   for(const cell of row.children){
+    if(cell.localName!=='c')continue;
+    const ref=/^([A-Z]{1,3})(\d+)$/.exec(cell.getAttribute('r'));
+    if(!ref||Number(ref[2])!==n)invalid();
+    let col=0;
+    for(const c of ref[1])col=col*26+c.charCodeAt(0)-64;
+    if(values.has(col)||col>16384)invalid();
+    const type=cell.getAttribute('t')||'n';
+    let value=cell.getElementsByTagNameNS(ns,'v')[0]?.textContent||'';
+    if(type==='inlineStr')value=rich(cell);
+    else if(type==='s'){
+     if(!/^\d+$/.test(value)||shared[Number(value)]===undefined)invalid();
+     value=shared[Number(value)];
+    }else if(type==='n'&&value){
+     const style=cell.getAttribute('s')||'0';
+     if(!/^\d+$/.test(style)||(formats[Number(style)]??(style==='0'?'0':null))!=='0')
+      throw Error('Convert formatted numbers and dates to plain text to preserve their displayed values.');
+     if(!Number.isFinite(Number(value)))invalid();
+    }else if(type!=='str'&&type!=='n')throw Error('Use plain text or numbers in '+ref[0]+'.');
+    if(!value.trim())continue;
+    if(/[\t\r\n]/.test(value))throw Error('Keep each cell on a single line. Check '+ref[0]+'.');
+    total+=value.length;
+    left=Math.min(left,col);width=Math.max(width,col);
+    if(total>160000||width-left>=64||rows.length>=4000)throw Error('Split this sheet into smaller tables.');
+    values.set(col,value.trim());
+   }
+   if(values.size)rows.push(values);
+  }
+  if(!rows.length)throw Error('This sheet is empty.');
+  const text=rows.map(row=>Array.from({length:width-left+1},(_,i)=>{
+   const v=row.get(left+i)||'';
+   return width!==left&&(!v||v.includes('"'))?'"'+v.replaceAll('"','""')+'"':v;
+  }).join('\t')).join('\n');
+  if(text.length>160000)throw Error('Split this sheet into smaller tables.');
+  return text;
+ }
+ return {sheets,read};
+}
+// Read only the main Word document. Never resolve relationships, download
+// linked content or render imported markup in the page.
+async function readWordDocument(bytes){
+ const invalid=()=>{throw Error('Cannot read this Word document. Export an unencrypted .docx or UTF-8 text file.');};
+ const doc=await officePart(bytes,'word/document.xml',invalid),ns=doc.documentElement.namespaceURI;
  if(doc.documentElement.localName!=='document'||!['http://schemas.openxmlformats.org/wordprocessingml/2006/main','http://purl.oclc.org/ooxml/wordprocessingml/main'].includes(ns))invalid();
  const body=doc.getElementsByTagNameNS(ns,'body')[0];
  if(!body)invalid();
@@ -1173,6 +1261,46 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  function clearPDF(){
   pdfAbort?.abort();pdfAbort=null;
   if(pdfPreview){pdfPreview.replaceChildren();pdfPreview.hidden=true;}
+ }
+ async function previewWorkbook(file){
+  clearPDF();
+  const flight=pdfAbort=new AbortController();
+  const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
+  const stored=await api({action:'companionFileRead',id:file.id},flight.signal);
+  if(!active())return;
+  if(stored?.file?.id!==file.id||stored.file.type!==workbookType||typeof stored.data!=='string'||stored.data.length>5592408)throw Error('Could not open this workbook.');
+  const book=await readWorkbook(Uint8Array.from(atob(stored.data),c=>c.charCodeAt(0)));
+  if(!active())return;
+  const pick=el('select','ac-vault-filter'),text=el('textarea','ac-vault-filter'),note=el('p','');
+  pick.setAttribute('aria-label','Worksheet');text.setAttribute('aria-label','Worksheet preview');
+  text.readOnly=true;text.rows=7;text.wrap='off';
+  for(const sheet of book.sheets)pick.append(el('option','',sheet.name));
+  pick.selectedIndex=Math.max(0,book.sheets.findIndex(s=>s.name===file.worksheet));
+  let generation=0;
+  const save=button('Save worksheet to search index',()=>run(async()=>{
+   if(!active()||save.disabled||!text.value)return;
+   pick.disabled=true;
+   try{
+    await api({action:'companionIndex',id:file.id,text:text.value,worksheet:pick.value,expectedUser:account});
+    if(!active())return;
+    clearPDF();await refresh();if(allowed())say('Indexed '+file.name+' · '+pick.value);
+   }finally{pick.disabled=false;}
+  }),'ac-vault-primary');
+  const update=async()=>{
+   const token=++generation;
+   save.disabled=true;text.value='';note.textContent='Reading worksheet…';
+   try{
+    const value=await book.read(pick.selectedIndex);
+    if(!active()||token!==generation)return;
+    text.value=value;save.disabled=false;
+    note.textContent='Only this sheet will replace the searchable text. The full workbook stays in your Library.';
+   }catch(e){if(active()&&token===generation)note.textContent=e.message;}
+  };
+  pick.onchange=update;
+  const actions=el('div','ac-vault-tools');
+  actions.append(save,button('Discard preview',()=>{clearPDF();say('Search index unchanged.');}));
+  pdfPreview.append(el('h3','',file.name),pick,note,text,actions);
+  pdfPreview.hidden=false;pick.focus();await update();
  }
  async function extractPDF(file,launcher,scan=false,preview=null){
   clearPDF();
@@ -2872,11 +3000,11 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    const {offset,excerpt,pages}=citation;
    const end=offset+excerpt.length;
    const current=result.pageStarts?.filter(([start],i,list)=>start<end&&(list[i+1]?.[0]??Infinity)>offset).map(pair=>pair[1])||[];
-   if(!Number.isSafeInteger(offset)||offset<0||!excerpt||!text.startsWith(excerpt,offset)||
+   if(citation.worksheet!==result.worksheet||!Number.isSafeInteger(offset)||offset<0||!excerpt||!text.startsWith(excerpt,offset)||
     (pages?.length&&pages.join(',')!==current.join(','))){
     sayFile('The indexed passage changed. Search the Library again for an updated citation.');return;
    }
-   const heading=current.length?(current.length===1?'Page ':'Pages ')+current.join(', '):'Indexed text';
+   const heading=result.worksheet|| (current.length?(current.length===1?'Page ':'Pages ')+current.join(', '):'Indexed text');
    marker=el('article','ac-vault-file');
    marker.setAttribute('aria-label','Cited passage');marker.tabIndex=-1;
    const context=el('p','');
@@ -3134,6 +3262,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   if(!f)return;if(f.size>4*1024*1024)throw Error('Maximum 4 MB per document');
   say('Uploading '+f.name+'…');const bytes=new Uint8Array(await f.arrayBuffer());if(!allowed())return;
   const word=/\.docx$/i.test(f.name);
+  if(/\.xlsx$/i.test(f.name)){
+   await readWorkbook(bytes);
+   if(!allowed())return;
+  }
   let wordText;
   if(word){
    say('Reading Word paragraphs and tables locally…');
@@ -3142,9 +3274,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   }
   const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index:false,...(word?{wordText}:{})});
   apply(j);
+  if(j.file.type===workbookType){say('Saved '+j.file.name+'. Choose Read worksheet in File actions.');return;}
   say(j.file.indexed?'Indexed '+j.file.name:'Saved '+j.file.name+' · add notes to make this file searchable');
  }
- const picker=el('input');picker.type='file';picker.accept='.pdf,.docx,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
+ const picker=el('input');picker.type='file';picker.accept='.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.tsv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
   if(!recoveryTools){for(const f of picker.files)await upload(f);picker.value='';return;}
   const rejected=[],inventory=Array.from(picker.files);let stored=0;picker.value='';
   for(const f of inventory){if(!allowed())return;try{await upload(f);stored++;}catch(e){rejected.push(f.name+': '+e.message);}}
@@ -3165,7 +3298,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  row.append(button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
- tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','',reader?'Word · PDF · images · text/code · 4 MB each. Use File actions to read or scan up to 50 PDF pages.':'Word (.docx) · PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
+ tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','',reader?'Word · Excel · PDF · images · text/code · 4 MB each. Use File actions to read or scan up to 50 PDF pages.':'Word (.docx) · PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
  if(account==='owner'&&typeof window.matchMedia==='function'&&window.matchMedia('(min-width:900px)').matches){
   const help=el('details','ac-swing-help');
   help.append(el('summary','','Set swing defaults'),el('p','','Add a line like this to a searchable file.'),
@@ -3178,6 +3311,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));
  if(compact){const identity=el('div','ac-file-identity');h.title=f.name;identity.append(h,info);row.classList.add('ac-file-compact');row.append(identity);}else row.append(h,info);
  const acts=el('div','ac-vault-tools');
+ if(pdfPreview&&f.type===workbookType){
+  acts.append(button('Read worksheet',()=>run(()=>previewWorkbook(f))));
+  if(f.worksheet)info.textContent+=' · '+f.worksheet;
+ }
  if(reader&&f.indexed){
   const open=button('Read document',()=>run(()=>readIndexedDocument(f)));
   acts.append(open);
