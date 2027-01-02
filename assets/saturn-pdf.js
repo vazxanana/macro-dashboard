@@ -1,10 +1,10 @@
 /* Explicit, local text-layer extraction. No PDF bytes leave this browser through the parser. */
 (function(){
 'use strict';
-const asset='/assets/vendor/saturn-pdf-worker-6.5.438.gz.bin?v=1b07e19cb4';
+const asset='/assets/vendor/saturn-pdf-worker-6.5.438.gz.bin?v=4dbc210741';
 const sandbox='/assets/saturn-pdf-sandbox.html?v=16f75d89e3';
 const MAX=4*1024*1024,MAX_TEXT=160000,MAX_WORKER=2200000;
-const digest='1b07e19cb4ed6f0bd5e95a992b579ba8cb1ce0acc25a25f5365ccb58a46e5bea';
+const digest='4dbc2107412519f1b45388a1aa7e288b17f69f6c67a45bf0b13cbc6ec9cf12c4';
 const states=new Set(['image','ready','empty','password','pages','invalid','size','timeout','unavailable']);
 let cached;
 async function workerBytes(){

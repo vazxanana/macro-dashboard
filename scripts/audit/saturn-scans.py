@@ -128,8 +128,25 @@ with sync_playwright() as pw:
     assert picked['result']['skipped'] == [3]
     assert picked['result']['parts'][0] == 'Typed level 1234.56789'
     assert 'EMA 20' in picked['result']['parts'][1]
+    # Real PDF.js text runs can arrive column by column rather than row by row.
+    buf = BytesIO()
+    report = canvas.Canvas(buf)
+    report.setFont('Helvetica', 10)
+    for x, column in zip([32, 120, 210, 330, 455], [
+            ['Setup', 'Bullish', 'Bearish'], ['Timeframe', 'M15', 'M15'],
+            ['Condition', 'close above 1', 'close below 1'],
+            ['Indicators', 'EMA 20, RSI 14', ''], ['Drawing', '', 'blue box']]):
+        for i, value in enumerate(column):
+            if value:
+                report.drawString(x, 750 - 25 * i, value)
+    report.save()
+    table = page.evaluate('bytes=>AureumSaturnPDF.extract(new Uint8Array(bytes).buffer)', list(buf.getvalue()))
+    assert table['text'].splitlines() == [
+        'Setup\tTimeframe\tCondition\tIndicators\tDrawing',
+        'Bullish\tM15\tclose above 1\tEMA 20, RSI 14\t""',
+        'Bearish\tM15\tclose below 1\t""\tblue box'], table
     corrupt = True
     assert scan('png', ['Reject invalid model'])['state'] == 'unavailable'
     assert not remote, remote
     browser.close()
-    print('Passed image formats, scanned PDF order, mixed text and scan recovery, decimals, blank pages, page limit, cancellation, integrity and network isolation.')
+    print('Passed image formats, scanned PDF order, mixed text and scan recovery, column-major PDF tables, decimals, blank pages, page limit, cancellation, integrity and network isolation.')

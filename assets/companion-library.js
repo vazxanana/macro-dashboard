@@ -650,6 +650,11 @@ function strategyTable(rows,vocabulary){
   const groups=[],names=new Set();
   for(let i=start+1;i<rows.length;i++){
    if(!rows[i].trim())continue;
+   // A repeated PDF table heading must match every original column exactly.
+   if(sep==='\t'&&groups.length&&rows[i-1].trim()===''&&rows[i].trim()===header){
+    if(!rows[i+1]?.trim())return fail('Missing data after the repeated heading.');
+    continue;
+   }
    const values=strategyCells(rows[i],sep),where='Row '+(i+1)+' · ';
    if(!values||values.length!==columns.length)return fail(where+'Check quotes and column count.');
    if(sep==='|'&&i===start+1&&values.every(v=>/^:?-{2,}:?$/.test(v)))continue;
@@ -1174,7 +1179,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   pdfAbort=new AbortController();const flight=pdfAbort;
   const active=()=>allowed()&&!flight.signal.aborted&&activeView()==='files'&&files.includes(file);
   if(file.type==='application/pdf'&&!window.AureumSaturnPDF){
-   try{await import('/assets/saturn-pdf.js?v=3ad95ea26b');}catch{}
+   try{await import('/assets/saturn-pdf.js?v=45e642f304');}catch{}
   }
   if(scan&&active()&&!window.AureumSaturnOCR){
    try{await import('/assets/saturn-ocr.js?v=1889ae3726');}catch{}

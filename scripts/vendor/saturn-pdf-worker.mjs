@@ -1,3 +1,4 @@
+import {strategyGrid} from './saturn-pdf-table.mjs';
 import {getDocument,PasswordResponses} from 'pdfjs-dist/build/pdf.min.mjs';
 import {WorkerMessageHandler} from 'pdfjs-dist/build/pdf.worker.min.mjs';
 
@@ -43,12 +44,13 @@ self.addEventListener('message',async event=>{
   for(let i=1;i<=pdf.numPages;i++){
    const page=await pdf.getPage(i);
    const reader=page.streamTextContent().getReader();
-   let text='',error;
+   let text='',error,layout=[];
    try{
     while(true){
      const result=await reader.read();if(result.done)break;
      for(const item of result.value.items){
       if(typeof item.str!=='string')continue;
+      if(layout&&item.str.trim()){if(layout.length<2000)layout.push(item);else layout=null;}
       const limit=MAX_TEXT-count-text.length,chunk=item.str.slice(0,Math.max(0,limit));
       text+=chunk;
       if(chunk.length<item.str.length||text.length+count>=MAX_TEXT){truncated=true;break;}
@@ -59,6 +61,10 @@ self.addEventListener('message',async event=>{
    }catch(e){error=e;}
    finally{reader.releaseLock();page.cleanup();}
    if(error)throw error;
+   if(!truncated){
+    const grid=strategyGrid(layout);
+    if(grid&&grid.length+count<=MAX_TEXT)text=grid;
+   }
    pages.push(text.trim());
    if(text.trim())count+=text.trim().length+2;
    if(truncated)break;
