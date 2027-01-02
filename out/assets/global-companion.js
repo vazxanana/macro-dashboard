@@ -1024,7 +1024,7 @@ async function start(){
   const request=text.slice(0,file.index);
   const across=/ (?:across|for) (?:all|both) setups$/i.exec(request);
   const failure=ruleFailureQuestion(across?request.slice(0,across.index):request);
-  if(!failure||['selected','pair'].includes(failure.mode)||failure.move&&!['latest','closest'].includes(failure.move)||across&&failure.word)return null;
+  if(!failure||['selected','pair','browse'].includes(failure.mode)||failure.move&&!['latest','closest'].includes(failure.move)||across&&failure.word)return null;
   const {word,...details}=failure;
   const target={query:file[1],action:{filter:'diagnose',failure:details}};
   if(word)target.word=word;
@@ -1111,6 +1111,11 @@ async function start(){
   }
   return outcomes;
  }
+ function orderedNearPairs(rows,stats,scope,within){
+  return nearMissOutcomes(rows,stats,scope,within)
+   .filter(event=>event.hit&&nearMissPair(event,stats))
+   .sort((a,b)=>b.origin.time-a.origin.time||a.hit.time-b.hit.time||stats.indexOf(a.setup)-stats.indexOf(b.setup));
+ }
  function nearMissPair(event,stats){
   const branch=stats.indexOf(event.setup);
   const {origin,hit,step}=event;
@@ -1180,6 +1185,13 @@ async function start(){
   const text=q.trim().replace(/[?!.]+$/,'').replace(/\s+/g,' ').replace(/^(?:(?:hey )?saturn[, ]+)?(?:(?:can|could|would) you )?(?:please )?/i,'');
   const pair=/^(?:(?:show|mark|highlight)(?: me)? (?:both candles|the pair|(?:the |this )?near miss and (?:the |its )?(?:later )?match)|what changed between (?:them|the two candles))$/i.test(text);
   if(pair)return {mode:'pair'};
+  const browse=/^(?:(?:show|find|highlight)(?: me)? (?:the )?)?(previous|earlier|older|next|later|newer) (?:near[ -]miss )?pair$/i.exec(text);
+  if(browse)return {mode:'browse',delta:/^(previous|earlier|older)$/i.test(browse[1])?1:-1};
+  const latest=/^(?:show|find|highlight)(?: me)? (?:the )?(?:latest|last|most recent) near[ -]miss that (?:matched|triggered) (.+)$/i.exec(text);
+  if(latest){
+   const base=ruleFailureQuestion('Show near misses that matched '+latest[1]);
+   return base?.mode==='mark'?{...base,mode:'latestPair'}:null;
+  }
   const outcome=/^(did (?:it|this setup|that setup|this near miss|that near miss) (?:then )?(?:match|trigger)|how many near misses (?:matched|triggered)|(?:show|highlight)(?: me)? (?:the )?near misses that (?:matched|triggered)) (?:within (?:the )?(?:next )?([1-9]|10|one|two|three|four|five|six|seven|eight|nine|ten) (?:closed )?(?:candles?|bars?)|on the next (?:candle|bar))(?: for (?:the )?([\p{L}\d][\p{L}\d _-]{0,63}?)(?: setup)?)?$/iu.exec(text);
   if(outcome&&!/\b(?:then|and|buy|sell|order|execute|cancel)\b/i.test(outcome[3]||'')){
    const count=outcome[2]?.toLowerCase()||'1';
@@ -1405,7 +1417,7 @@ async function start(){
   const group=(preview?.focus||preview?.highlight)&&historyFocusRequest(q);
   const focus=preview?.focus&&group;
   const initial=preview?.highlight&&!preview.focus&&typeof ruleFailureQuestion==='function'&&ruleFailureQuestion(q);
-  const diagnose=initial&&!['selected','pair'].includes(initial.mode)&&!initial.word&&(!initial.move||['latest','closest'].includes(initial.move));
+  const diagnose=initial&&!['selected','pair','browse'].includes(initial.mode)&&!initial.word&&(!initial.move||['latest','closest'].includes(initial.move));
   const highlight=!focus&&(diagnose||group&&typeof group==='object')&&preview?.highlight;
   const breakdown=preview?.breakdown&&setupBreakdownQuestion(q);
   const failure=preview?.failures&&ruleFailureQuestion(q);
@@ -2784,6 +2796,7 @@ async function start(){
    };
    preview.focus=action=>{
     if(!active())return {routineNotice:'Check the candles again first.'};
+    if(action.filter!=='pair')preview.resetPairs?.();
     if(action==='clear'){
      clearHighlight?.();return say('Candle highlight cleared.');
     }
@@ -2921,6 +2934,14 @@ async function start(){
         const b=element('button','',label);b.type='button';b.onclick=()=>inspect(index);
         pairButtons.append(b);
        }
+       if(action.position!==undefined){
+        for(const [delta,label] of [[1,'Previous pair'],[-1,'Next pair']]){
+         const b=element('button','',label);b.type='button';
+         b.disabled=action.position+delta<0||action.position+delta>=action.total;
+         b.onclick=()=>{if(active()&&clearHighlight===release)preview.explain({failure:{mode:'browse',delta}});};
+         pairButtons.append(b);
+        }
+       }
        pairButtons.scrollIntoView({block:'nearest'});
        return say(action.title+' '+action.miss+'. '+action.match+'.');
       }
@@ -3012,8 +3033,31 @@ async function start(){
      }
     }
     region.insertBefore(box,totals);
-    preview.failures=({word,near,move,unit,within,mode},anchor)=>{
+    let pairList=null;
+    preview.resetPairs=()=>{pairList=null;};
+    const showPair=(list,position)=>{
+     const say=text=>{notice.textContent=text;return {routineNotice:text};};
+     if(!list)return say('Ask for a near miss and its later match first.');
+     const event=list.events[position];
+     if(!event)return say(position<0?'Already at the newest pair.':'No earlier pair in this check.');
+     const action=nearMissPair(event,stats);
+     if(!action)return say('Recheck the setup before comparing these candles.');
+     action.position=position;action.total=list.events.length;
+     action.title='Pair '+(position+1)+' of '+action.total+' · '+action.title;
+     const result=preview.focus(action);
+     if(result?.routineNotice?.startsWith(action.title)){
+      const index=rows.indexOf(event.origin);
+      selected=index;
+      pairList={...list,position};
+      lastOutcome={index,scope:[event.setup],within:list.within};
+      nearScope=[event.setup];ranking=rankedSelection=null;
+     }
+     return result;
+    };
+    preview.failures=({word,near,move,unit,within,mode,delta},anchor)=>{
+     if(mode==='browse')return showPair(pairList,(pairList?.position||0)+delta);
      const pair=mode==='pair';
+     if(!pair&&pairList){pairList=null;clearHighlight?.();}
      const prior=pair&&lastOutcome&&lastOutcome.index===anchor?lastOutcome:null;
      if(pair)within=prior?.within||3;
      const scope=prior?.scope||((mode==='selected'||pair)&&rankedSelection?.index===anchor?rankedSelection.scope:(move||within)&&!word?nearScope:stats);
@@ -3029,15 +3073,24 @@ async function start(){
       const events=nearMissOutcomes(rows,stats,selected,within,single?anchor:undefined);
       if(!events.length)return say(single?'Select a verified near miss first.':'No verified near misses in this selection.');
       const span=within===1?'the next closed candle':'the next '+within+' closed candles';
+      if(mode==='latestPair'){
+       const pairs=orderedNearPairs(rows,stats,selected,within);
+       if(!pairs.length){
+        pairList=null;clearHighlight?.();
+        return say('No verified near miss followed by a match within '+span+'.');
+       }
+       return showPair({events:pairs,within},0);
+      }
       if(single){
        lastOutcome={index:anchor,scope:selected,within};
        if(pair){
         const matched=events.filter(e=>e.hit);
         if(matched.length>1)return say('Several setups matched. Ask about one setup by name or row first.');
         if(matched.length===1){
-         const action=nearMissPair(matched[0],stats);
-         if(!action)return say('I couldn’t verify both rule checks. Check the candles again.');
-         return preview.focus(action);
+         const pairs=orderedNearPairs(rows,stats,selected,within);
+         const position=pairs.findIndex(e=>e.setup===matched[0].setup&&e.origin===matched[0].origin);
+         if(position<0)return say('I couldn’t verify both rule checks. Check the candles again.');
+         return showPair({events:pairs,within},position);
         }
        }
        const answers=events.map(e=>{
@@ -3232,7 +3285,7 @@ async function start(){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const preview=routinePreviews.get(card);
    clearHighlight?.();
-   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;delete preview.breakdown;delete preview.failures;}
+   if(preview){delete preview.explain;delete preview.impactQuery;delete preview.focus;delete preview.breakdown;delete preview.failures;delete preview.resetPairs;}
    summary.querySelector('.ac-doc-history')?.remove();
    const previous=notice.textContent;
    notice.textContent='Checking closed candles…';
