@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2027-01-01T23:51:43.000Z",
+ "at": "2027-01-02T00:43:11.000Z",
  "from": "2026-12-28",
  "to": "2027-01-01",
  "last": "2026-12-31",
@@ -547,10 +547,76 @@
  ],
  "releases": [],
  "calls": {
-  "n": 1,
-  "hits": 0,
-  "expected": 0.51,
+  "n": 13,
+  "hits": 3,
+  "expected": 5.77,
   "items": [
+   {
+    "claim": "Gold closes 2026-12-31 above $3,637 (the 2026-12-24 close)",
+    "p": 0.54,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold closes at or above $3,670 on some day by 2026-12-31",
+    "p": 0.49,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold closes at or above $3,730 on some day by 2026-12-31 (stretch)",
+    "p": 0.14,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold closes at or below $3,620 on some day by 2026-12-31",
+    "p": 0.55,
+    "hit": true,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold closes at or below $3,560 on some day by 2026-12-31 (stretch)",
+    "p": 0.18,
+    "hit": true,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold's 2026-12-31 close lands between $3,591 and $3,706",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold moves 2.7% or more either way by 2026-12-31",
+    "p": 0.18,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "DXY closes 2026-12-31 above 106.11 (the 2026-12-24 close)",
+    "p": 0.51,
+    "hit": true,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600",
+    "p": 0.49,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31",
+    "p": 0.38,
+    "hit": false,
+    "by": "2026-12-31"
+   },
+   {
+    "claim": "Gold's 2026-12-31 close lands between $3,590 and $3,705",
+    "p": 0.6,
+    "hit": false,
+    "by": "2026-12-31"
+   },
    {
     "claim": "Gold's 2026-12-30 close (UTC day of USD FOMC Meeting Minutes) is above the previous close",
     "p": 0.51,
@@ -574,7 +640,7 @@
   "S&P 500 fell 2.4%, Nasdaq 100 fell 2.6%.",
   "Gold's biggest day was Tuesday (−1.7%).",
   "Gold Macro Score −0.47 at the week's end (−0.49 a week before): no macro edge for gold (a negative score is not a sell).",
-  "0 of 1 of the veteran's dated calls due this week came true (his odds expected 0.5)."
+  "3 of 13 of the veteran's dated calls due this week came true (his odds expected 5.8)."
  ],
  "note": "What happened, from the council's own daily closes (UTC days) and its release files. A normal week is the median absolute weekly move of the year before. Descriptive: a review, not a signal, and no rule or trade reads it."
 }

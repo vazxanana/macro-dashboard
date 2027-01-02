@@ -3425,7 +3425,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.561
+  "baseP": 0.561,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.2916
  },
  {
   "id": "gold:touchUp:3670:2026-12-31",
@@ -3440,7 +3443,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.51
+  "baseP": 0.51,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.2401
  },
  {
   "id": "gold:touchUp:3730:2026-12-31",
@@ -3455,7 +3461,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.154
+  "baseP": 0.154,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.0196
  },
  {
   "id": "gold:touchDown:3620:2026-12-31",
@@ -3470,7 +3479,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.537
+  "baseP": 0.537,
+  "hit": true,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.2025
  },
  {
   "id": "gold:touchDown:3560:2026-12-31",
@@ -3485,7 +3497,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.162
+  "baseP": 0.162,
+  "hit": true,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.6724
  },
  {
   "id": "gold:range:3591.1233:2026-12-31",
@@ -3500,7 +3515,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.6
+  "baseP": 0.6,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.36
  },
  {
   "id": "gold:bigMove:3637.035:2026-12-31",
@@ -3515,7 +3533,10 @@
   "pct": 0.0273,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.177
+  "baseP": 0.177,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.0324
  },
  {
   "id": "dxy:closeAbove:106.10834:2026-12-31",
@@ -3530,7 +3551,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.506
+  "baseP": 0.506,
+  "hit": true,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.2401
  },
  {
   "id": "gold:closeAbove:3637.035:2027-01-21",
@@ -3671,7 +3695,10 @@
    "analog": 0.55,
    "n": 20,
    "all": 0.4
-  }
+  },
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.2401
  },
  {
   "id": "hyp:2026-12-26:H2",
@@ -3690,7 +3717,10 @@
    "analog": 0.35,
    "n": 20,
    "all": 0.43
-  }
+  },
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.1444
  },
  {
   "id": "hyp:2026-12-26:H3",
@@ -3739,7 +3769,10 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
-  "baseP": 0.6
+  "baseP": 0.6,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.36
  },
  {
   "id": "gold:range:3557.6273:2027-01-21",
@@ -3802,6 +3835,307 @@
   "pct": null,
   "by": "2026-12-31",
   "src": "base rate + council tilt",
+  "baseP": 0.6,
+  "hit": false,
+  "resolvedAt": "2027-01-02",
+  "brier": 0.36
+ },
+ {
+  "id": "gold:closeAbove:3578.07:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold closes 2027-01-07 above $3,578 (the 2026-12-31 close)",
+  "p": 0.54,
+  "asset": "gold",
+  "kind": "closeAbove",
+  "level": 3578.07,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.56
+ },
+ {
+  "id": "gold:touchUp:3610:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or above $3,610 on some day by 2027-01-07",
+  "p": 0.5,
+  "asset": "gold",
+  "kind": "touchUp",
+  "level": 3610,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.514
+ },
+ {
+  "id": "gold:touchUp:3670:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or above $3,670 on some day by 2027-01-07 (stretch)",
+  "p": 0.14,
+  "asset": "gold",
+  "kind": "touchUp",
+  "level": 3670,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.151
+ },
+ {
+  "id": "gold:touchDown:3560:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or below $3,560 on some day by 2027-01-07",
+  "p": 0.54,
+  "asset": "gold",
+  "kind": "touchDown",
+  "level": 3560,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.528
+ },
+ {
+  "id": "gold:touchDown:3500:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or below $3,500 on some day by 2027-01-07 (stretch)",
+  "p": 0.17,
+  "asset": "gold",
+  "kind": "touchDown",
+  "level": 3500,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.158
+ },
+ {
+  "id": "gold:range:3532.6531:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold's 2027-01-07 close lands between $3,533 and $3,646",
+  "p": 0.6,
+  "asset": "gold",
+  "kind": "range",
+  "level": null,
+  "lo": 3532.6531,
+  "hi": 3645.6139,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
   "baseP": 0.6
+ },
+ {
+  "id": "gold:bigMove:3578.07:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "Gold moves 2.7% or more either way by 2027-01-07",
+  "p": 0.18,
+  "asset": "gold",
+  "kind": "bigMove",
+  "level": 3578.07,
+  "lo": null,
+  "hi": null,
+  "pct": 0.0273,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.177
+ },
+ {
+  "id": "dxy:closeAbove:107.467:2027-01-07",
+  "issued": "2027-01-02",
+  "claim": "DXY closes 2027-01-07 above 107.47 (the 2026-12-31 close)",
+  "p": 0.51,
+  "asset": "dxy",
+  "kind": "closeAbove",
+  "level": 107.467,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "base rate + council tilt",
+  "baseP": 0.508
+ },
+ {
+  "id": "gold:closeAbove:3578.07:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold closes 2027-01-28 above $3,578 (the 2026-12-31 close)",
+  "p": 0.52,
+  "asset": "gold",
+  "kind": "closeAbove",
+  "level": 3578.07,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.561
+ },
+ {
+  "id": "gold:touchUp:3670:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or above $3,670 on some day by 2027-01-28",
+  "p": 0.47,
+  "asset": "gold",
+  "kind": "touchUp",
+  "level": 3670,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.498
+ },
+ {
+  "id": "gold:touchUp:3820:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or above $3,820 on some day by 2027-01-28 (stretch)",
+  "p": 0.11,
+  "asset": "gold",
+  "kind": "touchUp",
+  "level": 3820,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.146
+ },
+ {
+  "id": "gold:touchDown:3520:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or below $3,520 on some day by 2027-01-28",
+  "p": 0.53,
+  "asset": "gold",
+  "kind": "touchDown",
+  "level": 3520,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.497
+ },
+ {
+  "id": "gold:touchDown:3410:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold closes at or below $3,410 on some day by 2027-01-28 (stretch)",
+  "p": 0.17,
+  "asset": "gold",
+  "kind": "touchDown",
+  "level": 3410,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.142
+ },
+ {
+  "id": "gold:range:3504.1895:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold's 2027-01-28 close lands between $3,504 and $3,745",
+  "p": 0.6,
+  "asset": "gold",
+  "kind": "range",
+  "level": null,
+  "lo": 3504.1895,
+  "hi": 3744.6497,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.6
+ },
+ {
+  "id": "gold:bigMove:3578.07:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "Gold moves 6.5% or more either way by 2027-01-28",
+  "p": 0.13,
+  "asset": "gold",
+  "kind": "bigMove",
+  "level": 3578.07,
+  "lo": null,
+  "hi": null,
+  "pct": 0.0648,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.132
+ },
+ {
+  "id": "dxy:closeAbove:107.467:2027-01-28",
+  "issued": "2027-01-02",
+  "claim": "DXY closes 2027-01-28 above 107.47 (the 2026-12-31 close)",
+  "p": 0.52,
+  "asset": "dxy",
+  "kind": "closeAbove",
+  "level": 107.467,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "base rate + council tilt",
+  "baseP": 0.516
+ },
+ {
+  "id": "hyp:2027-01-02:H1",
+  "issued": "2027-01-02",
+  "claim": "If gold stays below $3,600 (round number), it closes at or below $3,509 (last week's low) by 2027-01-07 before any close above $3,600",
+  "p": 0.25,
+  "asset": "gold",
+  "kind": "firstTouchDown",
+  "level": 3509.2,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "veteran hypothesis",
+  "guard": 3600,
+  "base": {
+   "analog": 0.25,
+   "n": 20,
+   "all": 0.19
+  }
+ },
+ {
+  "id": "hyp:2027-01-02:H2",
+  "issued": "2027-01-02",
+  "claim": "Gold's daily closes stay between $3,509 (last week's low) and $3,643 (last week's high) every day through 2027-01-07",
+  "p": 0.44,
+  "asset": "gold",
+  "kind": "stayInside",
+  "level": null,
+  "lo": 3509.2,
+  "hi": 3643.4,
+  "pct": null,
+  "by": "2027-01-07",
+  "src": "veteran hypothesis",
+  "base": {
+   "analog": 0.4,
+   "n": 20,
+   "all": 0.51
+  }
+ },
+ {
+  "id": "hyp:2027-01-02:H3",
+  "issued": "2027-01-02",
+  "claim": "DXY closes 2027-01-28 below 107.47 (the 2026-12-31 close)",
+  "p": 0.63,
+  "asset": "dxy",
+  "kind": "pairDown",
+  "level": 107.467,
+  "lo": null,
+  "hi": null,
+  "pct": null,
+  "by": "2027-01-28",
+  "src": "veteran hypothesis",
+  "base": {
+   "analog": 0.7,
+   "n": 20,
+   "all": 0.49
+  }
  }
 ]
