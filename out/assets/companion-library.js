@@ -539,7 +539,7 @@ function compileStrategyDocument(text,tools){
   if(vocabulary.terms.size>=16)return invalid('Use up to 16 definitions per document.');
   vocabulary.terms.set(name,rules);
  }
- const result=compileStrategyBody(body.join('\n'),tools,vocabulary);
+ const result=compileStrategyBody(wrappedCandleRules(body.join('\n')),tools,vocabulary);
  const unused=[...vocabulary.terms.keys()].filter(key=>!vocabulary.used.has(key));
  if(unused.length){
   result.command=null;
@@ -635,6 +635,59 @@ function strategyTable(rows,vocabulary){
   return {shared:rows.slice(0,start),groups};
  }
 }
+// Recognize complete candle-close sentences before separating alternative setups.
+// Keep unknown qualifiers intact so the normal compiler can flag the whole line.
+function candleInstruction(input){
+ if(input.length>450)return input;
+ const line=input.trim().replace(/\s+/g,' ');
+ const wait=/^wait for (.+?) to close (above|below) (.+?) before (marking|drawing|plotting|adding|highlighting) (.+)$/i.exec(line);
+ const before=/^(?:only )?(?:if|when|once|after) (.+?) closes (above|below) (.+?)(?:,?\s+then\s+|,\s*)((?:mark|draw|plot|add|highlight) .+)$/i.exec(line);
+ const after=/^(?:only )?((?:mark|draw|plot|add|highlight) .+?) (?:only )?(?:after|when|if|once) (.+?) closes (above|below) (.+)$/i.exec(line);
+ if(!wait&&!before&&!after)return input;
+ const verbs={marking:'mark',drawing:'draw',plotting:'plot',adding:'add',highlighting:'highlight'};
+ const [subject,relation,level,action]=wait?[wait[1],wait[2],wait[3],verbs[wait[4].toLowerCase()]+' '+wait[5]]:
+  before?before.slice(1):[after[2],after[3],after[4],after[1]];
+ if(!/^(?:draw|mark|plot|highlight|add) (?:the )?(?:(?:supply|demand)(?: zones?)?|support|resistance|fibonacci(?: retracement)?|trend ?line|(?:EMA|SMA|WMA|RSI) [1-9]\d{0,2})$/i.test(action))return input;
+ const candle=/^(?:(?:a|an|the) )?(?:([mhdw]\d{1,2}|\d{1,2}[mhdw]|daily|weekly|hourly|(?:one|two|four|eight|twelve|\d{1,2})[ -](?:minute|hour)) )?(?:candle|bar|price)$/i.exec(subject);
+ if(!candle)return input;
+ let frame=candle[1]||'';
+ const unit=/^(\w+)[ -](minute|hour)$/i.exec(frame);
+ if(unit)frame=({one:1,two:2,four:4,eight:8,twelve:12}[unit[1].toLowerCase()]||unit[1])+unit[2][0].toLowerCase();
+ let right=level.replace(/^the /i,'');
+ const average=/^([1-9]\d{0,2})(?:[ -]period)? (EMA|SMA|WMA|exponential moving average|simple moving average|weighted moving average)$/i.exec(right);
+ if(average){
+  const name=average[2].toLowerCase();
+  right=({'exponential moving average':'EMA','simple moving average':'SMA','weighted moving average':'WMA'}[name]||average[2])+' '+average[1];
+ }
+ if(!/^(?:(?:ema|sma|wma) [1-9]\d{0,2}|(?:previous|prior) (?:(?:bar|candle)(?:['’]s)? )?(?:high|low|open|close)|\d{1,9}(?:\.\d{1,8})?)$/i.test(right))return input;
+ const condition=(frame?frame+' ':'')+'close '+relation+' '+right;
+ if(!scopedConditions(condition).every(Boolean))return input;
+ return 'If '+condition+', '+action;
+}
+// PDF and Word lines may wrap mid-sentence. Only join a complete, supported
+// instruction, without crossing paragraphs, page separators or table rows.
+function wrappedCandleRules(text){
+ const rows=text.split('\n'),out=[];
+ for(let i=0;i<rows.length;i++){
+  const first=rows[i].trim();
+  let combined=first,found=false;
+  if(/^(?:wait for|only|when|once|after|if|draw|add|mark|plot|highlight)\s/i.test(first)&&!/[.!?;]$/.test(first)){
+   for(let j=i+1;j<rows.length&&j<=i+3;j++){
+    const next=rows[j].trim();
+    if(!next||combined.length+next.length>449||/[\t|]/.test(combined+next))break;
+    combined+=' '+next;
+    const source=combined.replace(/[.!]$/,'');
+    const normalized=candleInstruction(source);
+    if(normalized!==source){
+     out.push(normalized);i=j;found=true;break;
+    }
+    if(/[.!?;]$/.test(next))break;
+   }
+  }
+  if(!found)out.push(rows[i]);
+ }
+ return out.join('\n');
+}
 function compileStrategyBody(text,tools,vocabulary){
  const rows=text.split('\n'),shared=[],groups=[];
  const invalid=reason=>({command:null,lines:[],unresolved:[reason]});
@@ -652,7 +705,7 @@ function compileStrategyBody(text,tools,vocabulary){
  }
  if(!groups.length){
   // Separate inline if/then actions are alternatives, not a combined list of prerequisites.
-  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>s.trim()).filter(Boolean);
+  const parts=text.split(/[\r\n;]+|[.!](?=\s|$)/).map(s=>candleInstruction(s.trim())).filter(Boolean);
   const conditional=line=>/^(?:if|when|only if) .+?(?:,? then |, *)(?:draw|mark|plot|add|highlight) /i.test(line);
   const start=parts.findIndex(conditional);
   const alternatives=parts.filter(conditional);
@@ -812,6 +865,7 @@ function compileSingleStrategy(text,tools,vocabulary){
  };
  const unsupported=/\b(?:buy|sell|trade|orders?|execute|entry|exit|stop loss|take profit|script|saved|ignore|system|instructions?|if|unless|when|never|not|don't)\b/i;
  const pieces=text.replace(/\r\n?/g,'\n').replace(/^[ \t]*\d+\.[ \t]+/gm,'').split(/[\n;•▪]+|[.!](?=\s|$)/)
+  .map(candleInstruction)
   .flatMap(line=>unsupported.test(line)||/\b(?:track|keep)\b/i.test(line)?[line]:line.split(/(?:,\s*(?:(?:and then|and|then) )?| (?:and then|and|then|plus|&) )(?=(?:add|use|apply|plot|draw|mark|show|highlight|map) )/i));
  if(pieces.length>256)return stop('Too many strategy lines to check in full.');
  for(const piece of pieces){
