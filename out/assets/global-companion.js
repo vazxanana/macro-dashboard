@@ -591,7 +591,7 @@ async function start(){
   working(true);
   try{
    let result;
-   try{result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u},controller.signal);}
+   try{result=await api({action:'companionEvidence',prompt:search,expectedUser:who.u,identifySources:true},controller.signal);}
    catch{result={state:'unavailable'};}
    if(disposed||!identityReady||stale()||token!==lessonEpoch||panel.hidden||document.hidden||localOnly.checked||!petWorld.alertUserReady())return true;
    const lesson=libraryLesson(request.topic,result?.references,follow);
@@ -606,16 +606,22 @@ async function start(){
    if(!lesson&&follow&&result?.state==='matched')card.privateLesson=prior;
    if(lesson){
     // Keep the anchor only on the transient card. Every follow-up rechecks the current file.
-    const ref=result.references.find(r=>r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
+    const ref=result.references.find(r=>(!follow||r.fileId===follow.fileId)&&r.file===lesson.file&&r.offset<=lesson.offset&&r.excerpt.startsWith(lesson.excerpt,lesson.offset-r.offset));
     card.privateLesson=follow?{...prior,seen:[...prior.seen,lesson.excerpt]}:
      {topic:request.topic,file:lesson.file,fileId:ref?.fileId,offset:lesson.offset,anchor:lesson.excerpt,seen:[lesson.excerpt]};
     const pages=ref?.pageStarts?.filter(([start],i,list)=>start<lesson.offset+lesson.excerpt.length&&
      (list[i+1]?.[0]??Infinity)>lesson.offset).map(pair=>pair[1]);
     const citation=pages?.length?' · '+(pages.length===1?'page ':'pages ')+pages.join(', '):'';
     const source=element('button','ac-lesson-source','Library · '+lesson.file+citation);
-    source.type='button';source.title='Read related passages';
+    const candidates=result.files?.filter(f=>f.name===lesson.file&&f.indexed)||[];
+    const sourceId=ref?.fileId||(candidates.length===1?candidates[0].id:null);
+    source.type='button';source.title=sourceId?'Open the cited passage':'Read related passages';
     source.onclick=()=>{
-     if(!busy&&identityReady&&!disposed&&!localOnly.checked&&token===lessonEpoch&&card.isConnected)reader.handle('search my notes literally for '+search);
+     if(busy||!identityReady||disposed||localOnly.checked||token!==lessonEpoch||!card.isConnected||panel.hidden)return;
+     if(sourceId&&vault?.openCitation){
+      vault.openCitation({id:sourceId,file:lesson.file,offset:lesson.offset,excerpt:lesson.excerpt,pages});return;
+     }
+     reader.handle('search my notes literally for '+search);
     };
     card.append(source);
    }

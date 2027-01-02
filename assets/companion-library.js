@@ -2710,7 +2710,33 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   scope.value=files.some(x=>x.id===selected)?selected:'';
   choices();
  }
- async function readIndexedDocument(file){
+ function openCitation(citation){
+  if(!compact||!reader||blocked()||!citation?.id)return;
+  clearEvidence();clearPDF();
+  view='files';list.hidden=false;filter.value='';filter.placeholder='Filter documents';drawerState();draw();
+  list.scrollTop=0;
+  return run(async()=>{
+   sayFile('Checking the cited passage…');
+   let file=files.find(f=>f.id===citation.id);
+   if(!file?.indexed){
+    const session=readerSession={},controller=new AbortController();
+    cancelSearch=()=>controller.abort();
+    const timer=setTimeout(()=>controller.abort(),8000);
+    let listing;
+    try{listing=await api({action:'companionList',expectedUser:account},controller.signal);}
+    catch{}finally{clearTimeout(timer);}
+    if(!allowed()||session!==readerSession||activeView()!=='files')return;
+    if(!listing?.files){sayFile('Could not check this citation. Reopen the Library to try again.');return;}
+    apply(listing);
+    file=files.find(f=>f.id===citation.id);
+   }
+   if(!file?.indexed||file.name!==citation.file){
+    sayFile('This source is no longer available. Search the Library again.');return;
+   }
+   await readIndexedDocument(file,citation);
+  });
+ }
+ async function readIndexedDocument(file,citation=null){
   if(!reader||!file.indexed||!files.includes(file)||!allowed())return;
   clearEvidence();
   const session=readerSession={},controller=new AbortController();
@@ -2725,6 +2751,29 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
    sayFile('Couldn’t read the indexed text. Refresh the Library and try again.');return;
   }
   const text=result.text;
+  let marker;
+  if(citation){
+   const {offset,excerpt,pages}=citation;
+   const end=offset+excerpt.length;
+   const current=result.pageStarts?.filter(([start],i,list)=>start<end&&(list[i+1]?.[0]??Infinity)>offset).map(pair=>pair[1])||[];
+   if(!Number.isSafeInteger(offset)||offset<0||!excerpt||!text.startsWith(excerpt,offset)||
+    (pages?.length&&pages.join(',')!==current.join(','))){
+    sayFile('The indexed passage changed. Search the Library again for an updated citation.');return;
+   }
+   const heading=current.length?(current.length===1?'Page ':'Pages ')+current.join(', '):'Indexed text';
+   marker=el('article','ac-vault-file');
+   marker.setAttribute('aria-label','Cited passage');marker.tabIndex=-1;
+   const context=el('p','');
+   const pageStart=result.pageStarts?.findLast(([start])=>start<=offset)?.[0]??0;
+   const pageEnd=result.pageStarts?.find(([start])=>start>=end)?.[0]??text.length;
+   const before=text.slice(Math.max(pageStart,offset-220),offset);
+   const after=text.slice(end,Math.min(pageEnd,end+220));
+   const highlight=el('mark','',excerpt);
+   highlight.style.cssText='color:inherit;background:rgba(222,167,52,.28);border-radius:3px';
+   context.append(document.createTextNode((offset-pageStart>220?'…':'')+before),highlight,
+    document.createTextNode(after+(end+220<pageEnd?'…':'')));
+   marker.append(el('strong','',file.name),el('small','',heading+' · indexed characters '+(offset+1)+'–'+end),context);
+  }
   readPassages([{source:file.id,file:file.name,text,offset:0,pageStarts:result.pageStarts}],'',null,true);
   const original=el('details','ac-doc-original');
   const content=el('pre','',text);
@@ -2733,6 +2782,12 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   original.append(el('summary','','View indexed text · '+text.length.toLocaleString()+' characters'),content);
   reader.append(original,button('Close document',()=>{clearEvidence();sayFile('Document closed.');}));
   reader.open=true;
+  if(marker){
+   const heading=reader.querySelector('summary');
+   if(heading)heading.after(marker);else reader.prepend(marker);
+   sayFile('Cited passage highlighted. Search below for other rules.');
+   marker.focus({preventScroll:true});marker.scrollIntoView({block:'nearest'});return;
+  }
   sayFile(file.name+' · Searching all indexed text on this device.');
   reader.querySelector('input')?.focus();
  }
@@ -3072,7 +3127,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   recover.append(copy,dismiss);shell.append(recover);
  }
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
- return {ensure,begin,record,flush,reviewRequest,spokenReview:text=>readerSession?.spoken?.(text)===true,dispose(){disposed=true;clearEvidence();clearPDF();},newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
+ return {ensure,begin,record,flush,reviewRequest,openCitation,spokenReview:text=>readerSession?.spoken?.(text)===true,dispose(){disposed=true;clearEvidence();clearPDF();},newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
 }
 // These exact questions only read displayed data. No model request or tool execution.
 function quickAnswer(question,info){
