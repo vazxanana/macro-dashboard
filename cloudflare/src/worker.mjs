@@ -105,7 +105,7 @@ export const HANDLERS = {
   'suite-ops': suiteOps, 'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'saturn-memory': saturnMemory, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users, saxo, tasty, oanda, mt,
+  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users, saxo, tasty, oanda, capital, deribit, mt,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
